@@ -177,10 +177,13 @@ modules:
         PUB_CACHE: /run/build/webspace_app/.pub-cache
         # The tarball below, which linux/tor.cmake cannot download in a build
         # with no network.
-        WEBSPACE_TOR_SOURCE: /run/build/webspace_app/flatpak-sources/tor-0.4.9.15.tar.gz
+        WEBSPACE_TOR_SOURCE: /run/build/webspace_app/flatpak-sources/tor-0.4.9.17.tar.gz
         # The checkout below, which rust/webspace_adblock/build.rs cannot fetch
         # in a build with no network.
         WEBSPACE_SURROGATES_SOURCE: /run/build/webspace_app/flatpak-sources/tracker-surrogates
+        # The SDK has no Go, so linux/tor.cmake builds no lyrebird, and
+        # verify_tor_shipped.sh holds the bundle to shipping no transport.
+        WEBSPACE_LYREBIRD: none
         # rust-toolchain.toml's channel. Set here, it overrides that file,
         # whose Android targets rustup would otherwise download.
         RUSTUP_TOOLCHAIN: 1.94.1
@@ -206,8 +209,8 @@ modules:
         dest: flutter
       # The tor source release linux/tor.cmake pins (TOR-027).
       - type: file
-        url: https://archive.torproject.org/tor-package-archive/tor-0.4.9.15.tar.gz
-        sha256: 1911f5b216a6814ed143a08bbcff1c6dc96d2ca3b505df9a21876080a92963f3
+        url: https://archive.torproject.org/tor-package-archive/tor-0.4.9.17.tar.gz
+        sha256: ff372c41ee7013557fe5b7acd96c909950b27a7959c59fcb87c02591682fabe2
         dest: flatpak-sources
       # The tracker surrogates commit rust/webspace_adblock/build.rs pins (CB-010).
       - type: git
