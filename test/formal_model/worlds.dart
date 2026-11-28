@@ -133,6 +133,7 @@ Set<Env> _with(Env e) => switch (e) {
   Env.deleteOne ||
   Env.resetOne ||
   Env.rebuildOne ||
+  Env.pageGoes ||
   Env.joinOne ||
   Env.incognitoOne ||
   Env.jarRefuses ||
@@ -173,6 +174,7 @@ Env? _setting(ModelConst c, {required Set<Need> needs}) => switch (c) {
   ModelConst.importMerges => Env.importMerging,
   ModelConst.resettable => Env.resetOne,
   ModelConst.rebuilt => Env.rebuildOne,
+  ModelConst.pageGoes => Env.pageGoes,
   ModelConst.joining => Env.joinOne,
   ModelConst.clashing => Env.clashOne,
   ModelConst.incognito => Env.incognitoOne,

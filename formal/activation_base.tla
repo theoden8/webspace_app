@@ -122,6 +122,9 @@ Resettable == {}
 \* (LetGo, Reframe): a renderer gone, a setting's rebuild; the pages let go
 \* of none, so the worlds that do are the ones that set it.
 Rebuilt == {}
+\* Whether the page may go away (PageGone): Flutter unmounts it, and no tab
+\* input lands after; the pages stay up.
+PageGoes == FALSE
 \* The sites that start off the list and join it (Join): an add, an
 \* archive's open; the pages add none.
 Joining == {}
@@ -176,7 +179,8 @@ MovedRows(mv) ==
         ELSE rows[q]]
 
 \* The variables are activation_vars, printed from ModelVar, grouped here.
-site == << rows, loaded, current, version, marker, tier, nested, headless, fore >>
+site == << rows, loaded, current, version, marker, tier, nested, headless, fore,
+          page >>
 sessions == << jar, stored, signedIn >>
 turn == << holder, queue, dnsHolder, dnsQueue >>
 ghosts == << newest, evictedShown, rebuiltWarm, seen >>

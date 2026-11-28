@@ -110,7 +110,7 @@ final _deleteNamed = Port<
 /// frame that unmounts it; the platform's delete of its container.
 final _deleteDropPort = Port<SiteSetStage, DeleteFlow>(
   'drop',
-  reads: const {},
+  reads: {ModelVar.page},
   changes: {
     ModelVar.gone,
     ModelVar.loaded,
@@ -128,7 +128,7 @@ final _deleteDropPort = Port<SiteSetStage, DeleteFlow>(
 );
 final _deleteFramePort = Port<Future<void> Function(), DeleteFlow>(
   'frame',
-  reads: {ModelVar.current, ModelVar.version},
+  reads: {ModelVar.current, ModelVar.version, ModelVar.page},
   changes: {ModelVar.views},
   of: (w) => w.frame,
 );

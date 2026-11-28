@@ -131,6 +131,7 @@ Init ==
     /\ nested = 0
     /\ headless = {}
     /\ fore = TRUE
+    /\ page = TRUE
     /\ tier = [s \in Sites |-> "resident"]
     /\ holder = 0
     /\ dnsHolder = 0
@@ -206,8 +207,9 @@ Next ==
     \/ \E f \in Flows : FlowStep(f)
     \* The environment's actions the tables print: a loaded site's webview
     \* let go of (LetGoTable), its frame and a webview's mount (FrameTable), a running site's
-    \* first view built and its last gone (ViewsTable), and the launch's
-    \* clear of the jar in its first turn (CookieIsolationEngine.clearSteps).
+    \* first view built and its last gone (ViewsTable), the launch's clear of
+    \* the jar in its first turn (CookieIsolationEngine.clearSteps), and the
+    \* page going away (PageLeaves).
     \/ EnvTableStep
     \/ Done
 
@@ -401,6 +403,8 @@ ArchiveOne == {3}
 DeleteOne == {1}
 \* The rebuild config's: site 1, on screen at the start.
 RebuildOne == {1}
+\* The page-gone config's: the page may go away.
+PageCanGo == TRUE
 \* The join config's: site 3, off the list at the start.
 JoinOne == {3}
 \* And arriving under a listed site's id (SEC-044).
@@ -467,6 +471,10 @@ Inv_WarmLimit == \A s \in Tabbed :
 \* only for that live build, so a let-go before its controller comes
 \* leaves none behind: it queues it again for the next build.
 Inv_HeldBuilt == \A s \in Tabbed : held[s] # NoQueued => held[s].t = built[s]
+\* TAB-003: a tab rebind runs only on a page that is up: once the page has
+\* gone, no switch in flight reaches its rebind. Stated over the rebind's
+\* place, apart from the reads that end a switch on a page gone.
+Inv_RebindsUp == \A f \in Flows : fl[f].pc = "tRebind" => page
 \* TAB-023: a switch to a tab that kept a warm view shows that view: no
 \* switch builds its target anew, as its epoch would say (ghost).
 Inv_WarmNotRebuilt == ~rebuiltWarm
@@ -551,6 +559,10 @@ Reach_Rerouted ==
     ~(/\ last.a = "RerouteFlip" /\ last.o = "unload"
       /\ \E g \in Flows : g = inputs /\ fl[g].kind = "tap" /\ fl[g].site = last.s
                           /\ fl[g].v = version)
+\* A tab switch in flight ends gone once the page went away: the page-gone
+\* world is not vacuous.
+Reach_PageGone ==
+    ~(last.a \in {"TabCaptureReply", "TabNavReply"} /\ last.o = "gone" /\ ~page)
 \* A reset's landing of a loaded site switches it to the tab it names
 \* (TAB-014): the landing world is not vacuous.
 Reach_Landed == ~(last.a = "HomeLand" /\ last.o = "rebind")

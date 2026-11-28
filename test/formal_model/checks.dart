@@ -36,6 +36,7 @@ enum Env {
   importMerging(op: ModelConst.importMerges, by: 'ImportMerging'),
   resetOne(op: ModelConst.resettable, by: 'ResetOne'),
   rebuildOne(op: ModelConst.rebuilt, by: 'RebuildOne'),
+  pageGoes(op: ModelConst.pageGoes, by: 'PageCanGo'),
   joinOne(op: ModelConst.joining, by: 'JoinOne'),
   clashOne(op: ModelConst.clashing, by: 'ClashOne'),
   incognitoOne(op: ModelConst.incognito, by: 'IncognitoOne'),
@@ -129,6 +130,10 @@ enum Inv {
   warmLimit(reads: {ModelVar.host, ModelVar.warm}),
   viewsCapped(reads: {ModelVar.loaded, ModelVar.warm}),
 
+  /// A tab rebind runs only on a page that is up: once the page has gone,
+  /// no switch in flight reaches its rebind (TAB-003).
+  rebindsUp(reads: {ModelVar.fl, ModelVar.page}),
+
   /// One tab handler at a time (`TabHandlingGate`): an input that would
   /// start a tab flow while one is in flight ends at once, so a switch's
   /// capture never meets a close or a reroute of the tab it keys by
@@ -211,6 +216,7 @@ const _tabs = [
   Inv.warmOneSite,
   Inv.warmLimit,
   Inv.viewsCapped,
+  Inv.rebindsUp,
 ];
 
 /// A world `activation.tla` is checked in: its constants, and what holds
@@ -337,6 +343,21 @@ enum ActivationWorld {
         "site 1's tabs on the shared jar, switched and let go of: a back "
         'stack a build took and no controller restored is queued again '
         '(TAB-003)',
+  ),
+  // The page may go away under a tab flow: what is in flight ends at its
+  // next gone arm, and no tab input lands after.
+  tabsPageGone(
+    cookies: Cookies.sharedJar,
+    coldStart: false,
+    inputs: 3,
+    tabbed: {1},
+    maxTabs: 3,
+    env: {Env.pageGoes},
+    invariants: [..._core, ..._jar, ..._tabs],
+    holds:
+        "site 1's tabs on the shared jar while the page may go away: a "
+        'switch or a duplicate in flight ends, and no rebind runs on a page '
+        'gone (TAB-003)',
   ),
   coldstart(
     cookies: Cookies.sharedJar,
@@ -1246,6 +1267,11 @@ enum Witness {
     world: ActivationWorld.tabsResetContainers,
     doc: "a reset's landing that switches a loaded site to the tab it names "
         'is reachable',
+  ),
+  pageGone(
+    world: ActivationWorld.tabsPageGone,
+    doc: 'a tab switch in flight that ends gone once the page went away is '
+        'reachable',
   );
 
   const Witness({required this.world, required this.doc});
@@ -1707,6 +1733,14 @@ enum Mutant {
     doc:
         'a close that does not wait for the tab gate, starting beside a '
         'switch in flight (TAB-003, caught)',
+  ),
+  pagegonerebinds(
+    world: ActivationWorld.tabsPageGone,
+    slice: (allowed: {'OpenTab'}),
+    caught: Breaks(Inv.rebindsUp),
+    doc:
+        "a switch whose read of its target's back stack goes on once the "
+        'page went away, rebinding a page that is gone (TAB-003, caught)',
   );
 
   const Mutant({

@@ -218,7 +218,7 @@ typedef ImportLanding = ({
 });
 final _framePort = Port<Future<void> Function(), ImportFlow>(
   'frame',
-  reads: {ModelVar.current, ModelVar.version},
+  reads: {ModelVar.current, ModelVar.version, ModelVar.page},
   changes: {ModelVar.views},
   of: (w) => w.frame,
 );

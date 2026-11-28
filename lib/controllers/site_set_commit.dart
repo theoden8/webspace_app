@@ -75,12 +75,11 @@ final class SiteSetCommit {
   /// move in a step's turn: what goes before, the move, what follows.
   SiteSetStage stage(SiteDrop drop) => _FunnelStage(this, change: drop);
 
-  /// Before anything moves; false when the page went away meanwhile.
-  Future<bool> _prepare(SiteSetChange change) async {
+  /// Before anything moves.
+  Future<void> _prepare(SiteSetChange change) async {
     // Before the grid can build them: a webview's location shim takes the
     // zone as it is built, so one built first would run at the real zone.
     await resolveZones(change.arriving);
-    return _host.mounted;
   }
 
   /// The lists move ([SiteRuntime.apply]) and the page redraws, in one
@@ -95,8 +94,10 @@ final class SiteSetCommit {
     return landed;
   }
 
-  /// What follows the move, as [SiteSetChange.effects] asks.
+  /// What follows the move, as [SiteSetChange.effects] asks, while the
+  /// page is up.
   Future<void> _follow(SiteSetChange change, {required _Landed landed}) async {
+    if (!_host.mounted) return;
     final effects = change.effects;
     // TAB-018: a site added since the last commit is drawn and written with
     // its colour.
@@ -163,24 +164,25 @@ abstract interface class SiteSetStage {
   Future<void> follow();
 }
 
-/// The funnel's own stage; a page that went away during [prepare] moves
-/// nothing.
+/// The funnel's own stage. The lists move in [land] whether or not the
+/// page is still up: the move is a step's write of the model's state, which
+/// no step makes depend on the page; a page gone only redraws nothing and
+/// runs nothing after.
 final class _FunnelStage implements SiteSetStage {
   _FunnelStage(this._funnel, {required SiteSetChange change})
       : _change = change;
 
   final SiteSetCommit _funnel;
   final SiteSetChange _change;
-  bool _ready = false;
   _Landed? _landed;
 
   @override
-  Future<void> prepare() async => _ready = await _funnel._prepare(_change);
+  Future<void> prepare() => _funnel._prepare(_change);
 
   @override
   void land({required Commit commit}) {
     assert(_landed == null, 'a change lands once');
-    if (_ready) _landed = _funnel._land(_change, commit: commit);
+    _landed = _funnel._land(_change, commit: commit);
   }
 
   @override
