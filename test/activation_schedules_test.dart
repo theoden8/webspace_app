@@ -494,6 +494,25 @@ const _rendererAlphabet = <SiteAction>[
 
 const _rendererLength = 2;
 
+/// The page going away (`PageGone`) under a tab flow in flight: a switch's
+/// capture or its read of the target's back stack, a close's, a duplicate's
+/// read or write. Site 1 on screen, or on its second tab loaded behind.
+const _pageGoneSetups = <String, List<SiteAction>>{
+  'site 1 on screen': _oneSignedIn,
+  'site 1 on its second tab, behind': [Tap(0), OpenTab(0, tab: 1), Tap(2)],
+};
+
+const _pageGoneAlphabet = <SiteAction>[
+  PageGone(),
+  OpenTab(0, tab: 1),
+  CloseTab(0, tab: 0),
+  DuplicateTab(0),
+  NewTab(0),
+  Tap(0),
+];
+
+const _pageGoneLength = 2;
+
 /// Webspaces (WEBSPACE-013): `All`, then one of the two sites on a base
 /// domain and one of the site apart, chosen on the list, from the list with
 /// one site signed in, or with a second loaded behind it.
@@ -1418,6 +1437,25 @@ void main() {
         }
       });
     }
+  }
+
+  for (final MapEntry(key: setupName, value: setup)
+      in _pageGoneSetups.entries) {
+    _scheduleTest(
+        'the page gone under a tab flow, shared jar, $setupName: every '
+        'schedule holds', body: () async {
+      for (var length = 1; length <= _pageGoneLength; length++) {
+        for (final script in _scripts(length, alphabet: _pageGoneAlphabet)) {
+          await _expectEvery(
+            world: () =>
+                ActivationWorld(_mixed, tabbed: true, pageLeaves: true),
+            setup: setup,
+            script: script,
+            preemptions: _preemptions,
+          );
+        }
+      }
+    });
   }
 
   for (final MapEntry(key: setupName, value: setup)

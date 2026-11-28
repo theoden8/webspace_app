@@ -76,6 +76,7 @@ import 'schedules.dart';
 import 'frame_values.dart';
 import 'frame_declarations.dart';
 import 'model_frame.dart';
+import 'page_leaves.dart';
 import 'step_traces.dart';
 import '../model_fixture.dart';
 
@@ -333,6 +334,14 @@ final class RendererGone extends SiteAction {
   final int slot;
   @override
   String toString() => 'RendererGone($slot)';
+}
+
+/// The page goes away (`PageGone`): Flutter unmounts it, so every host's
+/// `mounted` reads false from then on.
+final class PageGone extends SiteAction {
+  const PageGone();
+  @override
+  String toString() => 'PageGone()';
 }
 
 /// A site from the page's host pool, appended (`SiteAdded`).
@@ -605,6 +614,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     this.imports = false,
     this.importMerges = false,
     this.rehosts = false,
+    this.pageLeaves = false,
     this.lateControllers = false,
     this.declared,
   }) {
@@ -765,6 +775,12 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
   /// The script may delete site 1 ([Delete]); a frame mounts each loaded
   /// site's webview, which binds its container (`Deletable`, `Frame`).
   final bool deletes;
+
+  /// The script may take the page away ([PageGone], `PageGoes`).
+  final bool pageLeaves;
+
+  /// The page as Flutter keeps it, which every host's `mounted` reads.
+  final PageMount _mount = PageMount();
 
   /// The page's last site starts off the list, and the script may add it
   /// ([JoinSite]) (`Joining`).
@@ -1421,6 +1437,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     JoinSite() ||
     Move() ||
     RendererGone() ||
+    PageGone() ||
     Touch() ||
     StayPut() => true,
   };
@@ -1511,6 +1528,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
       ModelVar.nested => (sites.nested?.siteId,),
       ModelVar.headless => ids(sites.headless),
       ModelVar.fore => sites.fore,
+      ModelVar.page => _mount.up,
       ModelVar.dns => (
         DnsBlockService.instance.level,
         FrameValues([...DnsBlockService.instance.downloadedLevels]..sort()),
@@ -1796,6 +1814,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
       },
       'headless': [for (final m in sites.headless) _siteNumber(m)]..sort(),
       'fore': sites.fore,
+      if (pageLeaves) 'page': _mount.up,
       if (dns != null) ...{
         'dns': {
           'lvl': DnsBlockService.instance.level,
@@ -1966,6 +1985,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
             '${archived ? '_archive' : ''}'
             '${reopens ? '_reopen' : ''}'
             '${deletes ? '_delete' : ''}'
+            '${pageLeaves ? '_page' : ''}'
             '${joins ? '_join' : ''}'
             '${imports ? '_import' : ''}'
             '${imports && importMerges ? '_merge' : ''}'
@@ -2047,6 +2067,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
       ModelConst.resettable => set(every),
       // A renderer dies only where the world builds webviews.
       ModelConst.rebuilt => set(_boxed || rehosts ? every : const <int>[]),
+      ModelConst.pageGoes => pageLeaves ? 'TRUE' : null,
       ModelConst.joining => switch ([
         ?_joining,
         if (reopens) ..._archived,
@@ -2109,6 +2130,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     OpenArchive() ||
     Add() ||
     RendererGone() ||
+    PageGone() ||
     Reply() ||
     Settle() ||
     Login() ||
@@ -2618,6 +2640,10 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
           });
           if (held != null) _requeued[m] = held;
         }
+      case PageGone():
+        assert(pageLeaves, 'the page goes only in a world that lets it');
+        // The environment's (`PageGone`), as a renderer's death is.
+        inFlow(flow: _frameFlow, () => PageLeaves.leave(_mount, goes: pageLeaves));
       case OpenTab(:final slot, :final tab):
         if (n > 0) {
           final m = at(slot);
@@ -2851,6 +2877,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
           JoinSite() ||
           Move() ||
           RendererGone() ||
+          PageGone() ||
           OpenTab() ||
           NewTab() ||
           CloseTab() ||
@@ -3326,8 +3353,6 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
   String snapshot() => observe().toString();
 }
 
-/// The page's answers to the activation controller, minus the widgets:
-/// mounted for the whole walk, side channels ignored.
 /// The surface's repaints, recorded rather than drawn.
 final class _WalkSurface extends SurfaceRepaintController {
   _WalkSurface(super.host, {required this.world})
@@ -3348,7 +3373,7 @@ final class _WalkHost implements ActivationHost, SurfaceHost, WebspacesHost {
   final ActivationWorld world;
 
   @override
-  bool get mounted => true;
+  bool get mounted => world._mount.up;
 
   @override
   void rebuild() => world._drawn = world.sites.shown;
@@ -3423,7 +3448,7 @@ final class _WalkCommitHost implements SiteSetCommitHost {
   final ActivationWorld world;
 
   @override
-  bool get mounted => true;
+  bool get mounted => world._mount.up;
 
   @override
   void rebuild() => world._drawn = world.sites.shown;
@@ -3774,7 +3799,7 @@ final class _WalkTabsHost implements TabsHost {
   final ActivationWorld world;
 
   @override
-  bool get mounted => true;
+  bool get mounted => world._mount.up;
 
   @override
   void rebuild() => world._drawn = world.sites.shown;
@@ -3850,7 +3875,7 @@ final class _WalkArchiveHost implements ArchiveHost {
   final ActivationWorld world;
 
   @override
-  bool get mounted => true;
+  bool get mounted => world._mount.up;
 
   @override
   void rebuild() => world._drawn = world.sites.shown;
@@ -3894,7 +3919,7 @@ final class _WalkDeletionHost implements SiteDeletionHost {
   final ActivationWorld world;
 
   @override
-  bool get mounted => true;
+  bool get mounted => world._mount.up;
 
   @override
   void rebuild() => world._drawn = world.sites.shown;
@@ -3936,7 +3961,7 @@ final class _WalkImportHost implements SiteImportHost {
   final ActivationWorld world;
 
   @override
-  bool get mounted => true;
+  bool get mounted => world._mount.up;
 
   @override
   void rebuild() => world._drawn = world.sites.shown;

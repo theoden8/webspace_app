@@ -476,6 +476,19 @@ _Catch _catching(Mutant m) => switch (m) {
     // The binding's own assert catches it before the walk's invariant does.
     breaks: 'a held back stack belongs to the live build',
   ),
+  // The page goes while the switch reads its target's back stack: the
+  // mutant's read goes on to the rebind, which asserts the page up.
+  Mutant.pagegonerebinds => _By(
+    world: (d) => ActivationWorld(
+      _mixed,
+      tabbed: true,
+      pageLeaves: true,
+      declared: d,
+    ),
+    setup: const [Tap(0)],
+    script: const [OpenTab(0, tab: 1), PageGone()],
+    breaks: 'a tab rebind runs on a page that is up',
+  ),
   Mutant.tabgateopen => _By(
     world: (d) => ActivationWorld(_mixed, tabbed: true, declared: d),
     setup: const [Tap(0)],
