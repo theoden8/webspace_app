@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Modo tela cheia",
   "siteSettingsFullscreenHint": "Entra automaticamente em tela cheia quando este site é selecionado. Oculta a barra do app, a barra de sites e a interface do sistema para uma experiência imersiva. Toque na borda da tela ou use o gesto de voltar para sair da tela cheia.",
   "siteSettingsFullscreenSubtitle": "Entrar automaticamente em tela cheia para este site",
+  "siteSettingsInstalledApp": "Agir como um app instalado",
+  "siteSettingsInstalledAppHint": "Informa ao site que ele está sendo executado como um app instalado, como um adicionado à tela inicial a partir de um navegador. Muitos sites então param de pedir que você instale o app deles e usam o layout de app. A barra superior também assume a cor que o site pede.",
   "siteSettingsTabs": "Abas",
   "siteSettingsTabsHint": "Permite que este site mantenha várias páginas abertas ao mesmo tempo, como as abas de um navegador. Um site em modo quiosque funciona como uma única página, então ativar as abas desativa o modo quiosque, e ativar o modo quiosque desativa as abas. Com \"Sempre abrir a página inicial\" ativado, o site abre em uma aba na sua página inicial e mantém suas outras abas. As abas já abertas são guardadas enquanto as abas estiverem desativadas.",
   "siteSettingsHtmlCaching": "Cache de HTML",

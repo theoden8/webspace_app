@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Režim celé obrazovky",
   "siteSettingsFullscreenHint": "Po výběru této stránky automaticky přejde do režimu celé obrazovky. Skryje horní lištu, pruh stránek a systémové rozhraní pro pohlcující zážitek. Celou obrazovku opustíte klepnutím na okraj obrazovky nebo gestem zpět.",
   "siteSettingsFullscreenSubtitle": "Automaticky přejít do celé obrazovky pro tuto stránku",
+  "siteSettingsInstalledApp": "Chovat se jako nainstalovaná aplikace",
+  "siteSettingsInstalledAppHint": "Sdělí webu, že běží jako nainstalovaná aplikace, jako ta přidaná na plochu z prohlížeče. Mnoho webů pak přestane žádat o instalaci své aplikace a použije své rozvržení aplikace. Horní lišta také převezme barvu, o kterou web požádá.",
   "siteSettingsTabs": "Panely",
   "siteSettingsTabsHint": "Umožní tomuto webu mít otevřeno několik stránek najednou, jako panely v prohlížeči. Web v režimu kiosku běží jako jedna stránka, takže zapnutí panelů vypne režim kiosku a zapnutí režimu kiosku vypne panely. Se zapnutou volbou „Vždy otevřít domovskou stránku“ se web otevře v panelu se svou domovskou stránkou a ostatní panely ponechá. Již otevřené panely se uchovají, dokud jsou panely vypnuté.",
   "siteSettingsHtmlCaching": "Ukládání HTML do mezipaměti",

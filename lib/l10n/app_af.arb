@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Volskerm-modus",
   "siteSettingsFullscreenHint": "Betree outomaties volskerm wanneer hierdie webwerf gekies word. Versteek die app-balk, webwerfstrook en stelsel-UI vir 'n meeslepende ervaring. Tik op die rand van die skerm of gebruik die terug-gebaar om volskerm te verlaat.",
   "siteSettingsFullscreenSubtitle": "Betree outomaties volskerm vir hierdie webwerf",
+  "siteSettingsInstalledApp": "Tree op as 'n geïnstalleerde app",
+  "siteSettingsInstalledAppHint": "Sê vir die webwerf dat dit as 'n geïnstalleerde app loop, soos een wat vanuit 'n blaaier by die tuisskerm gevoeg is. Baie webwerwe vra dan nie meer dat jy hul app installeer nie en gebruik hul app-uitleg. Die balk bo neem ook die kleur aan wat die webwerf vra.",
   "siteSettingsTabs": "Oortjies",
   "siteSettingsTabsHint": "Laat hierdie werf toe om verskeie bladsye gelyktydig oop te hou, soos oortjies in 'n blaaier. 'n Kioskwerf loop as een bladsy, dus skakel oortjies aan Kioskmodus af, en Kioskmodus aan skakel oortjies af. Met „Maak altyd Tuis oop” aan, maak die werf op 'n oortjie by sy tuisblad oop en hou jou ander oortjies. Oortjies wat reeds oop is, word bewaar terwyl oortjies af is.",
   "siteSettingsHtmlCaching": "HTML-kasing",

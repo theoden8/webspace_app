@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Način cijelog ekrana",
   "siteSettingsFullscreenHint": "Automatski ulazi u cijeli ekran kada je ova stranica odabrana. Skriva traku aplikacije, traku stranica i sistemsko sučelje za uronjeno iskustvo. Dodirnite rub ekrana ili koristite pokret nazad za izlaz iz cijelog ekrana.",
   "siteSettingsFullscreenSubtitle": "Automatski uđi u cijeli ekran za ovu stranicu",
+  "siteSettingsInstalledApp": "Ponašaj se kao instalirana aplikacija",
+  "siteSettingsInstalledAppHint": "Govori stranici da radi kao instalirana aplikacija, poput one dodane na početni ekran iz preglednika. Mnoge stranice tada prestaju tražiti da instalirate njihovu aplikaciju i koriste svoj izgled aplikacije. Traka na vrhu također poprima boju koju stranica traži.",
   "siteSettingsTabs": "Kartice",
   "siteSettingsTabsHint": "Omogućava ovoj stranici da drži više stranica otvorenih istovremeno, kao kartice u pregledniku. Kiosk stranica radi kao jedna stranica, pa uključivanje kartica isključuje kiosk način rada, a uključivanje kiosk načina rada isključuje kartice. Kada je uključeno „Uvijek otvori početnu”, stranica se otvara na kartici sa svojom početnom stranicom i zadržava vaše ostale kartice. Već otvorene kartice se čuvaju dok su kartice isključene.",
   "siteSettingsHtmlCaching": "HTML predmemoriranje",

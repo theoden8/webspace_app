@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Volledig-schermmodus",
   "siteSettingsFullscreenHint": "Gaat automatisch naar volledig scherm wanneer deze site wordt geselecteerd. Verbergt de app-balk, sitebalk en systeem-UI voor een meeslepende ervaring. Tik op de rand van het scherm of gebruik het terug-gebaar om volledig scherm te verlaten.",
   "siteSettingsFullscreenSubtitle": "Automatisch volledig scherm voor deze site",
+  "siteSettingsInstalledApp": "Gedragen als geïnstalleerde app",
+  "siteSettingsInstalledAppHint": "Vertelt de site dat hij draait als geïnstalleerde app, zoals een app die vanuit een browser aan het startscherm is toegevoegd. Veel sites vragen dan niet meer om hun app te installeren en gebruiken hun app-indeling. De balk bovenaan neemt ook de kleur aan die de site vraagt.",
   "siteSettingsTabs": "Tabbladen",
   "siteSettingsTabsHint": "Laat deze site meerdere pagina's tegelijk open houden, zoals tabbladen in een browser. Een kiosksite draait als één pagina, dus tabbladen inschakelen schakelt de kioskmodus uit, en de kioskmodus inschakelen schakelt tabbladen uit. Met „Altijd startpagina openen” aan opent de site in een tabblad op zijn startpagina en houdt je andere tabbladen. Tabbladen die al open zijn, blijven bewaard zolang tabbladen uit staan.",
   "siteSettingsHtmlCaching": "HTML-caching",

@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Pantaila osoko modua",
   "siteSettingsFullscreenHint": "Automatikoki pantaila osora sartzen da gune hau hautatzean. Aplikazio-barra, gune-barra eta sistemaren UIa ezkutatzen ditu esperientzia murgiltzaile baterako. Sakatu pantailaren ertza edo erabili atzera-keinua pantaila osotik irteteko.",
   "siteSettingsFullscreenSubtitle": "Automatikoki sartu pantaila osora gune honetarako",
+  "siteSettingsInstalledApp": "Instalatutako aplikazio gisa jokatu",
+  "siteSettingsInstalledAppHint": "Webguneari esaten dio instalatutako aplikazio gisa exekutatzen dela, nabigatzaile batetik hasierako pantailara gehitutako bat bezala. Webgune askok orduan beren aplikazioa instalatzeko eskatzeari uzten diote eta beren aplikazio-diseinua erabiltzen dute. Goiko barrak ere webguneak eskatzen duen kolorea hartzen du.",
   "siteSettingsTabs": "Fitxak",
   "siteSettingsTabsHint": "Gune honi hainbat orri aldi berean irekita edukitzea ahalbidetzen dio, nabigatzaile bateko fitxak bezala. Kiosko-gune bat orri bakar gisa exekutatzen da; beraz, fitxak aktibatzeak kiosko modua desaktibatzen du, eta kiosko modua aktibatzeak fitxak desaktibatzen ditu. «Beti ireki hasiera» aktibatuta dagoenean, gunea bere hasierako orriko fitxa batean irekitzen da eta zure gainerako fitxak gordetzen ditu. Dagoeneko irekita dauden fitxak gorde egiten dira fitxak desaktibatuta dauden bitartean.",
   "siteSettingsHtmlCaching": "HTML cachea",

@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Mod Skrin Penuh",
   "siteSettingsFullscreenHint": "Memasuki skrin penuh secara automatik apabila tapak ini dipilih. Menyembunyikan bar aplikasi, jalur tapak, dan UI sistem untuk pengalaman mendalam. Ketik tepi skrin atau guna gerak isyarat undur untuk keluar dari skrin penuh.",
   "siteSettingsFullscreenSubtitle": "Auto-masuk skrin penuh untuk tapak ini",
+  "siteSettingsInstalledApp": "Bertindak sebagai apl yang dipasang",
+  "siteSettingsInstalledAppHint": "Memberitahu tapak bahawa ia berjalan sebagai apl yang dipasang, seperti apl yang ditambah ke skrin utama daripada pelayar. Banyak tapak kemudian berhenti meminta anda memasang apl mereka dan menggunakan susun atur apl mereka. Bar di bahagian atas juga mengambil warna yang diminta oleh tapak.",
   "siteSettingsTabs": "Tab",
   "siteSettingsTabsHint": "Membenarkan tapak ini membuka beberapa halaman serentak, seperti tab dalam pelayar. Tapak kiosk berjalan sebagai satu halaman, jadi menghidupkan tab akan mematikan mod kiosk, dan menghidupkan mod kiosk akan mematikan tab. Apabila \"Sentiasa buka Laman Utama\" dihidupkan, tapak dibuka pada tab di laman utamanya dan menyimpan tab anda yang lain. Tab yang sudah dibuka disimpan selagi tab dimatikan.",
   "siteSettingsHtmlCaching": "Cache HTML",

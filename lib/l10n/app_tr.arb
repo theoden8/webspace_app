@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Tam Ekran Modu",
   "siteSettingsFullscreenHint": "Bu site seçildiğinde otomatik olarak tam ekrana geçer. Sürükleyici bir deneyim için uygulama çubuğunu, site şeridini ve sistem arayüzünü gizler. Tam ekrandan çıkmak için ekranın kenarına dokunun veya geri hareketini kullanın.",
   "siteSettingsFullscreenSubtitle": "Bu site için otomatik tam ekrana geç",
+  "siteSettingsInstalledApp": "Yüklü uygulama gibi davran",
+  "siteSettingsInstalledAppHint": "Siteye, bir tarayıcıdan ana ekrana eklenmiş bir uygulama gibi yüklü bir uygulama olarak çalıştığını bildirir. Birçok site bundan sonra uygulamasını yüklemenizi istemeyi bırakır ve uygulama düzenini kullanır. Üstteki çubuk da sitenin istediği rengi alır.",
   "siteSettingsTabs": "Sekmeler",
   "siteSettingsTabsHint": "Bu sitenin, tarayıcı sekmeleri gibi aynı anda birkaç sayfayı açık tutmasını sağlar. Kiosk sitesi tek bir sayfa olarak çalışır; bu nedenle sekmeleri açmak kiosk modunu kapatır, kiosk modunu açmak da sekmeleri kapatır. „Her zaman Ana Sayfayı aç” açıkken site, ana sayfasının bulunduğu bir sekmede açılır ve diğer sekmelerinizi korur. Sekmeler kapalıyken zaten açık olan sekmeler saklanır.",
   "siteSettingsHtmlCaching": "HTML önbellekleme",

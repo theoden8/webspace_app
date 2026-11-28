@@ -477,6 +477,8 @@
   "siteSettingsFullscreenHintTitle": "Modus plenae schermatis",
   "siteSettingsFullscreenHint": "Automatice plenam schermatem init cum hic locus electus est. Celat tigillum applicationis, tigillum locorum, et interfaciem systematis pro experientia immersiva. Marginem schermatis tange vel gestu retrogradiendi utere ad plenam schermatem relinquendam.",
   "siteSettingsFullscreenSubtitle": "Plenam schermatem pro hoc loco automatice inire",
+  "siteSettingsInstalledApp": "Age ut applicatio installata",
+  "siteSettingsInstalledAppHint": "Situi nuntiat eum ut applicationem installatam currere, sicut eam quae e navigatro ad schermam domesticam addita est. Multi situs tunc desinunt te rogare ut applicationem suam installes et dispositione applicationis suae utuntur. Taenia superior quoque colorem quem situs petit accipit.",
   "siteSettingsTabs": "Schedae",
   "siteSettingsTabsHint": "Sinit hunc situm plures paginas simul apertas tenere, sicut schedas in navigatro. Situs chioski ut una pagina currit, itaque schedis accensis modus chioski extinguitur, et modo chioski accenso schedae extinguuntur. Cum „Semper domum aperire” accensum est, situs in scheda paginae suae domesticae aperitur et ceteras schedas tuas servat. Schedae iam apertae servantur dum schedae extinctae sunt.",
   "siteSettingsHtmlCaching": "Cella HTML",

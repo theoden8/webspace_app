@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Mod ecran complet",
   "siteSettingsFullscreenHint": "Intră automat pe ecran complet când acest site este selectat. Ascunde bara de aplicații, bara de site-uri și interfața de sistem pentru o experiență imersivă. Atinge marginea ecranului sau folosește gestul de înapoi pentru a ieși din ecranul complet.",
   "siteSettingsFullscreenSubtitle": "Intră automat pe ecran complet pentru acest site",
+  "siteSettingsInstalledApp": "Funcționează ca o aplicație instalată",
+  "siteSettingsInstalledAppHint": "Îi spune site-ului că rulează ca o aplicație instalată, precum una adăugată pe ecranul de pornire dintr-un browser. Multe site-uri nu vă mai cer atunci să le instalați aplicația și folosesc aspectul lor de aplicație. Bara de sus preia și culoarea pe care o cere site-ul.",
   "siteSettingsTabs": "File",
   "siteSettingsTabsHint": "Permite acestui site să țină mai multe pagini deschise simultan, ca filele unui browser. Un site în mod chioșc rulează ca o singură pagină, așa că activarea filelor dezactivează modul chioșc, iar activarea modului chioșc dezactivează filele. Cu „Deschide întotdeauna pagina principală” activat, site-ul se deschide într-o filă pe pagina sa principală și îți păstrează celelalte file. Filele deja deschise sunt păstrate cât timp filele sunt dezactivate.",
   "siteSettingsHtmlCaching": "Memorare HTML în cache",

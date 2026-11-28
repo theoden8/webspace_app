@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Mód Lánscáileáin",
   "siteSettingsFullscreenHint": "Téann sé go lánscáileán go huathoibríoch nuair a roghnaítear an suíomh seo. Folaíonn sé an barra Aipe, an stiall suíomhanna, agus comhéadan an chórais le haghaidh taithí thumthach. Tapáil imeall an scáileáin nó úsáid an gotha ar ais chun an lánscáileán a fhágáil.",
   "siteSettingsFullscreenSubtitle": "Téigh go lánscáileán go huathoibríoch don suíomh seo",
+  "siteSettingsInstalledApp": "Feidhmigh mar aip shuiteáilte",
+  "siteSettingsInstalledAppHint": "Insíonn sé don suíomh go bhfuil sé ag rith mar aip shuiteáilte, cosúil le ceann a cuireadh leis an scáileán baile ó bhrabhsálaí. Stopann go leor suíomhanna ansin ag iarraidh ort a n-aip a shuiteáil agus úsáideann siad leagan amach a n-aipe. Glacann an barra ag an mbarr an dath a iarrann an suíomh freisin.",
   "siteSettingsTabs": "Cluaisíní",
   "siteSettingsTabsHint": "Ligeann sé don suíomh seo roinnt leathanach a choinneáil oscailte ag an am céanna, cosúil le cluaisíní i mbrabhsálaí. Ritheann suíomh cíosca mar leathanach amháin, mar sin múchann cluaisíní a chur ar siúl an mód cíosca, agus múchann an mód cíosca a chur ar siúl na cluaisíní. Nuair atá „Oscail an Baile i gcónaí” ar siúl, osclaíonn an suíomh ar chluaisín ag a leathanach baile agus coinníonn sé do chluaisíní eile. Coinnítear na cluaisíní atá oscailte cheana fad atá cluaisíní múchta.",
   "siteSettingsHtmlCaching": "Taisceadh HTML",

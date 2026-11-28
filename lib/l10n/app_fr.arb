@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Mode plein écran",
   "siteSettingsFullscreenHint": "Passe automatiquement en plein écran lorsque ce site est sélectionné. Masque la barre d'application, la barre des sites et l'interface système pour une expérience immersive. Appuyez sur le bord de l'écran ou utilisez le geste de retour pour quitter le plein écran.",
   "siteSettingsFullscreenSubtitle": "Passer automatiquement en plein écran pour ce site",
+  "siteSettingsInstalledApp": "Agir comme une appli installée",
+  "siteSettingsInstalledAppHint": "Indique au site qu'il s'exécute comme une appli installée, comme une appli ajoutée à l'écran d'accueil depuis un navigateur. Beaucoup de sites cessent alors de vous demander d'installer leur appli et utilisent leur mise en page d'appli. La barre du haut prend aussi la couleur demandée par le site.",
   "siteSettingsTabs": "Onglets",
   "siteSettingsTabsHint": "Permet à ce site de garder plusieurs pages ouvertes à la fois, comme les onglets d'un navigateur. Un site en mode kiosque fonctionne comme une seule page : activer les onglets désactive le mode kiosque, et activer le mode kiosque désactive les onglets. Avec « Toujours ouvrir l'accueil » activé, le site s'ouvre dans un onglet sur sa page d'accueil et conserve vos autres onglets. Les onglets déjà ouverts sont conservés tant que les onglets sont désactivés.",
   "siteSettingsHtmlCaching": "Mise en cache HTML",

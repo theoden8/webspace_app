@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Teljes képernyős mód",
   "siteSettingsFullscreenHint": "Automatikusan teljes képernyőre vált, amikor ezt a webhelyet kiválasztják. Elrejti az alkalmazássávot, a webhelysávot és a rendszerfelületet a magával ragadó élményért. Koppintson a képernyő szélére, vagy használja a vissza gesztust a teljes képernyőből való kilépéshez.",
   "siteSettingsFullscreenSubtitle": "Automatikus teljes képernyő ehhez a webhelyhez",
+  "siteSettingsInstalledApp": "Telepített alkalmazásként működjön",
+  "siteSettingsInstalledAppHint": "Közli a webhellyel, hogy telepített alkalmazásként fut, mint egy böngészőből a kezdőképernyőre felvett alkalmazás. Sok webhely ekkor már nem kéri, hogy telepítse az alkalmazását, és az alkalmazás-elrendezését használja. A felső sáv is felveszi a webhely által kért színt.",
   "siteSettingsTabs": "Lapok",
   "siteSettingsTabsHint": "Lehetővé teszi, hogy ez a webhely egyszerre több oldalt tartson nyitva, mint a böngésző lapjai. A kioszk webhely egyetlen oldalként fut, ezért a lapok bekapcsolása kikapcsolja a kioszk módot, a kioszk mód bekapcsolása pedig kikapcsolja a lapokat. Ha a „Mindig a kezdőlap megnyitása” be van kapcsolva, a webhely a kezdőlapját mutató lapon nyílik meg, és megtartja a többi lapot. A már megnyitott lapok megmaradnak, amíg a lapok ki vannak kapcsolva.",
   "siteSettingsHtmlCaching": "HTML gyorsítótárazás",

@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Helskärmsläge",
   "siteSettingsFullscreenHint": "Går automatiskt in i helskärm när denna webbplats väljs. Döljer appraden, webbplatsraden och systemgränssnittet för en uppslukande upplevelse. Tryck på kanten av skärmen eller använd bakåtgesten för att lämna helskärm.",
   "siteSettingsFullscreenSubtitle": "Gå automatiskt in i helskärm för denna webbplats",
+  "siteSettingsInstalledApp": "Agera som en installerad app",
+  "siteSettingsInstalledAppHint": "Talar om för webbplatsen att den körs som en installerad app, som en som lagts till på hemskärmen från en webbläsare. Många webbplatser slutar då be dig installera deras app och använder sin app-layout. Fältet högst upp får också den färg webbplatsen ber om.",
   "siteSettingsTabs": "Flikar",
   "siteSettingsTabsHint": "Låter den här webbplatsen ha flera sidor öppna samtidigt, som flikar i en webbläsare. En kioskwebbplats körs som en enda sida, så när flikar slås på stängs kioskläget av, och när kioskläget slås på stängs flikarna av. Med ”Öppna alltid startsidan” påslaget öppnas webbplatsen i en flik på sin startsida och behåller dina andra flikar. Flikar som redan är öppna sparas medan flikar är avstängda.",
   "siteSettingsHtmlCaching": "HTML-cachning",

@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Mode de pantalla completa",
   "siteSettingsFullscreenHint": "Entra automàticament en pantalla completa quan se selecciona aquest lloc. Amaga la barra de l'app, la barra de llocs i la interfície del sistema per a una experiència immersiva. Toqueu la vora de la pantalla o feu servir el gest enrere per sortir de la pantalla completa.",
   "siteSettingsFullscreenSubtitle": "Entra automàticament en pantalla completa per a aquest lloc",
+  "siteSettingsInstalledApp": "Actua com una aplicació instal·lada",
+  "siteSettingsInstalledAppHint": "Indica al lloc que s'executa com una aplicació instal·lada, com una que s'ha afegit a la pantalla d'inici des d'un navegador. Molts llocs deixen llavors de demanar-te que instal·lis la seva aplicació i fan servir el seu disseny d'aplicació. La barra superior també pren el color que demana el lloc.",
   "siteSettingsTabs": "Pestanyes",
   "siteSettingsTabsHint": "Permet que aquest lloc mantingui diverses pàgines obertes alhora, com les pestanyes d'un navegador. Un lloc en mode quiosc funciona com una sola pàgina, de manera que activar les pestanyes desactiva el mode quiosc, i activar el mode quiosc desactiva les pestanyes. Amb «Obre sempre la pàgina d'inici» activat, el lloc s'obre en una pestanya a la seva pàgina d'inici i conserva les altres pestanyes. Les pestanyes ja obertes es conserven mentre les pestanyes estan desactivades.",
   "siteSettingsHtmlCaching": "Memòria cau d'HTML",
