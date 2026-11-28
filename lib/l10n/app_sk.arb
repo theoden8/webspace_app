@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Režim celej obrazovky",
   "siteSettingsFullscreenHint": "Pri výbere tejto stránky automaticky prejde na celú obrazovku. Skryje panel aplikácie, panel stránok a systémové rozhranie pre pohlcujúci zážitok. Celú obrazovku opustíte klepnutím na okraj obrazovky alebo gestom späť.",
   "siteSettingsFullscreenSubtitle": "Automaticky prejsť na celú obrazovku pre túto stránku",
+  "siteSettingsInstalledApp": "Správať sa ako nainštalovaná aplikácia",
+  "siteSettingsInstalledAppHint": "Oznámi webu, že beží ako nainštalovaná aplikácia, ako tá pridaná na plochu z prehliadača. Mnohé weby potom prestanú žiadať o inštaláciu svojej aplikácie a použijú svoje rozloženie aplikácie. Horný panel tiež prevezme farbu, o ktorú web požiada.",
   "siteSettingsTabs": "Karty",
   "siteSettingsTabsHint": "Umožní tejto stránke mať otvorených niekoľko stránok naraz, ako karty v prehliadači. Stránka v režime kiosku beží ako jedna stránka, takže zapnutie kariet vypne režim kiosku a zapnutie režimu kiosku vypne karty. Keď je zapnutá voľba „Vždy otvoriť domovskú stránku“, stránka sa otvorí na karte so svojou domovskou stránkou a ponechá ostatné karty. Už otvorené karty sa uchovajú, kým sú karty vypnuté.",
   "siteSettingsHtmlCaching": "Vyrovnávacia pamäť HTML",

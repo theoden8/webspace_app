@@ -2460,6 +2460,14 @@
   "@siteSettingsFullscreenSubtitle": {
     "description": "Subtitle for the full screen mode switch."
   },
+  "siteSettingsInstalledApp": "Act as an installed app",
+  "@siteSettingsInstalledApp": {
+    "description": "Switch label in a site's Behaviour settings. When on, the site is treated like an app installed on the device rather than a page in a browser."
+  },
+  "siteSettingsInstalledAppHint": "Tells the site it runs as an installed app, as one added to the home screen from a browser does. Many sites then stop asking you to install their app and use their app layout. The bar at the top also takes the colour the site asks for.",
+  "@siteSettingsInstalledAppHint": {
+    "description": "Hint body for the 'Act as an installed app' switch: what the site is told and how the top bar changes colour."
+  },
   "siteSettingsTabs": "Tabs",
   "@siteSettingsTabs": {
     "description": "Switch label in a site's Behaviour settings: whether this site can keep several pages open at once, like browser tabs."

@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Modd Sgrin Lawn",
   "siteSettingsFullscreenHint": "Yn mynd i'r sgrin lawn yn awtomatig pan ddewisir y safle hwn. Yn cuddio'r bar ap, y stribed safleoedd, a UI'r system am brofiad trochi. Tapiwch ymyl y sgrin neu defnyddiwch yr ystum yn ôl i adael y sgrin lawn.",
   "siteSettingsFullscreenSubtitle": "Mynd i'r sgrin lawn yn awtomatig ar gyfer y safle hwn",
+  "siteSettingsInstalledApp": "Ymddwyn fel ap wedi'i osod",
+  "siteSettingsInstalledAppHint": "Yn dweud wrth y wefan ei bod yn rhedeg fel ap wedi'i osod, fel un a ychwanegwyd at y sgrin gartref o borwr. Mae llawer o wefannau wedyn yn rhoi'r gorau i ofyn i chi osod eu ap ac yn defnyddio cynllun eu ap. Mae'r bar ar y brig hefyd yn cymryd y lliw y mae'r wefan yn gofyn amdano.",
   "siteSettingsTabs": "Tabiau",
   "siteSettingsTabsHint": "Yn gadael i'r wefan hon gadw sawl tudalen ar agor ar yr un pryd, fel tabiau mewn porwr. Mae gwefan ciosg yn rhedeg fel un dudalen, felly mae troi tabiau ymlaen yn diffodd y modd ciosg, ac mae troi'r modd ciosg ymlaen yn diffodd tabiau. Gydag „Agor Cartref bob amser” ymlaen, mae'r wefan yn agor ar dab yn ei thudalen gartref ac yn cadw eich tabiau eraill. Caiff tabiau sydd eisoes ar agor eu cadw tra bo tabiau wedi'u diffodd.",
   "siteSettingsHtmlCaching": "Storio HTML",

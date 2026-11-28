@@ -591,6 +591,7 @@ Specs live under `openspec/specs/<slug>/spec.md` (Given/When/Then). **Read the r
 | inactive-tabs *(change)* | tabs inside a site, on by default per site and off for a kiosk site; requirements (TAB-*) at `openspec/changes/inactive-tabs/` |
 | icon-fetching | a site's icon from the site only, never a third-party icon service. The page's own icon wins when it is on the site's host, >= 32px, and not a badge swapped in after load: on Android, and on Linux from WPE 2.54, the one the webview reports (`onReceivedIcon`); elsewhere the links the page declared, fetched through the site's proxy and blockers. Else the home page's markup or `/favicon.ico`; developer mode can reset every icon cache |
 | incognito-mode | per-site: nothing the site stores survives an app restart (cookies, localStorage, IDB, SW, cache, last URL/title); typed configuration does |
+| installed-app | per-site, on by default: pages are told `display-mode: standalone`, and the app bar takes the page's `theme-color` with contrasting ink; the colour is learned and kept, but not for an incognito site |
 | ios-universal-link-bypass | cancel+reissue gesture http(s) navs to dodge AASA |
 | ip-leakage | proxy coverage contract; fail-closed on SOCKS5; WebRTC + DNS |
 | js-shim-tests | jsdom + node:test, with Dart drift check |

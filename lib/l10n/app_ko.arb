@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "전체 화면 모드",
   "siteSettingsFullscreenHint": "이 사이트가 선택되면 자동으로 전체 화면으로 전환합니다. 몰입형 경험을 위해 앱 바, 사이트 스트립, 시스템 UI를 숨깁니다. 화면 가장자리를 탭하거나 뒤로 가기 제스처를 사용하여 전체 화면을 종료하세요.",
   "siteSettingsFullscreenSubtitle": "이 사이트에서 자동으로 전체 화면 진입",
+  "siteSettingsInstalledApp": "설치된 앱처럼 동작",
+  "siteSettingsInstalledAppHint": "브라우저에서 홈 화면에 추가한 앱처럼, 사이트에 설치된 앱으로 실행 중이라고 알립니다. 그러면 많은 사이트가 앱 설치를 권하지 않고 앱 레이아웃을 사용합니다. 상단 바도 사이트가 요청하는 색으로 바뀝니다.",
   "siteSettingsTabs": "탭",
   "siteSettingsTabsHint": "브라우저 탭처럼 이 사이트에서 여러 페이지를 동시에 열어 둘 수 있게 합니다. 키오스크 사이트는 한 페이지로 실행되므로 탭을 켜면 키오스크 모드가 꺼지고, 키오스크 모드를 켜면 탭이 꺼집니다. '항상 홈 열기'가 켜져 있으면 사이트가 홈페이지 탭에서 열리고 다른 탭은 그대로 유지됩니다. 탭이 꺼져 있는 동안에도 이미 열린 탭은 보관됩니다.",
   "siteSettingsHtmlCaching": "HTML 캐싱",

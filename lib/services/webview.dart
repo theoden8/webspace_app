@@ -45,6 +45,8 @@ import 'package:webspace/services/navigation_decision_engine.dart';
 import 'package:webspace/services/navigation_action_reading.dart';
 import 'package:webspace/services/opensearch_engine.dart';
 import 'package:webspace/services/search_link_watcher_shim.dart';
+import 'package:webspace/services/theme_color_watcher_shim.dart';
+import 'package:webspace/settings/site_theme_color.dart';
 import 'package:webspace/services/site_icon_engine.dart';
 import 'package:webspace/services/site_posture.dart';
 import 'package:webspace/services/site_icon_fetcher.dart';
@@ -1006,6 +1008,18 @@ class WebViewFactory {
               },
             );
           }
+        }
+        if (config.siteTheme case final siteTheme?) {
+          controller.addJavaScriptHandler(
+            handlerName: kThemeColorHandler,
+            callback: (inapp.JavaScriptHandlerFunctionData call) {
+              if (!call.isMainFrame) return null;
+              final raw = call.args.isEmpty ? null : call.args.first;
+              siteTheme.onColor(
+                  raw is String ? SiteThemeColor.parse(raw) : null);
+              return null;
+            },
+          );
         }
         if (siteSearch != null) {
           // Every page of a SearXNG instance links the same description; one

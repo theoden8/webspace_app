@@ -53,6 +53,9 @@ enum ShimGroup {
   languageOverride('language_override', frames: ShimFrames.all),
   themeColorScheme('theme_color_scheme_shim', frames: ShimFrames.all),
 
+  /// A frame of an installed app's page answers as the app does.
+  displayMode('display_mode', frames: ShimFrames.all),
+
   /// An iframe can create its own workers.
   worker('worker_shim', frames: ShimFrames.all),
   blockResourceObserver('block_resource_observer', frames: ShimFrames.all),
@@ -64,7 +67,9 @@ enum ShimGroup {
   userScriptsAtEnd('user_scripts', frames: ShimFrames.top, at: ShimTime.end),
   remoteEdge('remote_edge', frames: ShimFrames.all),
   iconLinkWatcher('icon_link_watcher', frames: ShimFrames.top),
-  searchLinkWatcher('search_link_watcher', frames: ShimFrames.top);
+  searchLinkWatcher('search_link_watcher', frames: ShimFrames.top),
+  themeColorWatcher('theme_color_watcher',
+      frames: ShimFrames.top, at: ShimTime.end);
 
   const ShimGroup(this.groupName, {required this.frames, this.at = ShimTime.start});
 

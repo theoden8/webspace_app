@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Heilskjásstilling",
   "siteSettingsFullscreenHint": "Fer sjálfkrafa í heilskjá þegar þetta svæði er valið. Felur efstu slá, svæðalínu og kerfisviðmót fyrir yfirgripsmikla upplifun. Ýttu á jaðar skjásins eða notaðu til-baka-bendinguna til að loka heilskjá.",
   "siteSettingsFullscreenSubtitle": "Fara sjálfkrafa í heilskjá fyrir þetta svæði",
+  "siteSettingsInstalledApp": "Haga sér eins og uppsett forrit",
+  "siteSettingsInstalledAppHint": "Segir vefnum að hann keyri sem uppsett forrit, eins og forrit sem bætt var á heimaskjáinn úr vafra. Margir vefir hætta þá að biðja þig um að setja upp forritið sitt og nota forritsútlit sitt. Stikan efst tekur einnig þann lit sem vefurinn biður um.",
   "siteSettingsTabs": "Flipar",
   "siteSettingsTabsHint": "Leyfir þessu vefsvæði að hafa nokkrar síður opnar í einu, eins og flipa í vafra. Söluturnsvefsvæði keyrir sem ein síða, svo þegar kveikt er á flipum slokknar á söluturnshami, og þegar kveikt er á söluturnshami slokknar á flipum. Þegar kveikt er á „Opna alltaf heim“ opnast vefsvæðið í flipa á heimasíðu sinni og heldur hinum flipunum þínum. Flipar sem eru þegar opnir eru geymdir á meðan slökkt er á flipum.",
   "siteSettingsHtmlCaching": "HTML-skyndiminni",

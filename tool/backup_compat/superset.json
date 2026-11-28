@@ -68,6 +68,7 @@
       "localCdnEnabled": false,
       "externalLinkMode": "browser",
       "fullscreenMode": true,
+      "installedApp": false,
       "blockScreenshots": true,
       "tabBarButtonCorner": "topLeft",
       "htmlCachingEnabled": true,
@@ -108,6 +109,7 @@
       "spoofWindowHeight": 720,
       "fingerprintResetNonce": "compat-nonce-1",
       "customIconPng": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==",
+      "themeColor": "#1a73e8",
       "domainClaims": [
         {"kind": "exactHost", "value": "mail.example.com"},
         {"kind": "wildcardSubdomain", "value": "example.com"}

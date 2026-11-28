@@ -27,6 +27,7 @@ import 'package:webspace/services/webview_config.dart';
 import 'package:webspace/services/webview.dart';
 import 'package:webspace/services/icon_link_watcher_shim.dart';
 import 'package:webspace/services/search_link_watcher_shim.dart';
+import 'package:webspace/services/theme_color_watcher_shim.dart';
 import 'package:webspace/services/page_focus.dart';
 import 'package:webspace/services/keyboard_shortcuts.dart';
 import 'package:webspace/services/link_new_tab_click.dart';
@@ -249,6 +250,9 @@ final class _PageShims {
         ShimGroup.themeColorScheme => [
             buildThemeColorSchemeShim(toldScheme(posture.page.theme)),
           ],
+        ShimGroup.displayMode => [
+            if (posture.page.installedApp) PageJs.displayMode.script,
+          ],
         ShimGroup.worker => [
             ?buildWorkerShimScript(workerScopeBodies(scoped)),
           ],
@@ -284,6 +288,10 @@ final class _PageShims {
         ShimGroup.searchLinkWatcher => [
             if (own != null && config.siteSearch != null)
               buildSearchLinkWatcherShim(),
+          ],
+        ShimGroup.themeColorWatcher => [
+            if (own != null && config.siteTheme != null)
+              buildThemeColorWatcherShim(),
           ],
       };
 

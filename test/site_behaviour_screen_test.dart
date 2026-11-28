@@ -23,6 +23,7 @@ SiteBehaviourValues _values({
   bool alwaysOpenHome = false,
   bool kioskMode = false,
   bool fullscreenMode = false,
+  bool installedApp = true,
   bool? tabsEnabled = true,
   bool htmlCaching = false,
   ExternalLinkMode? externalLinkMode = ExternalLinkMode.inApp,
@@ -40,6 +41,7 @@ SiteBehaviourValues _values({
         alwaysOpenHome: alwaysOpenHome,
         kioskMode: kioskMode,
         fullscreenMode: fullscreenMode,
+        installedApp: installedApp,
         tabsEnabled: Scoped.fromStored(tabsEnabled),
         htmlCachingEnabled: htmlCaching,
         externalLinkMode: Scoped.fromStored(externalLinkMode),
@@ -196,6 +198,7 @@ void main() {
       'Always open Home',
       'Kiosk mode',
       'Full screen mode',
+      'Act as an installed app',
       if (engineLoadsCacheFirst) 'HTML caching',
     ]) {
       expect(_switchTitled(tester, title: title).onChanged, isNotNull,
@@ -353,6 +356,17 @@ void main() {
     expect(seen!.choices.fullscreenMode, isTrue);
     // Unrelated fields ride along untouched: the caller applies one value.
     expect(seen!.choices.kioskMode, isTrue);
+  });
+
+  testWidgets('Act as an installed app shows the stored choice and reports '
+      'its change (PWA-003)', (tester) async {
+    SiteBehaviourValues? seen;
+    await _pump(tester, values: _values(), onChanged: (v) => seen = v);
+    expect(_switchTitled(tester, title: 'Act as an installed app').value,
+        isTrue);
+    await tester.tap(find.text('Act as an installed app'));
+    await tester.pumpAndSettle();
+    expect(seen!.choices.installedApp, isFalse);
   });
 
   group('Tabs (TAB-013)', () {

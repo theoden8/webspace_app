@@ -38,12 +38,14 @@ import 'package:webspace/services/site_lifecycle_promotion_engine.dart';
 import 'package:webspace/services/site_overrides.dart';
 import 'package:webspace/services/site_origins.dart';
 import 'package:webspace/services/site_posture.dart';
+import 'package:webspace/services/theme_color_watcher_shim.dart';
 import 'package:webspace/services/site_tab.dart';
 import 'package:webspace/services/tab_lifecycle_engine.dart';
 import 'package:webspace/services/tab_bar_corner.dart';
 import 'package:webspace/services/user_agent_preset.dart';
 import 'package:webspace/services/web_search_engine.dart';
 import 'package:webspace/web_view_model_search.dart';
+import 'package:webspace/web_view_model_theme.dart';
 import 'package:webspace/services/webview.dart';
 import 'package:webspace/web_view_model_hooks.dart';
 import 'package:webspace/services/webview_tab_binding.dart';
@@ -80,6 +82,7 @@ import 'package:webspace/web_view_model_zone.dart';
 import 'package:webspace/services/anti_fingerprinting_shim.dart';
 import 'package:webspace/services/page_zoom_shim.dart';
 import 'package:webspace/settings/site_ids.dart';
+import 'package:webspace/settings/site_theme_color.dart';
 import 'package:webspace/services/url_host.dart';
 import 'package:webspace/settings/blocked_cookie.dart';
 
@@ -296,6 +299,14 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
 
   bool get effectiveKioskMode => resolveKiosk(
       stored: kioskMode, shortcutsOffered: ShortcutService.offered);
+
+  /// Whether the site runs as an installed web app: its pages are told so
+  /// (PWA-001) and its bar takes [themeColor] (PWA-002).
+  bool installedApp;
+
+  /// The colour the site's pages last asked the bar to take (PWA-002),
+  /// learned while [installedApp]; null when the page on screen asks none.
+  SiteThemeColor? themeColor;
   String? language; // Language code (e.g., 'en', 'es'), null = system default
   /// Browser-style page zoom for this site, as a percent (100 = unscaled).
   /// Scales the whole page (text and images) via CSS `zoom`, independent of
@@ -816,6 +827,7 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
         externalLinks: effectiveExternalLinkMode,
         signInPopups: effectiveSignInPopups,
         notifications: effectiveNotificationsEnabled,
+        installedApp: installedApp,
         extensions: extensionPlan,
       ),
     );
@@ -927,6 +939,8 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
     this.incognito = false,
     this.alwaysOpenHome = false,
     this.kioskMode = false,
+    this.installedApp = true,
+    this.themeColor,
     this.tabsEnabled,
     this.signInPopups,
     this.containerColor,
@@ -1599,6 +1613,13 @@ bool dispatch(NavigationDecision decision,
                     unawaited(hooks.host.save());
                   },
                 )
+              : null,
+          siteTheme: posture.page.installedApp
+              ? SiteThemeTarget(onColor: (color) {
+                  if (!offerThemeColor(color)) return;
+                  stateSetterF?.call();
+                  unawaited(hooks.host.save());
+                })
               : null,
           onConsoleMessage: console.append,
         ),

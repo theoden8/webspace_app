@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Vollbildmodus",
   "siteSettingsFullscreenHint": "Wechselt automatisch in den Vollbildmodus, wenn diese Seite ausgewählt wird. Blendet App-Leiste, Website-Leiste und System-UI für ein immersives Erlebnis aus. Tippen Sie auf den Bildschirmrand oder nutzen Sie die Zurück-Geste, um den Vollbildmodus zu verlassen.",
   "siteSettingsFullscreenSubtitle": "Vollbild für diese Seite automatisch aktivieren",
+  "siteSettingsInstalledApp": "Als installierte App ausführen",
+  "siteSettingsInstalledAppHint": "Teilt der Website mit, dass sie als installierte App läuft, wie eine aus einem Browser zum Startbildschirm hinzugefügte. Viele Websites fordern dann nicht mehr dazu auf, ihre App zu installieren, und nutzen ihr App-Layout. Die obere Leiste übernimmt außerdem die Farbe, die die Website verlangt.",
   "siteSettingsTabs": "Tabs",
   "siteSettingsTabsHint": "Lässt diese Website mehrere Seiten gleichzeitig geöffnet halten, wie Tabs in einem Browser. Eine Kiosk-Website läuft als eine einzige Seite, daher schaltet das Einschalten von Tabs den Kioskmodus aus, und das Einschalten des Kioskmodus schaltet die Tabs aus. Ist „Immer Startseite öffnen“ eingeschaltet, öffnet sich die Website in einem Tab mit ihrer Startseite und behält deine anderen Tabs. Bereits geöffnete Tabs bleiben erhalten, solange Tabs ausgeschaltet sind.",
   "siteSettingsHtmlCaching": "HTML-Caching",

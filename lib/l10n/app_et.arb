@@ -475,6 +475,8 @@
   "siteSettingsFullscreenHintTitle": "Täisekraani režiim",
   "siteSettingsFullscreenHint": "Siseneb selle saidi valimisel automaatselt täisekraani. Peidab rakenduseriba, saidiriba ja süsteemiliidese ümbritseva kogemuse jaoks. Täisekraanist väljumiseks puuduta ekraani serva või kasuta tagasiviipet.",
   "siteSettingsFullscreenSubtitle": "Sisene selle saidi puhul automaatselt täisekraani",
+  "siteSettingsInstalledApp": "Käitu installitud rakendusena",
+  "siteSettingsInstalledAppHint": "Ütleb saidile, et see töötab installitud rakendusena, nagu brauserist avakuvale lisatud rakendus. Paljud saidid lõpetavad siis oma rakenduse installimise palumise ja kasutavad oma rakenduse paigutust. Ülemine riba võtab ka värvi, mida sait palub.",
   "siteSettingsTabs": "Kaardid",
   "siteSettingsTabsHint": "Laseb sellel saidil hoida mitu lehte korraga avatuna, nagu brauseri kaardid. Kioskisait töötab ühe lehena, seega kaartide sisselülitamine lülitab kioskirežiimi välja ja kioskirežiimi sisselülitamine lülitab kaardid välja. Kui „Ava alati avaleht“ on sees, avaneb sait kaardil oma avalehega ja jätab sinu teised kaardid alles. Juba avatud kaardid säilitatakse seni, kuni kaardid on välja lülitatud.",
   "siteSettingsHtmlCaching": "HTML vahemälu",
