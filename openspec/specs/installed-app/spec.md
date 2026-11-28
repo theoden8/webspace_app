@@ -1,0 +1,103 @@
+# Installed App
+
+## Purpose
+
+A per-site `installedApp` switch, on by default, that makes a site run as
+if it were installed on the device rather than shown in a browser: its
+pages are told so through the `display-mode` media feature, and the app's
+bar above the site takes the colour the site asks a browser's toolbar to
+take (`<meta name="theme-color">`), as a home screen web app's does in a
+browser that installs them.
+
+Sites read `display-mode: standalone` to stop asking the user to install
+their app and to switch to the layout they ship for installed copies. A
+coloured bar is what makes an installed web app read as the site's own
+app rather than a page inside another one.
+
+Related: [kiosk-mode](../kiosk-mode/spec.md) and
+[fullscreen-mode](../fullscreen-mode/spec.md) decide how much of the shell
+a site gets; [home-shortcut](../home-shortcut/spec.md) puts it on the home
+screen. This spec decides only what the site is told and how the bar is
+coloured.
+
+## Status
+
+- **Date**: 2026-11-28
+- **Status**: Implemented
+
+---
+
+## Requirements
+
+### Requirement: PWA-001 - Pages Are Told They Run Installed
+
+While a site's `installedApp` is on, every document of every webview that
+runs as the site, in every frame, SHALL answer `matchMedia` queries on the
+`display-mode` feature as an installed web app does: `(display-mode:
+standalone)` matches, and `browser`, `minimal-ui`, `fullscreen` and any
+other value do not. The rest of a query SHALL be the engine's answer, and
+the list SHALL report the query the page asked as its `media`. Scripts
+that answer other features of `matchMedia` (the theme shim) SHALL compose
+with it in either install order.
+
+CSS `@media (display-mode: ...)` rules are evaluated by the engine, which
+no script reaches; they keep the engine's `browser` answer.
+
+#### Scenario: A site asks whether it is installed
+
+**Given** a site with `installedApp` on
+**When** its page evaluates `matchMedia('(display-mode: standalone)').matches`
+**Then** the answer is `true`
+**And** `matchMedia('(display-mode: browser)').matches` is `false`
+
+#### Scenario: The switch is off
+
+**Given** a site with `installedApp` off
+**When** its webview is built
+**Then** no display-mode script is installed and the engine answers alone
+
+---
+
+### Requirement: PWA-002 - The Bar Takes The Site's Theme Colour
+
+While a site's `installedApp` is on, its own webview SHALL report the
+colour its top document asks for: the first `<meta name="theme-color">`
+whose `media` matches (through the page's `matchMedia`, so the app's
+theme decides a `prefers-color-scheme` one) and whose content is a colour,
+once the document is parsed and again each time the page changes it. A
+frame's colour is not reported, and a popup or nested screen reports
+none. The app bar over the site SHALL take that colour, opaque, with
+black or white ink, whichever contrasts more, and the status bar's icons
+following the bar's brightness. A page that asks for no colour SHALL leave
+the app's own bar.
+
+The colour last reported SHALL be kept on the site, so the bar is
+coloured before the next launch's first page loads, except for an
+incognito site, which keeps it in memory only.
+
+#### Scenario: A page asks for a colour
+
+**Given** a site with `installedApp` on is on screen
+**When** its page declares `<meta name="theme-color" content="#1a73e8">`
+**Then** the app bar is `#1a73e8` with white ink
+
+#### Scenario: The page changes its colour
+
+**Given** the bar shows a site's colour
+**When** the page replaces its theme-color meta, or removes it
+**Then** the bar takes the new colour, or returns to the app's own
+
+---
+
+### Requirement: PWA-003 - One Switch, On By Default
+
+`installedApp` SHALL be one switch on the site's Behaviour screen, on for a
+site that never set it, saved with the site and carried by a backup and a
+QR share. The colour a site's pages asked for SHALL be carried by a backup
+but not a QR share: the receiving device learns it from the site's pages.
+
+#### Scenario: An existing site after the update
+
+**Given** a site saved by a build without this switch
+**When** it is loaded
+**Then** `installedApp` is on

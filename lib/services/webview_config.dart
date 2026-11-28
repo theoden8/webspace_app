@@ -16,6 +16,7 @@ import 'package:webspace/services/webview_host_hooks.dart';
 import 'package:webspace/services/opensearch_engine.dart';
 import 'package:webspace/services/site_icon_engine.dart';
 import 'package:webspace/services/site_posture.dart';
+import 'package:webspace/services/theme_color_watcher_shim.dart';
 import 'package:webspace/services/cookie_manager.dart';
 
 class FindMatchesResult {
@@ -173,6 +174,9 @@ class WebViewConfig {
   /// the site's root webview, and only for a site that has to learn its
   /// search that way.
   final SiteSearchTarget? siteSearch;
+  /// Where the colour the site's pages ask for goes (PWA-002). Set only for
+  /// the site's root webview, where the site runs as an installed app.
+  final SiteThemeTarget? siteTheme;
   /// Passkeys for this webview's pages (PASSKEY-001). Null leaves WebAuthn
   /// off, which is the WebView's default: no shim, no handler, and the
   /// engine's own `navigator.credentials` refuses a `publicKey` request.
@@ -213,6 +217,7 @@ class WebViewConfig {
     this.grants,
     this.siteIcon,
     this.siteSearch,
+    this.siteTheme,
     this.passkeys,
   });
 }

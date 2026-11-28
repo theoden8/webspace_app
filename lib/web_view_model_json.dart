@@ -14,6 +14,7 @@ import 'package:webspace/settings/external_links.dart';
 import 'package:webspace/settings/location.dart';
 import 'package:webspace/settings/proxy.dart';
 import 'package:webspace/settings/site_field.dart';
+import 'package:webspace/settings/site_theme_color.dart';
 import 'package:webspace/settings/user_script.dart';
 import 'package:webspace/settings/web_view_theme.dart';
 import 'package:webspace/settings/web_extension.dart';
@@ -104,6 +105,7 @@ extension WebViewModelJson on WebViewModel {
       SiteField.localCdnEnabled => {key: localCdnEnabled},
       SiteField.externalLinkMode => {key: externalLinkMode?.name},
       SiteField.fullscreenMode => {key: fullscreenMode},
+      SiteField.installedApp => {key: installedApp},
       SiteField.blockScreenshots => {if (blockScreenshots) key: true},
       SiteField.tabBarButtonCorner => {
           if (tabBarButtonCorner != null) key: tabBarButtonCorner!.name,
@@ -168,6 +170,10 @@ extension WebViewModelJson on WebViewModel {
         },
       SiteField.customIconPng => {
           if (customIconPng != null) key: base64Encode(customIconPng!),
+        },
+      // Learned from the site's pages, so incognito keeps it in memory.
+      SiteField.themeColor => {
+          if (!incognito && themeColor != null) key: themeColor!.stored,
         },
       SiteField.domainClaims => {
           if (domainClaims != null && domainClaims!.isNotEmpty)
@@ -382,6 +388,8 @@ class _SiteJson {
             : externalLinkModeFromJson(raw, legacyInBrowser: legacy(field));
       case SiteField.fullscreenMode:
         model.fullscreenMode = value<bool>(field) ?? false;
+      case SiteField.installedApp:
+        model.installedApp = value<bool>(field) ?? true;
       case SiteField.blockScreenshots:
         model.blockScreenshots = value<bool>(field) ?? false;
       case SiteField.tabBarButtonCorner:
@@ -467,6 +475,11 @@ class _SiteJson {
         model.fingerprintResetNonce = value<String>(field);
       case SiteField.customIconPng:
         model.customIconPng = _decodeCustomIconPng(raw);
+      case SiteField.themeColor:
+        model.themeColor = switch (value<String>(field)) {
+          final stored? => SiteThemeColor.parse(stored),
+          null => null,
+        };
       case SiteField.onionLocation:
         model.onionLocation = SiteOnion.fromJson(raw);
       case SiteField.domainClaims:

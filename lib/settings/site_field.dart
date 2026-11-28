@@ -69,6 +69,7 @@ enum SiteField {
   externalLinkMode('externalLinkMode',
       qr: QrShare.withheld, legacyKeys: ['externalLinksInBrowser']),
   fullscreenMode('fullscreenMode', qr: QrShare.carried),
+  installedApp('installedApp', qr: QrShare.carried),
   blockScreenshots('blockScreenshots', qr: QrShare.carried),
   // Never shared so far: sharing it is its own decision.
   tabBarButtonCorner('tabBarButtonCorner',
@@ -112,6 +113,9 @@ enum SiteField {
   fingerprintResetNonce('fingerprintResetNonce', qr: QrShare.withheld),
   // Base64 PNG bytes: device-local cosmetics, and too big for a QR.
   customIconPng('customIconPng', qr: QrShare.withheld),
+  // Learned from the site's own pages; the receiver's copy learns it the
+  // same way.
+  themeColor('themeColor', qr: QrShare.withheld),
   // A scanned code must not make a site claim domains: claims decide where
   // other sites' links and shared URLs go.
   domainClaims('domainClaims', qr: QrShare.withheld),

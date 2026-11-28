@@ -27,6 +27,7 @@ const SAMPLES = {
   content_blocker_early_css: EARLY_CSS,
   default_viewport: pageJs('default_viewport'),
   desktop_mode: pageJs('desktop_mode', { platform: 'Linux x86_64' }),
+  display_mode: pageJs('display_mode'),
   do_not_track: pageJs('do_not_track'),
   expire_page_cookies: pageJs('expire_page_cookies'),
   generic_cosmetic: pageJs('generic_cosmetic'),
@@ -57,6 +58,7 @@ const SAMPLES = {
   target_blank_rewrite: pageJs('target_blank_rewrite'),
   text_zoom: pageJs('text_zoom', { zoomPercent: 150 }),
   theme_color_scheme: pageJs('theme_color_scheme', { theme: 'dark' }),
+  theme_color_watcher: pageJs('theme_color_watcher', { handler: 'wsThemeColor' }),
   ua_identity: FX_ANDROID,
   userscript_gate: pageJs('userscript_gate', {
     include: [{ source: '^https://example\\.com/a/.*$', flags: '' }],

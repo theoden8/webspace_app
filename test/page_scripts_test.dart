@@ -7,6 +7,7 @@ import 'package:webspace/services/page_scripts.dart';
 import 'package:webspace/services/page_shim.dart';
 import 'package:webspace/services/opensearch_engine.dart';
 import 'package:webspace/services/site_icon_engine.dart';
+import 'package:webspace/services/theme_color_watcher_shim.dart';
 import 'package:webspace/services/webview_config.dart';
 import 'package:webspace/settings/user_script.dart';
 import 'package:webspace/web_view_model.dart';
@@ -16,14 +17,17 @@ import 'helpers/host_hooks.dart';
 
 const _home = 'https://example.com/';
 
-/// A site's config with an icon and a search target, as its own webview has
-/// them and a popup it spawns inherits them.
+/// A site's config with an icon, a search and a theme target, as its own
+/// webview has them and a popup it spawns inherits them.
 WebViewConfig _config({
   List<UserScriptConfig> scripts = const [],
   void Function(String url)? onLinkNewTab,
+  bool installedApp = true,
 }) =>
     WebViewConfig(
-      posture: WebViewModel(initUrl: _home, userScripts: scripts).sitePosture(
+      posture: WebViewModel(
+              initUrl: _home, userScripts: scripts, installedApp: installedApp)
+          .sitePosture(
         globalUserScripts: const <UserScriptConfig>[],
         isolation: fakeContainers(),
       ),
@@ -32,6 +36,7 @@ WebViewConfig _config({
       cacheFirst: false,
       siteIcon: SiteIconTarget(siteUrl: _home, onIcon: (_) {}),
       siteSearch: SiteSearchTarget(siteUrl: _home, onSearch: (_) {}),
+      siteTheme: SiteThemeTarget(onColor: (_) {}),
       onLinkNewTab: onLinkNewTab,
     );
 
@@ -102,6 +107,24 @@ void main() {
         containsAll([ShimGroup.iconLinkWatcher, ShimGroup.searchLinkWatcher]));
     expect(groups(null), isNot(contains(ShimGroup.iconLinkWatcher)));
     expect(groups(null), isNot(contains(ShimGroup.searchLinkWatcher)));
+    expect(groups(null), isNot(contains(ShimGroup.themeColorWatcher)));
+  });
+
+  test('a site that runs as an installed app tells every view so (PWA-001) '
+      'and its own view reports its colour (PWA-002)', () {
+    Set<ShimGroup> groups({required bool installedApp, OwnView? own}) =>
+        _groups(PageScripts.buildPageScripts(
+                    _config(installedApp: installedApp),
+                    own: own)
+                .userScripts)
+            .toSet();
+    expect(groups(installedApp: true, own: (keys: null)),
+        containsAll([ShimGroup.displayMode, ShimGroup.themeColorWatcher]));
+    expect(groups(installedApp: true, own: null),
+        contains(ShimGroup.displayMode),
+        reason: 'a popup runs as the site');
+    expect(groups(installedApp: false, own: (keys: null)),
+        isNot(contains(ShimGroup.displayMode)));
   });
 
   test('a popup takes the shims of the site that spawned it', () {
@@ -110,7 +133,11 @@ void main() {
         .toSet();
     final shared = groups(null);
     expect(groups((keys: null)).difference(shared),
-        {ShimGroup.iconLinkWatcher, ShimGroup.searchLinkWatcher});
+        {
+          ShimGroup.iconLinkWatcher,
+          ShimGroup.searchLinkWatcher,
+          ShimGroup.themeColorWatcher,
+        });
     expect(shared, containsAll([
       ShimGroup.doNotTrack,
       ShimGroup.targetBlankRewrite,

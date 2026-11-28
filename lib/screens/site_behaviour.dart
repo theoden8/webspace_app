@@ -29,6 +29,7 @@ typedef BehaviourChoices = ({
   bool alwaysOpenHome,
   bool kioskMode,
   bool fullscreenMode,
+  bool installedApp,
   Scoped<bool> tabsEnabled,
   bool htmlCachingEnabled,
   Scoped<ExternalLinkMode> externalLinkMode,
@@ -49,6 +50,7 @@ extension SiteBehaviourChoices on WebViewModel {
         alwaysOpenHome: alwaysOpenHome,
         kioskMode: kioskMode,
         fullscreenMode: fullscreenMode,
+        installedApp: installedApp,
         tabsEnabled: Scoped.fromStored(tabsEnabled),
         htmlCachingEnabled: htmlCachingEnabled,
         externalLinkMode: Scoped.fromStored(externalLinkMode),
@@ -68,6 +70,7 @@ extension SiteBehaviourChoices on WebViewModel {
       :alwaysOpenHome,
       :kioskMode,
       :fullscreenMode,
+      :installedApp,
       :tabsEnabled,
       :htmlCachingEnabled,
       :externalLinkMode,
@@ -82,6 +85,7 @@ extension SiteBehaviourChoices on WebViewModel {
     this.alwaysOpenHome = alwaysOpenHome;
     this.kioskMode = kioskMode;
     this.fullscreenMode = fullscreenMode;
+    this.installedApp = installedApp;
     this.tabsEnabled = tabsEnabled.stored;
     this.htmlCachingEnabled = htmlCachingEnabled;
     this.externalLinkMode = externalLinkMode.stored;
@@ -103,6 +107,7 @@ extension BehaviourChoicesEdit on BehaviourChoices {
     bool? alwaysOpenHome,
     bool? kioskMode,
     bool? fullscreenMode,
+    bool? installedApp,
     Scoped<bool>? tabsEnabled,
     bool? htmlCachingEnabled,
     Scoped<ExternalLinkMode>? externalLinkMode,
@@ -118,6 +123,7 @@ extension BehaviourChoicesEdit on BehaviourChoices {
         alwaysOpenHome: alwaysOpenHome ?? this.alwaysOpenHome,
         kioskMode: kioskMode ?? this.kioskMode,
         fullscreenMode: fullscreenMode ?? this.fullscreenMode,
+        installedApp: installedApp ?? this.installedApp,
         tabsEnabled: tabsEnabled ?? this.tabsEnabled,
         htmlCachingEnabled: htmlCachingEnabled ?? this.htmlCachingEnabled,
         externalLinkMode: externalLinkMode ?? this.externalLinkMode,
@@ -535,6 +541,12 @@ class _SiteBehaviourScreenState extends State<SiteBehaviourScreen>
             subtitle: loc.siteSettingsFullscreenSubtitle,
             control: Toggle(value: _choices.fullscreenMode,
                 onChanged: (value) => _update(_choices.copyWith(fullscreenMode: value))),
+          ),
+          SettingTile(
+            title: loc.siteSettingsInstalledApp,
+            hint: loc.siteSettingsInstalledAppHint,
+            control: Toggle(value: _choices.installedApp,
+                onChanged: (value) => _update(_choices.copyWith(installedApp: value))),
           ),
           // Either tabs or kiosk (TAB-013): turning tabs on turns Kiosk mode
           // off, and Kiosk mode on shows tabs off without forgetting the

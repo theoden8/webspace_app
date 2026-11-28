@@ -46,6 +46,7 @@ import 'package:webspace/controllers/webspaces_controller.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/web_view_model_hooks.dart';
 import 'package:webspace/web_view_model_search.dart';
+import 'package:webspace/web_view_model_theme.dart';
 import 'package:webspace/webspace_model.dart';
 import 'package:webspace/widgets/site_address.dart';
 import 'package:webspace/widgets/onion_prompts.dart';
@@ -130,6 +131,7 @@ import 'package:webspace/widgets/shortcut_prompts.dart';
 import 'package:webspace/services/surface_nudge_scope.dart';
 import 'package:webspace/widgets/webspace_prompts.dart';
 import 'package:webspace/widgets/webview_prompts.dart';
+import 'package:webspace/theme/accent_theme.dart' show inkOn;
 import 'package:webspace/theme/app_theme.dart';
 import 'package:webspace/services/cookie_manager.dart';
 import 'package:webspace/services/webview_controller.dart';
@@ -974,12 +976,17 @@ class _WebSpacePageState extends State<WebSpacePage>
   PreferredSizeWidget _buildAppBar() {
     final loc = AppLocalizations.of(context);
     final currentModel = _sites.shown;
+    final tint = currentModel?.barTint?.color;
     return CardHandle(
       onHold: currentModel == null || _kioskLocked || !_libraryDesign
           ? null
           : (at) => _launchZoom.currentState?.hold(currentModel,
               at: at, to: _library(currentModel), back: _siteOnScreen(currentModel)),
       child: AppBar(
+      // PWA-002: the colour the site asks for; the status bar's icons follow
+      // the bar's brightness, which AppBar estimates from it.
+      backgroundColor: tint,
+      foregroundColor: tint == null ? null : inkOn(tint),
       bottom: currentModel == null
           ? null
           : PageLoadBar(

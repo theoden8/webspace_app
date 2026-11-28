@@ -11,12 +11,13 @@ const Color accentPink = Color(0xFFD66BA8);
 const Color accentTeal = Color(0xFF5BC4C4);
 const Color accentYellow = Color(0xFFD6C86B);
 
-/// Black or white, whichever contrasts more with [background].
+/// Black or white, whichever contrasts more with [background]: the ink of
+/// an accent fill, and of the app bar a site colours (PWA-002).
 ///
 /// The accents span a wide luminance range (green 0xFF7be592 against white is
 /// 1.56:1), so tying this to the theme's brightness instead of the colour
 /// itself makes label text on light accents unreadable.
-Color _onAccent(Color background) {
+Color inkOn(Color background) {
   final l = background.computeLuminance();
   return (l + 0.05) / 0.05 >= 1.05 / (l + 0.05) ? Colors.black : Colors.white;
 }
@@ -59,11 +60,11 @@ ColorScheme buildAccentColorScheme(Color accent,
 
   return base.copyWith(
     primary: accent,
-    onPrimary: _onAccent(accent),
+    onPrimary: inkOn(accent),
     primaryContainer: primaryContainer,
     onPrimaryContainer: onPrimaryContainer,
     secondary: accent,
-    onSecondary: _onAccent(accent),
+    onSecondary: inkOn(accent),
     secondaryContainer: primaryContainer,
     onSecondaryContainer: onPrimaryContainer,
   );
@@ -111,7 +112,7 @@ extension ContrastRoles on ColorScheme {
       _legible(primary, scheme: this, ratio: _indicatorRatio);
 
   /// What is drawn on [accentIndicator]: a switch thumb, a checkbox's tick.
-  Color get onAccentIndicator => _onAccent(accentIndicator);
+  Color get onAccentIndicator => inkOn(accentIndicator);
 
   /// A warning drawn as text or beside it: a setting that is on without the
   /// data it needs, a cookie the user blocked, a console warning.
