@@ -224,20 +224,4 @@ void main() {
           dnsLevelNeedsDownload(siteLevel: 0, downloadedLevels: {}), isFalse);
     });
   });
-
-  group('requiredDnsLevels', () {
-    test('keeps the app-wide level and every level a site asks for', () {
-      expect(
-          requiredDnsLevels(globalLevel: 3, siteLevels: [1, null, 3, 1]),
-          {1, 3});
-    });
-
-    test('drops level 0 and out-of-range levels', () {
-      expect(requiredDnsLevels(globalLevel: 2, siteLevels: [0, 7]), {2});
-    });
-
-    test('nothing is required when the app-wide level is off', () {
-      expect(requiredDnsLevels(globalLevel: 0, siteLevels: [null]), isEmpty);
-    });
-  });
 }

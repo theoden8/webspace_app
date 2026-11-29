@@ -28,10 +28,6 @@ enum HandPaired implements Pairing {
   /// off the list has no candidate to check.
   offlineNotified,
 
-  /// The levels a prune may drop as it is asked: any held but the app-wide
-  /// level and those a listed site asks for (DNS-021).
-  dnsPrunes,
-
   /// A capture with nothing to read (`site \in NoNavState`, or a flow that
   /// keeps no back stack). The code also begins none for a tab whose host was
   /// deleted: its back stack would be keyed by the host that is gone

@@ -10,7 +10,11 @@ import 'package:webspace/services/dns_block_service.dart';
 import 'package:webspace/services/dns_level_mask_engine.dart';
 import 'package:webspace/services/file_store.dart';
 import 'package:webspace/services/outbound_http.dart';
+import 'package:webspace/settings/site_ids.dart';
 import 'helpers/fake_outbound.dart';
+
+/// A listed site, asking for the level a prune keeps.
+final _site = SiteId.parse('site')!;
 
 /// `looksLikeDomainList` rejects anything under 1000 entries, so a plausible
 /// body has to be that big. [extra] are the domains the test actually asserts
@@ -351,7 +355,7 @@ void main() {
       await service.downloadLevel(1);
       final withBoth = service.domainCount;
 
-      await service.pruneLevels({3});
+      await service.pruneLevels(listed: {_site: 3});
 
       expect(service.downloadedLevels, {3});
       expect(service.isHostBlockedAtLevel('light-only.example', level: 1),
@@ -381,8 +385,7 @@ void main() {
       await service.downloadList(1);
 
       final download = service.downloadList(3);
-      final sweep = service.pruneLevels(
-          requiredDnsLevels(globalLevel: service.level, siteLevels: const []));
+      final sweep = service.pruneLevels(listed: const {});
       await download;
       await sweep;
 
@@ -400,8 +403,7 @@ void main() {
       await service.downloadList(3);
 
       final fetch = service.downloadLevel(1);
-      final sweep = service.pruneLevels(
-          requiredDnsLevels(globalLevel: service.level, siteLevels: const []));
+      final sweep = service.pruneLevels(listed: const {});
       await fetch;
       await sweep;
 
@@ -413,7 +415,7 @@ void main() {
       await service.downloadList(3);
       final before = await store.readText('dns_blocklist_levels.txt');
 
-      await service.pruneLevels({3});
+      await service.pruneLevels(listed: {_site: 3});
 
       expect(await store.readText('dns_blocklist_levels.txt'), before);
     });

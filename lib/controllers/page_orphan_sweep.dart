@@ -99,10 +99,9 @@ class PageOrphanSweep implements OrphanSweepTargets {
       // here, not on every model save — an unsaved per-site edit is not in
       // `_sites.models` yet, and pruning against it would delete the tier
       // the user just waited for.
-      await DnsBlockService.instance.pruneLevels(requiredDnsLevels(
-        globalLevel: DnsBlockService.instance.level,
-        siteLevels: [for (final m in _sites.models) m.effectiveDnsBlockLevel],
-      ));
+      await DnsBlockService.instance.pruneLevels(listed: {
+        for (final m in _sites.models) m.siteId: m.effectiveDnsBlockLevel,
+      });
     } on PlatformException catch (e) {
       failed(e);
     } on MissingPluginException catch (e) {
