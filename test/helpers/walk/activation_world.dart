@@ -2748,12 +2748,10 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
       // gives its views.
       case DnsPrune():
         if (dns case (levels: _, :final siteLevels)?) {
-          _track(DnsBlockService.instance.pruneLevels(requiredDnsLevels(
-            globalLevel: DnsBlockService.instance.level,
-            siteLevels: [
-              for (final m in sites.models) siteLevels[_siteNumber(m) - 1],
-            ],
-          )));
+          _track(DnsBlockService.instance.pruneLevels(listed: {
+            for (final m in sites.models)
+              m.siteId: siteLevels[_siteNumber(m) - 1],
+          }));
         }
       case DnsImport(:final pick):
         if (dns case (:final levels, siteLevels: _)?) {

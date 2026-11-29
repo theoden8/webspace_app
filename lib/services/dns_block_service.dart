@@ -787,16 +787,17 @@ class DnsBlockService {
     return flow.held || flow.folded != null;
   }
 
-  /// Drop cached levels nothing asks for any more. [keep] comes from
-  /// [requiredDnsLevels]; a domain no remaining level names falls out with
-  /// its last bit. [keep] is read when this is called, so a level downloaded
-  /// after that is kept, and so is the app-wide level as it is when the
-  /// prune runs: the startup sweep reads the levels before a download the
-  /// user started lands, or a site's level fetched before its Save
-  /// (DNS-021).
-  Future<void> pruneLevels(Set<int> keep) => _request(
+  /// Drop cached levels nothing asks for any more: none that a site in
+  /// [listed] asks for (each listed site's own level, null where it follows
+  /// the app), nor the app-wide level; a domain no remaining level names
+  /// falls out with its last bit. [listed] is read when this is called, so a
+  /// level downloaded after that is kept, and so is the app-wide level as it
+  /// is when the prune runs: the startup sweep reads the levels before a
+  /// download the user started lands, or a site's level fetched before its
+  /// Save (DNS-021).
+  Future<void> pruneLevels({required Map<SiteId, int?> listed}) => _request(
         DnsFlow._(this, level: kDnsLevelOff, appWide: false)
-          ..keep = keep
+          ..listed = listed
           ..since = _folds,
         from: DnsPlace.prune,
       );
@@ -804,13 +805,6 @@ class DnsBlockService {
   /// Folds so far; [_foldedAt] names the fold each level last landed in.
   int _folds = 0;
   final Map<int, int> _foldedAt = {};
-
-  /// The levels [flow]'s prune may drop as it is asked: those held that
-  /// its keep does not name, other than the app-wide level.
-  List<int> _candidates(DnsFlow flow) => [
-    for (final l in _levelSets.levels)
-      if (!flow.keep.contains(l) && l != _level) l,
-  ]..sort();
 
   /// Those of [candidates] its turn drops: still held, other than the
   /// app-wide level then, and folded no later than the prune was asked.
@@ -1123,9 +1117,9 @@ final class DnsFlow {
   /// The level was downloaded already: nothing to fetch.
   bool held = false;
 
-  /// A prune's: the levels a site or the app asks for as it was asked, and
+  /// A prune's: the level each listed site asks for as it was asked, and
   /// the folds there had been then (DNS-021).
-  Set<int> keep = const {};
+  Map<SiteId, int?> listed = const {};
   int since = 0;
 }
 
@@ -1220,7 +1214,6 @@ final _dnsTrim = Port<DnsTrim, DnsFlow>(
   reads: {ModelVar.dns},
   changes: const {},
   of: (w) => (
-    candidates: () => w.service._candidates(w),
     drops: ({required candidates}) =>
         w.service._drops(w, candidates: candidates),
     prune: ({required drops}) => w.service._writePruned(w, drops: drops),
@@ -1230,7 +1223,6 @@ final _dnsTrim = Port<DnsTrim, DnsFlow>(
 
 /// [_dnsTrim]'s interface.
 typedef DnsTrim = ({
-  List<int> Function() candidates,
   List<int> Function({required List<int> candidates}) drops,
   Future<void> Function({required List<int> drops}) prune,
   Future<void> Function() import,
@@ -1335,16 +1327,40 @@ final _dnsLeft = _dnsInForce.value
     .part<Iterable<int>>('levels', get: (d) => d.levels)
     .less(_dnsDrops.value);
 
+/// The sites listed as the prune was asked, and the level each asks for.
+final _dnsListed = Expr.base<Iterable<SiteId>, DnsFlow>(
+  BaseOp.listed,
+  args: const [],
+  run: (c) => _dnsAsked.from(c).keys,
+);
+final _dnsAsked = Port<Map<SiteId, int?>, DnsFlow>(
+  'asked',
+  reads: const {},
+  changes: const {},
+  of: (w) => w.listed,
+);
+final _dnsListedLevel = Indexed<SiteId, int, DnsFlow>.fixed(
+  ModelConst.siteLevel,
+  read: (w, {required at}) => w.listed[at] ?? kDnsLevelFollow,
+);
+final _dnsListedSite = Bound<SiteId, DnsFlow>('s');
+
 /// The levels a prune may drop as it is asked (DNS-021): any held but the
-/// app-wide level and those a listed site asks for. The code's are one of
-/// these: those held that its keep does not name.
+/// app-wide level and those a listed site asks for. The code drops all of
+/// them its turn finds still held.
 final _dnsEachDrop = Pick<List<int>, DnsFlow>(
-  Expr.op(
-    HandPaired.dnsPrunes,
-    tla: r'SUBSET ((dns.levels \ {dns.lvl}) \ {SiteLevel[s] : s \in Listed})',
-    run: (c) => [_dnsTrim.from(c).candidates()],
-    reads: const Reads(vars: {ModelVar.dns}, base: {BaseOp.listed}),
-  ),
+  () {
+    final levels = _dnsInForce.value
+        .part<Iterable<int>>('levels', get: (d) => d.levels)
+        .without(_dnsLevelInForce)
+        .less(
+          _dnsListed.image(
+            _dnsListedSite,
+            to: _dnsListedLevel.at(_dnsListedSite.it),
+          ),
+        );
+    return levels.anySubset(taken: (c) => [...levels.run(c)]..sort());
+  }(),
   name: 'dr',
 );
 

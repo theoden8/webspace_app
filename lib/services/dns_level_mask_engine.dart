@@ -218,20 +218,3 @@ bool dnsLevelNeedsDownload({
   if (siteLevel > kDnsMaxLevel) return false;
   return !downloadedLevels.contains(siteLevel);
 }
-
-/// Levels worth keeping on disk and in memory: the app-wide level plus every
-/// level some site asks for. Anything else is a leftover from an earlier
-/// configuration and can be dropped.
-Set<int> requiredDnsLevels({
-  required int globalLevel,
-  required Iterable<int?> siteLevels,
-}) {
-  final keep = <int>{};
-  if (globalLevel > kDnsLevelOff) keep.add(globalLevel);
-  for (final level in siteLevels) {
-    if (level != null && level > kDnsLevelOff && level <= kDnsMaxLevel) {
-      keep.add(level);
-    }
-  }
-  return keep;
-}
