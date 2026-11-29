@@ -70,16 +70,14 @@ abstract interface class TabState {
 }
 
 /// What the tab steps ask of the page and do to it, through their `page`
-/// port: whether it is still there, the gate, whether the proxy is the
-/// process's, a capture's start, and the redraws and rebinds a step's act
-/// finishes with.
+/// port: the gate, whether the proxy is the process's, a capture's start,
+/// and the redraws and rebinds a step's act finishes with.
 final class TabCalls {
   TabCalls(this._c, {required SiteModels sites}) : _sites = sites;
   final SiteModels _sites;
 
   final TabsController _c;
 
-  bool get mounted => _c._host.mounted;
   bool get gateBusy => _c._gate.busy;
   bool get processGlobal => _c.residency.proxyTopology is ProcessGlobalProxy;
   bool get torRuntime => _c.residency.torAvailable;

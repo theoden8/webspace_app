@@ -468,6 +468,7 @@ Tables _with({
   StepTable<JoinWorld, JoinPlace>? join,
   StepTable<MoveWorld, MovePlace>? move,
   StepTable<SignInWorld, SignInPlace>? signIn,
+  StepTable<PageWorld, PagePlace>? pageGone,
   List<Def<Object?, Object?>>? ops,
 }) => (
   activation: activation ?? tables.activation,
@@ -489,6 +490,7 @@ Tables _with({
   join: join ?? tables.join,
   move: move ?? tables.move,
   signIn: signIn ?? tables.signIn,
+  pageGone: pageGone ?? tables.pageGone,
   ops: ops ?? tables.ops,
 );
 
@@ -818,7 +820,28 @@ Tables mutated(Mutant m) => switch (m) {
   // read's reply, not the one it began on: a landing between moves it.
   // A close that does not wait for the tab gate: it starts while a switch
   // holds it, so two tab handlers run at once.
-  Mutant.tabgateopen => _with(
+  // The switch's read of its target's saved back stack ends only on a
+  // target that left the list, not on the page gone: it goes on to the
+  // rebind.
+  Mutant.pagegonerebinds => _with(
+    tabFlow: _withArms(
+      tables.tabFlow,
+      step: ActivationStep.tabNavReply,
+      arms: (s) => s.withArms(
+        branches: [
+          Branch(
+            StepOutcome.gone,
+            when: ~TabTable.targetIn.has(
+              const Field<TabId, TabFlow>(FlowField.tab).value,
+            ),
+            then: [],
+            next: to(TabPlace.done),
+          ),
+        ],
+      ),
+    ),
+  ),
+  Mutant.tabgateopen || Mutant.dupsourceclosed => _with(
     tabInputs: _without(
       tables.tabInputs,
       step: ActivationStep.closeTab,

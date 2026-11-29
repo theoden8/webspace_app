@@ -445,6 +445,11 @@ enum ActivationStep {
   /// creates the controller.
   restored(),
 
+  /// The page goes away (`WebSpacePage` unmounted): Flutter's, which the
+  /// walk's fake platform runs (`PageLeaves`). No tab input lands after it,
+  /// and a tab flow in flight ends at its next gone arm.
+  pageGone(),
+
   /// An open archive closed (ArchiveController.close, ARCH-007, ARCH-014):
   /// refused with nothing changed when its sealed state does not fit its
   /// slot (ARCH-011), else sealed and saved with its key zeroed, its sites

@@ -909,7 +909,7 @@ final _closeAsk = Port<CloseAsk, CloseFlow>(
 /// seal, its save and the erase change nothing the model holds.
 final _closeDropPort = Port<SiteSetStage, CloseFlow>(
   'drop',
-  reads: const {},
+  reads: {ModelVar.page},
   changes: {
     ModelVar.gone,
     ModelVar.loaded,
@@ -927,7 +927,7 @@ final _closeDropPort = Port<SiteSetStage, CloseFlow>(
 );
 final _closeFramePort = Port<Future<void> Function(), CloseFlow>(
   'frame',
-  reads: {ModelVar.current, ModelVar.version},
+  reads: {ModelVar.current, ModelVar.version, ModelVar.page},
   changes: {ModelVar.views},
   of: (w) => w.frame,
 );

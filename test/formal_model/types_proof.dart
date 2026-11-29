@@ -505,7 +505,26 @@ String _rowAlone(FlStep s, {required int at, required FlRow row}) {
 /// held where the gate does, or its input is enabled only without it.
 bool _keepsOut(FlRow row, {required ModelDef gate}) =>
     row.passed.any((p) => p.tla == '~(${gate.tla})') ||
-    row.given.contains('~(${gate.tla})');
+    row.given.any((g) => _conjuncts(g).contains('~(${gate.tla})'));
+
+/// The top-level conjuncts of [tla]: a guard `a /\ b` gives `a` and `b`.
+List<String> _conjuncts(String tla) {
+  final out = <String>[];
+  var depth = 0;
+  var from = 0;
+  for (var i = 0; i < tla.length; i++) {
+    switch (tla[i]) {
+      case '(' || '[' || '{':
+        depth++;
+      case ')' || ']' || '}':
+        depth--;
+      case ' ' when depth == 0 && tla.startsWith(' /\\ ', i):
+        out.add(tla.substring(from, i));
+        from = i + 4;
+    }
+  }
+  return [...out, tla.substring(from)];
+}
 
 /// What [row]'s arm leaves of [vars], for a lemma over the row that reads
 /// them primed: each write of one, then that the arm keeps each other.

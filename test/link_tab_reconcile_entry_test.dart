@@ -42,7 +42,7 @@ void main() {
 
     test('runs while a handler holds the gate, deferring only what the '
         'table drops', () {
-      final step = body.indexOf('tabInputs.runInput(c, from: TabPlace.reroute)');
+      final step = body.indexOf('_ask(c, from: TabPlace.reroute)');
       final hold = body.indexOf('await _gate.hold(');
       expect(step, isNot(-1));
       expect(hold, greaterThan(step),
@@ -71,7 +71,7 @@ void main() {
     test("reads a site's flips and runs its reroute with no await between", () {
       final flips = body.indexOf('final flips = _linkFlips();');
       expect(flips, isNot(-1));
-      final step = body.indexOf('tabInputs.runInput(c, from: TabPlace.reroute)');
+      final step = body.indexOf('_ask(c, from: TabPlace.reroute)');
       expect(step, greaterThan(flips));
       expect(body.substring(flips, step), isNot(contains('await')),
           reason: 'an await between reading what a tab runs as and '

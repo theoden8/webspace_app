@@ -244,7 +244,7 @@ class TabsController {
       requested: landing?.activeTabId ?? model.activeTabId,
       landed: landing?.tabs ?? model.tabs,
     ));
-    final next = TabTable.tabInputs.runInput(c, from: TabPlace.homeLanding);
+    final next = _ask(c, from: TabPlace.homeLanding);
     if (next == TabPlace.done) {
       LogTag.tabs.debug(
           'Home landing for "${model.name}" skipped: a tab change is running',
@@ -273,6 +273,12 @@ class TabsController {
     if (tabs != null) TabTable._rest.put(c, value: tabs);
     await _runTabFlow(c, from: captureOutgoing ? TabPlace.tCap : TabPlace.tNav);
   }
+
+  /// The [TabTable.tabInputs] input at [from], asked only while the page is
+  /// up, as its guard says: once the page has gone none lands, and the
+  /// handler takes it as one not run ([TabPlace.done]).
+  TabPlace _ask(StepContext<TabFlow> c, {required TabPlace from}) =>
+      _host.mounted ? TabTable.tabInputs.runInput(c, from: from) : TabPlace.done;
 
   /// Runs [TabTable.tabFlow] from [from] and what follows its end: the shell
   /// and the save a rebind owes, the offer a duplicate makes.
@@ -337,7 +343,7 @@ class TabsController {
         for (final f in flips)
           if (identical(f.owner, owner)) f,
       ]);
-    final next = TabTable.tabInputs.runInput(c, from: TabPlace.reroute);
+    final next = _ask(c, from: TabPlace.reroute);
     if (next == TabPlace.done) {
       if (_gate.busy) _rerouteWhenIdle();
       return;
@@ -504,7 +510,7 @@ class TabsController {
     if (!model.tabs.any((t) => t.id == tabId)) return;
     if (identical(model, _sites.shown)) {
       final c = StepContext(TabFlow(this, site: model, requested: tabId));
-      final next = TabTable.tabInputs.runInput(c, from: TabPlace.openTab);
+      final next = _ask(c, from: TabPlace.openTab);
       if (next == TabPlace.done) return;
       final trail = TabReturnEngine.afterOpen(
         _returns,
@@ -624,7 +630,7 @@ class TabsController {
       requested: move?.active ?? model.activeTabId,
       landed: move?.tabs ?? model.tabs,
     ));
-    final next = TabTable.tabInputs.runInput(c, from: TabPlace.ownerRun);
+    final next = _ask(c, from: TabPlace.ownerRun);
     await _gate.hold(() => _runTabFlow(c, from: next));
   }
 
@@ -662,7 +668,7 @@ class TabsController {
     if (!enabledFor(model)) return;
     if (identical(model, _sites.shown)) {
       final c = StepContext(TabFlow(this, site: model, url: url));
-      final next = TabTable.tabInputs.runInput(c, from: TabPlace.newTab);
+      final next = _ask(c, from: TabPlace.newTab);
       if (next == TabPlace.done) return;
       await _gate.hold(() => _runTabFlow(c, from: next));
       return;
@@ -731,7 +737,7 @@ class TabsController {
     final c = StepContext(TabFlow(this, site: owner)
       ..fresh = tab
       ..namedOpener = openerSiteId);
-    final next = TabTable.tabInputs.runInput(c, from: TabPlace.childTab);
+    final next = _ask(c, from: TabPlace.childTab);
     if (next == TabPlace.done) return;
     LogTag.tabs.debug('Opened a child tab of "${owner.name}"'
         '${tab.hostSiteId == null ? '' : ' run as ${tab.hostSiteId}'}',
@@ -748,7 +754,7 @@ class TabsController {
     if (!enabledFor(model)) return;
     if (identical(model, _sites.shown)) {
       final c = StepContext(TabFlow(this, site: model));
-      final next = TabTable.tabInputs.runInput(c, from: TabPlace.duplicateTab);
+      final next = _ask(c, from: TabPlace.duplicateTab);
       if (next == TabPlace.done) return;
       await _gate.hold(() => _runTabFlow(c, from: next));
       return;
@@ -846,7 +852,7 @@ class TabsController {
     final c = StepContext(TabFlow(this, site: model)
       ..fresh = tab
       ..namedOpener = tab.openerSiteId);
-    final next = TabTable.tabInputs.runInput(c, from: TabPlace.parkChild);
+    final next = _ask(c, from: TabPlace.parkChild);
     await _gate.hold(() => _runTabFlow(c, from: next));
   }
 
@@ -897,7 +903,7 @@ class TabsController {
       final c = StepContext(TabFlow(this, site: model)
         ..fresh = fresh
         ..reopening = entry);
-      final next = TabTable.tabInputs.runInput(c, from: TabPlace.reopenTab);
+      final next = _ask(c, from: TabPlace.reopenTab);
       await _gate.hold(() => _runTabFlow(c, from: next));
       if (model.tabs.any((t) => t.id == fresh.id)) ids[was.id] = fresh.id;
     }
@@ -982,7 +988,7 @@ class TabsController {
       final c = StepContext(
         TabFlow(this, site: model, requested: tabId, subtree: subtree),
       );
-      final next = TabTable.tabInputs.runInput(c, from: TabPlace.closeTab);
+      final next = _ask(c, from: TabPlace.closeTab);
       if (next == TabPlace.done) return null;
       await _gate.hold(() => _runTabFlow(c, from: next));
       return _keptOf(c.world.closed);

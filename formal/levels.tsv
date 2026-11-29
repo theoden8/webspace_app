@@ -1,10 +1,10 @@
-holds	230
-caught	134
-reached	93
-traces	64
+holds	238
+caught	136
+reached	94
+traces	65
 ends	174
 states	294
 modules	307
-obligations	39424
-steps	2771957
-footprints	d9d042e3174656e9
+obligations	39490
+steps	2774095
+footprints	fa05badbe97e7e7c

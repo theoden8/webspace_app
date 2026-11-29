@@ -6,6 +6,7 @@ import 'awaits.dart';
 import 'dart:convert';
 
 import 'checks.dart';
+import '../helpers/walk/page_leaves.dart';
 import '../helpers/walk/page_sign_in.dart';
 import 'lean_footprints.dart';
 import 'types_proof.dart';
@@ -67,6 +68,7 @@ typedef Tables = ({
   StepTable<JoinWorld, JoinPlace> join,
   StepTable<MoveWorld, MovePlace> move,
   StepTable<SignInWorld, SignInPlace> signIn,
+  StepTable<PageWorld, PagePlace> pageGone,
   List<Def<Object?, Object?>> ops,
 });
 
@@ -161,6 +163,7 @@ final Tables tables = (
   join: JoinTable.table,
   move: MoveTable.table,
   signIn: PageSignIn.table,
+  pageGone: PageLeaves.table,
   ops: definitions,
 );
 
@@ -186,6 +189,7 @@ enum ModelTable {
   join,
   move,
   signIn,
+  pageGone,
 }
 
 StepTable<Object?, Enum> _table(Tables t, {required ModelTable of}) =>
@@ -209,6 +213,7 @@ StepTable<Object?, Enum> _table(Tables t, {required ModelTable of}) =>
       ModelTable.join => t.join,
       ModelTable.move => t.move,
       ModelTable.signIn => t.signIn,
+      ModelTable.pageGone => t.pageGone,
     };
 
 List<StepTable<Object?, Enum>> _all(Tables t) => [

@@ -95,6 +95,13 @@ abstract final class TabTable {
     read: (w) => w._c._sites.vars.marker.value,
   );
 
+  /// The page is up (`page`): a tab input lands only while it is, and a
+  /// flow that finds it gone at its next gone arm ends there.
+  static final _up = Var<bool, TabFlow>(
+    ModelVar.page,
+    read: (w) => w._c._host.mounted,
+  ).value;
+
   static final _nestedVar = Var<SiteId?, TabFlow>(
     ModelVar.nested,
     read: (w) => w._c._sites.vars.nested.value,
@@ -301,17 +308,27 @@ abstract final class TabTable {
   );
 
   /// The tabs the target has to be among: the list being installed, else
-  /// the site's. A page gone away has none.
-  static final _targetIn = Expr.handPaired<List<TabId>, TabFlow>(
-    HandPaired.targetAmong,
-    tla: 'IF fl[f].rest = {} THEN tabs[fl[f].site] ELSE fl[f].rest',
-    run: (c) => !_page.from(c).mounted
-        ? const []
-        : _rest.isSet(c)
-        ? [for (final t in _rest.of(c)) t.id]
-        : [for (final t in _flow.from(c).site.tabs) t.id],
-    reads: const Reads(vars: {ModelVar.tabs}),
+  /// the site's.
+  static final targetIn = Expr.choose<List<TabId>, TabFlow>(
+    when: _restTabs.isEmpty,
+    then: _tabIds(_site.value),
+    otherwise: _restIds,
   );
+
+  /// The page went away, which only a world that lets it go (`PageGoes`)
+  /// gives: the code always lets it.
+  static final _pageGone =
+      Expr.ofConstant<bool, TabFlow>(ModelConst.pageGoes, run: (_) => true) &
+      ~_up;
+
+  /// The switch's target left the list meanwhile, or the page went away.
+  static final _targetGone = _pageGone | ~targetIn.has(_tab.value);
+
+  /// A rebind runs on a page that is up: the read before it ended the
+  /// switch on one gone (`Inv_RebindsUp`).
+  static final _onPageUp = Note<TabFlow>((c) {
+    assert(_up.run(c), 'a tab rebind runs on a page that is up (TAB-003)');
+  }, reads: _up.reads);
   static SiteTab? _targetOf(StepView<TabFlow> c) {
     final id = _tab.of(c);
     for (final t in _rest.isSet(c) ? _rest.of(c) : _flow.from(c).site.tabs) {
@@ -328,10 +345,11 @@ abstract final class TabTable {
   /// site shares: it leaves the loaded sites, and its activation for the
   /// new route starts in the same turn (LIR-024).
   static final List<Effect<TabFlow>> _rebindsAs = [
+    _onPageUp,
     Act.of([
       _active.except(_site.value, to: _tab.value),
       _tabs.except(_site.value, to: _installed),
-      ...TabVars.dropped(_site.value, kept: _targetIn, keys: TabVars.ids()),
+      ...TabVars.dropped(_site.value, kept: targetIn, keys: TabVars.ids()),
       _loaded.becomes(_loaded.value.less(_site.value.asSet)),
       ...TabVars.rebound(
         _site.value,
@@ -355,7 +373,7 @@ abstract final class TabTable {
   static final warmAfterNow = TabVars.warmAfter<SiteId, TabFlow>(keys: TabVars.ids<TabFlow>()).call([
     _site.value,
     _tab.value,
-    _targetIn,
+    targetIn,
   ]);
 
   /// A tap or a preload is about to add a site the views it counted did
@@ -375,7 +393,7 @@ abstract final class TabTable {
     _site.value,
     keys: TabVars.ids<TabFlow>(),
     tab: _tab.value,
-    kept: _targetIn,
+    kept: targetIn,
     joining: _sitesJoin,
     limits: (
       own: Constant<int, TabFlow>(
@@ -399,10 +417,11 @@ abstract final class TabTable {
   /// List, pointer and webview moved in one turn; the view shown before
   /// stays warm as the limit lets it (TAB-023).
   static final List<Effect<TabFlow>> _rebinds = [
+    _onPageUp,
     Act.of([
       _active.except(_site.value, to: _tab.value),
       _tabs.except(_site.value, to: _installed),
-      ...TabVars.dropped(_site.value, kept: _targetIn, keys: TabVars.ids()),
+      ...TabVars.dropped(_site.value, kept: targetIn, keys: TabVars.ids()),
       _tier.except(_site.value, to: _residentIfLoaded),
       ...TabVars.rebound(
         _site.value,
@@ -410,7 +429,7 @@ abstract final class TabTable {
         tab: _tab.value,
         label: _labelTla,
         loaded: _loaded.value,
-        warmth: KeepsWarm(kept: _targetIn, victim: warmVictim.it),
+        warmth: KeepsWarm(kept: targetIn, victim: warmVictim.it),
       ),
     ], then: (c) => _page.from(c).rebind(c)),
   ];
@@ -418,15 +437,15 @@ abstract final class TabTable {
   static final _live =
       _currentVar.value.eq(_site.value) | _loaded.value.has(_site.value);
 
-  /// The duplicate's source is still the site's (and the page is there).
-  static final _sourceStays = Expr.handPaired<bool, TabFlow>(
-    HandPaired.duplicateSourceStays,
-    tla: 'fl[f].tab \\in tabs[fl[f].site]',
-    run: (c) =>
-        _page.from(c).mounted &&
-        _flow.from(c).site.tabs.any((t) => t.id == _tab.of(c)),
-    reads: const Reads(vars: {ModelVar.tabs}),
-  );
+  /// The duplicate's source is still the site's while the page is up: the
+  /// duplicate holds the tab gate across its awaits, so no close takes it
+  /// meanwhile (`Inv_DupSourceListed`).
+  static final _sourceListed = Note<TabFlow>((c) {
+    assert(
+      _tabIds(_site.value).has(_tab.value).run(c),
+      "a duplicate's source stays listed while the page is up (TAB-010)",
+    );
+  }, reads: _tabIds(_site.value).has(_tab.value).reads);
   static final _residentIfLoaded = Expr.choose<SiteLifecycleState, TabFlow>(
     when: _loaded.value.has(_site.value),
     then: Expr.constant(SiteLifecycleState.resident, tla: '"resident"'),
@@ -823,7 +842,7 @@ abstract final class TabTable {
       // the one it is on already is nothing; dropped while a handler runs.
       TabPlace.openTab => Step.input(
         ActivationStep.openTab,
-        enabled: _tabbedCurrent,
+        enabled: _up & _tabbedCurrent,
         pick: _eachTab,
         site: _current,
         tab: _chosenTab,
@@ -846,7 +865,7 @@ abstract final class TabTable {
       // switch parks the tab the site was on (TAB-005).
       TabPlace.newTab => Step.input(
         ActivationStep.newTab,
-        enabled: _tabbedCurrent & _hasFresh,
+        enabled: _up & _tabbedCurrent & _hasFresh,
         site: _current,
         branches: [_dropped],
         otherwise: Otherwise(
@@ -871,7 +890,7 @@ abstract final class TabTable {
       // out finds it gone and takes back what it saves (TAB-003).
       TabPlace.closeTab => Step.input(
         ActivationStep.closeTab,
-        enabled: _tabbedCurrent & (~_survivors.isEmpty | _hasFresh),
+        enabled: _up & _tabbedCurrent & (~_survivors.isEmpty | _hasFresh),
         pick: _eachTab,
         site: _current,
         tab: _chosenTab,
@@ -907,7 +926,7 @@ abstract final class TabTable {
       // (TAB-010); its back stack is read first, then written to the copy.
       TabPlace.duplicateTab => Step.input(
         ActivationStep.duplicateTab,
-        enabled: _tabbedCurrent & _hasFresh,
+        enabled: _up & _tabbedCurrent & _hasFresh,
         site: _current,
         branches: [_dropped],
         otherwise: Otherwise(
@@ -934,7 +953,7 @@ abstract final class TabTable {
       // dropped now and one landing then.
       TabPlace.reroute => Step.input(
         ActivationStep.reroute,
-        enabled: _containers,
+        enabled: _up & _containers,
         pick: _eachRerouted,
         site: _rerouted,
         branches: [_dropped],
@@ -956,6 +975,7 @@ abstract final class TabTable {
       // handler runs.
       TabPlace.homeLanding => Step.input(
         ActivationStep.homeLanding,
+        enabled: _up,
         pick: _eachLanded,
         site: _landed,
         branches: [_dropped],
@@ -974,7 +994,7 @@ abstract final class TabTable {
       // may not be dropped (LIR-034).
       TabPlace.ownerRun => Step.input(
         ActivationStep.ownerRun,
-        enabled: ~tabBusy.value,
+        enabled: _up & ~tabBusy.value,
         pick: _eachOwnerRun,
         site: _ownerRunning,
         branches: [],
@@ -992,6 +1012,7 @@ abstract final class TabTable {
       // dropped while a handler runs.
       TabPlace.childTab => Step.input(
         ActivationStep.childTab,
+        enabled: _up,
         pick: _eachChildOwner,
         site: _childOwner,
         branches: [_dropped],
@@ -1011,7 +1032,7 @@ abstract final class TabTable {
       // code waits for one, since the insert may not be lost (TAB-006).
       TabPlace.parkChild => Step.input(
         ActivationStep.parkChild,
-        enabled: ~tabBusy.value,
+        enabled: _up & ~tabBusy.value,
         pick: _eachChildOwner,
         site: _childOwner,
         otherwise: Otherwise(
@@ -1032,7 +1053,7 @@ abstract final class TabTable {
       // be lost.
       TabPlace.reopenTab => Step.input(
         ActivationStep.reopenTab,
-        enabled: ~tabBusy.value,
+        enabled: _up & ~tabBusy.value,
         pick: _eachChildOwner,
         site: _childOwner,
         otherwise: Otherwise(
@@ -1090,7 +1111,7 @@ abstract final class TabTable {
     first: [
       Branch(
         StepOutcome.gone,
-        when: ~_targetIn.has(_tab.value),
+        when: _targetGone,
         then: [],
         next: to(TabPlace.done),
       ),
@@ -1149,7 +1170,7 @@ abstract final class TabTable {
         branches: [
           Branch(
             StepOutcome.gone,
-            when: ~_targetIn.has(_tab.value),
+            when: _targetGone,
             then: [],
             next: to(TabPlace.done),
           ),
@@ -1387,7 +1408,7 @@ abstract final class TabTable {
         ),
       ),
       // The copy joins the list beside its source, or is dropped with its
-      // file when the source left meanwhile.
+      // file when the page went away meanwhile.
       TabPlace.tDupInsert => Step(
         ActivationStep.dupInsert,
         holds: null,
@@ -1395,7 +1416,7 @@ abstract final class TabTable {
         branches: [
           Branch(
             StepOutcome.gone,
-            when: ~_sourceStays,
+            when: _pageGone,
             then: [],
             next: Expr.choose(
               when: _wrote.value,
@@ -1407,6 +1428,7 @@ abstract final class TabTable {
         otherwise: Otherwise(
           StepOutcome.go,
           then: [
+            _sourceListed,
             Act.of([
               _tabs.except(_site.value, to: _withCopy),
               // The copy runs as its source did and follows its link.

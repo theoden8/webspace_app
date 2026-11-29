@@ -166,6 +166,10 @@ enum ModelVar {
     'the app on screen (environment)',
     type: r'fore \in BOOLEAN',
   ),
+  page(
+    'the page is up: WebSpacePage mounted (State.mounted, the platform)',
+    type: r'page \in BOOLEAN',
+  ),
   dns(
     '[lvl |-> the app-wide DNS level, levels |-> the levels whose lists are downloaded] (DnsBlockService)',
     type: r'dns \in [lvl : 0..5, levels : SUBSET (1..5)]',
@@ -340,6 +344,7 @@ enum ModelConst {
   importMerges(ConstKind.off, range: r'BOOLEAN', follows: {importing}),
   resettable(ConstKind.set, range: r'SUBSET Sites'),
   rebuilt(ConstKind.set, range: r'SUBSET Sites'),
+  pageGoes(ConstKind.off, range: r'BOOLEAN'),
   joining(ConstKind.set, range: r'SUBSET Sites'),
   clashing(ConstKind.set, range: r'SUBSET Sites'),
   boxed(

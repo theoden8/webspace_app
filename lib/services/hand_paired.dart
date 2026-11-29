@@ -27,13 +27,6 @@ enum HandPaired implements Pairing {
   /// none (`0`) for one no link opened (LIR-034).
   childLinks,
 
-  /// The tabs a target has to be among, none once the page is gone.
-  targetAmong,
-
-  /// A duplicate's source still the site's, with the page there
-  /// (`fl[f].tab \in tabs[fl[f].site]`).
-  duplicateSourceStays,
-
   /// The notification sites a wake checks headless
   /// (`IF Containers THEN (Notified \cap Listed) \ loaded ELSE {}`): a site
   /// off the list has no candidate to check.

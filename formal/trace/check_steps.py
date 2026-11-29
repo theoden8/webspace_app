@@ -68,13 +68,14 @@ def tla_state(s, max_tabs=1):
     core = ("rows |-> %s, loaded |-> %s, current |-> %d, version |-> %d, "
             "marker |-> [t |-> %d, v |-> %d], tier |-> %s, jar |-> %s, "
             "stored |-> %s, nested |-> %d, headless |-> %s, fore |-> %s, "
-            "dns |-> [lvl |-> %d, levels |-> %s], told |-> %s") % (
+            "page |-> %s, dns |-> [lvl |-> %d, levels |-> %s], told |-> %s") % (
         tla_seq(str(r) for r in s["rows"]), tla_set(s["loaded"]),
         s["current"], s["version"], s["marker"][0], s["marker"][1],
         tla_seq('"%s"' % t for t in s["tier"]), tla_set(s["jar"]),
         tla_seq(tla_set(x) for x in s["stored"]), s.get("nested", 0),
         tla_set(s.get("headless", [])),
         "TRUE" if s.get("fore", True) else "FALSE",
+        "TRUE" if s.get("page", True) else "FALSE",
         s.get("dns", {}).get("lvl", 0),
         tla_set(s.get("dns", {}).get("levels", [])),
         tla_seq(str(t) for t in s.get("told", [-1] * len(s["tier"]))))
@@ -158,7 +159,7 @@ def module(name, trace, variables):
         "Proj == [rows |-> rows, loaded |-> loaded, current |-> current,",
         "         version |-> version, marker |-> marker, tier |-> tier,",
         "         jar |-> jar, stored |-> stored, nested |-> nested,",
-        "         headless |-> headless, fore |-> fore,",
+        "         headless |-> headless, fore |-> fore, page |-> page,",
         "         dns |-> dns, told |-> told%s%s]" % (
             "".join(", %s |-> %s" % (v, v) for v in TAB_VARS)
             if trace.get("tabbed") else "",
@@ -173,6 +174,7 @@ def module(name, trace, variables):
         "        /\\ jar = S[St[r]].jar /\\ stored = S[St[r]].stored",
         "        /\\ nested = S[St[r]].nested",
         "        /\\ headless = S[St[r]].headless /\\ fore = S[St[r]].fore",
+        "        /\\ page = S[St[r]].page",
         "        /\\ dns = S[St[r]].dns /\\ told = S[St[r]].told",
         *(["        /\\ %s = S[St[r]].%s" % (v, v) for v in ARCHIVE_VARS]
           if boxed(trace) else [
