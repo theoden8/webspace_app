@@ -635,16 +635,15 @@ abstract final class TabTable {
   /// (LIR-034): a listed site where its handler named an opener at its
   /// input ([_eachChildOpener]), none (`0`) for one no link opened.
   static final _eachChildLink = Pick<SiteId?, TabFlow>(
-    Expr.op(
-      HandPaired.childLinks,
-      tla: r'IF fl[f].copyAs = 0 THEN {0} ELSE Listed',
+    Expr.chosen(
+      among: Expr.choose<Iterable<SiteId?>, TabFlow>(
+        when: _copyAs.value.eq(_noLink),
+        then: _noLink.asSet,
+        otherwise: _listed,
+      ),
       run: (c) => [
         _childLinks.from(c).of(_flow.from(c).fresh!, owner: _site.of(c)),
       ],
-      reads: const Reads(
-        vars: {ModelVar.link, ModelVar.host},
-        base: {BaseOp.listed},
-      ),
     ),
     name: 'lk',
   );

@@ -82,16 +82,15 @@ captureSteps<S, W extends Capturing, P extends Enum>({
   final noBytes = Expr.constant<Uint8List?, W>(null, tla: '0');
   // The tab is still listed, and still runs as the site whose key the
   // capture began under: a reroute between them moved it to another key.
-  final holds = Expr.handPaired<bool, W>(
-    HandPaired.captureHolds,
-    tla: '${tab.value.tla} \\in tabs[${of.site.tla}] /\\ '
-        'host[${of.site.tla}][${tab.value.tla}] = ${keyedAs.value.tla}',
-    run: (c) => inFlight.from(c).capture?.stillHolds() ?? false,
-    reads: tab.value.reads +
-        of.site.reads +
-        keyedAs.value.reads +
-        const Reads(vars: {ModelVar.tabs, ModelVar.host}),
+  // Both read off the site's tabs and their hosts ([CaptureOf.hosts]).
+  final listed = Indexed<S, Iterable<TabId>, W>.reported(
+    ModelVar.tabs,
+    read: (w, {required at}) => of.hosts(w, site: at).keys,
   );
+  final hosts = hostReported<S, W>(read: of.hosts);
+  final holds =
+      listed.at(of.site).has(tab.value) &
+      keyedAs.value.eq(hosts.at(of.site).at(tab.value.unwrapped));
   // A site whose tab keeps no back stack gives the capture nothing to
   // read, whether or not the model follows its tabs, and neither does a
   // flow that keeps none.

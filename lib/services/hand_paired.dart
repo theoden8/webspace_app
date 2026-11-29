@@ -23,10 +23,6 @@ enum HandPaired implements Pairing {
   /// the bytes.
   tabLabel,
 
-  /// The site a child tab runs as while its opener routes outbound links,
-  /// none (`0`) for one no link opened (LIR-034).
-  childLinks,
-
   /// The notification sites a wake checks headless
   /// (`IF Containers THEN (Notified \cap Listed) \ loaded ELSE {}`): a site
   /// off the list has no candidate to check.
@@ -35,10 +31,6 @@ enum HandPaired implements Pairing {
   /// The levels a prune may drop as it is asked: any held but the app-wide
   /// level and those a listed site asks for (DNS-021).
   dnsPrunes,
-
-  /// A capture still keyed to its tab (`tab \in tabs[site]`): the key names
-  /// the tab's container too, which nothing in the model flips.
-  captureHolds,
 
   /// A capture with nothing to read (`site \in NoNavState`, or a flow that
   /// keeps no back stack).
