@@ -90,9 +90,10 @@ is what a designer interacts with.
 #### Scenario: A change breaks the web compile
 
 - **GIVEN** a change to any file either entrypoint reaches
-- **WHEN** the `design-web` CI job runs `scripts/design_web.sh gallery` and
-  `scripts/design_web.sh app`
-- **THEN** a compile failure fails the job, before any card is shot
+- **WHEN** `scripts/design_web.sh gallery` and `scripts/design_web.sh app` run
+  before the push (CI builds nothing for web), as
+  `DESIGN_WEB=1 node --test test/js/design_web_build.test.js` runs them
+- **THEN** a compile failure fails the run, before any card is shot
 
 #### Scenario: The engine is local
 

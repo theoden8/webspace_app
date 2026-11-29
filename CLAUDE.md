@@ -411,7 +411,10 @@ anyone else is case by case and gets its own licence file. Full workflow and con
 (canvas output, local fonts, web-clean check, refresh protocol):
 [tool/design_gallery/CLAUDE.md](tool/design_gallery/CLAUDE.md). Spec:
 [openspec/specs/design-gallery/spec.md](openspec/specs/design-gallery/spec.md);
-DESIGN-001 (every UI file compiles for web) is `npm run design:check`, run by hand.
+DESIGN-001 (every UI file compiles for web) is `npm run design:check`, run by hand;
+DESIGN-002 (both targets build, engine and Roboto local) is
+`DESIGN_WEB=1 node --test test/js/design_web_build.test.js`, run before a push
+that touches what either entrypoint reaches.
 
 ## Recurring bugs (`docs/bugs/`)
 
