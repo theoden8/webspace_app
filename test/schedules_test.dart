@@ -94,6 +94,9 @@ final class ToyWorld implements ScheduledWorld<Toy> {
   }
 
   @override
+  bool atRest(Toy action) => false;
+
+  @override
   ActivationStep? inputOf(Toy action) => switch (action) {
     Wait() => _input,
     Inc() => _counter,

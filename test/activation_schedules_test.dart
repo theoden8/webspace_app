@@ -370,6 +370,13 @@ const _regressions =
         ],
         script: [Tap(0)],
       ),
+      // A page signs in once the switch to it has settled, and the next
+      // switch saves that session for it alone (ISO-003).
+      'a session the page wrote after its switch goes with its site': (
+        page: _threeBases,
+        setup: [],
+        script: [Tap(0), Login(0), Tap(1), Tap(0)],
+      ),
       // A home reset's unload picks its site, so it backs off once a tap
       // has made the site its target or put it on screen (BUG-033).
       'a home reset backs off from a site a tap opens (BUG-033)': (

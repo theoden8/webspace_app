@@ -1,2 +1,1 @@
 # Action	outcome ("-" for none)	why no schedule takes it
-Login	-	a sign-in is a setup step, before the script the trace records

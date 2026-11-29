@@ -80,6 +80,11 @@ abstract interface class ScheduledWorld<A> implements WalkWorld<A> {
   /// the world or the code dropped, which reads only what that step's
   /// guard does.
   ActivationStep? inputOf(A action);
+
+  /// Whether [action] lands only at rest, as a page's sign-in does: a
+  /// schedule starts it once every flow has finished, and settles it before
+  /// the next choice.
+  bool atRest(A action);
 }
 
 /// Which two steps the code marks run in either order to one state: what
@@ -549,7 +554,9 @@ Future<({List<String> trace, _Outcome outcome})> _runSchedule<A>({
           ...own.take(1),
           for (var i = 0; i < pending.length; i++)
             if (own.isEmpty || i != own.first) i,
-          if (next < script.length) null,
+          if (next < script.length &&
+              (!w.atRest(script[next]) || (pending.isEmpty && w.idle)))
+            null,
         ];
         if (options.isEmpty) break;
         final free = own.isEmpty;
@@ -589,6 +596,7 @@ Future<({List<String> trace, _Outcome outcome})> _runSchedule<A>({
           last = flow;
           released = null;
           w.start(script[flow]);
+          if (w.atRest(script[flow])) await w.settle();
         }
         await quiesce(w);
         _running = null;
