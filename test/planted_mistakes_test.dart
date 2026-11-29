@@ -495,6 +495,12 @@ _Catch _catching(Mutant m) => switch (m) {
     script: const [OpenTab(0, tab: 1), CloseTab(0, tab: 0)],
     breaks: 'a tab handler took the gate another held',
   ),
+  Mutant.dupsourceclosed => _By(
+    world: (d) => ActivationWorld(_mixed, tabbed: true, declared: d),
+    setup: const [Tap(0)],
+    script: const [DuplicateTab(0), CloseTab(0, tab: 0)],
+    breaks: 'a tab handler took the gate another held',
+  ),
   Mutant.navtagatreply => _By(
     world: (d) => ActivationWorld(_mixed, tabbed: true, declared: d),
     setup: const [Tap(0), OpenTab(0, tab: 1), Tap(1)],

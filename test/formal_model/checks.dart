@@ -134,6 +134,10 @@ enum Inv {
   /// no switch in flight reaches its rebind (TAB-003).
   rebindsUp(reads: {ModelVar.fl, ModelVar.page}),
 
+  /// A duplicate's source stays listed while the page is up: the duplicate
+  /// holds the tab gate across its awaits, so no close takes it (TAB-010).
+  dupSourceListed(reads: {ModelVar.fl, ModelVar.page, ModelVar.tabs}),
+
   /// One tab handler at a time (`TabHandlingGate`): an input that would
   /// start a tab flow while one is in flight ends at once, so a switch's
   /// capture never meets a close or a reroute of the tab it keys by
@@ -217,6 +221,7 @@ const _tabs = [
   Inv.warmLimit,
   Inv.viewsCapped,
   Inv.rebindsUp,
+  Inv.dupSourceListed,
 ];
 
 /// A world `activation.tla` is checked in: its constants, and what holds
@@ -843,6 +848,22 @@ enum ActivationWorld {
         "site 1's child tabs, switched to or parked, each running as any "
         'listed site and following any, beside its reroutes and switches '
         '(TAB-006, LIR-032, LIR-034)',
+  ),
+  // The page may go away beside a child tab's reroute and a duplicate:
+  // both are in flight under the tab gate as the page goes.
+  tabsPageGoneContainers(
+    cookies: Cookies.containers,
+    coldStart: false,
+    inputs: 3,
+    tabbed: {1},
+    maxTabs: 3,
+    env: {Env.pageGoes},
+    allowed: {'ChildTab', 'DuplicateTab', 'Reroute', 'Tap'},
+    invariants: [..._core, ..._tabs],
+    holds:
+        "site 1's child tab rerouted and a tab duplicated while the page "
+        'may go away: neither lands a tab on a page gone (TAB-003, TAB-010, '
+        'LIR-034)',
   ),
   tabsResetContainers(
     cookies: Cookies.containers,
@@ -1733,6 +1754,14 @@ enum Mutant {
     doc:
         'a close that does not wait for the tab gate, starting beside a '
         'switch in flight (TAB-003, caught)',
+  ),
+  dupsourceclosed(
+    world: ActivationWorld.tabs,
+    slice: (allowed: {'Tap', 'DuplicateTab', 'CloseTab'}),
+    caught: Breaks(Inv.dupSourceListed),
+    doc:
+        'a close that does not wait for the tab gate, closing the tab a '
+        'duplicate in flight copies (TAB-010, caught)',
   ),
   pagegonerebinds(
     world: ActivationWorld.tabsPageGone,

@@ -315,8 +315,14 @@ abstract final class TabTable {
     otherwise: _restIds,
   );
 
+  /// The page went away, which only a world that lets it go (`PageGoes`)
+  /// gives: the code always lets it.
+  static final _pageGone =
+      Expr.ofConstant<bool, TabFlow>(ModelConst.pageGoes, run: (_) => true) &
+      ~_up;
+
   /// The switch's target left the list meanwhile, or the page went away.
-  static final _targetGone = ~_up | ~targetIn.has(_tab.value);
+  static final _targetGone = _pageGone | ~targetIn.has(_tab.value);
 
   /// A rebind runs on a page that is up: the read before it ended the
   /// switch on one gone (`Inv_RebindsUp`).
@@ -431,8 +437,15 @@ abstract final class TabTable {
   static final _live =
       _currentVar.value.eq(_site.value) | _loaded.value.has(_site.value);
 
-  /// The duplicate's source is still the site's, and the page is up.
-  static final _sourceStays = _up & _tabIds(_site.value).has(_tab.value);
+  /// The duplicate's source is still the site's while the page is up: the
+  /// duplicate holds the tab gate across its awaits, so no close takes it
+  /// meanwhile (`Inv_DupSourceListed`).
+  static final _sourceListed = Note<TabFlow>((c) {
+    assert(
+      _tabIds(_site.value).has(_tab.value).run(c),
+      "a duplicate's source stays listed while the page is up (TAB-010)",
+    );
+  }, reads: _tabIds(_site.value).has(_tab.value).reads);
   static final _residentIfLoaded = Expr.choose<SiteLifecycleState, TabFlow>(
     when: _loaded.value.has(_site.value),
     then: Expr.constant(SiteLifecycleState.resident, tla: '"resident"'),
@@ -1395,7 +1408,7 @@ abstract final class TabTable {
         ),
       ),
       // The copy joins the list beside its source, or is dropped with its
-      // file when the source left meanwhile.
+      // file when the page went away meanwhile.
       TabPlace.tDupInsert => Step(
         ActivationStep.dupInsert,
         holds: null,
@@ -1403,7 +1416,7 @@ abstract final class TabTable {
         branches: [
           Branch(
             StepOutcome.gone,
-            when: ~_sourceStays,
+            when: _pageGone,
             then: [],
             next: Expr.choose(
               when: _wrote.value,
@@ -1415,6 +1428,7 @@ abstract final class TabTable {
         otherwise: Otherwise(
           StepOutcome.go,
           then: [
+            _sourceListed,
             Act.of([
               _tabs.except(_site.value, to: _withCopy),
               // The copy runs as its source did and follows its link.

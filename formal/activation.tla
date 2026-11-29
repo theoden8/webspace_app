@@ -475,6 +475,11 @@ Inv_HeldBuilt == \A s \in Tabbed : held[s] # NoQueued => held[s].t = built[s]
 \* gone, no switch in flight reaches its rebind. Stated over the rebind's
 \* place, apart from the reads that end a switch on a page gone.
 Inv_RebindsUp == \A f \in Flows : fl[f].pc = "tRebind" => page
+\* TAB-010: a duplicate's source stays listed while the page is up: the
+\* duplicate holds the tab gate across its awaits, so no close takes it,
+\* and only the page going away ends it before its insert.
+Inv_DupSourceListed == \A f \in Flows :
+    fl[f].pc = "tDupInsert" /\ page => fl[f].tab \in tabs[fl[f].site]
 \* TAB-023: a switch to a tab that kept a warm view shows that view: no
 \* switch builds its target anew, as its epoch would say (ghost).
 Inv_WarmNotRebuilt == ~rebuiltWarm

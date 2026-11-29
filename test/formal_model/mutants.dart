@@ -841,7 +841,7 @@ Tables mutated(Mutant m) => switch (m) {
       ),
     ),
   ),
-  Mutant.tabgateopen => _with(
+  Mutant.tabgateopen || Mutant.dupsourceclosed => _with(
     tabInputs: _without(
       tables.tabInputs,
       step: ActivationStep.closeTab,
