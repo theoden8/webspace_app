@@ -2093,6 +2093,9 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
   }
 
   @override
+  bool atRest(SiteAction action) => action is Login;
+
+  @override
   ActivationStep? inputOf(SiteAction action) => switch (action) {
     Tap() => ActivationStep.tap,
     GoHome() => ActivationStep.goHome,
@@ -2817,9 +2820,12 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
         if (wakes && sites.fore) wakeEngine.background(_wake);
       case Foreground():
         if (!sites.fore) wakeEngine.foreground(_wake);
+      case Login(:final slot):
+        if (n > 0 && sites.isLoadedAt(slot % n)) {
+          _track(_signIn(at(slot)));
+        }
       case Reply() ||
           Settle() ||
-          Login() ||
           Fails() ||
     ImportStore() ||
           Retap() ||
