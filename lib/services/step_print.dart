@@ -265,7 +265,10 @@ extension TablePrint<W, P extends Enum> on StepTable<W, P> {
         if (s.environment && s.granted != null)
           (of: ModelConst.coldStart, set: true),
       },
-      guard: {...?s.enabled?.reads.vars},
+      guard: {
+        ...?s.enabled?.reads.vars,
+        for (final b in s.enabled?.reads.base ?? const <BaseOp>{}) ...b.reads,
+      },
       arms: [for (final (i, arm) in arms.indexed) row(arm, at: i)],
     );
   }

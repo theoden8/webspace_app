@@ -15,10 +15,6 @@ abstract interface class Pairing implements Enum {}
 /// fails on a site that names none, and on a value no site or two sites
 /// name.
 enum HandPaired implements Pairing {
-  /// An archive open with none of its sites gone
-  /// (`Archive # {} /\ Archive \cap gone = {}`).
-  archiveOpen,
-
   /// The bytes' label (`fl[f].label`), the model's alone: the code holds
   /// the bytes.
   tabLabel,
