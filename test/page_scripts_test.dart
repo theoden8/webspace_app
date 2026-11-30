@@ -23,10 +23,14 @@ WebViewConfig _config({
   List<UserScriptConfig> scripts = const [],
   void Function(String url)? onLinkNewTab,
   bool installedApp = true,
+  String userAgent = '',
 }) =>
     WebViewConfig(
       posture: WebViewModel(
-              initUrl: _home, userScripts: scripts, installedApp: installedApp)
+              initUrl: _home,
+              userScripts: scripts,
+              installedApp: installedApp,
+              userAgent: userAgent)
           .sitePosture(
         globalUserScripts: const <UserScriptConfig>[],
         isolation: fakeContainers(),
@@ -125,6 +129,21 @@ void main() {
         reason: 'a popup runs as the site');
     expect(groups(installedApp: false, own: (keys: null)),
         isNot(contains(ShimGroup.displayMode)));
+  });
+
+  test('under Tracking Protection a browser that cannot install apps keeps '
+      'the installed answer from the page, not the colour from the bar '
+      '(PWA-004)', () {
+    Set<ShimGroup> groups(String userAgent) => _groups(PageScripts
+            .buildPageScripts(_config(userAgent: userAgent), own: (keys: null))
+            .userScripts)
+        .toSet();
+    const desktopFirefox =
+        'Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0';
+    expect(groups(desktopFirefox), isNot(contains(ShimGroup.displayMode)));
+    expect(groups(desktopFirefox), contains(ShimGroup.themeColorWatcher));
+    expect(groups(''), contains(ShimGroup.displayMode),
+        reason: 'the webview\'s own user agent is the installed app\'s');
   });
 
   test('a popup takes the shims of the site that spawned it', () {

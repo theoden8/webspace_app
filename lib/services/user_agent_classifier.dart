@@ -50,6 +50,20 @@ enum UaEngine { gecko, webkit, blink, unknown }
 
 final RegExp _geckoBuildToken = RegExp(r'gecko/\d');
 
+/// Whether the browser [ua] claims can install a web app, so a page it shows
+/// may run in `display-mode: standalone` (PWA-004). Chromium browsers install
+/// them, Safari adds them to the Home Screen and the Dock, Firefox only on
+/// Android; desktop Firefox cannot. Empty is the host webview's own user
+/// agent, which the installed app is. An engine this cannot name is refused.
+bool installsWebApps(String? ua) {
+  if (ua == null || ua.isEmpty) return true;
+  return switch (inferUaEngine(ua)) {
+    UaEngine.blink || UaEngine.webkit => true,
+    UaEngine.gecko => !isDesktopUserAgent(ua),
+    UaEngine.unknown => false,
+  };
+}
+
 /// Infer the JS engine a [ua] claims. iOS mandates WebKit, so any Apple
 /// mobile-browser brand token (FxiOS/CriOS/EdgiOS/OPiOS) classifies as
 /// [UaEngine.webkit] regardless of brand. Real Gecko carries a `Gecko/<digits>`

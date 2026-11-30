@@ -251,7 +251,7 @@ final class _PageShims {
             buildThemeColorSchemeShim(toldScheme(posture.page.theme)),
           ],
         ShimGroup.displayMode => [
-            if (posture.page.installedApp) PageJs.displayMode.script,
+            if (posture.page.standalone) PageJs.displayMode.script,
           ],
         ShimGroup.worker => [
             ?buildWorkerShimScript(workerScopeBodies(scoped)),

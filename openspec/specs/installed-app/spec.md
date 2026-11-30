@@ -89,6 +89,34 @@ incognito site, which keeps it in memory only.
 
 ---
 
+### Requirement: PWA-004 - Tracking Protection Keeps The Answer Consistent
+
+Under Tracking Protection, an installed-app site's pages SHALL be told they
+run installed (PWA-001) only when the browser the site's user agent names
+could have installed it: the webview's own user agent, any Chromium browser,
+Safari (Home Screen and Dock), and Firefox on Android. A user agent naming
+desktop Firefox, or an engine the classifier cannot name, SHALL leave the
+engine's own answer, so a site never sees an installed app its claimed
+browser could not have made. The switch keeps its stored value, the bar
+keeps the site's colour (PWA-002), which the site never sees, and the
+Behaviour row SHALL say that the site is not told. Without Tracking
+Protection the switch alone decides.
+
+#### Scenario: Desktop Firefox under Tracking Protection
+
+**Given** a site with `installedApp` on, Tracking Protection on and a desktop Firefox user agent
+**When** its webview is built
+**Then** no display-mode script is installed
+**And** the theme-colour watcher still is
+
+#### Scenario: The webview's own user agent under Tracking Protection
+
+**Given** a site with `installedApp` on, Tracking Protection on and no user agent of its own
+**When** its page evaluates `matchMedia('(display-mode: standalone)').matches`
+**Then** the answer is `true`
+
+---
+
 ### Requirement: PWA-003 - One Switch, On By Default
 
 `installedApp` SHALL be one switch on the site's Behaviour screen, on for a

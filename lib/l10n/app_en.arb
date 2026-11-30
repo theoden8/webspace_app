@@ -2468,6 +2468,10 @@
   "@siteSettingsInstalledAppHint": {
     "description": "Hint body for the 'Act as an installed app' switch: what the site is told and how the top bar changes colour."
   },
+  "siteSettingsInstalledAppWithheld": "Tracking Protection keeps this from the site: the browser it sees can't install apps",
+  "@siteSettingsInstalledAppWithheld": {
+    "description": "Subtitle under the 'Act as an installed app' switch, shown while Tracking Protection is on and the site's user agent names a browser that cannot install web apps (such as desktop Firefox): the top bar still takes the site's colour, but the site itself is not told it runs as an installed app, which would contradict that browser."
+  },
   "siteSettingsTabs": "Tabs",
   "@siteSettingsTabs": {
     "description": "Switch label in a site's Behaviour settings: whether this site can keep several pages open at once, like browser tabs."

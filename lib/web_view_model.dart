@@ -682,6 +682,12 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
       choice: Scoped.fromStored(lockdownModeEnabled),
       trackingProtection: trackingProtectionEnabled);
 
+  /// Whether its pages are told it runs installed (PWA-001, PWA-004).
+  bool get effectiveStandalone => resolveStandalone(
+      installedApp: installedApp,
+      trackingProtection: trackingProtectionEnabled,
+      presentedUserAgent: effectiveUserAgentOrNull);
+
   bool _forcedByTrackingProtection(TrackingProtectionForce force,
           {required bool stored}) =>
       force.resolve(
@@ -827,7 +833,7 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
         externalLinks: effectiveExternalLinkMode,
         signInPopups: effectiveSignInPopups,
         notifications: effectiveNotificationsEnabled,
-        installedApp: installedApp,
+        standalone: effectiveStandalone,
         extensions: extensionPlan,
       ),
     );
@@ -1614,7 +1620,7 @@ bool dispatch(NavigationDecision decision,
                   },
                 )
               : null,
-          siteTheme: posture.page.installedApp
+          siteTheme: id.installedApp
               ? SiteThemeTarget(onColor: (color) {
                   if (!offerThemeColor(color)) return;
                   stateSetterF?.call();

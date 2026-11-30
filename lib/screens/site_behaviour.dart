@@ -143,6 +143,8 @@ extension BehaviourChoicesEdit on BehaviourChoices {
 class SiteBehaviourValues {
   const SiteBehaviourValues({
     required this.archived,
+    required this.trackingProtection,
+    required this.presentedUserAgent,
     required this.htmlSource,
     required this.choices,
   });
@@ -151,13 +153,31 @@ class SiteBehaviourValues {
   /// for the settings ARCH-006 folds.
   final bool archived;
 
+  /// Not edited here: under Tracking Protection an installed-app site's
+  /// pages are told so only where the browser they see could install it
+  /// (PWA-004). Empty is the webview's own.
+  final bool trackingProtection;
+  final String presentedUserAgent;
+
   /// Where the site's HTML comes from (`htmlSourceFor`), which decides
   /// whether HTML caching can be in effect at all.
   final HtmlSource htmlSource;
   final BehaviourChoices choices;
 
   SiteBehaviourValues withChoices(BehaviourChoices next) => SiteBehaviourValues(
-      archived: archived, htmlSource: htmlSource, choices: next);
+      archived: archived,
+      trackingProtection: trackingProtection,
+      presentedUserAgent: presentedUserAgent,
+      htmlSource: htmlSource,
+      choices: next);
+
+  /// The site runs as an installed app, but its pages are not told so.
+  bool get installedAppWithheld =>
+      choices.installedApp &&
+      !resolveStandalone(
+          installedApp: choices.installedApp,
+          trackingProtection: trackingProtection,
+          presentedUserAgent: presentedUserAgent);
 
   bool effectiveAlwaysOpenHome({required bool incognito}) =>
       resolveAlwaysOpenHome(
@@ -545,6 +565,9 @@ class _SiteBehaviourScreenState extends State<SiteBehaviourScreen>
           SettingTile(
             title: loc.siteSettingsInstalledApp,
             hint: loc.siteSettingsInstalledAppHint,
+            subtitle: _values.installedAppWithheld
+                ? loc.siteSettingsInstalledAppWithheld
+                : null,
             control: Toggle(value: _choices.installedApp,
                 onChanged: (value) => _update(_choices.copyWith(installedApp: value))),
           ),
