@@ -18,6 +18,13 @@ extension ModelFixture on WebViewModel {
 
   void setTier(SiteLifecycleState to) =>
       tierCell.write(at: this, to: to, commit: const Commit.fixture());
+
+  /// The site with its webview built for its active tab, as the frame
+  /// builds a loaded site's.
+  WebViewModel framed() {
+    tabBinding.frame(activeTabId, commit: const Commit.fixture());
+    return this;
+  }
 }
 
 /// The lists as a test sets them up, or changes them where a test stands in

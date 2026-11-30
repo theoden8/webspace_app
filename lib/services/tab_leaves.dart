@@ -152,24 +152,27 @@ List<Write<W>> webViewsGone<S, W>(Expr<Iterable<S>, W> sites) => [
 ];
 
 /// What a capture of [site] reads as it starts: the tab its webview was
-/// built for ([built]), the history it shows, and the site that tab runs
-/// as, whose key the save writes under ([hosts]), held in the flow for the
-/// file write its save makes ([captured]), since a rebind or a reroute may
-/// land between.
-List<Assign<W>> captureStart<S, W>(
+/// built for ([built]), the history it shows, and the site that tab was
+/// opened to run as, whose key the save writes under ([hosts]), none where
+/// that site is off the list ([listed]: a deleted host, before LIR-023
+/// closes the tab), held in the flow for the file write its save makes
+/// ([captured]), since a rebind, a reroute or a delete may land between.
+List<Assign<W>> captureStart<S extends Object, W>(
   Expr<S, W> site, {
   required TabId? Function(W world, {required S site}) built,
   required Map<TabId, S> Function(W world, {required S site}) hosts,
+  required Expr<Iterable<S>, W> listed,
 }) {
   final tab = builtReported<S, W>(read: built).at(site);
+  final host = hostReported<S, W>(read: hosts).at(site).at(tab.unwrapped);
   return [
     capTab<W>().becomes(tab),
     capHist<W>().fromPlatform(histOf<S, W>().value.at(site)),
     capAs<S, W>().becomes(
       Expr.choose(
-        when: tab.eq(noTab()),
+        when: tab.eq(noTab()) | ~listed.has(host),
         then: Expr.constant<S?, W>(null, tla: '0'),
-        otherwise: hostReported<S, W>(read: hosts).at(site).at(tab.unwrapped),
+        otherwise: host,
       ),
     ),
   ];

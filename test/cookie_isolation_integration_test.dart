@@ -12,6 +12,7 @@ import 'package:webspace/services/nav_capture.dart';
 import 'package:webspace/services/site_unload_engine.dart';
 import 'package:webspace/web_view_model.dart';
 
+import 'helpers/model_fixture.dart';
 import 'helpers/fake_nav_capture.dart';
 import 'helpers/mock_cookie_manager.dart';
 import 'package:webspace/settings/site_ids.dart';
@@ -64,8 +65,9 @@ class CookieIsolationTestHarness with SiteListState implements ResidencyHost {
 
   @override
   NavCapture? beginNavCapture(SiteId site) {
-    navStateCaptured.add(siteOf(site));
-    return FakeNavCapture();
+    final of = siteOf(site);
+    navStateCaptured.add(of);
+    return of.captureTab == null ? null : FakeNavCapture();
   }
 
   @override
@@ -104,7 +106,7 @@ class CookieIsolationTestHarness with SiteListState implements ResidencyHost {
       initUrl: url,
       name: name,
       incognito: incognito,
-    ));
+    ).framed());
   }
 
   /// Mirrors `SiteActivationController.activate`: bumps the version, runs the

@@ -1903,10 +1903,21 @@ bool dispatch(NavigationDecision decision,
   @override
   WebViewModel get runningIdentity => hostOf(activeTab) ?? this;
 
-  /// [tabHosts] by id, as the tables name sites (CONT-012).
+  /// The tab a capture of the site's back stack reads (TAB-003): the one its
+  /// webview was built for, which is not always the active one, while it is
+  /// listed and its back stack may be written; none otherwise.
+  @override
+  SiteTab? get captureTab {
+    final tab = tabs.where((t) => t.id == tabBinding.built).firstOrNull;
+    return tab != null && tabPersistsNavState(tab) ? tab : null;
+  }
+
+  /// The site each tab was opened to run as, by id (CONT-012), the model's
+  /// `host[s]`: a tab keeps naming a host that was deleted until LIR-023
+  /// closes it, and its back stack is keyed by that host.
   @override
   TabHosts<SiteId> get tabHostIds => TabHosts({
-    for (final t in tabs) t.id: (hostOf(t) ?? this).siteId,
+    for (final t in tabs) t.id: t.hostSiteId ?? siteId,
   }, site: siteId);
 
   /// The tab the webview was built for and the back stack queued for the

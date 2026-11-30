@@ -992,6 +992,8 @@ abstract final class ActivationTable {
           site: _site.value,
           built: (w, {required site}) => w.siteOf(site).tabBinding.built,
           hosts: (w, {required site}) => w.siteOf(site).tabHostIds,
+      listed: _listed,
+      persists: (w, {required site}) => w.siteOf(site).persistsNavState,
           begin: (c) =>
               ActivationFlow.page.from(c).beginNavCapture(_site.of(c)),
           marks: null,

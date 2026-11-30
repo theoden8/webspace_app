@@ -13,6 +13,8 @@ import 'package:webspace/services/site_unload_engine.dart';
 import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/web_view_model.dart';
 
+import 'fake_nav_capture.dart';
+
 /// The page as an activation sees it, recording what it tells the user.
 final class FakeActivationPage implements ActivationHost, SurfaceHost {
   final toasts = <String Function(AppLocalizations)>[];
@@ -101,7 +103,8 @@ final class FakeResidency implements ResidencyHost {
   Isolation get isolation => sites.isolation;
 
   @override
-  NavCapture? beginNavCapture(SiteId site) => null;
+  NavCapture? beginNavCapture(SiteId site) =>
+      siteOf(site).captureTab == null ? null : FakeNavCapture();
 
   @override
   void noteUnloaded(SiteId site, {required UnloadReason reason}) {}

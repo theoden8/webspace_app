@@ -571,6 +571,19 @@ class SiteUnloadEngine {
     ),
   );
 
+  /// The sites on the list (`Listed`), the page's.
+  static final _listedSites = Port<List<EngineSite>, UnloadFlow>(
+    'listed',
+    reads: const {},
+    changes: const {},
+    of: (w) => w.host.models,
+  );
+  static final _listed = Expr.base<Iterable<SiteId>, UnloadFlow>(
+    BaseOp.listed,
+    args: const [],
+    run: (c) => [for (final m in _listedSites.from(c)) m.siteId],
+  );
+
   /// The runtime's variables, for the definitions over them run by name.
   static final _vars = RuntimeVars.port<SiteId, UnloadFlow>(
     reads: {ModelVar.marker, ModelVar.version},
@@ -727,6 +740,8 @@ class SiteUnloadEngine {
       site: _victim.value,
       built: (w, {required site}) => w.siteOf(site).tabBinding.built,
       hosts: (w, {required site}) => w.siteOf(site).tabHostIds,
+      listed: _listed,
+      persists: (w, {required site}) => w.siteOf(site).persistsNavState,
       begin: (c) {
         final plan = _plan.from(c);
         final site = plan.sites.siteOf(_victim.of(c));

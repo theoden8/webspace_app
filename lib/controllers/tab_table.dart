@@ -1103,6 +1103,8 @@ abstract final class TabTable {
       site: _site.value,
       built: (w, {required site}) => w.siteOf(site).tabBinding.built,
       hosts: (w, {required site}) => w.siteOf(site).tabHostIds,
+      listed: _listed,
+      persists: (w, {required site}) => w.siteOf(site).persistsNavState,
       begin: (c) => _page.from(c).beginCapture(_site.of(c)),
       marks: _site.value,
       keeps: null,

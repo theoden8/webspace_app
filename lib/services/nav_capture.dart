@@ -25,7 +25,9 @@ abstract interface class Capturing {
 }
 
 /// What a capture needs of its flow: the [site], how its webview's tab is
-/// read ([built]) and the site each of its tabs runs as ([hosts]), how the
+/// read ([built]) and the site each of its tabs was opened to run as
+/// ([hosts]), the sites listed ([listed]) and whether a site keeps back
+/// stacks at all ([persists]), how the
 /// capture [begin]s, what the steps mark ([marks], the site unless the
 /// flow marks nothing), and, for a flow that keeps the back stack it reads
 /// only sometimes, when it does ([keeps]): [begin] reads it and begins no
@@ -34,6 +36,8 @@ typedef CaptureOf<S, W> = ({
   Expr<S, W> site,
   TabId? Function(W world, {required S site}) built,
   Map<TabId, S> Function(W world, {required S site}) hosts,
+  Expr<Iterable<S>, W> listed,
+  bool Function(W world, {required S site}) persists,
   NavCapture? Function(StepView<W> c) begin,
   Expr<Object?, W>? marks,
   Expr<bool, W>? keeps,
@@ -61,7 +65,7 @@ typedef CaptureUnsave<P> = ({ActivationStep name, P place});
 /// it follows (`Tabbed`) and writes no file for the others; the code follows
 /// every site.
 ({Step<W, P> read, Step<W, P> save, Step<W, P>? unsave})
-captureSteps<S, W extends Capturing, P extends Enum>({
+captureSteps<S extends Object, W extends Capturing, P extends Enum>({
   required CaptureNames names,
   required CapturePlaces<P, W> places,
   required CaptureOf<S, W> of,
@@ -91,17 +95,34 @@ captureSteps<S, W extends Capturing, P extends Enum>({
   final holds =
       listed.at(of.site).has(tab.value) &
       keyedAs.value.eq(hosts.at(of.site).at(tab.value.unwrapped));
-  // A site whose tab keeps no back stack gives the capture nothing to
-  // read, whether or not the model follows its tabs, and neither does a
-  // flow that keeps none.
-  final keeps = of.keeps;
-  final noNavState = '${of.site.tla} \\in NoNavState';
-  final none = Expr.handPaired<bool, W>(
-    HandPaired.captureNone,
-    tla: keeps == null ? noNavState : '($noNavState) \\/ ~(${keeps.tla})',
-    run: (c) => inFlight.from(c).capture == null,
-    reads: of.site.reads + (keeps?.reads ?? Reads.none),
-    needs: const {(of: ModelConst.noNavState, set: true)},
+  // The capture reads nothing where it began with no key to write under
+  // (its webview had no tab, or that tab's host was off the list), where
+  // that tab is no longer the site's (a tab's id is never listed again once
+  // it closed, so one gone as the capture began is gone at its reply), or
+  // under a site that keeps no back stack (LIR-022), all as the model
+  // follows the site's tabs; where the site keeps none; or where the flow
+  // keeps none: `beginNavCapture` begins none there, and the code's is
+  // asserted to be the model's.
+  final noNavState = Members<S, W>(
+    ModelConst.noNavState,
+    test: (w, {required member}) => !of.persists(w, site: member),
+  );
+  final tabGone = ~listed.at(of.site).has(tab.value);
+  final readsNothing =
+      tabbedOf<S, W>().has(of.site) &
+          (keyedAs.value.eq(Expr.constant<S?, W>(null, tla: '0')) |
+              tabGone |
+              noNavState.has(keyedAs.value.unwrapped)) |
+      noNavState.has(of.site);
+  final kept = of.keeps;
+  final rule = kept == null ? readsNothing : readsNothing | ~kept;
+  final none = Expr.chosen<bool, W>(
+    among: rule,
+    run: (c) {
+      final none = inFlight.from(c).capture == null || tabGone.run(c);
+      assert(none == rule.run(c), 'a capture begins where the model reads');
+      return none;
+    },
   );
   return (
     read: Step(
@@ -113,7 +134,12 @@ captureSteps<S, W extends Capturing, P extends Enum>({
           return capture?.read();
         },
         reply: bytes.value,
-        reads: captureStart<S, W>(of.site, built: of.built, hosts: of.hosts),
+        reads: captureStart<S, W>(
+          of.site,
+          built: of.built,
+          hosts: of.hosts,
+          listed: of.listed,
+        ),
       ),
       site: of.marks,
       branches: [
