@@ -477,6 +477,7 @@
   "siteSettingsFullscreenSubtitle": "Idħol awtomatikament fl-iskrin sħiħ għal dan is-sit",
   "siteSettingsInstalledApp": "Aġixxi bħala app installata",
   "siteSettingsInstalledAppHint": "Jgħid lis-sit li qed jaħdem bħala app installata, bħal waħda miżjuda mal-iskrin ewlieni minn browser. Ħafna siti mbagħad jieqfu jitolbuk tinstalla l-app tagħhom u jużaw it-tqassim tal-app tagħhom. Il-bar ta' fuq jieħu wkoll il-kulur li jitlob is-sit.",
+  "siteSettingsInstalledAppWithheld": "Il-Protezzjoni mit-Traċċar iżżomm dan mis-sit: il-browser li jara ma jistax jinstalla apps",
   "siteSettingsTabs": "It-tabs",
   "siteSettingsTabsHint": "Jippermetti lil dan is-sit iżomm diversi paġni miftuħa fl-istess ħin, bħat-tabs ta' browser. Sit kjosk jaħdem bħala paġna waħda, għalhekk meta tixgħel it-tabs tintefa l-modalità kjosk, u meta tixgħel il-modalità kjosk jintfew it-tabs. Meta \"Dejjem iftaħ Home\" tkun mixgħula, is-sit jinfetaħ f'tab fuq il-paġna ewlenija tiegħu u jżomm it-tabs l-oħra tiegħek. It-tabs li diġà huma miftuħa jinżammu sakemm it-tabs ikunu mitfija.",
   "siteSettingsHtmlCaching": "Caching tal-HTML",

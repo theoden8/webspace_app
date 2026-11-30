@@ -477,6 +477,7 @@
   "siteSettingsFullscreenSubtitle": "Entra automaticamente a schermo intero per questo sito",
   "siteSettingsInstalledApp": "Comportati come un'app installata",
   "siteSettingsInstalledAppHint": "Comunica al sito che è in esecuzione come app installata, come una aggiunta alla schermata Home da un browser. Molti siti smettono allora di chiederti di installare la loro app e usano il loro layout da app. Anche la barra in alto assume il colore richiesto dal sito.",
+  "siteSettingsInstalledAppWithheld": "La Protezione dal tracciamento lo nasconde al sito: il browser che vede non può installare app",
   "siteSettingsTabs": "Schede",
   "siteSettingsTabsHint": "Consente a questo sito di tenere aperte più pagine contemporaneamente, come le schede di un browser. Un sito in modalità chiosco funziona come una sola pagina, quindi attivare le schede disattiva la modalità chiosco e attivare la modalità chiosco disattiva le schede. Con «Apri sempre la home» attivo, il sito si apre in una scheda sulla sua pagina iniziale e conserva le altre schede. Le schede già aperte vengono conservate finché le schede sono disattivate.",
   "siteSettingsHtmlCaching": "Cache HTML",

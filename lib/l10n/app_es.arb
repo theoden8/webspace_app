@@ -477,6 +477,7 @@
   "siteSettingsFullscreenSubtitle": "Entrar automáticamente en pantalla completa para este sitio",
   "siteSettingsInstalledApp": "Actuar como una app instalada",
   "siteSettingsInstalledAppHint": "Indica al sitio que se ejecuta como una app instalada, como una añadida a la pantalla de inicio desde un navegador. Muchos sitios dejan entonces de pedirte que instales su app y usan su diseño de app. La barra superior también toma el color que pide el sitio.",
+  "siteSettingsInstalledAppWithheld": "La Protección de seguimiento se lo oculta al sitio: el navegador que ve no puede instalar aplicaciones",
   "siteSettingsTabs": "Pestañas",
   "siteSettingsTabsHint": "Permite que este sitio mantenga varias páginas abiertas a la vez, como las pestañas de un navegador. Un sitio en modo quiosco funciona como una sola página, así que activar las pestañas desactiva el modo quiosco, y activar el modo quiosco desactiva las pestañas. Con «Abrir siempre el inicio» activado, el sitio se abre en una pestaña con su página de inicio y conserva tus otras pestañas. Las pestañas ya abiertas se conservan mientras las pestañas están desactivadas.",
   "siteSettingsHtmlCaching": "Caché de HTML",

@@ -479,6 +479,7 @@
   "siteSettingsFullscreenSubtitle": "Plenam schermatem pro hoc loco automatice inire",
   "siteSettingsInstalledApp": "Age ut applicatio installata",
   "siteSettingsInstalledAppHint": "Situi nuntiat eum ut applicationem installatam currere, sicut eam quae e navigatro ad schermam domesticam addita est. Multi situs tunc desinunt te rogare ut applicationem suam installes et dispositione applicationis suae utuntur. Taenia superior quoque colorem quem situs petit accipit.",
+  "siteSettingsInstalledAppWithheld": "Tutela contra investigationem hoc situi celat: navigatrum quod videt applicationes installare non potest",
   "siteSettingsTabs": "Schedae",
   "siteSettingsTabsHint": "Sinit hunc situm plures paginas simul apertas tenere, sicut schedas in navigatro. Situs chioski ut una pagina currit, itaque schedis accensis modus chioski extinguitur, et modo chioski accenso schedae extinguuntur. Cum „Semper domum aperire” accensum est, situs in scheda paginae suae domesticae aperitur et ceteras schedas tuas servat. Schedae iam apertae servantur dum schedae extinctae sunt.",
   "siteSettingsHtmlCaching": "Cella HTML",

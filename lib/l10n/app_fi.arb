@@ -477,6 +477,7 @@
   "siteSettingsFullscreenSubtitle": "Siirry automaattisesti koko näytön tilaan tälle sivustolle",
   "siteSettingsInstalledApp": "Toimi asennettuna sovelluksena",
   "siteSettingsInstalledAppHint": "Kertoo sivustolle, että se toimii asennettuna sovelluksena, kuten selaimesta aloitusnäytölle lisätty sovellus. Monet sivustot lakkaavat silloin pyytämästä asentamaan sovelluksensa ja käyttävät sovellusasetteluaan. Yläpalkki saa myös värin, jota sivusto pyytää.",
+  "siteSettingsInstalledAppWithheld": "Seurannan suojaus pitää tämän sivustolta piilossa: selain, jonka sivusto näkee, ei voi asentaa sovelluksia",
   "siteSettingsTabs": "Välilehdet",
   "siteSettingsTabsHint": "Antaa tämän sivuston pitää useita sivuja auki samanaikaisesti, kuten selaimen välilehdet. Kioskisivusto toimii yhtenä sivuna, joten välilehtien käyttöönotto poistaa kioskitilan käytöstä ja kioskitilan käyttöönotto poistaa välilehdet käytöstä. Kun ”Avaa aina Koti” on käytössä, sivusto avautuu välilehdelle kotisivulleen ja säilyttää muut välilehtesi. Jo avatut välilehdet säilytetään, kun välilehdet ovat pois käytöstä.",
   "siteSettingsHtmlCaching": "HTML-välimuisti",

@@ -479,6 +479,7 @@
   "siteSettingsFullscreenSubtitle": "Hyr automatikisht në ekran të plotë për këtë faqe",
   "siteSettingsInstalledApp": "Vepro si aplikacion i instaluar",
   "siteSettingsInstalledAppHint": "I tregon sajtit se po funksionon si aplikacion i instaluar, si një i shtuar në ekranin bazë nga një shfletues. Shumë sajte ndalojnë atëherë t'ju kërkojnë të instaloni aplikacionin e tyre dhe përdorin pamjen e tyre të aplikacionit. Shiriti lart merr gjithashtu ngjyrën që kërkon sajti.",
+  "siteSettingsInstalledAppWithheld": "Mbrojtja nga Gjurmimi ia fsheh këtë sajtit: shfletuesi që sheh nuk mund të instalojë aplikacione",
   "siteSettingsTabs": "Skedat",
   "siteSettingsTabsHint": "I lejon këtij sajti të mbajë disa faqe të hapura njëherësh, si skedat e një shfletuesi. Një sajt kiosk funksionon si një faqe e vetme, prandaj aktivizimi i skedave çaktivizon modalitetin kiosk, dhe aktivizimi i modalitetit kiosk çaktivizon skedat. Kur „Hap gjithmonë Home” është aktiv, sajti hapet në një skedë në faqen e tij kryesore dhe i mban skedat e tua të tjera. Skedat që janë tashmë të hapura ruhen për sa kohë që skedat janë të çaktivizuara.",
   "siteSettingsHtmlCaching": "Cache-imi i HTML-së",

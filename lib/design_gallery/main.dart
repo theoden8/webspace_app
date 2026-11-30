@@ -1091,6 +1091,8 @@ Widget _siteBehaviour(BuildContext _) {
     containersActive: true,
     values: SiteBehaviourValues(
       archived: false,
+      trackingProtection: false,
+      presentedUserAgent: '',
       htmlSource: HtmlSource.cache,
       choices: model.behaviourChoices
           .copyWith(externalLinkMode: const Own(ExternalLinkMode.inApp)),
@@ -1319,6 +1321,8 @@ Widget _siteBehaviourSearch(BuildContext _) => SiteBehaviourScreen(
       containersActive: true,
       values: SiteBehaviourValues(
         archived: false,
+        trackingProtection: false,
+        presentedUserAgent: '',
         htmlSource: HtmlSource.cache,
         choices: WebViewModel(
           initUrl: 'https://searx.lan/',

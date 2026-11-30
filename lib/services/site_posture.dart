@@ -82,8 +82,9 @@ typedef SitePage = ({
   // (NESTED-014).
   bool signInPopups,
   bool notifications,
-  // Its pages are told they run as an installed web app (PWA-001).
-  bool installedApp,
+  // Its pages are told they run as an installed web app (PWA-001), which
+  // Tracking Protection withholds (PWA-004).
+  bool standalone,
   // What the site's webviews load of the extension library (WEBEXT-016).
   ExtensionAttach extensions,
 });

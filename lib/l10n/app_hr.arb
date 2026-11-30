@@ -477,6 +477,7 @@
   "siteSettingsFullscreenSubtitle": "Automatski uđi u puni zaslon za ovu stranicu",
   "siteSettingsInstalledApp": "Ponašaj se kao instalirana aplikacija",
   "siteSettingsInstalledAppHint": "Govori web-mjestu da radi kao instalirana aplikacija, poput one dodane na početni zaslon iz preglednika. Mnoga web-mjesta tada prestaju tražiti da instalirate njihovu aplikaciju i koriste svoj izgled aplikacije. Traka na vrhu također poprima boju koju web-mjesto traži.",
+  "siteSettingsInstalledAppWithheld": "Zaštita od praćenja ovo skriva od web-mjesta: preglednik koji ono vidi ne može instalirati aplikacije",
   "siteSettingsTabs": "Kartice",
   "siteSettingsTabsHint": "Omogućuje ovom web-mjestu da drži više stranica otvorenih istodobno, kao kartice u pregledniku. Kiosk web-mjesto radi kao jedna stranica, pa se uključivanjem kartica isključuje kiosk način rada, a uključivanjem kiosk načina rada isključuju se kartice. Kad je uključeno „Uvijek otvori početnu”, web-mjesto se otvara na kartici sa svojom početnom stranicom i zadržava vaše ostale kartice. Već otvorene kartice čuvaju se dok su kartice isključene.",
   "siteSettingsHtmlCaching": "HTML predmemoriranje",

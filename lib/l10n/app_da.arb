@@ -477,6 +477,7 @@
   "siteSettingsFullscreenSubtitle": "Skift automatisk til fuldskærm for denne side",
   "siteSettingsInstalledApp": "Opfør dig som en installeret app",
   "siteSettingsInstalledAppHint": "Fortæller webstedet, at det kører som en installeret app, ligesom en, der er føjet til startskærmen fra en browser. Mange websteder holder så op med at bede dig installere deres app og bruger deres app-layout. Bjælken øverst får også den farve, webstedet beder om.",
+  "siteSettingsInstalledAppWithheld": "Sporingsbeskyttelse holder dette skjult for webstedet: den browser, det ser, kan ikke installere apps",
   "siteSettingsTabs": "Faneblade",
   "siteSettingsTabsHint": "Lader dette websted have flere sider åbne på én gang, ligesom faneblade i en browser. Et kioskwebsted kører som én side, så når faneblade slås til, slås kiosktilstand fra, og når kiosktilstand slås til, slås faneblade fra. Med „Åbn altid Hjem“ slået til åbner webstedet på et faneblad med dets startside og beholder dine andre faneblade. Faneblade, der allerede er åbne, gemmes, mens faneblade er slået fra.",
   "siteSettingsHtmlCaching": "HTML-caching",

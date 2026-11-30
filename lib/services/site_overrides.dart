@@ -7,6 +7,7 @@ library;
 import 'package:webspace/settings/filter_list_id.dart';
 import 'package:webspace/settings/capture.dart';
 import 'package:webspace/settings/external_links.dart';
+import 'package:webspace/services/user_agent_classifier.dart';
 import 'package:webspace/settings/scoped.dart';
 
 /// What Tracking Protection holds a subordinate setting at while it is on.
@@ -119,3 +120,15 @@ bool resolveAlwaysOpenHome({
   required bool alwaysOpenHome,
   required bool incognito,
 }) => alwaysOpenHome || incognito;
+
+/// Whether an installed-app site's pages are told so (PWA-001). Under
+/// Tracking Protection only where the browser they see could have installed
+/// it (PWA-004), so the answer never contradicts the user agent; the bar's
+/// colour, which the site never sees, does not depend on this.
+bool resolveStandalone({
+  required bool installedApp,
+  required bool trackingProtection,
+  required String? presentedUserAgent,
+}) =>
+    installedApp &&
+    (!trackingProtection || installsWebApps(presentedUserAgent));

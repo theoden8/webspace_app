@@ -477,6 +477,7 @@
   "siteSettingsFullscreenSubtitle": "Automatycznie przechodź w tryb pełnoekranowy dla tej strony",
   "siteSettingsInstalledApp": "Działaj jak zainstalowana aplikacja",
   "siteSettingsInstalledAppHint": "Informuje witrynę, że działa jako zainstalowana aplikacja, jak ta dodana do ekranu głównego z przeglądarki. Wiele witryn przestaje wtedy prosić o zainstalowanie swojej aplikacji i używa swojego układu aplikacji. Górny pasek przyjmuje też kolor, o który prosi witryna.",
+  "siteSettingsInstalledAppWithheld": "Ochrona przed śledzeniem ukrywa to przed witryną: przeglądarka, którą widzi, nie może instalować aplikacji",
   "siteSettingsTabs": "Karty",
   "siteSettingsTabsHint": "Pozwala tej witrynie mieć otwartych kilka stron jednocześnie, jak karty w przeglądarce. Witryna w trybie kiosku działa jako jedna strona, więc włączenie kart wyłącza tryb kiosku, a włączenie trybu kiosku wyłącza karty. Gdy opcja „Zawsze otwieraj stronę domową” jest włączona, witryna otwiera się na karcie ze swoją stroną główną i zachowuje pozostałe karty. Już otwarte karty są zachowywane, dopóki karty są wyłączone.",
   "siteSettingsHtmlCaching": "Buforowanie HTML",

@@ -477,6 +477,7 @@
   "siteSettingsFullscreenSubtitle": "Awtomatikong pumasok sa full screen para sa site na ito",
   "siteSettingsInstalledApp": "Kumilos bilang naka-install na app",
   "siteSettingsInstalledAppHint": "Sinasabi sa site na tumatakbo ito bilang naka-install na app, gaya ng isang idinagdag sa home screen mula sa isang browser. Maraming site ang hihinto na sa paghiling na i-install mo ang kanilang app at gagamitin ang kanilang layout ng app. Kukunin din ng bar sa itaas ang kulay na hinihiling ng site.",
+  "siteSettingsInstalledAppWithheld": "Itinatago ito ng Proteksyon Laban sa Pagsubaybay sa site: hindi makakapag-install ng app ang browser na nakikita nito",
   "siteSettingsTabs": "Mga tab",
   "siteSettingsTabsHint": "Pinapayagan ang site na ito na panatilihing bukas ang ilang pahina nang sabay-sabay, tulad ng mga tab sa isang browser. Tumatakbo bilang iisang pahina ang isang kiosk site, kaya ang pag-on ng mga tab ay nag-o-off sa mode ng kiosk, at ang pag-on ng mode ng kiosk ay nag-o-off sa mga tab. Kapag naka-on ang \"Palaging buksan ang Home\", bubukas ang site sa isang tab sa home page nito at itatabi ang iba mo pang tab. Itinatabi ang mga tab na nakabukas na habang naka-off ang mga tab.",
   "siteSettingsHtmlCaching": "HTML caching",

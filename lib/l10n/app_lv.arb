@@ -477,6 +477,7 @@
   "siteSettingsFullscreenSubtitle": "Automātiski ieiet pilnekrānā šai vietnei",
   "siteSettingsInstalledApp": "Darboties kā instalētai lietotnei",
   "siteSettingsInstalledAppHint": "Paziņo vietnei, ka tā darbojas kā instalēta lietotne, tāpat kā no pārlūka sākuma ekrānam pievienota lietotne. Daudzas vietnes tad vairs neaicina instalēt to lietotni un izmanto savu lietotnes izkārtojumu. Augšējā josla arī iegūst krāsu, ko vietne pieprasa.",
+  "siteSettingsInstalledAppWithheld": "Izsekošanas aizsardzība to slēpj no vietnes: pārlūks, ko tā redz, nevar instalēt lietotnes",
   "siteSettingsTabs": "Cilnes",
   "siteSettingsTabsHint": "Ļauj šai vietnei vienlaikus turēt atvērtas vairākas lapas, kā pārlūkprogrammas cilnes. Kioska vietne darbojas kā viena lapa, tāpēc, ieslēdzot cilnes, tiek izslēgts kioska režīms, bet, ieslēdzot kioska režīmu, tiek izslēgtas cilnes. Ja ir ieslēgts „Vienmēr atvērt sākumlapu”, vietne atveras cilnē ar savu sākumlapu un saglabā jūsu pārējās cilnes. Jau atvērtās cilnes tiek saglabātas, kamēr cilnes ir izslēgtas.",
   "siteSettingsHtmlCaching": "HTML kešošana",

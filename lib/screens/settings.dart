@@ -697,6 +697,8 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   SiteBehaviourValues get _behaviourValues => SiteBehaviourValues(
         archived: _archived,
+        trackingProtection: _privacy.trackingProtectionEnabled,
+        presentedUserAgent: _userAgentController.text.trim(),
         htmlSource: htmlSourceFor(
           incognito: _privacy.incognito,
           isArchiveTier: _archived,

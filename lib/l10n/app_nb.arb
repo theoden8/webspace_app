@@ -477,6 +477,7 @@
   "siteSettingsFullscreenSubtitle": "Gå automatisk i fullskjerm for dette nettstedet",
   "siteSettingsInstalledApp": "Oppfør deg som en installert app",
   "siteSettingsInstalledAppHint": "Forteller nettstedet at det kjører som en installert app, som en som er lagt til på startskjermen fra en nettleser. Mange nettsteder slutter da å be deg installere appen deres og bruker app-oppsettet sitt. Linjen øverst får også fargen nettstedet ber om.",
+  "siteSettingsInstalledAppWithheld": "Sporingsbeskyttelse holder dette skjult for nettstedet: nettleseren det ser, kan ikke installere apper",
   "siteSettingsTabs": "Faner",
   "siteSettingsTabsHint": "Lar dette nettstedet ha flere sider åpne samtidig, som faner i en nettleser. Et kiosknettsted kjører som én side, så når faner slås på, slås kioskmodus av, og når kioskmodus slås på, slås faner av. Med «Åpne alltid Hjem» slått på åpnes nettstedet i en fane med startsiden sin og beholder de andre fanene dine. Faner som allerede er åpne, beholdes mens faner er slått av.",
   "siteSettingsHtmlCaching": "HTML-bufring",

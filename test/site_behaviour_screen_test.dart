@@ -20,6 +20,8 @@ import 'helpers/localized.dart';
 
 SiteBehaviourValues _values({
   bool archived = false,
+  bool trackingProtection = false,
+  String presentedUserAgent = '',
   bool alwaysOpenHome = false,
   bool kioskMode = false,
   bool fullscreenMode = false,
@@ -36,6 +38,8 @@ SiteBehaviourValues _values({
 }) =>
     SiteBehaviourValues(
       archived: archived,
+      trackingProtection: trackingProtection,
+      presentedUserAgent: presentedUserAgent,
       htmlSource: HtmlSource.cache,
       choices: (
         alwaysOpenHome: alwaysOpenHome,
@@ -367,6 +371,33 @@ void main() {
     await tester.tap(find.text('Act as an installed app'));
     await tester.pumpAndSettle();
     expect(seen!.choices.installedApp, isFalse);
+  });
+
+  testWidgets('under Tracking Protection with a browser that cannot install '
+      'apps, the switch stays and says the site is not told (PWA-004)',
+      (tester) async {
+    const withheld = "Tracking Protection keeps this from the site: the "
+        "browser it sees can't install apps";
+    const firefox =
+        'Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0';
+    await _pump(tester,
+        values: _values(trackingProtection: true, presentedUserAgent: firefox));
+    final tile = _switchTitled(tester, title: 'Act as an installed app');
+    expect(tile.value, isTrue);
+    expect(tile.onChanged, isNotNull, reason: 'it still colours the bar');
+    expect(find.text(withheld), findsOneWidget);
+    for (final values in [
+      _values(trackingProtection: true),
+      _values(presentedUserAgent: firefox),
+      _values(
+          trackingProtection: true,
+          presentedUserAgent: firefox,
+          installedApp: false),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, values: values);
+      expect(find.text(withheld), findsNothing);
+    }
   });
 
   group('Tabs (TAB-013)', () {
