@@ -291,11 +291,22 @@ class CookieIsolationEngine {
     );
     _launchQueued = true;
     return _turn((turn) {
+      final loaded = vars.loaded.value;
       assert(
-        vars.loaded.value.isEmpty,
+        loaded.isEmpty,
         "the launch's jar clear is the jar's first turn: no site is loaded "
         'yet (ISO-003)',
       );
+      // A release build drops the assert, and the clear would then empty a
+      // loaded site's session (BUG-047), so it is skipped instead.
+      if (loaded.isNotEmpty) {
+        LogTag.cookieIsolation.error(
+          "the launch's jar clear found ${loaded.length} site(s) loaded; "
+          'kept the jar',
+        );
+        _launchQueued = false;
+        return Future<void>.value();
+      }
       launch.world.turn = turn;
       return clearSteps.awaitEnvironment(launch, at: ClearPlace.clear);
     });
