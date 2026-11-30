@@ -44,17 +44,20 @@ one next time, which the server has already retired.
    before a wake returns and ends the OS task (NOTIF-022). *Why:* a write made
    while away reaches disk within 2 seconds, and a wake's writes before the
    process can be frozen again. *Why partial:* a kill within 2 seconds of a
-   write still loses it. Cookies an import or an archive's open queue still
-   reach Android's default jar, because the fork's `setCookie` ignores the
-   webview it is given (open gap 1).
+   write still loses it.
+3. **2026-11-30, this change.** The fork's Android `setCookie` and
+   `deleteCookies` wrote to `CookieManager.getInstance()` whatever webview
+   they were given, and their Dart side never sent its id, so the cookies an
+   import or an archive's open queue (`ContainerCookieQueue.pushInto`) landed
+   in the default jar, which a container never reads. Both now resolve the
+   webview's profile as `deleteCookie` and `getCookies` did; the app pins the
+   fork at that commit, and `test/fork_cookie_manager_invariant_test.dart`
+   fails on an op that takes a webview but does not send or read its id.
+   *Why:* a restored backup or a reopened archive signed its sites out.
+   *Why partial:* the gate reads the four ops the Dart side scopes today; a
+   new scoped op is held only once it takes a `webViewController`.
 
 ## Known open gaps
 
-1. The fork's Android `setCookie` writes to `CookieManager.getInstance()`
-   whatever `webViewId` it is given, so `ContainerCookieQueue.pushInto`
-   (a restored backup, an archive's open) leaves the site's container without
-   those cookies. A fork change: route the case through
-   `cookieManagerForContainerOf(webViewId)`, and extend
-   `test/fork_cookie_manager_invariant_test.dart` to hold every per-jar case.
-2. On the shared jar, `CookieIsolationEngine.clearUnloaded` checks that no
+1. On the shared jar, `CookieIsolationEngine.clearUnloaded` checks that no
    site is loaded only by an assert, which a release build drops.
