@@ -12,6 +12,7 @@ import 'package:webspace/services/app_lifecycle_engine.dart';
 import 'package:webspace/services/background_log.dart';
 import 'package:webspace/services/background_task_service.dart';
 import 'package:webspace/services/background_wake_engine.dart';
+import 'package:webspace/services/cookie_commits.dart';
 import 'package:webspace/services/desktop_window.dart';
 import 'package:webspace/services/foreground_poll_engine.dart';
 import 'package:webspace/services/log_service.dart';
@@ -63,11 +64,16 @@ abstract interface class BackgroundSitesHost implements PageHost {
 /// the OS refresh schedule, the audio session, the foreground poll and the
 /// background wake.
 class BackgroundSitesController {
-  BackgroundSitesController(this._sites, {required BackgroundSitesHost host})
-      : _host = host;
+  BackgroundSitesController(
+    this._sites, {
+    required BackgroundSitesHost host,
+    required CookieCommits cookies,
+  })  : _host = host,
+        _cookies = cookies;
 
   final SiteRuntime _sites;
   final BackgroundSitesHost _host;
+  final CookieCommits _cookies;
   final BackgroundWakeEngine<SiteId> _wakeEngine = BackgroundWakeEngine(
       task: hostIsIOS ? WakeTask.iosRefresh : WakeTask.androidWorker);
   Timer? _foregroundPollTimer;
@@ -240,6 +246,9 @@ class BackgroundSitesController {
     // wake has heard no lifecycle event to say so.
     if (_sites.fore) _wakeEngine.background(_wakeHost);
     final report = await _wakeEngine.wake(_wakeHost, since: began);
+    // NOTIF-022: returning ends the OS task, after which the process can be
+    // frozen or killed before the next periodic commit.
+    await _cookies.now();
     for (var i = 0; i < report.sites.length; i++) {
       final o = report.sites[i];
       final line =

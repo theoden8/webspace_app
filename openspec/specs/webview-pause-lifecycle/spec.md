@@ -1143,10 +1143,12 @@ The site-switch pause SHALL respect the `SiteRuntime.activationVersion` race gua
 ### Requirement: PAUSE-023 — Commit Pending Cookie Writes On Background
 
 On `AppLifecycleState.paused` the app SHALL ask the plugin to commit
-pending cookie writes to persistent storage, whenever at least one
-webview is loaded and the platform implements `CookieManager.flush`
-(Android only — the plugin's platform interface throws
-`UnimplementedError` elsewhere).
+pending cookie writes to persistent storage, and again every 2 seconds
+until the app is resumed, whenever at least one webview is loaded and the
+platform implements `CookieManager.flush` (Android only — the plugin's
+platform interface throws `UnimplementedError` elsewhere). One owner,
+[`CookieCommits`](../../../lib/services/cookie_commits.dart), decides the
+moments (BUG-047).
 
 Chromium's cookie store commits to disk lazily, so a session cookie set
 shortly before the app is backgrounded is not durable. When the OS then
@@ -1170,8 +1172,14 @@ the default jar; before that tag a flush would silently skip every
 per-site container (CONT-002). That fan-out is a dependency of this
 requirement, not an implementation detail of the fork, so
 [test/fork_cookie_manager_invariant_test.dart](../../../test/fork_cookie_manager_invariant_test.dart)
-asserts it survives a fork bump. The call is best-effort: it is
-unawaited at the call site and failures are logged, never surfaced.
+asserts it survives a fork bump. Failures are logged, never surfaced.
+
+Every kill Android makes lands while the app is away, and pages keep
+writing there: a response in flight lands, and notification and
+background-audio sites keep running. One commit on leaving misses those
+writes, which is how an app update could still sign a site out (#524,
+November). A commit starts only once the previous one has ended, so a
+slow disk is not piled on.
 
 #### Scenario: Backgrounding after a login
 

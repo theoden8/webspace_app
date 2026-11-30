@@ -22,6 +22,7 @@ import 'package:webspace/services/screen_share.dart';
 import 'package:webspace/services/shortcut_service.dart';
 import 'package:webspace/services/webview.dart';
 import 'package:webspace/web_view_model.dart';
+import 'package:webspace/services/cookie_commits.dart';
 import 'package:webspace/services/cookie_manager.dart';
 
 /// What the app-lifecycle flows ask of the page.
@@ -57,7 +58,7 @@ class AppLifecycleController {
   final SurfaceRepaintController surface;
   final ShortcutController shortcuts;
   final BackgroundSitesController background;
-  final CookieManager cookies;
+  final CookieCommits cookies;
 
   /// The JS pause in flight, which a resume drains first: a quick
   /// inactive→resumed could otherwise land the resume before the pause and
@@ -75,7 +76,10 @@ class AppLifecycleController {
         ShortcutService.followLaunches().listen((_) => unawaited(_lateLaunch()));
   }
 
-  void dispose() => unawaited(_launchesPending?.cancel());
+  void dispose() {
+    cookies.back();
+    unawaited(_launchesPending?.cancel());
+  }
 
   /// A shortcut iOS handed over after the resume that brought the app
   /// forward had already asked for one (HS-006): opened as that resume
@@ -165,9 +169,9 @@ class AppLifecycleController {
       mediaStops[i] = _sites.models[i].pauseMediaPlayback();
     }
     final allMediaStopped = Future.wait(mediaStops.values);
-    // The last moment before the OS may kill the process, and Chromium commits
-    // cookies lazily. Best-effort: nothing downstream waits on it.
-    if (pausePlan.flushCookies) unawaited(cookies.flush());
+    // Every kill the OS makes lands while the app is away, and Chromium
+    // commits cookies lazily: writes are committed until it comes back.
+    if (pausePlan.flushCookies) cookies.leave();
     if (pausePlan.jsPauseIndex case final idx?) {
       final stopped = mediaStops.remove(idx) ?? Future<void>.value();
       _pauseFuture =
@@ -204,6 +208,7 @@ class AppLifecycleController {
             '${c.loaded} loaded',
       );
     }
+    cookies.back();
     // BGAUDIO-012: a player that pauses when hidden behaves as it always has.
     _setBackgroundPlayback(background: false);
     // Before the async resume sequence, so a late SurfaceView re-attach (a

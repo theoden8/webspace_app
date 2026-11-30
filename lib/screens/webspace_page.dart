@@ -133,6 +133,7 @@ import 'package:webspace/widgets/webspace_prompts.dart';
 import 'package:webspace/widgets/webview_prompts.dart';
 import 'package:webspace/theme/accent_theme.dart' show inkOn;
 import 'package:webspace/theme/app_theme.dart';
+import 'package:webspace/services/cookie_commits.dart';
 import 'package:webspace/services/cookie_manager.dart';
 import 'package:webspace/services/webview_controller.dart';
 import 'package:webspace/services/step_table.dart';
@@ -181,15 +182,18 @@ class _WebSpacePageState extends State<WebSpacePage>
     navStates: _stateStorage,
     surface: _surface,
   );
-  late final BackgroundSitesController _background =
-      BackgroundSitesController(_sites, host: _PageHost(this));
+  late final BackgroundSitesController _background = BackgroundSitesController(
+    _sites,
+    host: _PageHost(this),
+    cookies: _cookieCommits,
+  );
   late final AppLifecycleController _lifecycle = AppLifecycleController(
     _sites,
     host: _PageHost(this),
     surface: _surface,
     shortcuts: _shortcuts,
     background: _background,
-    cookies: _cookieManager,
+    cookies: _cookieCommits,
   );
   late final SiteNetworkController _network = SiteNetworkController(
     _sites,
@@ -273,6 +277,9 @@ class _WebSpacePageState extends State<WebSpacePage>
   );
   late final ShellStore _shell = ShellStore(_sites);
   final CookieManager _cookieManager = CookieManager();
+  late final CookieCommits _cookieCommits = CookieCommits(
+    flush: _cookieManager.flush,
+  );
   final CookieSecureStorage _cookieSecureStorage = CookieSecureStorage();
   late final SiteListStore _siteStore = SiteListStore(
     cookies: _cookieSecureStorage,

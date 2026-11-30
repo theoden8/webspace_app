@@ -143,6 +143,50 @@ void main() {
     });
   });
 
+  group('fork scoped jar ops (BUG-047)', () {
+    // Every op the Dart side lets a caller scope with a webview has to reach
+    // the jar of that webview's profile: an unscoped write lands in the
+    // default jar, which a container never reads, so a restored backup's or
+    // an archive's cookies were dropped and the site came back signed out.
+    late String dart;
+    late String java;
+    setUpAll(() {
+      dart = File(_resolveForkDart()).readAsStringSync();
+      java = File(_resolveForkSource()).readAsStringSync();
+    });
+
+    test('every op that takes a webview sends its id', () {
+      final methods = RegExp(
+              r'Future<[\w<>?, ]*>\s+(\w+)\(\{(.*?)\}\)\s*async\s*\{(.*?)\n  \}',
+              dotAll: true)
+          .allMatches(dart)
+          .where((m) => m[2]!.contains('webViewController,'))
+          .toList();
+      expect(methods.map((m) => m[1]),
+          containsAll(['setCookie', 'getCookies', 'deleteCookie', 'deleteCookies']),
+          reason: 'the anchors moved: re-audit which ops take a webview');
+      final unscoped = [
+        for (final m in methods)
+          if (!m[3]!.contains("'webViewId'")) m[1],
+      ];
+      expect(unscoped, isEmpty,
+          reason: 'an op that takes a webview but sends no webViewId writes '
+              'or reads the default jar, not the site\'s container');
+    });
+
+    test('every scoped op reads the id on the native side', () {
+      final unread = <String>[];
+      for (final op in ['setCookie', 'getCookies', 'deleteCookie', 'deleteCookies']) {
+        final at = java.indexOf('case "$op":');
+        expect(at, isNot(-1), reason: 'onMethodCall has no case for $op');
+        final end = java.indexOf('break;', at);
+        if (!java.substring(at, end).contains('"webViewId"')) unread.add(op);
+      }
+      expect(unread, isEmpty,
+          reason: 'a case that drops webViewId runs on the default jar');
+    });
+  });
+
   group('fork flush fan-out (PAUSE-023)', () {
     test('flush reaches every container jar, not just the default one', () {
       final flushBody = _methodBodyOf('flush', lines: lines, depth: depth);
@@ -202,6 +246,10 @@ String _resolveForkSource() {
   }
   return File.fromUri(rootUri.resolve(_sourcePath)).path;
 }
+
+/// The Android plugin's Dart cookie manager, beside [_resolveForkSource]'s.
+String _resolveForkDart() => _resolveForkSource().replaceFirst(
+    RegExp('${RegExp.escape(_sourcePath)}\$'), 'lib/src/cookie_manager.dart');
 
 /// Blanks comments and string/char literals, preserving line numbering, so the
 /// regexes below cannot match prose about the invariant or a brace inside a
