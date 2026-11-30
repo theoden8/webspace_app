@@ -399,8 +399,10 @@ class BackgroundWakeEngine<S extends Object> {
 
   Future<WakeReport> _wake(BackgroundWakeHost<S> host,
       {required DateTime? since}) async {
+    final candidates = host.wakeCandidates();
     final flow = WakeFlow<S>(this, host: host)
-      ..plan = plan(host.wakeCandidates())
+      ..candidates = candidates
+      ..plan = plan(candidates)
       ..started = since ?? host.now();
     final c = StepContext(flow);
     final next = table.runInput(c, from: WakePlace.wake);
@@ -567,6 +569,10 @@ final class WakeFlow<S extends Object> {
   final BackgroundWakeEngine<S> engine;
   final BackgroundWakeHost<S> host;
 
+  /// Every listed site as the host reported it, which the plan was made
+  /// from.
+  List<WakeCandidate> candidates = const [];
+
   /// What the wake checks and how, made before its input runs.
   WakePlan? plan;
   late final DateTime started;
@@ -608,6 +614,23 @@ final class WakeCalls<S extends Object> {
     for (final MapEntry(key: site, value: e) in _w._bySite.entries)
       if (e.mode == WakeMode.headless) site,
   ];
+
+  /// What the plan was made from, by site: the model's `Listed`,
+  /// `Notified`, `Unwakeable` (a [WakeSkip] other than the shared jar's) and
+  /// `Containers` (no site kept out for the shared jar) as the input found
+  /// them.
+  List<S> _candidates(bool Function(WakeCandidate c) where) => [
+    for (final c in _w.candidates)
+      if (where(c)) _w.host.siteOf(c.site.siteId),
+  ];
+  List<S> get listed => _candidates((_) => true);
+  List<S> get notified => _candidates((c) => c.notificationsEnabled);
+  List<S> get unwakeable => _candidates(
+    (c) => !{null, WakeSkip.legacyIsolation}.contains(c.headlessBlocked),
+  );
+  bool get containers => !_w.candidates.any(
+    (c) => c.headlessBlocked == WakeSkip.legacyIsolation,
+  );
 
   bool routeFree(S site) => _w.host.routeFree(site);
 
@@ -752,24 +775,42 @@ final class _WakeTable<S extends Object> {
     run: _running.from,
   );
 
-  /// The notification sites the wake checks headless: under containers,
-  /// every listed one with no webview and nothing that keeps it out (the pages
-  /// have no such reason); under the shared jar, none (legacyIsolation).
+  /// The notification sites the wake checks headless (NOTIF-016): under
+  /// containers, every listed one with no webview and nothing that keeps it
+  /// out; under the shared jar, none (legacyIsolation).
   late final _offlineSites = Port<List<S>, WakeFlow<S>>(
     'offline',
     reads: {ModelVar.loaded},
     changes: const {},
     of: (w) => WakeCalls(w).offline,
   );
-  late final _offline = Expr.op<List<S>, WakeFlow<S>>(
-    HandPaired.offlineNotified,
-    tla: 'IF Containers THEN (Notified \\cap Listed) \\ loaded ELSE {}',
+  late final _containers = Constant<bool, WakeFlow<S>>(
+    ModelConst.containers,
+    read: (w) => WakeCalls(w).containers,
+  ).value;
+  late final _notified = Constant<Iterable<S>, WakeFlow<S>>(
+    ModelConst.notified,
+    read: (w) => WakeCalls(w).notified,
+  ).value;
+  late final _unwakeable = Constant<Iterable<S>, WakeFlow<S>>(
+    ModelConst.unwakeable,
+    read: (w) => WakeCalls(w).unwakeable,
+  ).value;
+  late final _listed = Expr.base<Iterable<S>, WakeFlow<S>>(
+    BaseOp.listed,
+    args: const [],
+    run: (c) => _calls.from(c).listed,
+  );
+  late final _offline = Expr.checked<S, S, WakeFlow<S>>(
+    rule: _notified
+        .intersect(_listed)
+        .less(_unwakeable)
+        .less(_loaded.value)
+        .onlyWhile(_containers),
     run: _offlineSites.from,
-    reads: const Reads(vars: {ModelVar.loaded}, base: {BaseOp.listed}),
-    needs: const {
-      (of: ModelConst.containers, set: true),
-      (of: ModelConst.notified, set: true),
-    },
+    key: (s) => s,
+    why: 'NOTIF-016: a wake checks headless every listed notification site '
+        'with no webview that no skip keeps out',
   );
 
   late final _eachCheck = Pick<S, WakeFlow<S>>(_checks.value);

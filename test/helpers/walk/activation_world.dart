@@ -2066,7 +2066,8 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
       },
       // No world here opens an archive whose site a listed one's id holds.
       ModelConst.clashing => null,
-      ModelConst.boxed || ModelConst.noNavState => null,
+      ModelConst.boxed || ModelConst.noNavState || ModelConst.unwakeable =>
+        null,
       // An archive's sites are incognito too (`Incognito == Archive`).
       ModelConst.incognito => page.incognito.isEmpty
           ? null
@@ -3645,8 +3646,11 @@ final class _WalkWake implements BackgroundWakeHost<SiteId> {
         site: WakeSite(siteId: m.siteId, name: m.name),
         notificationsEnabled: world.wakes,
         live: world.sites.loaded.contains(m),
-        headlessBlocked:
-            world.page.containers ? null : WakeSkip.legacyIsolation,
+        headlessBlocked: !world.page.containers
+            ? WakeSkip.legacyIsolation
+            : m.effectiveIncognito
+                ? WakeSkip.incognito
+                : null,
       ),
   ];
   }

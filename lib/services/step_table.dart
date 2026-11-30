@@ -236,6 +236,9 @@ final class Expr<T, W> {
     },
     tla: rule.tla,
     reads: rule.reads,
+    needs: rule.needs,
+    unless: rule.unless,
+    cases: rule.cases,
   );
 
   /// The engine's choice where the model chooses ([among], a [Pick]'s

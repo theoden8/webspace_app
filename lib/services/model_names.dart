@@ -349,6 +349,7 @@ enum ModelConst {
   ),
   incognito(ConstKind.set, range: r'SUBSET Sites', follows: {archive}),
   noNavState(ConstKind.set, range: r'SUBSET Sites', follows: {archive, incognito}),
+  unwakeable(ConstKind.set, range: r'SUBSET Sites', follows: {archive, incognito}),
   sites(ConstKind.fixed, range: r'SUBSET Nat'),
   base(ConstKind.fixed, range: r'[Sites -> Nat]');
 
