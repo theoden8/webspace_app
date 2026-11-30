@@ -477,6 +477,7 @@
   "siteSettingsFullscreenSubtitle": "Samodejno preklopi v celozaslonski način za to stran",
   "siteSettingsInstalledApp": "Deluj kot nameščena aplikacija",
   "siteSettingsInstalledAppHint": "Spletnemu mestu sporoči, da deluje kot nameščena aplikacija, kot tista, dodana na začetni zaslon iz brskalnika. Mnoga spletna mesta nato nehajo prositi, da namestite njihovo aplikacijo, in uporabijo svojo postavitev aplikacije. Zgornja vrstica prav tako prevzame barvo, ki jo zahteva spletno mesto.",
+  "siteSettingsInstalledAppWithheld": "Zaščita pred sledenjem to skrije pred spletnim mestom: brskalnik, ki ga vidi, ne more nameščati aplikacij",
   "siteSettingsTabs": "Zavihki",
   "siteSettingsTabsHint": "Temu spletnemu mestu omogoči, da ima hkrati odprtih več strani, kot zavihke v brskalniku. Spletno mesto v načinu kioska deluje kot ena stran, zato vklop zavihkov izklopi način kioska, vklop načina kioska pa izklopi zavihke. Ko je vklopljeno »Vedno odpri domačo stran«, se spletno mesto odpre v zavihku na svoji domači strani in ohrani vaše druge zavihke. Že odprti zavihki se ohranijo, dokler so zavihki izklopljeni.",
   "siteSettingsHtmlCaching": "Predpomnjenje HTML",

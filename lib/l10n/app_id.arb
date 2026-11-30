@@ -477,6 +477,7 @@
   "siteSettingsFullscreenSubtitle": "Otomatis masuk layar penuh untuk situs ini",
   "siteSettingsInstalledApp": "Bertindak sebagai aplikasi terpasang",
   "siteSettingsInstalledAppHint": "Memberi tahu situs bahwa situs berjalan sebagai aplikasi terpasang, seperti yang ditambahkan ke layar utama dari browser. Banyak situs lalu berhenti meminta Anda memasang aplikasinya dan memakai tata letak aplikasinya. Bilah di atas juga mengambil warna yang diminta situs.",
+  "siteSettingsInstalledAppWithheld": "Perlindungan Pelacakan menyembunyikan ini dari situs: browser yang dilihatnya tidak dapat memasang aplikasi",
   "siteSettingsTabs": "Tab",
   "siteSettingsTabsHint": "Memungkinkan situs ini membuka beberapa halaman sekaligus, seperti tab di browser. Situs kios berjalan sebagai satu halaman, jadi mengaktifkan tab akan menonaktifkan mode kios, dan mengaktifkan mode kios akan menonaktifkan tab. Saat \"Selalu buka Beranda\" aktif, situs terbuka di tab pada halaman berandanya dan tetap menyimpan tab Anda yang lain. Tab yang sudah terbuka tetap disimpan selama tab dinonaktifkan.",
   "siteSettingsHtmlCaching": "Penyimpanan HTML",

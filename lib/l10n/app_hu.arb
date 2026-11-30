@@ -477,6 +477,7 @@
   "siteSettingsFullscreenSubtitle": "Automatikus teljes képernyő ehhez a webhelyhez",
   "siteSettingsInstalledApp": "Telepített alkalmazásként működjön",
   "siteSettingsInstalledAppHint": "Közli a webhellyel, hogy telepített alkalmazásként fut, mint egy böngészőből a kezdőképernyőre felvett alkalmazás. Sok webhely ekkor már nem kéri, hogy telepítse az alkalmazását, és az alkalmazás-elrendezését használja. A felső sáv is felveszi a webhely által kért színt.",
+  "siteSettingsInstalledAppWithheld": "A Nyomkövetés elleni védelem ezt elrejti a webhely elől: az általa látott böngésző nem tud alkalmazásokat telepíteni",
   "siteSettingsTabs": "Lapok",
   "siteSettingsTabsHint": "Lehetővé teszi, hogy ez a webhely egyszerre több oldalt tartson nyitva, mint a böngésző lapjai. A kioszk webhely egyetlen oldalként fut, ezért a lapok bekapcsolása kikapcsolja a kioszk módot, a kioszk mód bekapcsolása pedig kikapcsolja a lapokat. Ha a „Mindig a kezdőlap megnyitása” be van kapcsolva, a webhely a kezdőlapját mutató lapon nyílik meg, és megtartja a többi lapot. A már megnyitott lapok megmaradnak, amíg a lapok ki vannak kapcsolva.",
   "siteSettingsHtmlCaching": "HTML gyorsítótárazás",

@@ -477,6 +477,7 @@
   "siteSettingsFullscreenSubtitle": "Automatiškai pereiti į visą ekraną šiai svetainei",
   "siteSettingsInstalledApp": "Veikti kaip įdiegta programa",
   "siteSettingsInstalledAppHint": "Praneša svetainei, kad ji veikia kaip įdiegta programa, kaip iš naršyklės į pradžios ekraną pridėta programa. Daug svetainių tada nebeprašo įdiegti jų programos ir naudoja savo programos išdėstymą. Viršutinė juosta taip pat įgauna svetainės prašomą spalvą.",
+  "siteSettingsInstalledAppWithheld": "Sekimo apsauga tai slepia nuo svetainės: naršyklė, kurią ji mato, negali diegti programų",
   "siteSettingsTabs": "Kortelės",
   "siteSettingsTabsHint": "Leidžia šiai svetainei vienu metu laikyti atvertus kelis puslapius, kaip naršyklės korteles. Kiosko svetainė veikia kaip vienas puslapis, todėl įjungus korteles išjungiamas kiosko režimas, o įjungus kiosko režimą išjungiamos kortelės. Kai įjungta „Visada atidaryti pradžią“, svetainė atsiveria kortelėje su savo pradžios puslapiu ir išsaugo kitas jūsų korteles. Jau atvertos kortelės išsaugomos, kol kortelės išjungtos.",
   "siteSettingsHtmlCaching": "HTML talpinimas podėlyje",

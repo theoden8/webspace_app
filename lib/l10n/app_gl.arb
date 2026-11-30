@@ -477,6 +477,7 @@
   "siteSettingsFullscreenSubtitle": "Entrar automaticamente en pantalla completa para este sitio",
   "siteSettingsInstalledApp": "Actuar como unha app instalada",
   "siteSettingsInstalledAppHint": "Indica ao sitio que se executa como unha app instalada, como unha engadida á pantalla de inicio desde un navegador. Moitos sitios deixan entón de pedirche que instales a súa app e usan o seu deseño de app. A barra superior tamén toma a cor que pide o sitio.",
+  "siteSettingsInstalledAppWithheld": "A Protección contra o seguimento ocúltallo ao sitio: o navegador que ve non pode instalar aplicacións",
   "siteSettingsTabs": "Lapelas",
   "siteSettingsTabsHint": "Permite que este sitio manteña varias páxinas abertas á vez, como as lapelas dun navegador. Un sitio en modo quiosco funciona como unha única páxina, así que activar as lapelas desactiva o modo quiosco, e activar o modo quiosco desactiva as lapelas. Con «Abrir sempre o inicio» activado, o sitio ábrese nunha lapela coa súa páxina de inicio e conserva as túas outras lapelas. As lapelas xa abertas consérvanse mentres as lapelas están desactivadas.",
   "siteSettingsHtmlCaching": "Caché de HTML",
