@@ -1013,3 +1013,24 @@ native side exists (a test, or an engine torn down), so nothing is left running.
 **When** the platform fails to dispose the first
 **Then** the second is still closed
 **And** the wake returns with no headless check running
+
+### Requirement: NOTIF-022 - A wake commits its cookies before it ends
+
+A background wake SHALL commit the cookie jars' pending writes, and wait for
+the commit to end, after its pages have settled and before it returns.
+Returning ends the OS task, after which the process can be frozen or killed
+before Chromium's own commit, about every 30 seconds, and a page a wake
+reloaded or checked headless may have rotated its session cookie (BUG-047).
+The commit starts after any commit already running, so it covers every write
+the wake's pages made. `BackgroundSitesController.wake` calls
+`CookieCommits.now`; [test/cookie_commits_test.dart](../../../test/cookie_commits_test.dart)
+holds the order and [test/js/cookie_commits_funnel.test.js](../../../test/js/cookie_commits_funnel.test.js)
+the call.
+
+#### Scenario: A wake's page rotates its session cookie
+
+**Given** Android, a notification site whose page sets a new session cookie
+during a background wake
+**When** the wake's pages settle
+**Then** the cookie jars are committed before the wake returns
+**And** the cookie survives the OS killing the process after the wake
