@@ -14,6 +14,7 @@ import 'package:webspace/services/webview_state_storage.dart';
 import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/web_view_model.dart';
 
+import 'helpers/fake_nav_capture.dart';
 import 'helpers/fake_webview_controller.dart';
 import 'helpers/isolations.dart';
 import 'helpers/model_fixture.dart';
@@ -32,7 +33,8 @@ class _Page extends Fake implements TabsHost {
   void cancelPendingCapture(SiteId siteId) {}
 
   @override
-  NavCapture? beginNavCapture(WebViewModel site) => null;
+  NavCapture? beginNavCapture(WebViewModel site) =>
+      site.captureTab == null ? null : FakeNavCapture();
 
   @override
   void noteUnloaded(WebViewModel model, {required String why}) {}

@@ -174,7 +174,11 @@ void main() {
       final source = File('lib/controllers/site_activation_controller.dart')
           .readAsStringSync();
       final begin = bodyIn(source, signature: 'NavCapture? beginNavCapture(');
-      expect(begin, contains('t.id == model.tabBinding.built'));
+      expect(begin, contains('model.captureTab'));
+      final tab = bodyIn(File('lib/web_view_model.dart').readAsStringSync(),
+          signature: 'SiteTab? get captureTab');
+      expect(tab, contains('t.id == tabBinding.built'),
+          reason: 'the tab the webview was built for, not the active one');
       expect(begin, isNot(contains('await')),
           reason: 'the key is read before any await');
       final captureSource =

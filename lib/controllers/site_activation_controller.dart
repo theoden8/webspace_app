@@ -393,11 +393,10 @@ class SiteActivationController {
   /// (LIR-034) landing while the capture runs would make a key read
   /// afterwards name another identity.
   NavCapture? beginNavCapture(WebViewModel model) {
-    final tab = model.tabs
-        .where((t) => t.id == model.tabBinding.built)
-        .firstOrNull;
-    if (tab == null || !model.tabPersistsNavState(tab)) return null;
-    return SiteNavCapture(model, tab: tab, navStates: _navStates);
+    final tab = model.captureTab;
+    return tab == null
+        ? null
+        : SiteNavCapture(model, tab: tab, navStates: _navStates);
   }
 
   /// Quiesce the site the user is leaving — a site switch, or a return to the

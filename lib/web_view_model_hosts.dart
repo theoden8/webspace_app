@@ -60,10 +60,8 @@ extension WebViewModelHosts on WebViewModel {
   /// tab runs as (LIR-022), so wiping that site drops them.
   String get activeStateKey => stateKeyForTab(activeTabId);
 
-  String stateKeyForTab(TabId tabId) {
-    final tab = tabs.where((t) => t.id == tabId).firstOrNull;
-    return webViewStateKey(tab?.hostSiteId ?? siteId, tabId: tabId);
-  }
+  String stateKeyForTab(TabId tabId) =>
+      webViewStateKey(tabHostIds[tabId], tabId: tabId);
 
   /// Whether the active tab's back stack may be written (LIR-022): its record
   /// persists with this site's tab list, and the site it runs as keeps state.

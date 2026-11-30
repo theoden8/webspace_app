@@ -23,7 +23,7 @@ import 'helpers/retention_tiers.dart';
 import 'helpers/model_fixture.dart';
 
 WebViewModel _site(String url, {UserProxySettings? proxy}) =>
-    WebViewModel(initUrl: url, proxySettings: proxy);
+    WebViewModel(initUrl: url, proxySettings: proxy).framed();
 
 /// One site per proxy, on `a.example.com`, `b.example.com`... or [hosts].
 List<WebViewModel> _sites(
@@ -153,8 +153,9 @@ class _ContainerPage implements ResidencyHost {
 
   @override
   NavCapture? beginNavCapture(SiteId site) {
-    captured.add(siteOf(site));
-    return FakeNavCapture(onRead: duringCapture);
+    final of = siteOf(site);
+    captured.add(of);
+    return of.captureTab == null ? null : FakeNavCapture(onRead: duringCapture);
   }
 
   @override

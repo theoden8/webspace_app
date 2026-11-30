@@ -24,6 +24,14 @@ abstract interface class EngineSite implements SiteKeyed {
 
   bool get effectiveIncognito;
   bool get isArchiveTier;
+
+  /// Whether the site keeps its webviews' back stacks: the model's
+  /// `NoNavState` holds the sites that do not.
+  bool get persistsNavState;
+
+  /// The tab a capture of the site's back stack reads, none where it reads
+  /// nothing (TAB-003, LIR-022).
+  SiteTab? get captureTab;
   UserProxySettings get proxySettings;
 
   /// The site's share of the shared jar, kept while it is not loaded.
@@ -31,7 +39,8 @@ abstract interface class EngineSite implements SiteKeyed {
   set cookies(List<Cookie> value);
   bool isCookieBlocked(String name, {required String? domain});
 
-  /// The site its active tab runs as (LIR-018), and each tab's (CONT-012).
+  /// The site its active tab runs as (LIR-018), and the site each tab was
+  /// opened to run as, a deleted one until LIR-023 closes the tab (CONT-012).
   EngineSite get runningIdentity;
   TabHosts<SiteId> get tabHostIds;
 

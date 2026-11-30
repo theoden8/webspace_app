@@ -28,12 +28,6 @@ enum HandPaired implements Pairing {
   /// off the list has no candidate to check.
   offlineNotified,
 
-  /// A capture with nothing to read (`site \in NoNavState`, or a flow that
-  /// keeps no back stack). The code also begins none for a tab whose host was
-  /// deleted: its back stack would be keyed by the host that is gone
-  /// (LIR-022), while the model's `host` names the site itself there.
-  captureNone,
-
   /// An unload whose reason keeps the back stack, which the model knows by
   /// its flow's kind (PAUSE-007).
   unloadKeeps,
