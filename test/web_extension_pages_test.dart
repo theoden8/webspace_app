@@ -388,7 +388,10 @@ void main() {
       webExtensionChoices: {for (final id in on) id: true},
     );
 
-    Future<bool> openOptions(WebViewModel site, WebExtensionEntry entry) =>
+    Future<bool> openOptions(
+      WebViewModel site, {
+      required WebExtensionEntry entry,
+    }) =>
         _library.open(
           ExtensionPage.options,
           extension: entry.id,
@@ -433,7 +436,7 @@ void main() {
       test('${row.name}: its page and its start take that route', () async {
         GlobalOutboundProxy.setInMemory(row.app);
         final entry = await _library.add(_package(name: 'Sample'));
-        expect(await openOptions(proxied(row.site, on: {entry.id}), entry),
+        expect(await openOptions(proxied(row.site, on: {entry.id}), entry: entry),
             isTrue);
         final rules = engine.shown.single.proxy?.proxyRules;
         expect(rules?.map((r) => r.url).toList(),
@@ -448,7 +451,7 @@ void main() {
         UserProxySettings(type: ProxyType.HTTP, address: 'not a proxy'),
         on: {entry.id},
       );
-      expect(await openOptions(site, entry), isFalse);
+      expect(await openOptions(site, entry: entry), isFalse);
       expect(engine.shown, isEmpty);
     });
 
@@ -459,11 +462,11 @@ void main() {
         UserProxySettings(type: ProxyType.HTTP, address: '127.0.0.1:18081'),
         on: {entry.id},
       );
-      expect(await openOptions(site, entry), isTrue);
+      expect(await openOptions(site, entry: entry), isTrue);
       expect(cleared, isEmpty);
 
       site.proxySettings = UserProxySettings(type: ProxyType.DEFAULT);
-      expect(await openOptions(site, entry), isTrue);
+      expect(await openOptions(site, entry: entry), isTrue);
       expect(cleared, hasLength(1),
           reason: 'the container kept the proxy the site gave up');
       expect(engine.shown.last.proxy, isNull);
