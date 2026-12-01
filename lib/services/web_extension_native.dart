@@ -80,6 +80,11 @@ abstract interface class ExtensionEngine {
   /// every site's container.
   Future<void> forget(WebExtensionId extension);
 
+  /// Stops the extensions [container] runs, even where a webview of it is
+  /// open, which runs none until it is built again; they start again with
+  /// its next webview built with them, or its next page (WEBEXT-021).
+  Future<void> stop(ContainerName container);
+
   /// Who answers an extension's request for a tab at a web page, true once
   /// it opened the page; with none, every such request is refused.
   void answerTabRequests(
@@ -101,18 +106,28 @@ final class NativeExtensionEngine implements ExtensionEngine {
     ],
   );
 
+  /// [call] to the fork; null, logged as [failed], where the platform
+  /// refused it or has no plugin for it.
+  Future<T?> _plugin<T>(
+    Future<T> Function() call, {
+    required String failed,
+  }) async {
+    try {
+      return await call();
+    } on PlatformException catch (e) {
+      LogTag.webExtension.info('$failed: $e');
+    } on MissingPluginException catch (e) {
+      LogTag.webExtension.info('$failed: $e');
+    }
+    return null;
+  }
+
   @override
   Future<ExtensionReport?> inspect(String folder) async {
-    final inapp.WebExtensionReport? report;
-    try {
-      report = await _native.inspectWebExtension(folder);
-    } on PlatformException catch (e) {
-      LogTag.webExtension.info('inspect failed: $e');
-      return null;
-    } on MissingPluginException catch (e) {
-      LogTag.webExtension.info('inspect failed: $e');
-      return null;
-    }
+    final report = await _plugin(
+      () => _native.inspectWebExtension(folder),
+      failed: 'inspect failed',
+    );
     if (report == null) return null;
     return (
       problems: report.errors,
@@ -131,42 +146,41 @@ final class NativeExtensionEngine implements ExtensionEngine {
   }) async {
     final attach = nativeExtensions(home.plan);
     if (attach == null) return false;
-    try {
-      return await _native.openWebExtensionPage(
-        containerId: home.container,
-        attach: attach,
-        extensionId: extension,
-        page: switch (page) {
-          ExtensionPage.options => inapp.WebExtensionPage.OPTIONS,
-          ExtensionPage.action => inapp.WebExtensionPage.ACTION,
-        },
-        proxySettings: proxy,
-      );
-    } on PlatformException catch (e) {
-      LogTag.webExtension.info('$extension page failed: $e');
-      return false;
-    } on MissingPluginException catch (e) {
-      LogTag.webExtension.info('$extension page failed: $e');
-      return false;
-    }
+    return await _plugin(
+          () => _native.openWebExtensionPage(
+            containerId: home.container,
+            attach: attach,
+            extensionId: extension,
+            page: switch (page) {
+              ExtensionPage.options => inapp.WebExtensionPage.OPTIONS,
+              ExtensionPage.action => inapp.WebExtensionPage.ACTION,
+            },
+            proxySettings: proxy,
+          ),
+          failed: '$extension page failed',
+        ) ??
+        false;
   }
 
   @override
-  Future<void> forget(WebExtensionId extension) async {
-    try {
-      final names = await _native.getAllContainerNames();
-      await _native.removeWebExtensionData(
-        extensionId: extension,
-        containerIds: [
-          for (final name in names) ?ContainerName.parse(name),
-        ],
+  Future<void> forget(WebExtensionId extension) => _plugin(
+        () async {
+          final names = await _native.getAllContainerNames();
+          await _native.removeWebExtensionData(
+            extensionId: extension,
+            containerIds: [
+              for (final name in names) ?ContainerName.parse(name),
+            ],
+          );
+        },
+        failed: '$extension data stays',
       );
-    } on PlatformException catch (e) {
-      LogTag.webExtension.info('$extension data stays: $e');
-    } on MissingPluginException catch (e) {
-      LogTag.webExtension.info('$extension data stays: $e');
-    }
-  }
+
+  @override
+  Future<void> stop(ContainerName container) => _plugin(
+        () => _native.releaseWebExtensions(containerId: container),
+        failed: 'extensions of $container kept running',
+      );
 
   @override
   void answerTabRequests(

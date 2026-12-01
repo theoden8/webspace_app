@@ -407,11 +407,12 @@ class _WebSpacePageState extends State<WebSpacePage>
     });
   }
 
-  /// A site's proxy changed in its settings: it reaches the relay's routes,
-  /// or starts the router, before the webview is built again (PROXY-013), and
-  /// under one rule the loaded sites it now contends with go first (PROXY-008).
+  /// A site's proxy changed in its settings: its extensions leave the old
+  /// route (WEBEXT-021), and it reaches the relay's routes, or starts the
+  /// router, before the webview is built again (PROXY-013), and under one
+  /// rule the loaded sites it now contends with go first (PROXY-008).
   Future<void> _beforeProxyChange(WebViewModel model) async {
-    await _network.refreshRoutes(active: model);
+    await _network.siteProxyChanging(model);
     final slot = _sites.models.indexOfObject(model);
     if (slot < 0 || !mounted || model.controller == null) return;
     await _activation.applyResidency(
@@ -924,7 +925,9 @@ class _WebSpacePageState extends State<WebSpacePage>
           torSites: _network.torSites(),
           onSettingsChanged: _applyThemeSettings,
           onExportSettings: _backup.export,
-          onImportSettings: _backup.import,
+          onImportSettings: () => unawaited(
+            _backup.import().then((_) => _network.routesMoved()),
+          ),
           onTrustUboHosts: _backup.trustUboHosts,
           onRestoreArchive: _archives.promptRestore,
           archiveController: _archives,
@@ -959,6 +962,7 @@ class _WebSpacePageState extends State<WebSpacePage>
             for (final m in _sites.models) m.proxySettings,
           ],
           onSavedProxiesChanged: () {
+            unawaited(_network.routesMoved());
             _resets.resetAll();
             unawaited(_network.refreshRoutes());
           },

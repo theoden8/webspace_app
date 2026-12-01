@@ -7,8 +7,8 @@ and nothing else constructs one, so a surface can neither drop a field nor
 re-derive one differently. The one deliberate nested difference is
 `SitePosture.forNested()`. The webviews WebKit builds for a site's extensions
 are not built from it: they run on the site's store, which now carries the
-site's route before they start (attempt 7), and nothing else of the posture
-reaches them (open gap 3).
+site's route before they start (attempt 7) and stop when it moves (attempt
+8), and nothing else of the posture reaches them (open gap 3).
 
 **Spec:** [nested-url-blocking](../../openspec/specs/nested-url-blocking/spec.md) NESTED-010,
 [tracking-protection](../../openspec/specs/tracking-protection/spec.md) ETP-002, ETP-016, ETP-018,
@@ -22,7 +22,9 @@ matrix, nested equals root but for the capture grants, the timezone case below,
 and that only the resolver builds a posture), `test/js/effective_getter_boundary.test.js`
 (the resolver reads every overridden field through its getter),
 `test/web_extension_pages_test.dart` (WEBEXT-021: an extension page opens on
-its site's route, an unbindable one opens none, a stale one is cleared first)
+its site's route, an unbindable one opens none, a stale one is cleared first),
+`test/web_extension_route_walk_test.dart` (WEBEXT-021: a route change stops
+the extensions it would strand, sampled)
 **Security review:** [2026-09-10](../security/2026-09-10-review.md) SEC-007, SEC-014
 **Related:** [BUG-019](019-archive-container-identity-dropped.md), the
 archive container id as one instance of this class
@@ -126,6 +128,34 @@ site resolves, whichever surface builds it.
    webview's configuration (open gap 3). Nothing stops a later surface
    WebKit builds on the store from starting before its route is written.
    The stress and state-sampling walks were asked to sample that surface.
+
+8. **2026-12-01, fork 56f877c (theoden8/flutter_inappwebview).**
+   *What:* the stress session's walk found the route written once and then
+   left: an extension still running for a site with no webview kept the
+   container's old route after the site's proxy, the app-wide one, a saved
+   proxy, Tor or an import moved it, so a move from none to a proxy sent its
+   requests from the device's address. Rewriting the fork's route for every
+   container on a change would have bound a route the app could not yet
+   (Tor still starting), so a change now stops the extensions instead:
+   `SiteNetworkController.routesMoved`, asked before any webview is let go,
+   has the fork's `releaseWebExtensions` unload them for every site the
+   change reaches that has no webview, or whose new route cannot be bound,
+   all sent at once; they start again with the next webview or page, on
+   the new route. A site with a webview on a route it can bind keeps them,
+   since the change builds that webview again and the build moves the
+   store, where a stop landing after it would leave the page with none. A
+   webview built where the route cannot be bound yet loads none
+   (`StoreBinding.routeUnbound`, which the popup, the headless check and the
+   extension page read too), which also closes the launch case: a Tor site
+   built while Tor started ran its extensions on no proxy at all.
+   *Why partial:* each route change stops them where the page or controller
+   that makes it calls `routesMoved`; a new path that moves a route without
+   it strands them again. `test/web_extension_route_walk_test.dart` walks
+   the site and app-wide edits against a model of the fork's route table and
+   controllers and catches both planted stops and, planted by hand, a
+   choice that ignores an unbound route, an app-wide change that stops
+   nothing and an unbound webview that loads them; the saved-proxy, Tor and
+   import paths are wired on the page, which no walk drives.
 
 ## Known open gaps
 

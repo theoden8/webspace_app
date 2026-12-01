@@ -595,7 +595,7 @@ spec violation.
 | Per-site downloads (HTTP/HTTPS) | `onDownloadStartRequest` | Per-site (DEFAULT → global) | `DownloadEngine`, `lib/services/webview.dart:_handleHttpDownload` |
 | User-script remote fetches | `__ws_s_*` / `__ws_f_*` JS handlers | Per-site (DEFAULT → global) | `lib/services/user_script_service.dart` |
 | User-script URL-source download | Saving a script with a URL in the editor | Per-site (DEFAULT → global) | `fetchUserScriptSource`, `lib/screens/user_scripts.dart` |
-| Web extension pages (iOS, macOS) | An extension's background, options or popup page starts | Per-site (DEFAULT → global), written for the container before the extension starts (WEBEXT-021) | `WebExtensionLibrary.open`, `lib/services/web_extension_library.dart`; the fork's `openWebExtensionPage(proxySettings:)` |
+| Web extension pages (iOS, macOS) | An extension's background, options or popup page starts | Per-site (DEFAULT → global), written for the container before the extension starts, and the extension stopped when the route moves unless the site's webview built again carries it, none loaded while it cannot be bound (WEBEXT-021) | `WebExtensionLibrary.open` and `.stopOffRoute`, `lib/services/web_extension_library.dart`; `StoreBinding.routeUnbound`; the fork's `openWebExtensionPage(proxySettings:)` and `releaseWebExtensions` |
 | OSM tile fetches | Location-picker "Load map" | Global only | `lib/screens/location_picker.dart` |
 | ClearURLs rules download | "Update ClearURLs rules" | Global only | `ClearUrlService.downloadRules` |
 | DNS blocklist download | "Update DNS blocklist" | Global only | `DnsBlockService.downloadList` |

@@ -80,20 +80,9 @@ import 'package:webspace/services/popup_webview.dart';
 import 'package:webspace/services/page_js.dart';
 import 'package:webspace/services/reduced_motion.dart';
 import 'package:webspace/services/wpe_version.dart';
+import 'package:webspace/services/store_binding.dart';
 
-/// The container and proxy a WebView is built with ([WebViewFactory.storeBinding]).
-///
-/// [releasesContainerProxy]: the container still carries a proxy this
-/// process gave it and the site no longer names one, so it has to be
-/// cleared ([ProxyManager.releaseContainerProxy]) before the first load.
-typedef StoreBinding = ({
-  ContainerName? containerId,
-  inapp.ProxySettings? proxy,
-  bool proxyUnavailable,
-  bool proxyConfigured,
-  bool relayDown,
-  bool releasesContainerProxy,
-});
+export 'package:webspace/services/store_binding.dart';
 
 class WebViewFactory {
   /// How Android draws a webview (PAUSE-032). True is hybrid composition:
@@ -390,7 +379,11 @@ class WebViewFactory {
       // Mode keeps it for the site.
       ..lockdownModeEnabled = posture.page.lockdownMode ? true : null
       // WEBEXT-016, iOS 18.4+ and macOS 15.4+; the plan says none elsewhere.
-      ..webExtensions = nativeExtensions(posture.page.extensions)
+      // None on a route not bound yet, which the store does not carry: they
+      // would run on the one it carries from before (WEBEXT-021).
+      ..webExtensions = binding.routeUnbound
+          ? null
+          : nativeExtensions(posture.page.extensions)
       // No-op on platforms and providers without the feature.
       ..backForwardCacheEnabled = AppPref.backForwardCacheEnabled.value
       ..thirdPartyCookiesEnabled = posture.container.thirdPartyCookies
