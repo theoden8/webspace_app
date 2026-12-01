@@ -336,6 +336,26 @@ function seedChromiumNav(window) {
   });
 }
 
+// jsdom's performance has no .memory, and neither does WebKit. Model Chromium:
+// a `memory` getter on Performance.prototype returning a fresh object per read
+// whose heap fields are getters on the object's prototype (not own), leaking a
+// device-class heap limit.
+function seedChromiumPerf(window) {
+  const perfProto = Object.getPrototypeOf(window.performance);
+  const leak = {
+    jsHeapSizeLimit: 4294705152, totalJSHeapSize: 55000000, usedJSHeapSize: 47000000,
+  };
+  const memProto = {};
+  for (const k of Object.keys(leak)) {
+    Object.defineProperty(memProto, k, {
+      enumerable: true, configurable: true, get: () => leak[k],
+    });
+  }
+  Object.defineProperty(perfProto, 'memory', {
+    configurable: true, enumerable: true, get: () => Object.create(memProto),
+  });
+}
+
 // jsdom has no NetworkInformation. Model desktop Chromium's: values behind
 // prototype accessors, an `onchange` slot, and no `type` / `downlinkMax`.
 function seedConnection(window) {
@@ -711,6 +731,37 @@ test('different seeds may report different deviceMemory', () => {
   const b = loadShim(BETA, undefined, seedChromiumNav).window.navigator.deviceMemory;
   assert.ok([4, 8].includes(a));
   assert.ok([4, 8].includes(b));
+});
+
+test('performance.memory reports a generic desktop heap (ETP-010)', () => {
+  const w = loadShim(ALPHA, undefined, seedChromiumPerf).window;
+  const m = w.performance.memory;
+  assert.equal(m.jsHeapSizeLimit, 2172649472);
+  assert.equal(m.totalJSHeapSize, 10000000);
+  assert.equal(m.usedJSHeapSize, 10000000);
+  assert.ok(m.usedJSHeapSize <= m.totalJSHeapSize);
+  assert.ok(m.totalJSHeapSize <= m.jsHeapSizeLimit);
+});
+
+test('performance.memory keeps the engine shape: fresh object, inherited fields', () => {
+  const w = loadShim(ALPHA, undefined, seedChromiumPerf).window;
+  // Chromium returns a fresh object per read whose fields are getters on the
+  // object's prototype, not own properties; the shim must match both, or a page
+  // tells it apart by identity or by shape.
+  assert.notEqual(w.performance.memory, w.performance.memory);
+  const m = w.performance.memory;
+  assert.deepEqual(Object.keys(m), []);
+  assert.equal(Object.prototype.hasOwnProperty.call(m, 'jsHeapSizeLimit'), false);
+  const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(m), 'jsHeapSizeLimit');
+  assert.ok(d && typeof d.get === 'function' && d.enumerable && d.configurable,
+    'jsHeapSizeLimit is not an enumerable, configurable getter on the prototype');
+});
+
+test('performance.memory is NOT introduced where the engine lacks it', () => {
+  // No seed: jsdom's performance has no .memory, like WebKit. The shim must not
+  // add it (a one-expression `'memory' in performance` tell).
+  const w = loadShim(ALPHA).window;
+  assert.equal('memory' in w.performance, false);
 });
 
 test('navigator.plugins is empty PluginArray-shaped', () => {
