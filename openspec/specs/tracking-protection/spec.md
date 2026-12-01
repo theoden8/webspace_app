@@ -321,6 +321,20 @@ The shim SHALL patch `WebGLRenderingContext.prototype` and
   original, then applies the canvas noise of ETP-005 to the destination,
   so a pixel reads the same through any rectangle; a read into a bound
   buffer or in another format is the engine's own.
+* `getShaderPrecisionFormat(...)` returns a generic desktop GPU's precision
+  ranges for every precision type — float `rangeMin/rangeMax/precision`
+  `127/127/23`, int `31/30/0` — so the per-GPU ranges (which a real device
+  reports lower for `mediump`/`lowp`) reveal nothing about the real GPU. The
+  result keeps the `WebGLShaderPrecisionFormat` type so a page that checks it
+  is not tipped off.
+
+#### Scenario: getShaderPrecisionFormat normalizes precision ranges
+
+**Given** the underlying GPU reports reduced `mediump`/`lowp` ranges
+**When** `gl.getShaderPrecisionFormat(shaderType, precisionType)` is called
+**Then** every float precision returns `rangeMin=127, rangeMax=127, precision=23`
+**And** every int precision returns `rangeMin=31, rangeMax=30, precision=0`
+**And** the result is a `WebGLShaderPrecisionFormat`
 
 #### Scenario: getParameter masks vendor / renderer
 
