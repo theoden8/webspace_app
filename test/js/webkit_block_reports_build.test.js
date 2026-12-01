@@ -103,7 +103,7 @@ test(`the Linux type-check reads the Swift with ${CONDITION} too`, () => {
   assert.ok(check.includes(`-D ${CONDITION}`), `tool/swift_typecheck never defines ${CONDITION}`);
 });
 
-test('tool/swift_tests runs the files the Xcode projects compile', () => {
+test('tool/swift_tests runs the files the Xcode projects compile, and CI runs it', () => {
   const linked = [];
   for (const dir of ['tool/swift_tests/Sources/Runner', 'tool/swift_tests/Tests/RunnerTests']) {
     for (const name of fs.readdirSync(dir)) {
@@ -124,4 +124,5 @@ test('tool/swift_tests runs the files the Xcode projects compile', () => {
     assert.ok(read(`${platform}/Runner.xcodeproj/project.pbxproj`).includes('WebKitBlockedLoads.swift in Sources'),
       `${platform}'s Runner does not compile the load counting`);
   }
+  assert.match(read(WORKFLOW), /run: \.\/tool\/swift_tests\/run\.sh\n/);
 });

@@ -359,13 +359,16 @@ test('the interstitial shows what is happening, not a mute bar', () => {
     'the tail belongs on the waiting screen and on the failure screen');
 });
 
-test('the plugin type-checks in the local suite against its pinned headers', () => {
+test('the plugin type-checks in CI and the local suite against its pinned headers', () => {
   // Two selector errors reached a device build: the file no Dart or Node
   // tier compiles, in a job whose Swift is built forty minutes in and whose
   // runs are routinely cancelled by the next push before it gets there.
   // tool/swift_typecheck answers that in seconds against stub modules; it
   // is only worth anything while something actually runs it.
   const checkRel = 'tool/swift_typecheck/check.sh';
+  const workflow = read('.github/workflows/build-and-test.yml');
+  const validate = workflow.slice(workflow.indexOf('\n  validate:\n'), workflow.indexOf('\n  tests:\n'));
+  assert.ok(validate.includes(`run: ./${checkRel}\n`), `the validate job must run ${checkRel}`);
   assert.ok(
     read('scripts/test_all.sh')
       .includes(checkRel),

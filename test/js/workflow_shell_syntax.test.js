@@ -162,6 +162,7 @@ test('every run block parses under the shell that runs it', (t) => {
 test('every heavy job is gated on the plan job', () => {
   const text = read(WORKFLOW);
   for (const [job, output] of [
+    ['validate', 'validate'],
     ['tests', 'tests'],
     ['build-android', 'android'],
     ['build-linux', 'linux'],
@@ -274,7 +275,7 @@ test('optional jobs run on a manual run and on a release PR, decided by plan '
   assert.match(plan, /\n {6}screenshots: \$\{\{ steps\.pick\.outputs\.screenshots \}\}\n/);
   assert.match(plan, /sed -n 's\/\^version: \/\/p' pubspec\.yaml/,
     'the plan job no longer reads the version line, so a release PR would skip the optional jobs');
-  for (const job of ['tests', 'android', 'linux', 'apple']) {
+  for (const job of ['validate', 'tests', 'android', 'linux', 'apple']) {
     assert.match(plan, new RegExp(`\\n\\s+pick ${job} true\\n`),
       `${job} no longer runs on every push`);
   }
