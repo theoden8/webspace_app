@@ -3,7 +3,7 @@ description: >-
   KVM, the SDK's platform tools and a booted-once AVD snapshot for
   reactivecircus/android-emulator-runner, shared by the emulator scenarios and
   the Android screenshots. A run step that boots it passes the same api-level,
-  target, arch, profile and disk-size, or the snapshot is not reused. The
+  target, arch, profile, avd-name and disk-size, or the snapshot is not reused. The
   inputs default to the phone AVD; the Android TV tier names its own.
 inputs:
   api-level:
@@ -15,6 +15,11 @@ inputs:
   profile:
     description: The AVD's device profile.
     default: pixel_5
+  avd-name:
+    description: >-
+      The AVD's name, which the run step passes too. Two tiers in one job name
+      two AVDs, so neither boots, or caches, the other's.
+    default: test
 runs:
   using: composite
   steps:
@@ -39,7 +44,8 @@ runs:
       uses: ./.github/actions/master-cache
       with:
         path: |
-          ~/.android/avd/*
+          ~/.android/avd/${{ inputs.avd-name }}.avd
+          ~/.android/avd/${{ inputs.avd-name }}.ini
           ~/.android/adb*
         key: avd-api${{ inputs.api-level }}-x86_64-${{ inputs.target == 'default' && 'aosp' || inputs.target }}-${{ inputs.profile }}-v1
 
@@ -55,6 +61,7 @@ runs:
         target: ${{ inputs.target }}
         arch: x86_64
         profile: ${{ inputs.profile }}
+        avd-name: ${{ inputs.avd-name }}
         disk-size: 4096M
         force-avd-creation: false
         emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
@@ -65,7 +72,7 @@ runs:
       if: steps.avd-cache.outputs.cache-hit != 'true'
       shell: bash
       run: |
-        snap=~/.android/avd/test.avd/snapshots/default_boot
+        snap=~/.android/avd/${{ inputs.avd-name }}.avd/snapshots/default_boot
         if [ -z "$(ls -A "$snap" 2>/dev/null)" ]; then
           echo "::error::the pre-warm left no snapshot at $snap"
           exit 1

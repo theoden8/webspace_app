@@ -65,8 +65,9 @@ that adds a pref or a site field without it.
 - `fvm flutter test test/settings_backup_compat_test.dart`,
   `node --test test/js/prefs_key_history.test.js` and
   `./scripts/validate_fastlane_metadata.sh` pass.
-- CI on the release PR is green, screenshot jobs included: a PR that moves
-  the version line runs them as a manual run does, and its `screenshots`
+- CI on the release PR is green, integration tiers and screenshot jobs
+  included: a PR that moves the version line runs every job with its
+  integration steps, ignoring any `[ci-only: ...]` marker, and its `screenshots`
   artifact (a folder per device: Android, iPhone, iPad, macOS, Linux, and the
   framed Android, iPhone and iPad sets) is the store set for this version.
   To retake only the screenshots, run Build and Test by hand with
