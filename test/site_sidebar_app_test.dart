@@ -163,6 +163,35 @@ void main() {
     expect(AppPref.sidebarState.value, 'collapsed');
   });
 
+  testWidgets('TAB-032 phone: a pull let go short of halfway puts the arrow tab '
+      'back on the edge; one let go past it opens the sidebar', (tester) async {
+    await start(tester, size: phone, prefs: {'sidebarState': 'hidden'});
+    final short = await tester.startGesture(
+      tester.getCenter(find.byType(SidebarArrowTab)),
+    );
+    await short.moveBy(const Offset(30, 0));
+    await tester.pump();
+    await short.moveBy(const Offset(-40, 0));
+    await tester.pump();
+    await short.up();
+    await settleRealApp(tester);
+    expect(AppPref.sidebarState.value, 'hidden');
+    expect(find.byType(SidebarArrowTab), findsOneWidget,
+        reason: 'the tab outlives the pull it starts');
+    expect(tester.getTopLeft(find.byType(SidebarArrowTab)).dx, 0);
+
+    final long = await tester.startGesture(
+      tester.getCenter(find.byType(SidebarArrowTab)),
+    );
+    await long.moveBy(const Offset(30, 0));
+    await tester.pump();
+    await long.moveBy(const Offset(220, 0));
+    await tester.pump();
+    await long.up();
+    await settleRealApp(tester);
+    expect(find.byType(SiteSidebar), findsOneWidget);
+  });
+
   testWidgets('squares by default: the site on screen opens its tabs (TAB-034)', (
     tester,
   ) async {

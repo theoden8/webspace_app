@@ -430,17 +430,17 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
                   onHorizontalDragCancel: () => _endBack(edge, goes: false),
                 ),
               ),
-            if (surfaces.arrowTab && _pull == null)
+            // Kept mounted while it is lifted or pulled: the gesture that
+            // ends either is the tab's own, and ends with it.
+            if (surfaces.arrowTab)
               Positioned(
                 left: 0,
                 top: handleTop.clamp(
                   0,
                   box.maxHeight - SidebarArrowTab.size.height,
                 ),
-                // Kept while lifted, the hold's own gesture, and drawn under
-                // the finger instead.
                 child: Opacity(
-                  opacity: _lifted == null ? 1 : 0,
+                  opacity: _lifted == null && _pull == null ? 1 : 0,
                   child: SidebarArrowTab(
                     lift: widget.onLiftedOff == null
                         ? null
