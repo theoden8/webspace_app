@@ -511,12 +511,6 @@ enum ActivationStep {
   importLandTurnReply(calls: {PlatformCall.siteSetCommit}),
   importLandReply(calls: {PlatformCall.siteSetCommit}),
   importFrameReply(calls: {PlatformCall.frame}),
-  importRetireReply(
-    calls: {PlatformCall.containerDelete},
-    severalAwaits: 'one container per site the import dropped, which '
-        'nothing between two can bind again: their sites are off the lists '
-        'and their webviews gone',
-  ),
 
   /// A tab handler's input (TabsController), after its synchronous
   /// prelude; dropped while another holds the tab gate. Its mark names

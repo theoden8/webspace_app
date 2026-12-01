@@ -452,7 +452,7 @@ The boundaries:
 - **On site switch** — inside `_restoreCookiesForSite`, after capturing
   cookies for other loaded sites
 - **On settings import** — the import empties the jar in its own turn,
-  after saving the share of each loaded site it carries again, and lands
+  after saving the share of each loaded site, and lands
   before the turn passes on (ISO-015). It MUST NOT issue a
   `deleteAllCookies()` after it lands: a tap's restore may already have
   refilled the jar, and the clear would wipe that session
@@ -582,18 +582,20 @@ success), so there a failed read still arrives as an empty jar.
 ### Requirement: ISO-015 - An Import Keeps the Sessions of the Sites It Carries
 
 A settings import on the shared jar SHALL wait for the jar's turn, save the
-share of each loaded site the backup carries again (by id) to that site's
-stored session, empty the jar, and land, all in that one turn
+share of each loaded site to that site's stored session, empty the jar, and
+land, all in that one turn
 ([`SiteImport`](../../../lib/controllers/site_import.dart)). Its landing
-replaces every site with a new model, so a session held only in the jar
-would otherwise be lost with the old one; and a jar emptied after the
-landing, outside the turn, could empty a session a tap's restore had just
-set back. A site the backup brings onto the list starts with the backup's
-cookies alone (BACKUP-003).
+replaces each site the backup carries again (by id) with a new model and
+keeps every other listed site (BACKUP-017), so a session held only in the
+jar would otherwise be lost; and a jar emptied after the landing, outside
+the turn, could empty a session a tap's restore had just set back. A site
+the backup brings onto the list starts with the backup's cookies alone
+(BACKUP-003).
 
 `formal/activation.tla` takes the import as a step table in its import
 worlds (`Importing`): `importnocapture`, an import that empties the jar
-without the save, is caught by `Inv_NoSessionLoss`.
+without the save, and `importmergedrops`, one that saves only the carried
+sites' shares, are caught by `Inv_NoSessionLoss`.
 
 #### Scenario: A signed-in site the backup carries again
 

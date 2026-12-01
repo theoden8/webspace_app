@@ -267,7 +267,7 @@ void main() {
       expect(r.selectedWebspaceId, WebspaceId.all);
     });
 
-    test('an import replaces every row and loads nothing (LAZY-006)', () {
+    test('an import loads nothing (LAZY-006)', () {
       final r = _runtime(
         [_site(SiteId('a')), _site(SiteId('b'))],
         loaded: ['a'],
@@ -275,22 +275,21 @@ void main() {
       );
       r.applied(
         SitesReplaced(
-          scope: ImportScope.replace,
           sites: [_site(SiteId('c'))],
           webspaces: [
             Webspace(id: WebspaceId('w'), name: 'w', siteIds: [SiteId('c')]),
           ],
-          selectedWebspaceId: WebspaceId('w'),
           closed: ArchivesClosed.inTest(),
         ),
       );
       expect(r.loaded, isEmpty);
       expect(r.current, isNull);
-      expect(r.filteredIndices(), [0]);
+      expect([for (final m in r.models) m.siteId],
+          [SiteId('a'), SiteId('b'), SiteId('c')]);
     });
 
-    test('a partial restore keeps every listed site it does not carry, '
-        'one listed since it began among them (BACKUP-003)', () {
+    test('an import keeps every listed site it does not carry, one listed '
+        'since it began among them (BACKUP-003, BACKUP-017)', () {
       final carried = _site(SiteId('a'));
       final r = _runtime(
         [_site(SiteId('a')), _site(SiteId('b'))],
@@ -305,12 +304,10 @@ void main() {
       r.applied(SiteAdded(_site(SiteId('c'))));
       r.applied(
         SitesReplaced(
-          scope: ImportScope.merge,
           sites: [carried],
           webspaces: [
             Webspace(id: WebspaceId('w'), name: 'w', siteIds: [SiteId('a')]),
           ],
-          selectedWebspaceId: null,
           closed: ArchivesClosed.inTest(),
         ),
       );
@@ -323,7 +320,7 @@ void main() {
         containsAll([SiteId('a'), SiteId('b')]),
       );
       expect(r.selectedWebspaceId, WebspaceId('w'),
-          reason: 'a partial restore keeps the webspace on screen');
+          reason: 'an import keeps the webspace on screen');
       expect(r.loaded, isEmpty);
     });
 
@@ -339,16 +336,14 @@ void main() {
       expect(ProcessRoute.instance.occupants, contains(occupant));
       r.applied(
         SitesReplaced(
-          scope: ImportScope.replace,
-          sites: [_site(SiteId('b'))],
+          sites: [_site(SiteId('a'))],
           webspaces: const [],
-          selectedWebspaceId: null,
           closed: ArchivesClosed.inTest(),
         ),
       );
       expect(ProcessRoute.instance.occupants, isNot(contains(occupant)),
-          reason: 'a site off the list runs on no route, so the next site '
-              'to move the rule moves it under nothing');
+          reason: 'a replaced site runs on no route, so the next site to '
+              'move the rule moves it under nothing');
     });
 
     test('a new site joins the selected named webspace', () {
@@ -474,7 +469,7 @@ void main() {
         SiteAdded(_site(SiteId('a'))),
         SiteRemoved(_site(SiteId('a'))),
         const SitesMoved(0, to: 1),
-        SitesReplaced(scope: ImportScope.replace, sites: [], webspaces: [], selectedWebspaceId: null, closed: ArchivesClosed.inTest()),
+        SitesReplaced(sites: [], webspaces: [], closed: ArchivesClosed.inTest()),
         ArchiveOpened(
           sites: Admitted.of(const [],
               listed: const {}, build: (_) => throw StateError('none')),

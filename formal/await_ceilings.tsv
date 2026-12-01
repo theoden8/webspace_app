@@ -27,7 +27,7 @@ DnsPrune	2	-
 DnsImport	2	-
 CloseArchive	5	-
 DeleteSite	3	-
-ImportSites	7	iSave:1
+ImportSites	6	iSave:1
 Join	0	-
 Move	0	-
 Login	0	-

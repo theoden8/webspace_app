@@ -106,15 +106,12 @@ Archive == {}
 \* The sites a delete may name (SiteDeletion); the pages delete none.
 Deletable == {}
 \* The sites a settings import carries, by id (SiteImport): a listed one
-\* stays on the list, one off it joins, and every other listed site leaves
-\* (BACKUP-003); the pages import none.
+\* takes its place, one off it joins, and every other listed site stays
+\* (BACKUP-003, BACKUP-017); the pages import none.
 Importing == {}
 \* Whether a world imports a backup at all; the code may import one any
 \* time, an empty one too.
 Imports == Importing # {}
-\* Whether the import keeps the listed sites it does not carry, a partial
-\* restore's (ImportScope.merge); the pages restore whole.
-ImportMerges == FALSE
 \* The sites a home reset may unload off screen (SiteActivationController.
 \* unload); the pages reset none.
 Resettable == {}
@@ -136,8 +133,9 @@ Holder == CHOOSE t \in Sites \ Joining : TRUE
 \* A fresh id (SiteId.mint), no site's own and no other fresh one.
 FreshId(s) == N + s
 IdSpace == Sites \cup {FreshId(s) : s \in Sites}
-\* The sites whose webviews and containers the model follows: what a close,
-\* a delete or an import takes away.
+\* The sites whose webviews and containers the model follows: what a close
+\* or a delete takes away, and the listed sites an import does not carry,
+\* which keep theirs (BACKUP-017).
 Boxed == Archive \cup Deletable \cup
          (IF Importing = {} THEN {} ELSE Sites \ Importing)
 \* Incognito sites keep nothing to capture or restore, and a tab in

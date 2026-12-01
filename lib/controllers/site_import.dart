@@ -2,12 +2,10 @@ import 'dart:async';
 
 import 'package:meta/meta.dart' show visibleForTesting;
 
-import 'package:webspace/controllers/container_retire.dart';
 import 'package:webspace/controllers/page_host.dart';
 import 'package:webspace/controllers/site_runtime.dart';
 import 'package:webspace/controllers/site_set_change.dart';
 import 'package:webspace/controllers/site_set_commit.dart';
-import 'package:webspace/controllers/tab_vars.dart';
 import 'package:webspace/services/activation_step.dart';
 import 'package:webspace/services/cookie_isolation.dart';
 import 'package:webspace/services/cookie_manager.dart';
@@ -40,25 +38,22 @@ enum ImportPlace {
   iLandTurn,
   iLand,
   iFrame,
-  iRetire,
   done,
 }
 
-/// A settings import's replacement of the sites (BACKUP-003): a site the
+/// A settings import's restore of the sites (BACKUP-003): a site the
 /// backup carries again, by id, stays on the list with its container and
 /// its own session, the backup's cookies seed only the sites it brings
-/// new, and every other listed site leaves. On the shared jar the import
-/// first waits for the jar's turn, saves the share of each loaded site it
-/// carries again and empties the jar, and lands in that turn (ISO-015); a
-/// site it drops loses its webview with the next frame, then its container
-/// (CONT-010).
+/// new, and every listed site it does not carry stays (BACKUP-017). On the
+/// shared jar the import first waits for the jar's turn, saves the share of
+/// each loaded site and empties the jar, and lands in that turn (ISO-015).
 final class SiteImport {
   SiteImport(this._sites, {required SiteImportHost host}) : _host = host;
 
   final SiteRuntime _sites;
   final SiteImportHost _host;
 
-  /// Replaces the lists with [replacement]'s; false, changing nothing,
+  /// Puts [replacement]'s sites in the lists; false, changing nothing,
   /// while another import runs.
   Future<bool> replace(SitesReplaced replacement) async {
     final c = StepContext(ImportFlow._(this, replacement: replacement));
@@ -82,7 +77,8 @@ final class SiteImport {
   static StepTable<ImportFlow, ImportPlace> get turnTable => _turnTable;
 
   /// The jar's turn taken with only the carried sites' shares to save, the
-  /// mutant `importmergedrops`.
+  /// mutant `importmergedrops`: a loaded site the backup does not carry
+  /// stays listed and loses its session to the jar's empty.
   @visibleForTesting
   static List<Effect<ImportFlow>> get carriedOnlyShares => [
     Lock.jar.takeTurn(),
@@ -120,11 +116,8 @@ final class ImportFlow extends JarWorld implements SiteModels {
   /// The page's commit of the replacement.
   late final SiteSetStage _stage = controller._host.stageSites(replacement);
 
-  /// The sites listed as the import landed, which it replaced, and those
-  /// of them it took off the list, whose containers go once the frame has
-  /// unmounted their webviews.
+  /// The sites listed as the import landed, which it replaced or kept.
   List<WebViewModel> _replaced = const [];
-  List<WebViewModel> _dropped = const [];
 
   Future<void> prepare() => _stage.prepare();
 
@@ -133,13 +126,6 @@ final class ImportFlow extends JarWorld implements SiteModels {
   /// (BACKUP-003); then the lists move.
   void land({required Commit commit}) {
     _replaced = List.of(_sites.models);
-    _dropped = switch (replacement.scope) {
-      ImportScope.replace => [
-        for (final m in _replaced)
-          if (!replacement.sites.hasKey(m)) m,
-      ],
-      ImportScope.merge => const [],
-    };
     final containers = _sites.isolation is Containers;
     for (final m in replacement.sites) {
       final row = _replaced.indexOfKey(m);
@@ -174,22 +160,11 @@ final class ImportFlow extends JarWorld implements SiteModels {
     await _stage.follow();
     await controller._host.endOfFrame();
   }
-
-  /// The containers of the sites it dropped: one a mounted webview still
-  /// binds is not deleted (LIR-023), so this waits for the frame.
-  Future<void> retire() async {
-    if (_sites.isolation case Containers(:final engine)) {
-      for (final m in _dropped) {
-        await engine.onSiteDeleted(m.containerKey);
-      }
-    }
-  }
 }
 
-/// The page's commit, which replaces the lists, empties the loaded set and
-/// the screen and lets go of every replaced webview (`SiteRuntime.apply`);
-/// the frame that unmounts them; the platform's delete of the dropped
-/// sites' containers.
+/// The page's commit, which merges the backup into the lists, empties the
+/// loaded set and the screen and lets go of every listed webview
+/// (`SiteRuntime.apply`); the frame that unmounts them.
 final _landPort = Port<ImportLanding, ImportFlow>(
   'land',
   reads: const {},
@@ -205,8 +180,6 @@ final _landPort = Port<ImportLanding, ImportFlow>(
     ModelVar.warm,
     ModelVar.held,
     ModelVar.epoch,
-    ModelVar.opener,
-    ModelVar.link,
   },
   of: (w) => (prepare: w.prepare, land: w.land),
 );
@@ -222,21 +195,14 @@ final _framePort = Port<Future<void> Function(), ImportFlow>(
   changes: {ModelVar.views},
   of: (w) => w.frame,
 );
-final _retirePort = Port<Future<void> Function(), ImportFlow>(
-  'retire',
-  reads: const {},
-  changes: {ModelVar.boxes},
-  of: (w) => w.retire,
-);
 
-/// The sites listed as the import landed, and those it dropped.
-final _page =
-    Port<({List<WebViewModel> listed, List<WebViewModel> dropped}), ImportFlow>(
-      'page',
-      reads: {ModelVar.gone},
-      changes: const {},
-      of: (w) => (listed: w._replaced, dropped: w._dropped),
-    );
+/// The sites listed as the import landed.
+final _page = Port<List<WebViewModel>, ImportFlow>(
+  'page',
+  reads: {ModelVar.gone},
+  changes: const {},
+  of: (w) => w._replaced,
+);
 
 /// Whether an import runs.
 final _runs = Port<bool Function(), ImportFlow>(
@@ -255,7 +221,6 @@ final _turn = Port<({CookieIsolationEngine jar, ImportFlow world}), ImportFlow>(
 );
 
 final _importKind = Field<FlowKind, ImportFlow>(FlowField.kind);
-final _dropped = Field<Iterable<SiteId>, ImportFlow>(FlowField.dropped);
 final _ls = Field<List<SiteId>, ImportFlow>(FlowField.ls);
 
 final _containers = Constant<bool, ImportFlow>(
@@ -263,23 +228,10 @@ final _containers = Constant<bool, ImportFlow>(
   read: (w) => w._sites.useContainers,
 ).value;
 
-/// Every site the model names (`Sites`), as the page knows them: listed.
-final _sitesAll = Constant<Iterable<SiteId>, ImportFlow>(
-  ModelConst.sites,
-  read: (w) => [for (final m in w._sites.models) m.siteId],
-).value;
-
 /// The sites the backup carries, the model's `Importing`.
 final _importing = Constant<Iterable<SiteId>, ImportFlow>(
   ModelConst.importing,
   read: (w) => [for (final m in w.replacement.sites) m.siteId],
-).value;
-
-/// Whether the import keeps the listed sites the backup does not carry, a
-/// partial restore's (`ImportMerges`).
-final _merges = Constant<bool, ImportFlow>(
-  ModelConst.importMerges,
-  read: (w) => w.replacement.scope == ImportScope.merge,
 ).value;
 
 /// Whether the world imports a backup: the code may import one any time,
@@ -292,7 +244,7 @@ final _imports = Expr.ofConstant<bool, ImportFlow>(
 final _listed = Expr.base<Iterable<SiteId>, ImportFlow>(
   BaseOp.listed,
   args: const [],
-  run: (c) => [for (final m in _page.from(c).listed) m.siteId],
+  run: (c) => [for (final m in _page.from(c)) m.siteId],
 );
 final _running = Expr.inFlight<ImportFlow>(
   FlowKind.import,
@@ -317,9 +269,6 @@ final _importGone = Mutable<Iterable<SiteId>, ImportFlow>.remote(
 final _importViews = Mutable<Iterable<SiteId>, ImportFlow>.remote(
   ModelVar.views,
 );
-final _importBoxes = Mutable<Iterable<SiteId>, ImportFlow>.remote(
-  ModelVar.boxes,
-);
 final _signedIn = Mutable<Iterable<SiteId>, ImportFlow>.remote(
   ModelVar.signedIn,
 );
@@ -327,19 +276,8 @@ final _noSite = Expr.constant<SiteId?, ImportFlow>(null, tla: '0');
 
 final _done = GoTo<ImportFlow, ImportPlace>(to(ImportPlace.done));
 
-/// The dropped sites' containers, unless a mounted webview still binds one.
-final _retire = retireContainers<SiteId, ImportFlow, ImportPlace>(
-  ActivationStep.importRetireReply,
-  at: ImportPlace.iRetire,
-  port: _retirePort,
-  sites: _dropped.value,
-  boxes: _importBoxes,
-  views: _importViews,
-  next: _done,
-);
-
-/// The frame unmounts every webview whose site is not loaded, the replaced
-/// ones among them.
+/// The frame unmounts every webview whose site is not loaded, every listed
+/// one among them.
 final _frame = Await<ImportFlow, ImportPlace>(
   ActivationStep.importFrameReply,
   at: ImportPlace.iFrame,
@@ -353,22 +291,18 @@ final _frame = Await<ImportFlow, ImportPlace>(
       ),
     ],
   ),
-  decide: Ends(StepOutcome.none, next: _retire),
+  decide: Ends(StepOutcome.none, next: _done),
 );
 
-/// The landing: the backup's sites replace the list, the loaded set and
-/// the screen empty, every replaced webview goes, a carried site is a new
-/// model at the first tier, and the version moves. A site it brings onto
-/// the list starts signed out: whatever session it had left with it, and
-/// the backup's cookies are all it has (BACKUP-003).
+/// The landing: the backup's sites join the list or take the place of the
+/// listed ones they share an id with, every other listed site stays
+/// (BACKUP-017), the loaded set and the screen empty, every listed webview
+/// goes, a carried site is a new model at the first tier, and the version
+/// moves. A site it brings onto the list starts signed out: whatever
+/// session it had left with it, and the backup's cookies are all it has
+/// (BACKUP-003).
 List<Write<ImportFlow>> _landWrites() => [
-  _importGone.becomes(
-    Expr.choose(
-      when: _merges,
-      then: _importGone.value.less(_importing),
-      otherwise: _sitesAll.less(_importing),
-    ),
-  ),
+  _importGone.becomes(_importGone.value.less(_importing)),
   _signedIn.becomes(_signedIn.value.less(_importing.less(_listed))),
   _importLoaded.becomes(Expr.none()),
   _importCurrent.becomes(_noSite),
@@ -379,15 +313,7 @@ List<Write<ImportFlow>> _landWrites() => [
     to: Expr.constant(SiteLifecycleState.resident, tla: '"resident"'),
   ),
   ...webViewsGone(_listed),
-  ...TabVars.openersGone(_leaving),
 ];
-
-/// The listed sites the import takes off the list: none a partial restore's.
-final _leaving = Expr.choose<Iterable<SiteId>, ImportFlow>(
-  when: _merges,
-  then: Expr.none(),
-  otherwise: _listed.less(_importing),
-);
 
 Call<ImportFlow> _landCall() => Call.on(
   _landPort,
@@ -396,23 +322,13 @@ Call<ImportFlow> _landCall() => Call.on(
   writes: _landWrites(),
 );
 
-final _dropping = _dropped.becomes(
-  Expr.checked(
-    rule: _leaving,
-    run: (c) => [for (final m in _page.from(c).dropped) m.siteId],
-    key: (id) => id,
-    why: 'the import retires the listed sites the backup does not carry '
-        '(CONT-010)',
-  ),
-);
-
 /// On containers the import lands at once.
 final _land = Await<ImportFlow, ImportPlace>(
   ActivationStep.importLandReply,
   at: ImportPlace.iLand,
   holds: null,
   call: _landCall(),
-  decide: Ends(StepOutcome.none, does: [_dropping], next: _frame),
+  decide: Ends(StepOutcome.none, next: _frame),
 );
 
 final _importFlow = FlowInput<ImportFlow, ImportPlace>(
@@ -456,8 +372,7 @@ final StepTable<ImportFlow, ImportPlace> _importTable = StepTable(
   at: (place) => switch (place) {
     ImportPlace.importSites ||
     ImportPlace.iLand ||
-    ImportPlace.iFrame ||
-    ImportPlace.iRetire => _importSteps[place]!,
+    ImportPlace.iFrame => _importSteps[place]!,
     ImportPlace.iTurn ||
     ImportPlace.iSnap ||
     ImportPlace.iSave ||
@@ -467,16 +382,8 @@ final StepTable<ImportFlow, ImportPlace> _importTable = StepTable(
   },
 );
 
-/// The loaded sites that stay listed, whose shares are saved before the
-/// jar is emptied: those the backup carries again, and in a partial
-/// restore every one, since none leaves the list (BACKUP-003, ISO-015).
-final _stayingLoaded = () {
-  final l = Bound<SiteId, ImportFlow>('l');
-  return _importLoaded.value.where(l, holds: _merges | _importing.has(l.it));
-}();
-
-/// The shares a partial restore that saved only the carried sites' would
-/// save: a listed site it does not carry loses its session to the nuke.
+/// The shares an import that saved only the carried sites' would save: a
+/// listed site it does not carry stays and loses its session to the nuke.
 final _carriedOnly = () {
   final l = Bound<SiteId, ImportFlow>('l');
   return _importLoaded.value.where(l, holds: _importing.has(l.it));
@@ -514,7 +421,7 @@ final StepTable<ImportFlow, ImportPlace> _turnTable = StepTable(
       granted: Lock.jar,
       otherwise: Otherwise(
         StepOutcome.snap,
-        then: [Lock.jar.takeTurn(), _ls.becomes(_stayingLoaded.inOrder)],
+        then: [Lock.jar.takeTurn(), _ls.becomes(_importLoaded.value.inOrder)],
         next: to(ImportPlace.iSnap),
       ),
     ),
@@ -532,7 +439,6 @@ final StepTable<ImportFlow, ImportPlace> _turnTable = StepTable(
       otherwise: Otherwise(
         StepOutcome.none,
         then: [
-          _dropping,
           _ls.becomes(Expr.none()),
           _snapNone,
           _todoNone,
@@ -544,7 +450,6 @@ final StepTable<ImportFlow, ImportPlace> _turnTable = StepTable(
     ImportPlace.importSites ||
     ImportPlace.iLand ||
     ImportPlace.iFrame ||
-    ImportPlace.iRetire ||
     ImportPlace.done => const Leaves(),
   },
 );

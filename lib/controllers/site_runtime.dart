@@ -374,8 +374,6 @@ class SiteRuntime implements SiteModels {
       case SitesReplaced(
         sites: final carried,
         webspaces: final spaces,
-        :final selectedWebspaceId,
-        :final scope,
         :final closed,
       ):
         assert(
@@ -383,32 +381,23 @@ class SiteRuntime implements SiteModels {
           'the sites are replaced only in the archives\' turn, every archive '
           'closed, so none opens against the rows being replaced (SEC-044)',
         );
-        // The listed sites a partial restore keeps, read as it lands; every
-        // webview goes as the loaded set empties, theirs too.
-        final kept = switch (scope) {
-          ImportScope.replace => const <WebViewModel>[],
-          ImportScope.merge => [
-            for (final m in models)
-              if (!carried.hasKey(m)) m,
-          ],
-        };
-        final keptSpaces = switch (scope) {
-          ImportScope.replace => spaces,
-          ImportScope.merge => mergeBackupWebspaces(webspaces, imported: spaces),
-        };
-        // A partial restore keeps the rows: a carried site takes the row of
-        // the listed one it replaces, and only the sites it brings onto the
-        // list are appended, as the model's land leaves `rows` alone.
-        final next = switch (scope) {
-          ImportScope.replace => carried,
-          ImportScope.merge => [
-            for (final m in models)
-              carried.firstWhere((c) => c.modelKey == m.modelKey,
-                  orElse: () => m),
-            for (final c in carried)
-              if (!models.hasKey(c)) c,
-          ],
-        };
+        // The listed sites the backup does not carry stay, read as it lands
+        // (BACKUP-017); every webview goes as the loaded set empties, theirs
+        // too. A carried site takes the row of the listed one it replaces,
+        // and only the sites it brings onto the list are appended, as the
+        // model's land leaves `rows` alone.
+        final kept = [
+          for (final m in models)
+            if (!carried.hasKey(m)) m,
+        ];
+        final next = [
+          for (final m in models)
+            carried.firstWhere((c) => c.modelKey == m.modelKey,
+                orElse: () => m),
+          for (final c in carried)
+            if (!models.hasKey(c)) c,
+        ];
+        final merged = mergeBackupWebspaces(webspaces, imported: spaces);
         models
           ..clear()
           ..addAll(next);
@@ -417,10 +406,7 @@ class SiteRuntime implements SiteModels {
         _version++;
         webspaces
           ..clear()
-          ..addAll(keptSpaces);
-        if (scope == ImportScope.replace) {
-          this.selectedWebspaceId = selectedWebspaceId;
-        }
+          ..addAll(merged);
         for (final m in kept) {
           m.disposeWebView(commit: commit);
         }

@@ -335,7 +335,7 @@ SettingsImportPlan planSettingsImport(
       includeGlobalScripts: true,
     );
   }
-  // A partial restore keeps the listed sites too ([keeping]): references
+  // A restore keeps the listed sites too ([keeping], BACKUP-017): references
   // to them stay.
   final known = {for (final s in sites) s.siteId, ...keeping};
   for (final ws in webspaces) {

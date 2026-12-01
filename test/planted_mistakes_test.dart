@@ -388,34 +388,11 @@ _Catch _catching(Mutant m) => switch (m) {
       _mixed,
       joins: true,
       imports: true,
-      importMerges: true,
       declared: d,
     ),
     setup: const [Tap(1), Login(1)],
     script: const [ImportBackup()],
     breaks: 'walk-1 lost cookies its page set',
-  ),
-  Mutant.importkeepsbox => _By(
-    world: (d) => ActivationWorld(
-      _mixedContainers,
-      joins: true,
-      imports: true,
-      declared: d,
-    ),
-    setup: const [Tap(1), Tap(0)],
-    script: const [ImportBackup()],
-    breaks: _offTheList,
-  ),
-  Mutant.importnoframe => _By(
-    world: (d) => ActivationWorld(
-      _mixedContainers,
-      joins: true,
-      imports: true,
-      declared: d,
-    ),
-    setup: const [Tap(1)],
-    script: const [ImportBackup()],
-    breaks: _offTheList,
   ),
   Mutant.closenoframe => _By(
     world: (d) =>

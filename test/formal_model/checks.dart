@@ -33,7 +33,6 @@ enum Env {
   deleteOne(op: ModelConst.deletable, by: 'DeleteOne'),
   importOne(op: ModelConst.importing, by: 'ImportOne'),
   importKeep(op: ModelConst.importing, by: 'ImportKeep'),
-  importMerging(op: ModelConst.importMerges, by: 'ImportMerging'),
   resetOne(op: ModelConst.resettable, by: 'ResetOne'),
   rebuildOne(op: ModelConst.rebuilt, by: 'RebuildOne'),
   pageGoes(op: ModelConst.pageGoes, by: 'PageCanGo'),
@@ -1015,9 +1014,9 @@ enum ActivationWorld {
     env: {Env.importOne, Env.joinOne},
     invariants: [..._core, ..._jar, Inv.retired],
     holds:
-        "shared jar, a backup imported beside taps and the jar's turns: a "
-        'site it carries again keeps its session, and the site it drops '
-        'leaves the list and the loaded sites (BACKUP-003, ISO-015)',
+        "shared jar, a backup imported beside taps and the jar's turns: "
+        'every listed site stays, a carried one keeps its session, and the '
+        'one it brings joins (BACKUP-003, BACKUP-017, ISO-015)',
   ),
   importsContainers(
     cookies: Cookies.containers,
@@ -1026,30 +1025,8 @@ enum ActivationWorld {
     env: {Env.importOne, Env.joinOne},
     invariants: [..._core, Inv.retired],
     holds:
-        'containers, a backup imported beside taps and frames: the site it '
-        'drops leaves the list, the loaded sites, the frame and the disk '
-        '(CONT-010)',
-  ),
-  importsMerge(
-    cookies: Cookies.sharedJar,
-    coldStart: false,
-    inputs: 3,
-    env: {Env.importOne, Env.joinOne, Env.importMerging},
-    invariants: [..._core, ..._jar, Inv.retired],
-    holds:
-        "shared jar, a partial restore beside taps and the jar's turns: "
-        'every listed site stays, a carried one keeps its session, and the '
-        'one it brings joins (BACKUP-003, ISO-015)',
-  ),
-  importsMergeContainers(
-    cookies: Cookies.containers,
-    coldStart: false,
-    inputs: 3,
-    env: {Env.importOne, Env.joinOne, Env.importMerging},
-    invariants: [..._core, Inv.retired],
-    holds:
-        'containers, a partial restore beside taps and frames: no listed '
-        'site leaves the list or the disk (CONT-010)',
+        'containers, a backup imported beside taps and frames: no listed '
+        'site leaves the list or the disk (BACKUP-017, CONT-010)',
   ),
   importsArchive(
     cookies: Cookies.sharedJar,
@@ -1059,8 +1036,8 @@ enum ActivationWorld {
     invariants: [..._core, ..._jar, Inv.retired],
     holds:
         "shared jar, a backup imported beside an open archive's close: the "
-        "archive's site leaves with the one the backup drops, and the jar "
-        'keeps every carried session (ARCH-007, ISO-015)',
+        "archive's site leaves with its close, and the jar keeps every "
+        'listed session (ARCH-007, ISO-015)',
   ),
   importsArchiveContainers(
     cookies: Cookies.containers,
@@ -1070,8 +1047,8 @@ enum ActivationWorld {
     invariants: [..._core, Inv.retired],
     holds:
         "containers, a backup imported beside an open archive's close: "
-        'every site either takes off the list leaves the disk (ARCH-014, '
-        'CONT-010)',
+        'every site the close takes off the list leaves the disk, and no '
+        'listed one does (ARCH-014, BACKUP-017, CONT-010)',
   );
 
   const ActivationWorld({
@@ -1670,29 +1647,13 @@ enum Mutant {
         'loaded site it carries again loses that session (ISO-015, caught)',
   ),
   importmergedrops(
-    world: ActivationWorld.importsMerge,
+    world: ActivationWorld.imports,
     slice: (allowed: {'Tap', 'Login', 'ImportSites'}),
     caught: Breaks(Inv.noSessionLoss),
     doc:
-        'a partial restore that saves only the shares of the sites it carries '
-        'again, then empties the jar: a loaded site it keeps listed loses its '
-        'session (BACKUP-003, ISO-015, caught)',
-  ),
-  importkeepsbox(
-    world: ActivationWorld.importsContainers,
-    slice: (allowed: {'ImportSites', 'Tap'}),
-    caught: Breaks(Inv.retired),
-    doc:
-        'an import that leaves the containers of the sites it drops leaves '
-        'them on disk (CONT-010, caught)',
-  ),
-  importnoframe(
-    world: ActivationWorld.importsContainers,
-    slice: (allowed: {'ImportSites', 'Tap'}),
-    caught: Breaks(Inv.retired),
-    doc:
-        'an import deleting containers before the frame unmounts the '
-        'webviews that bind them leaves one on disk (CONT-010, caught)',
+        'an import that saves only the shares of the sites it carries again, '
+        'then empties the jar: a loaded site it keeps listed loses its '
+        'session (BACKUP-017, ISO-015, caught)',
   ),
   deletekeepsopener(
     world: ActivationWorld.tabsChildDeleteContainers,

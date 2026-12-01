@@ -87,10 +87,8 @@ void main() {
       sites.applied(SitesLoaded([kept]));
       final replaced = await SiteImport(sites, host: _Host(sites)).replace(
         SitesReplaced(
-          scope: ImportScope.replace,
           sites: [_site('a', cookie: 'backup')],
           webspaces: const [],
-          selectedWebspaceId: null,
           closed: ArchivesClosed.inTest(),
           restoreCookiesForSiteIds: {SiteId('a')},
         ),
@@ -117,19 +115,18 @@ void main() {
         engine: ContainerIsolationEngine(containerNative: native),
       );
     final kept = _site('a', cookie: 'own');
-    sites.applied(SitesLoaded([kept, _site('b', cookie: 'dropped')]));
+    final other = _site('b', cookie: 'other');
+    sites.applied(SitesLoaded([kept, other]));
     await native.getOrCreateContainer(kept.containerKey);
-    await native.getOrCreateContainer(sites.models.last.containerKey);
+    await native.getOrCreateContainer(other.containerKey);
 
     final replaced = await SiteImport(sites, host: _Host(sites)).replace(
       SitesReplaced(
-        scope: ImportScope.replace,
         sites: [
           _site('a', cookie: 'backup'),
           _site('c', cookie: 'seed'),
         ],
         webspaces: const [],
-        selectedWebspaceId: null,
         closed: ArchivesClosed.inTest(),
       ),
     );
@@ -137,24 +134,60 @@ void main() {
     expect(replaced, isTrue);
     expect(
       {for (final m in sites.models) '${m.siteId}': m.cookies.single.name},
-      {'a': 'own', 'c': 'seed'},
+      {'a': 'own', 'b': 'other', 'c': 'seed'},
     );
     expect(
       {
         for (final m in sites.models)
           '${m.siteId}': m.pendingContainerCookies.queued?.single.name,
       },
-      {'a': null, 'c': 'seed'},
+      {'a': null, 'b': null, 'c': 'seed'},
       reason: "the site it brings seeds its container with the backup's "
           'cookies; the one it carries keeps its own jar',
     );
     expect(
-      native.profiles.keys,
-      [kept.containerKey],
-      reason:
-          'the site it drops takes its container with it, and the one '
-          'it carries keeps its own (CONT-010)',
+      native.profiles.keys.toSet(),
+      {kept.containerKey, other.containerKey},
+      reason: 'the site it carries keeps its own container, and so does the '
+          'one it does not carry (BACKUP-017)',
     );
+  });
+
+  test('a backup of one site, exported from its settings and imported '
+      'back, replaces that site and keeps every other listed one '
+      '(BACKUP-017)', () async {
+    final native = MockContainerNative();
+    final sites = SiteRuntime()
+      ..isolation = Containers(
+        engine: ContainerIsolationEngine(containerNative: native),
+      );
+    final first = _site('a', cookie: 'a');
+    final exported = _site('b', cookie: 'b');
+    final last = _site('c', cookie: 'c');
+    sites.applied(SitesLoaded([first, exported, last]));
+    for (final m in sites.models) {
+      await native.getOrCreateContainer(m.containerKey);
+    }
+    final restored = _site('b', cookie: 'backup');
+
+    final replaced = await SiteImport(sites, host: _Host(sites)).replace(
+      SitesReplaced(
+        sites: [restored],
+        webspaces: const [],
+        closed: ArchivesClosed.inTest(),
+      ),
+    );
+
+    expect(replaced, isTrue);
+    expect([for (final m in sites.models) '${m.siteId}'], ['a', 'b', 'c'],
+        reason: 'the backup site takes the row of the listed one it shares '
+            'an id with, and no listed site leaves');
+    expect(identical(sites.models[0], first), isTrue);
+    expect(identical(sites.models[1], restored), isTrue);
+    expect(identical(sites.models[2], last), isTrue);
+    expect(native.profiles.keys.toSet(),
+        {first.containerKey, exported.containerKey, last.containerKey},
+        reason: 'no listed site loses its container to a restore');
   });
 
   test("a site the backup carries again keeps the tabs it has, not the "
@@ -174,10 +207,8 @@ void main() {
 
     await SiteImport(sites, host: _Host(sites)).replace(
       SitesReplaced(
-        scope: ImportScope.replace,
         sites: [_site('a', cookie: 'backup')],
         webspaces: const [],
-        selectedWebspaceId: null,
         closed: ArchivesClosed.inTest(),
       ),
     );
