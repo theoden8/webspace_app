@@ -384,8 +384,9 @@ class SiteRuntime implements SiteModels {
         // The listed sites the backup does not carry stay, read as it lands
         // (BACKUP-017); every webview goes as the loaded set empties, theirs
         // too. A carried site takes the row of the listed one it replaces,
-        // and only the sites it brings onto the list are appended, as the
-        // model's land leaves `rows` alone.
+        // and the sites it brings onto the list are appended, as the model's
+        // land puts the rows off the list after the listed ones
+        // (`ImportedRows`).
         final kept = [
           for (final m in models)
             if (!carried.hasKey(m)) m,

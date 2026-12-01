@@ -1802,11 +1802,20 @@ void main() {
 
   group('planted frame mistakes', () {
     for (final m in FrameMistake.values) {
-      final (:setup, :script, :undeclared) = switch (m) {
+      final (:setup, :script, :undeclared, :imports) = switch (m) {
         FrameMistake.deleteDropKeepsWebView => (
           setup: _deleteSetups['site 1 on screen']!,
           script: const <SiteAction>[Delete()],
           undeclared: 'built, hist in deleteDropReply',
+          imports: false,
+        ),
+        // A site the import brings back is appended after the listed ones
+        // (BACKUP-017).
+        FrameMistake.importLandKeepsRows => (
+          setup: const <SiteAction>[Tap(0)],
+          script: const <SiteAction>[Delete(), ImportBackup()],
+          undeclared: 'rows in importLandReply',
+          imports: true,
         ),
       };
       _scheduleTest('${m.name} is caught', body: () async {
@@ -1815,6 +1824,8 @@ void main() {
             world: () => ActivationWorld(
               _mixedContainers,
               deletes: true,
+              joins: imports,
+              imports: imports,
               declared: frameMistake(m),
             ),
             setup: setup,

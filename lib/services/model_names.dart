@@ -461,6 +461,12 @@ enum BaseOp {
   /// through the land, which makes the move in the code.
   movedRows(reads: {ModelVar.rows, ModelVar.gone}, arity: 1),
 
+  /// The rows once an import lands (`ImportedRows`, BACKUP-017): the
+  /// listed rows first, in order, then the rows off the list, in theirs,
+  /// as the code's list keeps the listed sites and appends those the
+  /// import brings back. Written only through the land.
+  importedRows(reads: {ModelVar.rows, ModelVar.gone}),
+
   /// Every flow finished (`Idle`): how the model schedules, which a
   /// footprint leaves out (`formal/footprint.py`), so it reads nothing a
   /// flow owns. The code's value is the caller's count of its flows.

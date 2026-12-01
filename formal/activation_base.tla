@@ -176,6 +176,19 @@ MovedRows(mv) ==
                     Moved(PlaceOf(p), mv[1], mv[2]) = PlaceOf(q)]
         ELSE rows[q]]
 
+\* The rows once an import lands (BACKUP-017): the code's list keeps the
+\* listed sites in their order and appends the ones the import brings
+\* back, so the rows listed as it lands come first, in their order, and
+\* the rows off the list follow, in theirs.
+OffPos == Pos \ ListedPos
+ImportedRows ==
+    [q \in Pos |->
+        IF q <= Cardinality(ListedPos)
+        THEN rows[CHOOSE p \in ListedPos : PlaceOf(p) = q]
+        ELSE rows[CHOOSE p \in OffPos :
+                    Cardinality({r \in OffPos : r <= p})
+                        = q - Cardinality(ListedPos)]]
+
 \* The variables are activation_vars, printed from ModelVar, grouped here.
 site == << rows, loaded, current, version, marker, tier, nested, headless, fore,
           page >>

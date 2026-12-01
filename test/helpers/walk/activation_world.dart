@@ -2156,6 +2156,18 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     _rowsAtDrop = _listedRows;
   }
 
+  /// The rows an import's landing leaves (`ImportedRows`): the listed rows
+  /// first, in order, then the rows off the list, in theirs, as the code
+  /// appends the sites the import brings back after the listed ones.
+  void _noteRowsAtImport() {
+    final listed = {for (final m in sites.models) _siteNumber(m)};
+    final rows = _rows;
+    _rowsAtDrop = [
+      ...rows.where(listed.contains),
+      ...rows.where((r) => !listed.contains(r)),
+    ];
+  }
+
   /// The sites a landing takes off the list leave the walk's sign-ins: what
   /// their pages signed in to goes with them (`signedIn \ gone`).
   void _forgetUnlisted() {
@@ -2179,11 +2191,19 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     }
   }
 
+  /// The backup lists its sites in the rows' order, so those it brings
+  /// back are appended in the order `ImportedRows` keeps them.
   Future<void> _importBackup() async {
+    final rows = _rows;
     await siteImport.replace(
       SitesReplaced(
         sites: [
-          for (final m in _byId([...sites.models, ..._offList]))
+          for (final m in _byId([...sites.models, ..._offList])
+            ..sort(
+              (a, b) => rows
+                  .indexOf(_siteNumber(a))
+                  .compareTo(rows.indexOf(_siteNumber(b))),
+            ))
             if (_carried.contains(_siteNumber(m)))
               _site(page.hosts[_siteNumber(m) - 1], id: m.siteId),
         ],
@@ -3973,6 +3993,7 @@ final class _WalkImportHost implements SiteImportHost {
       world,
       drop: drop,
       before: () => world._noteRowsAtDrop(overwrite: false),
+      landing: world._noteRowsAtImport,
       landed: world._forgetUnlisted,
     );
   }
@@ -3992,14 +4013,17 @@ final class _WalkStage implements SiteSetStage {
     this.world, {
     required SiteDrop drop,
     required void Function() before,
+    void Function()? landing,
     void Function()? landed,
   }) : _inner = world._siteSetCommit.stage(drop),
        _before = before,
+       _landing = landing,
        _landed = landed;
 
   final ActivationWorld world;
   final SiteSetStage _inner;
   final void Function() _before;
+  final void Function()? _landing;
   final void Function()? _landed;
 
   @override
@@ -4011,6 +4035,7 @@ final class _WalkStage implements SiteSetStage {
 
   @override
   void land({required Commit commit}) {
+    _landing?.call();
     _inner.land(commit: commit);
     _landed?.call();
   }

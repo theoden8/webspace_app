@@ -180,6 +180,7 @@ final _landPort = Port<ImportLanding, ImportFlow>(
     ModelVar.warm,
     ModelVar.held,
     ModelVar.epoch,
+    ModelVar.rows,
   },
   of: (w) => (prepare: w.prepare, land: w.land),
 );
@@ -272,6 +273,11 @@ final _importViews = Mutable<Iterable<SiteId>, ImportFlow>.remote(
 final _signedIn = Mutable<Iterable<SiteId>, ImportFlow>.remote(
   ModelVar.signedIn,
 );
+
+/// `rows`, which the land writes as it merges the code's list.
+final _importRows = Mutable<Iterable<SiteId>, ImportFlow>.remote(
+  ModelVar.rows,
+);
 final _noSite = Expr.constant<SiteId?, ImportFlow>(null, tla: '0');
 
 final _done = GoTo<ImportFlow, ImportPlace>(to(ImportPlace.done));
@@ -298,11 +304,21 @@ final _frame = Await<ImportFlow, ImportPlace>(
 /// listed ones they share an id with, every other listed site stays
 /// (BACKUP-017), the loaded set and the screen empty, every listed webview
 /// goes, a carried site is a new model at the first tier, and the version
-/// moves. A site it brings onto the list starts signed out: whatever
-/// session it had left with it, and the backup's cookies are all it has
-/// (BACKUP-003).
+/// moves. The sites it brings back follow the listed ones, as the code's
+/// list appends them (`ImportedRows`). A site it brings onto the list
+/// starts signed out: whatever session it had left with it, and the
+/// backup's cookies are all it has (BACKUP-003).
 List<Write<ImportFlow>> _landWrites() => [
   _importGone.becomes(_importGone.value.less(_importing)),
+  _importRows.becomes(
+    Expr.base(
+      BaseOp.importedRows,
+      args: const [],
+      run: (_) => throw StateError(
+        'the rows an import leaves are the land\'s to make',
+      ),
+    ),
+  ),
   _signedIn.becomes(_signedIn.value.less(_importing.less(_listed))),
   _importLoaded.becomes(Expr.none()),
   _importCurrent.becomes(_noSite),
