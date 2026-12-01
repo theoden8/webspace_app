@@ -516,6 +516,17 @@ and contradicts the pinned `devicePixelRatio` (the same CSS-media-query leak
 class). Non-device queries fall through to the real implementation, and the
 wrapper stringifies as `[native code]`.
 
+The SAME wrapper SHALL ALSO answer the display-class features for a generic
+24-bit sRGB desktop display, so a CSS probe cannot read the panel's colour
+volume, monochrome depth or refresh class: `color-gamut` matches `srgb` only
+(never `p3` or `rec2020`, so a wide-gamut panel never betrays itself, and the
+answer agrees with the pinned `screen.colorDepth = 24`); `monochrome` reports
+depth 0 (a colour screen), so the boolean `(monochrome)` is false and
+`(min-monochrome: 1)` is false; `update` matches `fast`. Each is answered in
+single and compound form by the same rewrite the device features use, so a
+`(color-gamut: p3)` or `(update: slow)` probe, alone or `and`-joined, cannot
+recover the real display.
+
 Residual: a stylesheet `@media (max-device-width: Npx)` block is evaluated
 by the engine's CSS cascade, which the shim does not reach, so a page that
 measures a probe element's computed style under such a block still learns
@@ -565,6 +576,17 @@ delegated to the real `matchMedia`
 **And** `matchMedia('(pointer: coarse)').matches` is `false`
 **And** `matchMedia('(hover: hover)').matches` is `true`
 **And** `matchMedia('(hover: none)').matches` is `false`
+
+#### Scenario: display-class media queries answer for a generic sRGB display
+
+**Given** the shim is loaded
+**Then** `matchMedia('(color-gamut: srgb)').matches` is `true`
+**And** `matchMedia('(color-gamut: p3)').matches` is `false`
+**And** `matchMedia('(monochrome)').matches` is `false`
+**And** `matchMedia('(update: fast)').matches` is `true`
+**And** `matchMedia('(update: slow)').matches` is `false`
+**And** a compound `(color-gamut: p3) and (min-width: 0px)` query names no
+`color-gamut` feature in the string the engine receives
 **And** `matchMedia('(any-pointer: fine)').matches` is `true`
 **And** the boolean forms `(pointer)` and `(hover)` match
 

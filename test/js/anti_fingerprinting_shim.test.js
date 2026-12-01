@@ -615,6 +615,60 @@ test('pointer/hover media queries answer for the no-touch desktop posture', () =
   assert.equal(mm('(hover)').matches, true);
 });
 
+test('color-gamut answers for a generic sRGB display (ETP-010)', () => {
+  // A wide-gamut (P3/rec2020) panel is a strong device signal and would
+  // contradict the pinned 24-bit screen.colorDepth. The shim reports sRGB only.
+  const mm = loadShim(ALPHA).window.matchMedia;
+  assert.equal(mm('(color-gamut: srgb)').matches, true);
+  assert.equal(mm('(color-gamut: p3)').matches, false);
+  assert.equal(mm('(color-gamut: rec2020)').matches, false);
+});
+
+test('monochrome answers for a colour (non-monochrome) screen (ETP-010)', () => {
+  const mm = loadShim(ALPHA).window.matchMedia;
+  // Boolean form: a colour screen has monochrome depth 0, so (monochrome) is false.
+  assert.equal(mm('(monochrome)').matches, false);
+  assert.equal(mm('(monochrome: 0)').matches, true);
+  assert.equal(mm('(min-monochrome: 1)').matches, false);
+  assert.equal(mm('(max-monochrome: 0)').matches, true);
+  assert.equal(mm('(max-monochrome: 8)').matches, true);
+});
+
+test('update answers for a fast-repainting display (ETP-010)', () => {
+  const mm = loadShim(ALPHA).window.matchMedia;
+  assert.equal(mm('(update: fast)').matches, true);
+  assert.equal(mm('(update: slow)').matches, false);
+  assert.equal(mm('(update: none)').matches, false);
+  // Boolean form: a fast display is not 'none', so (update) is true.
+  assert.equal(mm('(update)').matches, true);
+});
+
+test('display-feature queries are rewritten in compound form, never delegated raw', () => {
+  const seen = [];
+  const dom = loadShim(ALPHA, undefined, (w) => {
+    w.matchMedia = function matchMedia(q) {
+      seen.push(q);
+      return {
+        matches: !/99999999px/.test(q), media: q, onchange: null,
+        addListener() {}, removeListener() {},
+        addEventListener() {}, removeEventListener() {},
+        dispatchEvent() { return false; },
+      };
+    };
+  });
+  const mm = dom.window.matchMedia;
+  assert.equal(mm('(color-gamut: srgb) and (min-width: 0px)').matches, true);
+  assert.equal(mm('(color-gamut: p3) and (min-width: 0px)').matches, false);
+  assert.equal(mm('screen and (update: fast)').matches, true);
+  assert.equal(mm('(monochrome) and (min-width: 0px)').matches, false);
+  const q = '(color-gamut: p3) and (min-width: 0px)';
+  assert.equal(mm(q).media, q);
+  for (const s of seen) {
+    assert.doesNotMatch(s, /color-gamut|monochrome|\bupdate\b/i,
+      `a raw display query reached the engine: ${s}`);
+  }
+});
+
 test('patched matchMedia stringifies as [native code]', () => {
   const dom = loadShim(ALPHA);
   const s = dom.window.Function.prototype.toString.call(dom.window.matchMedia);

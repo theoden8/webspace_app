@@ -62,10 +62,7 @@ timeStamp	Timing	Event.timeStamp	covered	normalize	no	ETP-012	same stepped clock
 requestAnimationFrame	Timing	window.requestAnimationFrame	covered	normalize	no	ETP-012	frame timestamp stepped
 getBoundingClientRect	Layout	Element/Range.getBoundingClientRect	covered	randomize	no	ETP-014	sub-pixel jitter
 getClientRects	Layout	Element/Range.getClientRects	covered	randomize	no	ETP-014	jittered, stays a DOMRectList
-matchMedia	MediaQuery	window.matchMedia	covered	normalize	no	ETP-010	device-width/height/aspect-ratio, resolution, device-pixel-ratio, pointer/hover answer the pinned posture
-@mq:color-gamut	MediaQuery	matchMedia('(color-gamut: ...)')	open	-	-	-	display gamut (srgb/p3/rec2020) leaks wide-gamut panels; not yet normalized
-@mq:monochrome	MediaQuery	matchMedia('(monochrome)')	open	-	-	-	monochrome bit depth
-@mq:update	MediaQuery	matchMedia('(update: ...)')	open	-	-	-	refresh capability class
+matchMedia	MediaQuery	window.matchMedia	covered	normalize	no	ETP-010	device-width/height/aspect-ratio, resolution, device-pixel-ratio, pointer/hover, color-gamut (sRGB), monochrome (0), update (fast) answer the pinned posture
 sampleRate	Audio	BaseAudioContext.sampleRate	open	-	-	-	hardware audio rate (44100/48000); FUNCTIONALLY RISKY to pin (pages do sample-accurate math); Tor does not spoof, Brave farbles the buffer (already covered). Needs its own analysis
 baseLatency	Audio	AudioContext.baseLatency	open	-	-	-	output latency, a device/driver signal
 getShaderPrecisionFormat	WebGL	WebGL(2)RenderingContext.getShaderPrecisionFormat	covered	normalize	no	ETP-006	floats 127/127/23, ints 31/30/0 for every precision; a generic desktop GPU, so the ranges reveal no real GPU
