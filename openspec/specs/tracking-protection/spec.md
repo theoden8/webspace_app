@@ -488,6 +488,20 @@ and `Sec-CH-Device-Memory` client hints to a site that asks for them
 a header. The spoof stays: it hides the value from every site that does not
 ask, and nothing the shim can reach rewrites the header.
 
+The shim SHALL ALSO normalize `performance.memory`, where the engine exposes
+it, to a generic desktop JS heap: `jsHeapSizeLimit` = 2172649472, with
+`totalJSHeapSize` and `usedJSHeapSize` the 10 MB-quantized fresh-page snapshot
+Chromium already reports (`used <= total <= limit`). The heap-size limit
+buckets by the device's RAM, a device-class signal, so it is pinned like
+`deviceMemory`. `performance.memory` is window-only (not exposed to workers)
+and Chromium-only (absent from every WebKit build), so it is corrected only
+where it exists — introducing it elsewhere is the same `'memory' in
+performance` self-incrimination. The override SHALL keep the engine's observed
+shape: a getter on `Performance.prototype` that returns a FRESH object per
+read, whose three fields are getters on that object's prototype (not own
+properties), so a page cannot tell the shimmed object from the engine's by
+identity or by shape.
+
 The shim SHALL ALSO wrap `window.matchMedia` so every `device-width`,
 `device-height` and `device-aspect-ratio` feature in a query resolves
 against the SAME dimensions `screen.*` reports — the pinned
@@ -614,6 +628,23 @@ same as without the injection
 **Given** the shim is loaded on Chromium over a secure origin
 **Then** `navigator.deviceMemory` ∈ {4, 8}
 **And** `await navigator.getBattery()` reports the ETP-011 fixed values
+
+#### Scenario: performance.memory reports a generic desktop heap
+
+**Given** the shim is loaded on an engine that exposes `performance.memory`
+with a device-specific heap limit
+**Then** `performance.memory.jsHeapSizeLimit === 2172649472`
+**And** `performance.memory.totalJSHeapSize === 10000000`
+**And** `performance.memory.usedJSHeapSize === 10000000`
+**And** `performance.memory !== performance.memory` (a fresh object per read)
+**And** `Object.keys(performance.memory)` is empty (the fields are inherited
+getters, not own properties)
+
+#### Scenario: performance.memory is NOT introduced where absent
+
+**Given** the shim is loaded in a context whose engine exposes no
+`performance.memory` (any WebKit build, or a worker)
+**Then** `'memory' in performance` is `false`
 
 ---
 

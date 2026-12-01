@@ -66,6 +66,6 @@ matchMedia	MediaQuery	window.matchMedia	covered	normalize	no	ETP-010	device-widt
 sampleRate	Audio	BaseAudioContext.sampleRate	open	-	-	-	hardware audio rate (44100/48000); FUNCTIONALLY RISKY to pin (pages do sample-accurate math); Tor does not spoof, Brave farbles the buffer (already covered). Needs its own analysis
 baseLatency	Audio	AudioContext.baseLatency	open	-	-	-	output latency, a device/driver signal
 getShaderPrecisionFormat	WebGL	WebGL(2)RenderingContext.getShaderPrecisionFormat	covered	normalize	no	ETP-006	floats 127/127/23, ints 31/30/0 for every precision; a generic desktop GPU, so the ranges reveal no real GPU
-memory	Hardware	performance.memory	open	-	-	-	Chromium heap-size buckets, a device-class signal
+memory	Hardware	performance.memory	covered	normalize	no	ETP-010	generic desktop heap: jsHeapSizeLimit 2172649472, used/total the 10MB-quantised fresh-page snapshot; a fresh object per read, fields on its prototype; window-only, Chromium-only (guarded like deviceMemory)
 estimate	Storage	navigator.storage.estimate	open	-	-	-	quota reflects device storage class
 orientation	Screen	screen.orientation.type/angle	open	-	-	-	orientation type/angle; a mobile-vs-desktop and rotation signal
