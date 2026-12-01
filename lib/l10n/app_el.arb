@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Ρυθμίσεις",
   "siteExtensionsMenu": "Μενού",
   "siteExtensionsPageFailed": "Δεν ήταν δυνατό να ανοίξει εδώ: {name}",
+  "siteExtensionsUnfilteredHint": "Τα αιτήματα της ίδιας της επέκτασης περνούν από το proxy αυτού του ιστότοπου, αλλά ο αποκλεισμός περιεχομένου και η λίστα αποκλεισμού DNS αυτού του ιστότοπου δεν τα αποκλείουν.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Ανοίξτε τα αρχεία",

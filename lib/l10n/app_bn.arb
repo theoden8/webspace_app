@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "সেটিংস",
   "siteExtensionsMenu": "মেনু",
   "siteExtensionsPageFailed": "{name} এখানে খোলা যায়নি",
+  "siteExtensionsUnfilteredHint": "এক্সটেনশনের নিজের অনুরোধগুলি এই সাইটের প্রক্সি দিয়ে যায়, কিন্তু এই সাইটের কনটেন্ট ব্লকার ও DNS ব্লকলিস্ট সেগুলি ব্লক করে না।",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "সংরক্ষণাগার খুলুন",

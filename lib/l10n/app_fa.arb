@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "تنظیمات",
   "siteExtensionsMenu": "منو",
   "siteExtensionsPageFailed": "{name} اینجا باز نشد",
+  "siteExtensionsUnfilteredHint": "درخواست‌های خود افزونه از پراکسی این سایت می‌گذرند، اما مسدودکنندهٔ محتوا و فهرست مسدودی DNS این سایت آن‌ها را مسدود نمی‌کنند.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "باز کردن بایگانی ها",

@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Postavke",
   "siteExtensionsMenu": "Izbornik",
   "siteExtensionsPageFailed": "{name} nije moguće otvoriti ovdje",
+  "siteExtensionsUnfilteredHint": "Vlastiti zahtjevi proširenja idu kroz proxy ovog web-mjesta, ali ih blokator sadržaja i DNS popis blokiranja ovog web-mjesta ne blokiraju.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Otvorite arhive",

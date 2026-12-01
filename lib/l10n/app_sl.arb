@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Nastavitve",
   "siteExtensionsMenu": "Meni",
   "siteExtensionsPageFailed": "{name} tukaj ni bilo mogoče odpreti",
+  "siteExtensionsUnfilteredHint": "Lastne zahteve razširitve gredo prek posredniškega strežnika tega mesta, vendar jih blokator vsebine in seznam blokiranih DNS tega mesta ne blokirata.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Odpri arhive",

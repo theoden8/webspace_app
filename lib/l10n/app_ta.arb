@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "அமைப்புகள்",
   "siteExtensionsMenu": "பட்டியல்",
   "siteExtensionsPageFailed": "{name} ஐ இங்கே திறக்க முடியவில்லை",
+  "siteExtensionsUnfilteredHint": "நீட்டிப்பின் சொந்தக் கோரிக்கைகள் இந்தத் தளத்தின் ப்ராக்ஸி வழியாகச் செல்கின்றன, ஆனால் இந்தத் தளத்தின் உள்ளடக்க தடுப்பானும் DNS தடுப்புப்பட்டியலும் அவற்றைத் தடுப்பதில்லை.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "காப்பகங்களைத் திறக்கவும்",

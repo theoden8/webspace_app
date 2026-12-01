@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "સેટિંગ્સ",
   "siteExtensionsMenu": "મેનૂ",
   "siteExtensionsPageFailed": "{name} અહીં ખોલી શકાયું નહીં",
+  "siteExtensionsUnfilteredHint": "એક્સ્ટેન્શનની પોતાની વિનંતીઓ આ સાઇટના પ્રોક્સી દ્વારા જાય છે, પરંતુ આ સાઇટનું કન્ટેન્ટ બ્લોકર અને DNS બ્લોકલિસ્ટ તેમને બ્લોક કરતા નથી.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "આર્કાઇવ્સ ખોલો",

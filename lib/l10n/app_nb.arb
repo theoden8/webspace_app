@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Innstillinger",
   "siteExtensionsMenu": "Meny",
   "siteExtensionsPageFailed": "{name} kunne ikke åpnes her",
+  "siteExtensionsUnfilteredHint": "Utvidelsens egne forespørsler går gjennom dette nettstedets proxy, men dette nettstedets innholdsblokkering og DNS-blokkeringsliste blokkerer dem ikke.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Åpne arkiver",

@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "سیٹنگز",
   "siteExtensionsMenu": "مینو",
   "siteExtensionsPageFailed": "{name} یہاں نہیں کھل سکی",
+  "siteExtensionsUnfilteredHint": "ایکسٹینشن کی اپنی درخواستیں اس سائٹ کی پراکسی سے گزرتی ہیں، لیکن اس سائٹ کا کنٹینٹ بلاکر اور DNS بلاک لسٹ انہیں بلاک نہیں کرتے۔",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "آرکائیوز کھولیں۔",

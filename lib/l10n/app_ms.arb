@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Tetapan",
   "siteExtensionsMenu": "Menu",
   "siteExtensionsPageFailed": "{name} tidak dapat dibuka di sini",
+  "siteExtensionsUnfilteredHint": "Permintaan sambungan itu sendiri melalui proksi tapak ini, tetapi penyekat kandungan dan senarai sekat DNS tapak ini tidak menyekatnya.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Buka arkib",

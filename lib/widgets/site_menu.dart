@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/platform/host_platform.dart';
 import 'package:webspace/services/developer_mode_service.dart';
+import 'package:webspace/services/isolation.dart';
 import 'package:webspace/services/keyboard_shortcuts.dart';
 import 'package:webspace/services/log_service.dart';
 import 'package:webspace/services/web_extension_library.dart';
@@ -44,10 +45,14 @@ typedef SiteMenuState = ({
 /// (WEBEXT-008).
 typedef SiteMenuExtension = ({String name, VoidCallback open});
 
-/// The actions of the extensions [site]'s webview runs, each acting on it.
-List<SiteMenuExtension> siteMenuExtensions(WebViewModel? site) {
+/// The actions of the extensions [site]'s webview runs, each acting on it,
+/// on the site's store under [isolation].
+List<SiteMenuExtension> siteMenuExtensions(
+  WebViewModel? site, {
+  required Isolation isolation,
+}) {
   final home = site?.liveExtensions;
-  if (home == null) return const [];
+  if (site == null || home == null) return const [];
   final library = WebExtensionLibrary.instance;
   return [
     for (final entry in library.offering(ExtensionPage.action, home: home))
@@ -55,7 +60,12 @@ List<SiteMenuExtension> siteMenuExtensions(WebViewModel? site) {
         name: entry.name,
         open: () => unawaited(
           library
-              .open(ExtensionPage.action, extension: entry.id, home: home)
+              .open(
+                ExtensionPage.action,
+                extension: entry.id,
+                home: home,
+                store: site.storeBinding(isolation),
+              )
               .then((shown) {
                 if (!shown) LogTag.webExtension.info('${entry.id} not shown');
               }),

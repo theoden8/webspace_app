@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "ការកំណត់",
   "siteExtensionsMenu": "ម៉ឺនុយ",
   "siteExtensionsPageFailed": "មិនអាចបើក {name} នៅទីនេះបានទេ",
+  "siteExtensionsUnfilteredHint": "សំណើផ្ទាល់របស់កម្មវិធីបន្ថែមឆ្លងកាត់ប្រូកស៊ីរបស់គេហទំព័រនេះ ប៉ុន្តែការទប់ស្កាត់មាតិកា និងបញ្ជីទប់ស្កាត់ DNS របស់គេហទំព័រនេះ មិនទប់ស្កាត់សំណើទាំងនោះទេ។",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "បើកបណ្ណសារ",

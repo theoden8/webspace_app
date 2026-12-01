@@ -26,7 +26,6 @@ import 'package:webspace/services/runtime_vars.dart';
 import 'package:webspace/services/site_unload_engine.dart';
 import 'package:webspace/services/tor_service.dart';
 import 'package:webspace/services/wake_baseline_store.dart';
-import 'package:webspace/services/webview.dart';
 import 'package:webspace/services/webview_host_hooks.dart';
 import 'package:webspace/settings/demo_mode.dart';
 import 'package:webspace/web_view_model.dart';
@@ -472,10 +471,8 @@ class _WakeHost implements BackgroundWakeHost<SiteId> {
           models[i],
           loaded: _sites.loaded.contains(models[i]),
           hasWebview: models[i].controller != null,
-          proxyBindable: !WebViewFactory.storeBinding(models[i].sitePosture(
-                  globalUserScripts: _host.webViewHooks.globalUserScripts(),
-                  isolation: _sites.isolation))
-              .proxyUnavailable,
+          proxyBindable:
+              !models[i].storeBinding(_sites.isolation).proxyUnavailable,
           env: env,
         ),
     ];

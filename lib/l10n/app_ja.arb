@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "設定",
   "siteExtensionsMenu": "メニュー",
   "siteExtensionsPageFailed": "{name} をここで開けませんでした",
+  "siteExtensionsUnfilteredHint": "拡張機能自体のリクエストはこのサイトのプロキシを経由しますが、このサイトのコンテンツブロッカーと DNS ブロックリストではブロックされません。",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first}{second}",
   "archiveManagementOpen": "アーカイブを開く",

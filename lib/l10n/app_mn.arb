@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Тохиргоо",
   "siteExtensionsMenu": "Цэс",
   "siteExtensionsPageFailed": "{name}-г энд нээж чадсангүй",
+  "siteExtensionsUnfilteredHint": "Өргөтгөлийн өөрийн хүсэлтүүд энэ сайтын проксигоор дамждаг ч энэ сайтын контент хориглогч болон DNS хориглох жагсаалт тэдгээрийг хориглодоггүй.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Архивыг нээх",

@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Pengaturan",
   "siteExtensionsMenu": "Menu",
   "siteExtensionsPageFailed": "{name} tidak dapat dibuka di sini",
+  "siteExtensionsUnfilteredHint": "Permintaan milik ekstensi itu sendiri melewati proxy situs ini, tetapi pemblokir konten dan daftar blokir DNS situs ini tidak memblokirnya.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Buka arsip",

@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "సెట్టింగ్‌లు",
   "siteExtensionsMenu": "మెనూ",
   "siteExtensionsPageFailed": "{name} ను ఇక్కడ తెరవడం సాధ్యం కాలేదు",
+  "siteExtensionsUnfilteredHint": "ఎక్స్‌టెన్షన్ సొంత అభ్యర్థనలు ఈ సైట్ ప్రాక్సీ ద్వారా వెళ్తాయి, కానీ ఈ సైట్ కంటెంట్ బ్లాకర్, DNS బ్లాక్‌లిస్ట్ వాటిని బ్లాక్ చేయవు.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "ఆర్కైవ్‌లను తెరవండి",

@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "הגדרות",
   "siteExtensionsMenu": "תפריט",
   "siteExtensionsPageFailed": "לא ניתן לפתוח את {name} כאן",
+  "siteExtensionsUnfilteredHint": "הבקשות של התוסף עצמו עוברות דרך הפרוקסי של האתר הזה, אבל חוסם התוכן ורשימת החסימה של DNS באתר הזה לא חוסמים אותן.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "פתח ארכיון",

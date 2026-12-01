@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Ayarlar",
   "siteExtensionsMenu": "Menü",
   "siteExtensionsPageFailed": "{name} burada açılamadı",
+  "siteExtensionsUnfilteredHint": "Uzantının kendi istekleri bu sitenin proxy'sinden geçer, ancak bu sitenin içerik engelleyicisi ve DNS engelleme listesi bunları engellemez.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Arşivleri aç",

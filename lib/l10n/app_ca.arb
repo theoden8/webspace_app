@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Configuració",
   "siteExtensionsMenu": "Menú",
   "siteExtensionsPageFailed": "No s'ha pogut obrir {name} aquí",
+  "siteExtensionsUnfilteredHint": "Les peticions pròpies de l'extensió passen pel servidor intermediari d'aquest lloc, però el bloquejador de contingut i la llista de bloqueig DNS d'aquest lloc no les bloquegen.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Arxius oberts",

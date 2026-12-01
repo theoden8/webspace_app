@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "設定",
   "siteExtensionsMenu": "選單",
   "siteExtensionsPageFailed": "無法在此開啟 {name}",
+  "siteExtensionsUnfilteredHint": "擴充功能本身的請求會經過此網站的代理，但此網站的內容封鎖器和 DNS 封鎖清單不會封鎖這些請求。",
   "termAndMeaning": "{term}：{meaning}",
   "twoSentences": "{first}{second}",
   "archiveManagementOpen": "打开档案",

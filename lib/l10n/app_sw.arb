@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Mipangilio",
   "siteExtensionsMenu": "Menyu",
   "siteExtensionsPageFailed": "{name} hakikuweza kufunguka hapa",
+  "siteExtensionsUnfilteredHint": "Maombi ya kiendelezi chenyewe hupitia proksi ya tovuti hii, lakini hayazuiwi na kizuizi cha maudhui wala orodha ya vizuizi vya DNS ya tovuti hii.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Fungua kumbukumbu",

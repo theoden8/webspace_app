@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Institutiones",
   "siteExtensionsMenu": "Index",
   "siteExtensionsPageFailed": "{name} hic aperiri non potuit",
+  "siteExtensionsUnfilteredHint": "Petitiones ipsius extensionis per procuratorem huius situs eunt, sed impeditor contenti et index impediendorum DNS huius situs eas non impediunt.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Open archives",

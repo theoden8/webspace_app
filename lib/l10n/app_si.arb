@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "සැකසුම්",
   "siteExtensionsMenu": "මෙනුව",
   "siteExtensionsPageFailed": "{name} මෙහි විවෘත කළ නොහැකි විය",
+  "siteExtensionsUnfilteredHint": "දිගුවේම ඉල්ලීම් මෙම අඩවියේ ප්‍රොක්සිය හරහා යයි, නමුත් මෙම අඩවියේ අන්තර්ගත අවහිරකය සහ DNS අවහිර ලැයිස්තුව ඒවා අවහිර නොකරයි.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "ලේඛනාගාරය විවෘත කරන්න",

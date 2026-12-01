@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Ustawienia",
   "siteExtensionsMenu": "Menu",
   "siteExtensionsPageFailed": "Nie udało się tu otworzyć {name}",
+  "siteExtensionsUnfilteredHint": "Własne żądania rozszerzenia przechodzą przez proxy tej witryny, ale bloker treści i lista blokowania DNS tej witryny ich nie blokują.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Otwórz archiwa",

@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Կարգավորումներ",
   "siteExtensionsMenu": "Ընտրացանկ",
   "siteExtensionsPageFailed": "{name}-ը չհաջողվեց բացել այստեղ",
+  "siteExtensionsUnfilteredHint": "Ընդլայնման սեփական հարցումներն անցնում են այս կայքի պրոքսիով, բայց այս կայքի բովանդակության արգելափակիչը և DNS արգելացուցակը դրանք չեն արգելափակում։",
   "termAndMeaning": "{term}՝ {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Բացել արխիվները",

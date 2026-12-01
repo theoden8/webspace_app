@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Stillingar",
   "siteExtensionsMenu": "Valmynd",
   "siteExtensionsPageFailed": "Ekki tókst að opna {name} hér",
+  "siteExtensionsUnfilteredHint": "Eigin beiðnir viðbótarinnar fara um milliþjón þessa vefsvæðis, en efnisblokkari og DNS-bannlisti þessa vefsvæðis loka ekki á þær.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Opna skjalasafn",
