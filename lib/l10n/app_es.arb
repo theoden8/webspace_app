@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Ajustes",
   "siteExtensionsMenu": "Menú",
   "siteExtensionsPageFailed": "No se pudo abrir {name} aquí",
+  "siteExtensionsUnfilteredHint": "Las peticiones propias de la extensión pasan por el proxy de este sitio, pero el bloqueador de contenido y la lista de bloqueo DNS de este sitio no las bloquean.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Abrir archivos",

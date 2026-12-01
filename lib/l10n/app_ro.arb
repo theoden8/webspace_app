@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Setări",
   "siteExtensionsMenu": "Meniu",
   "siteExtensionsPageFailed": "{name} nu a putut fi deschisă aici",
+  "siteExtensionsUnfilteredHint": "Cererile proprii ale extensiei trec prin proxy-ul acestui site, dar blocatorul de conținut și lista de blocare DNS ale acestui site nu le blochează.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Deschide arhivele",

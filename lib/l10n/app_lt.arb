@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Nustatymai",
   "siteExtensionsMenu": "Meniu",
   "siteExtensionsPageFailed": "Nepavyko čia atidaryti {name}",
+  "siteExtensionsUnfilteredHint": "Paties plėtinio užklausos eina per šios svetainės tarpinį serverį, tačiau šios svetainės turinio blokuoklis ir DNS blokavimo sąrašas jų neblokuoja.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Atidaryti archyvus",

@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Настройки",
   "siteExtensionsMenu": "Меню",
   "siteExtensionsPageFailed": "{name} не можа да се отвори тук",
+  "siteExtensionsUnfilteredHint": "Собствените заявки на разширението минават през проксито на този сайт, но блокирането на съдържание и DNS списъкът за блокиране на този сайт не ги блокират.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Отворени архиви",

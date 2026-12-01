@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Iestatījumi",
   "siteExtensionsMenu": "Izvēlne",
   "siteExtensionsPageFailed": "{name} šeit neizdevās atvērt",
+  "siteExtensionsUnfilteredHint": "Paša paplašinājuma pieprasījumi iet caur šīs vietnes starpniekserveri, taču šīs vietnes satura bloķētājs un DNS bloķēšanas saraksts tos nebloķē.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Atvērt arhīvus",

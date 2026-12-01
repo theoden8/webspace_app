@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Settings",
   "siteExtensionsMenu": "Menu",
   "siteExtensionsPageFailed": "{name} ma setgħetx tinfetaħ hawn",
+  "siteExtensionsUnfilteredHint": "It-talbiet tal-estensjoni stess jgħaddu mill-proxy ta' dan is-sit, iżda l-imblokk tal-kontenut u l-lista mblukkata DNS ta' dan is-sit ma jimblukkawhomx.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Iftaħ arkivji",

@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Einstellungen",
   "siteExtensionsMenu": "Menü",
   "siteExtensionsPageFailed": "{name} konnte hier nicht geöffnet werden",
+  "siteExtensionsUnfilteredHint": "Die eigenen Anfragen der Erweiterung laufen über den Proxy dieser Website, aber der Inhaltsblocker und die DNS-Sperrliste dieser Website blockieren sie nicht.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Archive öffnen",

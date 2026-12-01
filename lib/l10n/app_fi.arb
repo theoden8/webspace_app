@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Asetukset",
   "siteExtensionsMenu": "Valikko",
   "siteExtensionsPageFailed": "{name} ei auennut tässä",
+  "siteExtensionsUnfilteredHint": "Laajennuksen omat pyynnöt kulkevat tämän sivuston välityspalvelimen kautta, mutta tämän sivuston sisältöesto ja DNS-estolista eivät estä niitä.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Avaa arkistot",

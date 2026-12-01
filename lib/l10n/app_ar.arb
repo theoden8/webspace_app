@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "الإعدادات",
   "siteExtensionsMenu": "القائمة",
   "siteExtensionsPageFailed": "تعذّر فتح {name} هنا",
+  "siteExtensionsUnfilteredHint": "تمر طلبات الإضافة نفسها عبر وكيل هذا الموقع، لكن حاجب المحتوى وقائمة حجب DNS في هذا الموقع لا يحجبانها.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "فتح المحفوظات",

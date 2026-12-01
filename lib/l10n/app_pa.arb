@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "ਸੈਟਿੰਗਾਂ",
   "siteExtensionsMenu": "ਮੀਨੂ",
   "siteExtensionsPageFailed": "{name} ਇੱਥੇ ਨਹੀਂ ਖੁੱਲ੍ਹ ਸਕੀ",
+  "siteExtensionsUnfilteredHint": "ਐਕਸਟੈਂਸ਼ਨ ਦੀਆਂ ਆਪਣੀਆਂ ਬੇਨਤੀਆਂ ਇਸ ਸਾਈਟ ਦੀ ਪ੍ਰੌਕਸੀ ਰਾਹੀਂ ਜਾਂਦੀਆਂ ਹਨ, ਪਰ ਇਸ ਸਾਈਟ ਦਾ ਸਮੱਗਰੀ ਬਲੌਕਰ ਅਤੇ DNS ਬਲੌਕਲਿਸਟ ਉਨ੍ਹਾਂ ਨੂੰ ਬਲੌਕ ਨਹੀਂ ਕਰਦੇ।",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "ਪੁਰਾਲੇਖ ਖੋਲ੍ਹੋ",

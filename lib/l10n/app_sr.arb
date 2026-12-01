@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Подешавања",
   "siteExtensionsMenu": "Мени",
   "siteExtensionsPageFailed": "{name} није могуће отворити овде",
+  "siteExtensionsUnfilteredHint": "Сопствени захтеви проширења иду кроз прокси овог сајта, али их блокатор садржаја и DNS листа блокирања овог сајта не блокирају.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Отворите архиве",

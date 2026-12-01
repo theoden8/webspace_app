@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Socruithe",
   "siteExtensionsMenu": "Roghchlár",
   "siteExtensionsPageFailed": "Níorbh fhéidir {name} a oscailt anseo",
+  "siteExtensionsUnfilteredHint": "Téann iarratais na heisínteachta féin trí sheachfhreastalaí an tsuímh seo, ach ní bhacann bacóir ábhair ná liosta bactha DNS an tsuímh seo iad.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Oscail cartlanna",

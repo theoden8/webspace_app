@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Cilësimet",
   "siteExtensionsMenu": "Menyja",
   "siteExtensionsPageFailed": "{name} nuk mund të hapej këtu",
+  "siteExtensionsUnfilteredHint": "Kërkesat e vetë shtesës kalojnë përmes proxy-t të këtij sajti, por bllokuesi i përmbajtjes dhe lista e bllokimit DNS e këtij sajti nuk i bllokojnë.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Hapni arkivat",

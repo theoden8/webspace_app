@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Mga Setting",
   "siteExtensionsMenu": "Menu",
   "siteExtensionsPageFailed": "Hindi mabuksan dito ang {name}",
+  "siteExtensionsUnfilteredHint": "Dumadaan sa proxy ng site na ito ang sariling mga kahilingan ng extension, pero hindi hinaharangan ng content blocker at DNS blocklist ng site na ito ang mga iyon.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Buksan ang mga archive",

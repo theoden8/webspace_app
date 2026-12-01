@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Nastavení",
   "siteExtensionsMenu": "Nabídka",
   "siteExtensionsPageFailed": "{name} se zde nepodařilo otevřít",
+  "siteExtensionsUnfilteredHint": "Vlastní požadavky rozšíření jdou přes proxy tohoto webu, ale blokování obsahu a seznam blokovaných DNS tohoto webu je neblokují.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Otevřete archivy",

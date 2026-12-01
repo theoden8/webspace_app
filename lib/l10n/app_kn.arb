@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "ಸೆಟ್ಟಿಂಗ್ಸ್",
   "siteExtensionsMenu": "ಮೆನು",
   "siteExtensionsPageFailed": "{name} ಅನ್ನು ಇಲ್ಲಿ ತೆರೆಯಲಾಗಲಿಲ್ಲ",
+  "siteExtensionsUnfilteredHint": "ವಿಸ್ತರಣೆಯ ಸ್ವಂತ ವಿನಂತಿಗಳು ಈ ಸೈಟ್‌ನ ಪ್ರಾಕ್ಸಿ ಮೂಲಕ ಹೋಗುತ್ತವೆ, ಆದರೆ ಈ ಸೈಟ್‌ನ ವಿಷಯ ನಿರ್ಬಂಧಕ ಮತ್ತು DNS ನಿರ್ಬಂಧಪಟ್ಟಿ ಅವುಗಳನ್ನು ನಿರ್ಬಂಧಿಸುವುದಿಲ್ಲ.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "ಆರ್ಕೈವ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ",

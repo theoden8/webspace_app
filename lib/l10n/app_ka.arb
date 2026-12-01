@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "პარამეტრები",
   "siteExtensionsMenu": "მენიუ",
   "siteExtensionsPageFailed": "{name} აქ ვერ გაიხსნა",
+  "siteExtensionsUnfilteredHint": "გაფართოების საკუთარი მოთხოვნები ამ საიტის პროქსის გავლით მიდის, მაგრამ ამ საიტის კონტენტის ბლოკერი და DNS ბლოკ-სია მათ არ ბლოკავს.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "გახსენით არქივები",

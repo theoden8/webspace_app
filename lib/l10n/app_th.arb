@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "การตั้งค่า",
   "siteExtensionsMenu": "เมนู",
   "siteExtensionsPageFailed": "ไม่สามารถเปิด {name} ที่นี่ได้",
+  "siteExtensionsUnfilteredHint": "คำขอของส่วนขยายเองจะผ่านพร็อกซีของเว็บไซต์นี้ แต่ตัวบล็อกเนื้อหาและบัญชีบล็อก DNS ของเว็บไซต์นี้จะไม่บล็อกคำขอเหล่านั้น",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "เปิดเอกสารสำคัญ",

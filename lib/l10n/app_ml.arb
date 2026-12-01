@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "ക്രമീകരണങ്ങൾ",
   "siteExtensionsMenu": "മെനു",
   "siteExtensionsPageFailed": "{name} ഇവിടെ തുറക്കാനായില്ല",
+  "siteExtensionsUnfilteredHint": "എക്സ്റ്റൻഷന്റെ സ്വന്തം അഭ്യർഥനകൾ ഈ സൈറ്റിന്റെ പ്രോക്സി വഴി പോകുന്നു, എന്നാൽ ഈ സൈറ്റിന്റെ ഉള്ളടക്ക ബ്ലോക്കറും DNS ബ്ലോക്ക്‌ലിസ്റ്റും അവയെ തടയുന്നില്ല.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "ആർക്കൈവുകൾ തുറക്കുക",

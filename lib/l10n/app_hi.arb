@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "सेटिंग",
   "siteExtensionsMenu": "मेनू",
   "siteExtensionsPageFailed": "{name} यहाँ नहीं खुल सका",
+  "siteExtensionsUnfilteredHint": "एक्सटेंशन के अपने अनुरोध इस साइट के प्रॉक्सी से होकर जाते हैं, लेकिन इस साइट का कंटेंट ब्लॉकर और DNS अवरोधसूची उन्हें ब्लॉक नहीं करते।",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "पुरालेख खोलें",

@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "सेटिंग्ज",
   "siteExtensionsMenu": "मेनू",
   "siteExtensionsPageFailed": "{name} येथे उघडता आले नाही",
+  "siteExtensionsUnfilteredHint": "विस्ताराच्या स्वतःच्या विनंत्या या साइटच्या प्रॉक्सीमधून जातात, पण या साइटचा सामग्री अवरोधक आणि DNS अवरोधसूची त्यांना अवरोधित करत नाहीत.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "संग्रह उघडा",

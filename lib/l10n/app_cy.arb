@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Gosodiadau",
   "siteExtensionsMenu": "Dewislen",
   "siteExtensionsPageFailed": "Nid oedd modd agor {name} yma",
+  "siteExtensionsUnfilteredHint": "Mae ceisiadau'r estyniad ei hun yn mynd drwy ddirprwy'r wefan hon, ond nid yw rhwystrwr cynnwys a rhestr rwystro DNS y wefan hon yn eu rhwystro.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Agor archifau",

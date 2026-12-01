@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "설정",
   "siteExtensionsMenu": "메뉴",
   "siteExtensionsPageFailed": "여기서 {name}을(를) 열 수 없습니다",
+  "siteExtensionsUnfilteredHint": "확장 프로그램 자체의 요청은 이 사이트의 프록시를 거치지만, 이 사이트의 콘텐츠 차단기와 DNS 차단 목록은 이 요청을 차단하지 않습니다.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "아카이브 열기",

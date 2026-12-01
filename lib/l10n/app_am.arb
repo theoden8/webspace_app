@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "ቅንብሮች",
   "siteExtensionsMenu": "ምናሌ",
   "siteExtensionsPageFailed": "{name} እዚህ ሊከፈት አልቻለም",
+  "siteExtensionsUnfilteredHint": "የቅጥያው የራሱ ጥያቄዎች በዚህ ጣቢያ ፕሮክሲ በኩል ያልፋሉ፤ ነገር ግን የዚህ ጣቢያ የይዘት ማገጃ እና የ DNS እገዳ ዝርዝር አያግዷቸውም።",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "ማህደሮችን ክፈት",

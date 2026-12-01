@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Seaded",
   "siteExtensionsMenu": "Menüü",
   "siteExtensionsPageFailed": "{name} avamine siin ebaõnnestus",
+  "siteExtensionsUnfilteredHint": "Laienduse enda päringud lähevad selle saidi proksi kaudu, kuid selle saidi sisublokeerija ja DNS blokeerimisloend neid ei blokeeri.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Avage arhiivid",

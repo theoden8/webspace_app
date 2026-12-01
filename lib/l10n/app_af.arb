@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Instellings",
   "siteExtensionsMenu": "Kieslys",
   "siteExtensionsPageFailed": "{name} kon nie hier oopmaak nie",
+  "siteExtensionsUnfilteredHint": "Die uitbreiding se eie versoeke gaan deur hierdie werf se proxy, maar hierdie werf se inhoudblokkeerder en DNS-blokkeerlys blokkeer hulle nie.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Maak argiewe oop",

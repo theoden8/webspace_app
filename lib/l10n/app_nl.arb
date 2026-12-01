@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Instellingen",
   "siteExtensionsMenu": "Menu",
   "siteExtensionsPageFailed": "{name} kon hier niet worden geopend",
+  "siteExtensionsUnfilteredHint": "De eigen verzoeken van de extensie gaan via de proxy van deze site, maar de contentblokkering en de DNS-blokkeerlijst van deze site blokkeren ze niet.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Archieven openen",

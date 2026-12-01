@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Ezarpenak",
   "siteExtensionsMenu": "Menua",
   "siteExtensionsPageFailed": "Ezin izan da {name} hemen ireki",
+  "siteExtensionsUnfilteredHint": "Luzapenaren beraren eskaerak gune honen proxytik igarotzen dira, baina gune honen eduki-blokeatzaileak eta DNS bloke-zerrendak ez dituzte blokeatzen.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Ireki artxiboak",

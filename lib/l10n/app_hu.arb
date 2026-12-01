@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Beállítások",
   "siteExtensionsMenu": "Menü",
   "siteExtensionsPageFailed": "{name} megnyitása itt nem sikerült",
+  "siteExtensionsUnfilteredHint": "A bővítmény saját kérései ennek a webhelynek a proxyján mennek át, de ennek a webhelynek a tartalomblokkolója és DNS feketelistája nem blokkolja őket.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Archívumok megnyitása",

@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "सेटिङ",
   "siteExtensionsMenu": "मेनु",
   "siteExtensionsPageFailed": "{name} यहाँ खोल्न सकिएन",
+  "siteExtensionsUnfilteredHint": "एक्सटेन्सनका आफ्नै अनुरोधहरू यस साइटको प्रॉक्सी हुँदै जान्छन्, तर यस साइटको सामग्री अवरोधक र DNS अवरोधसूचीले तिनलाई अवरोध गर्दैनन्।",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "अभिलेखहरू खोल्नुहोस्",

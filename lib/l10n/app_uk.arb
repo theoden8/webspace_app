@@ -1383,6 +1383,7 @@
   "siteExtensionsSettings": "Налаштування",
   "siteExtensionsMenu": "Меню",
   "siteExtensionsPageFailed": "Не вдалося відкрити {name} тут",
+  "siteExtensionsUnfilteredHint": "Власні запити розширення йдуть через проксі цього сайту, але блокувальник вмісту та чорний список DNS цього сайту їх не блокують.",
   "termAndMeaning": "{term}: {meaning}",
   "twoSentences": "{first} {second}",
   "archiveManagementOpen": "Відкрити архіви",
