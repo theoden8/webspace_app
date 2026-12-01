@@ -109,7 +109,7 @@ site resolves, whichever surface builds it.
    posture cannot be built without every field, and `site_posture_test` fails
    if anything but the resolver and `forNested` constructs one.
 
-7. **2026-12-01, fork c9e6c10 (theoden8/flutter_inappwebview), app PR to follow.**
+7. **2026-12-01, fork c9e6c10 (theoden8/flutter_inappwebview), #1163.**
    *What:* an extension's background, options and popup pages are webviews
    WebKit builds on the site's container store, so they took the store's
    route from the fork's per-container table, which only a webview build
