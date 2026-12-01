@@ -1,8 +1,8 @@
 name: Build
 
-# Tests, and the Android and iOS builds, on every run. The desktop builds and
-# the store screenshots are optional: a manual run, a release PR, or a
-# ci-only marker naming them. The integration tiers are optional steps in the
+# Tests and every platform's build on every run. The store screenshots are
+# optional: a manual run, a release PR, or a ci-only marker naming them. The
+# integration tiers are optional steps in the
 # jobs they test, run when a manual run's `integration` input or a ci-only
 # marker names them. Formal verification runs before a push (CLAUDE.md, Git).
 
@@ -53,9 +53,9 @@ env:
   DEBIAN_SNAPSHOT: "20261111T180000Z"
 
 jobs:
-  # Which jobs this commit runs. Without a marker: tests, android and ios
-  # always; linux, macos and screenshots only on a manual run or a release PR
-  # (one that moves pubspec.yaml's version line, docs/releasing.md). A
+  # Which jobs this commit runs. Without a marker: tests and every build
+  # always; screenshots only on a manual run or a release PR (one that moves
+  # pubspec.yaml's version line, docs/releasing.md). A
   # release PR runs every job with its integration steps, whatever its
   # commit's marker says, so a release cannot go green without them.
   # `[ci-only: macos]` in the commit message, or several as
@@ -149,8 +149,8 @@ jobs:
             pick tests true
             pick android true
             pick ios true
-            pick linux "$release"
-            pick macos "$release"
+            pick linux true
+            pick macos true
             pick screenshots "$release"
             echo "integration=$integration"
           } >> "$GITHUB_OUTPUT"
@@ -1760,14 +1760,14 @@ jobs:
 
   release-summary:
     name: Release Summary
-    needs: [build-android, build-ios]
+    needs: [build-android, build-ios, build-macos]
     timeout-minutes: 10
     runs-on: ubuntu-latest
     if: success()
     steps:
-      # By name, the two every run builds: a named download fails when the
-      # artifact is absent. The optional desktop builds are their own
-      # artifacts.
+      # By name, and only these three: a named download fails when the
+      # artifact is absent, and the rest of what the run uploads is nothing
+      # this job reports on.
       - name: Download the Android build
         uses: actions/download-artifact@v4
         with:
@@ -1778,6 +1778,11 @@ jobs:
         with:
           name: ios-ipa
           path: artifacts/ios
+      - name: Download the macOS build
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-app
+          path: artifacts/macos
 
       # What was actually built, and how big it is. The previous summary
       # printed a fixed list of checkmarks that nothing verified: it claimed
@@ -1790,7 +1795,7 @@ jobs:
           # Rows first, so an empty artifact fails on stdout, where the
           # runner reads ::error:: -- not inside the summary redirect.
           rows=""
-          for dir in android ios; do
+          for dir in android ios macos; do
             found=0
             for f in artifacts/$dir/*; do
               [ -f "$f" ] || continue
@@ -1812,6 +1817,6 @@ jobs:
             echo "|---|---|---|"
             printf '%s' "$rows"
             echo ""
-            echo "Linux and macOS build on a manual run or a release PR."
+            echo "Linux is built, but no Linux bundle is uploaded as an artifact."
           } >> "$GITHUB_STEP_SUMMARY"
           cat "$GITHUB_STEP_SUMMARY"

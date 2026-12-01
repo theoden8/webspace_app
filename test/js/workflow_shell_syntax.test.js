@@ -275,7 +275,11 @@ test('optional jobs run on a manual run and on a release PR, decided by plan '
   assert.match(plan, /\n {6}screenshots: \$\{\{ steps\.pick\.outputs\.screenshots \}\}\n/);
   assert.match(plan, /sed -n 's\/\^version: \/\/p' pubspec\.yaml/,
     'the plan job no longer reads the version line, so a release PR would skip the optional jobs');
-  for (const job of ['linux', 'macos', 'screenshots']) {
+  for (const job of ['tests', 'android', 'ios', 'linux', 'macos']) {
+    assert.match(plan, new RegExp(`\\n\\s+pick ${job} true\\n`),
+      `${job} no longer runs on every push`);
+  }
+  for (const job of ['screenshots']) {
     assert.match(plan, new RegExp(`\\n\\s+pick ${job} "\\$release"\\n`),
       `${job} no longer follows the release decision`);
   }

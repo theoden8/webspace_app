@@ -281,8 +281,8 @@ missing piece: [docs/releasing.md](docs/releasing.md).
 - **`[ci-only: <jobs>]` narrows a CI run.** A commit message carrying it runs only
   the jobs it names and skips the rest; tokens are `tests`, `android`, `ios`, `linux`,
   `macos`, `screenshots`, comma-separated (`[ci-only: macos,linux]`). Without one,
-  tests, Android and iOS run on every PR, and Linux, macOS and the store screenshots
-  only on a manual run or a release PR; a marker naming them runs them on any PR.
+  tests and every platform's build run on every PR, and the store screenshots only
+  on a manual run or a release PR; a marker naming them runs them on any PR.
   The integration tiers (emulators, the desktop tiers, the iOS simulator test, the
   real-tor tests) are steps in those jobs, run by a manual run's `integration` input,
   by the `integration` token (alone it runs every job holding them), and always on a
