@@ -111,6 +111,7 @@ class _SiteExtensionsScreenState extends State<SiteExtensionsScreen> {
       page,
       extension: entry.id,
       home: home,
+      store: widget.site.storeBinding(widget.isolation),
     )) {
       messenger.toast(loc.siteExtensionsPageFailed(entry.name));
     }

@@ -49,6 +49,7 @@ import 'package:webspace/services/theme_color_watcher_shim.dart';
 import 'package:webspace/settings/site_theme_color.dart';
 import 'package:webspace/services/site_icon_engine.dart';
 import 'package:webspace/services/site_posture.dart';
+import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/services/site_icon_fetcher.dart';
 import 'package:webspace/services/site_icon_native.dart';
 import 'package:webspace/settings/app_prefs.dart';
@@ -224,13 +225,16 @@ class WebViewFactory {
   /// The per-site store + proxy binding a WebView must carry, derived from
   /// [config]'s posture alone so a popup binds to the same container and
   /// proxy as the site that opened it.
-  static StoreBinding bindingFor(WebViewConfig config) =>
-      storeBinding(config.posture);
+  static StoreBinding bindingFor(WebViewConfig config) => storeBinding(
+      siteId: config.posture.siteId, container: config.posture.container);
 
-  /// [bindingFor] from the posture, for a caller that has to act on the
-  /// binding before the WebView's config exists.
-  static StoreBinding storeBinding(SitePosture posture) {
-    final siteId = posture.siteId;
+  /// [bindingFor] from the site and its posture's container group, for a
+  /// caller that has to act on the binding before a WebView's config exists,
+  /// or that runs on the site's store with none (an extension's page).
+  static StoreBinding storeBinding({
+    required SiteId siteId,
+    required SiteContainer container,
+  }) {
     // Container API binding. Stock flutter_inappwebview's `prepare()`
     // does session-bound ops (addJavascriptInterface,
     // addDocumentStartJavaScript, setAcceptThirdPartyCookies) BEFORE
@@ -257,7 +261,7 @@ class WebViewFactory {
     // archive closes (ARCH-006/ARCH-007). So Android always binds a named
     // profile and relies on the existing teardown: incognito ids are deleted
     // at startup and archive container ids at close.
-    final containerId = posture.container.containerId;
+    final containerId = container.containerId;
 
     // Per-site proxy delivery, where the named binding (PROXY-027) puts it on
     // the WebView's own network store rather than process-wide:
@@ -277,7 +281,7 @@ class WebViewFactory {
     // What this site claims, resolved once: a per-site DEFAULT falls through
     // to the app-global outbound proxy, so a site the user has not customized
     // still inherits a global Tor / corporate proxy (PROXY-011).
-    final claimedProxy = posture.container.proxy.resolved;
+    final claimedProxy = container.proxy.resolved;
     final effectiveProxy = bindsProxyPerSite ? claimedProxy : null;
     // Router mode wins over the site's own rule: under it every store points
     // at the relay and the per-site choice is made there. Not gated on the

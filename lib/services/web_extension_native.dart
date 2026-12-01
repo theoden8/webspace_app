@@ -65,12 +65,15 @@ abstract interface class ExtensionEngine {
   /// reads none.
   Future<ExtensionReport?> inspect(String folder);
 
-  /// Shows [page] of [extension] as [home]'s webviews run it; false when it
-  /// was not shown.
+  /// Shows [page] of [extension] as [home]'s webviews run it, the
+  /// container's route set to [proxy] first, as a webview built there sets
+  /// it, so the extension starts on it (WEBEXT-021); false when it was not
+  /// shown.
   Future<bool> openPage(
     ExtensionPage page, {
     required WebExtensionId extension,
     required ExtensionHome home,
+    required inapp.ProxySettings? proxy,
   });
 
   /// Unloads [extension] wherever it runs and deletes what it stored in
@@ -124,6 +127,7 @@ final class NativeExtensionEngine implements ExtensionEngine {
     ExtensionPage page, {
     required WebExtensionId extension,
     required ExtensionHome home,
+    required inapp.ProxySettings? proxy,
   }) async {
     final attach = nativeExtensions(home.plan);
     if (attach == null) return false;
@@ -136,6 +140,7 @@ final class NativeExtensionEngine implements ExtensionEngine {
           ExtensionPage.options => inapp.WebExtensionPage.OPTIONS,
           ExtensionPage.action => inapp.WebExtensionPage.ACTION,
         },
+        proxySettings: proxy,
       );
     } on PlatformException catch (e) {
       LogTag.webExtension.info('$extension page failed: $e');

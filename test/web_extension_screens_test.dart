@@ -649,7 +649,7 @@ void main() {
         ),
       );
       expect(find.text('Menu'), findsNothing);
-      expect(siteMenuExtensions(site), isEmpty);
+      expect(siteMenuExtensions(site, isolation: fakeContainers()), isEmpty);
     });
 
     testWidgets('a page that cannot open says so', (tester) async {
@@ -714,7 +714,7 @@ void main() {
                   tabsOn: false,
                   fullscreen: false,
                   offersShortcut: false,
-                  extensions: siteMenuExtensions(site),
+                  extensions: siteMenuExtensions(site, isolation: fakeContainers()),
                 ),
                 nav: (
                   back: () {},
@@ -748,7 +748,7 @@ void main() {
         incognito: true,
       );
       site.liveExtensions = site.extensionHome(fakeContainers());
-      expect(siteMenuExtensions(site), isEmpty);
+      expect(siteMenuExtensions(site, isolation: fakeContainers()), isEmpty);
     });
 
     testWidgets('WEBEXT-008 the site\'s webview let go of takes its '
@@ -760,9 +760,9 @@ void main() {
       );
       site.webview = const SizedBox.shrink();
       site.liveExtensions = site.extensionHome(fakeContainers());
-      expect(siteMenuExtensions(site), hasLength(1));
+      expect(siteMenuExtensions(site, isolation: fakeContainers()), hasLength(1));
       site.disposeWebView(commit: const Commit.fixture());
-      expect(siteMenuExtensions(site), isEmpty);
+      expect(siteMenuExtensions(site, isolation: fakeContainers()), isEmpty);
     });
 
     testWidgets('WEBEXT-008 a site with no webview to act on lists none in '
@@ -774,6 +774,7 @@ void main() {
             initUrl: 'https://mail.example.com/',
             webExtensionChoices: {entry.id: true},
           ),
+          isolation: fakeContainers(),
         ),
         isEmpty,
       );

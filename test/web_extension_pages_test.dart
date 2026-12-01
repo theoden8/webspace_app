@@ -1,14 +1,21 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+import 'package:flutter_inappwebview_macos/flutter_inappwebview_macos.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webspace/platform/apple_os_floor.dart';
 import 'package:webspace/services/developer_mode_service.dart';
+import 'package:webspace/services/global_outbound_proxy.dart';
 import 'package:webspace/services/log_service.dart';
+import 'package:webspace/services/proxy_binding_engine.dart';
 import 'package:webspace/services/web_extension_attach_engine.dart';
 import 'package:webspace/services/web_extension_library.dart';
 import 'package:webspace/services/web_extension_native.dart';
 import 'package:webspace/services/web_extension_package_engine.dart';
+import 'package:webspace/services/webview_proxy.dart'
+    show PlatformInfo, ProxyManager;
+import 'package:webspace/settings/proxy.dart';
 import 'package:webspace/settings/web_extension.dart';
 import 'package:webspace/web_view_model.dart';
 
@@ -36,6 +43,7 @@ const ExtensionReport _clean = (
 final _library = WebExtensionLibrary.instance;
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late FakeExtensionFolders disk;
   late FakeExtensionEngine engine;
 
@@ -236,7 +244,12 @@ void main() {
       final home = mail.extensionHome(fakeContainers())!;
       expect(home.container, mail.boundContainerId(fakeContainers()));
       expect(
-        await _library.open(ExtensionPage.options, extension: entry.id, home: home),
+        await _library.open(
+          ExtensionPage.options,
+          extension: entry.id,
+          home: home,
+          store: mail.storeBinding(fakeContainers()),
+        ),
         isTrue,
       );
       expect(engine.shown.single.page, ExtensionPage.options);
@@ -337,6 +350,126 @@ void main() {
     expect(engine.tabHandler, isNull);
   });
 
+  group('WEBEXT-021 an extension starts on its site\'s route', () {
+    const proxyChannel = MethodChannel(
+      'com.pichillilorenzo/flutter_inappwebview_proxycontroller',
+    );
+    final cleared = <Object?>[];
+
+    setUp(() async {
+      // Apple's ProxyController, which clears a container's proxy by name.
+      MacOSInAppWebViewPlatform.registerWith();
+      cleared.clear();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(proxyChannel, (call) async {
+        if (call.method == 'clearProxyOverride') cleared.add(call.arguments);
+        return null;
+      });
+      await PlatformInfo.initialize();
+      ProxyManager.pinBindingForTest(ProxyBinding.perSite);
+      GlobalOutboundProxy.setInMemory(
+          UserProxySettings(type: ProxyType.DEFAULT));
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(proxyChannel, null);
+      ProxyManager.pinBindingForTest(null);
+      GlobalOutboundProxy.setInMemory(
+          UserProxySettings(type: ProxyType.DEFAULT));
+    });
+
+    WebViewModel proxied(
+      UserProxySettings proxy, {
+      required Set<WebExtensionId> on,
+    }) => WebViewModel(
+      initUrl: 'https://mail.example.com/',
+      proxySettings: proxy,
+      webExtensionChoices: {for (final id in on) id: true},
+    );
+
+    Future<bool> openOptions(WebViewModel site, WebExtensionEntry entry) =>
+        _library.open(
+          ExtensionPage.options,
+          extension: entry.id,
+          home: site.extensionHome(fakeContainers())!,
+          store: site.storeBinding(fakeContainers()),
+        );
+
+    // The rule each row's page must reach the engine with, written from the
+    // row's settings rather than through the binding the open reads.
+    final rows = <({
+      String name,
+      UserProxySettings site,
+      UserProxySettings app,
+      String? rule,
+    })>[
+      (
+        name: 'the site\'s own HTTP proxy',
+        site: UserProxySettings(type: ProxyType.HTTP, address: '127.0.0.1:18081'),
+        app: UserProxySettings(type: ProxyType.HTTP, address: '127.0.0.1:18090'),
+        rule: 'http://127.0.0.1:18081',
+      ),
+      (
+        name: 'the site\'s own SOCKS5 proxy',
+        site: UserProxySettings(type: ProxyType.SOCKS5, address: '127.0.0.1:19050'),
+        app: UserProxySettings(type: ProxyType.DEFAULT),
+        rule: 'socks5://127.0.0.1:19050',
+      ),
+      (
+        name: 'a site that follows the app-wide proxy',
+        site: UserProxySettings(type: ProxyType.DEFAULT),
+        app: UserProxySettings(type: ProxyType.HTTP, address: '127.0.0.1:18090'),
+        rule: 'http://127.0.0.1:18090',
+      ),
+      (
+        name: 'a site with no proxy anywhere',
+        site: UserProxySettings(type: ProxyType.DEFAULT),
+        app: UserProxySettings(type: ProxyType.DEFAULT),
+        rule: null,
+      ),
+    ];
+    for (final row in rows) {
+      test('${row.name}: its page and its start take that route', () async {
+        GlobalOutboundProxy.setInMemory(row.app);
+        final entry = await _library.add(_package(name: 'Sample'));
+        expect(await openOptions(proxied(row.site, on: {entry.id}), entry),
+            isTrue);
+        final rules = engine.shown.single.proxy?.proxyRules;
+        expect(rules?.map((r) => r.url).toList(),
+            row.rule == null ? isNull : [row.rule]);
+      });
+    }
+
+    test('a proxy the site expects but cannot bind opens no page, rather '
+        'than start the extension direct (SEC-009)', () async {
+      final entry = await _library.add(_package(name: 'Sample'));
+      final site = proxied(
+        UserProxySettings(type: ProxyType.HTTP, address: 'not a proxy'),
+        on: {entry.id},
+      );
+      expect(await openOptions(site, entry), isFalse);
+      expect(engine.shown, isEmpty);
+    });
+
+    test('a proxy the container still carries from before is cleared before '
+        'the page opens with none (PROXY-029)', () async {
+      final entry = await _library.add(_package(name: 'Sample'));
+      final site = proxied(
+        UserProxySettings(type: ProxyType.HTTP, address: '127.0.0.1:18081'),
+        on: {entry.id},
+      );
+      expect(await openOptions(site, entry), isTrue);
+      expect(cleared, isEmpty);
+
+      site.proxySettings = UserProxySettings(type: ProxyType.DEFAULT);
+      expect(await openOptions(site, entry), isTrue);
+      expect(cleared, hasLength(1),
+          reason: 'the container kept the proxy the site gave up');
+      expect(engine.shown.last.proxy, isNull);
+    });
+  });
+
   group('WEBEXT-002 removing an extension deletes it everywhere', () {
     test('its files and its data on both sites go, and it runs on neither',
         () async {
@@ -349,12 +482,14 @@ void main() {
           ExtensionPage.options,
           extension: gone.id,
           home: s.extensionHome(fakeContainers())!,
+          store: s.storeBinding(fakeContainers()),
         );
       }
       await _library.open(
         ExtensionPage.options,
         extension: kept.id,
         home: mail.extensionHome(fakeContainers())!,
+        store: mail.storeBinding(fakeContainers()),
       );
       expect(engine.stored.values.where((ids) => ids.contains(gone.id)),
           hasLength(2));

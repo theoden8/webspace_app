@@ -773,6 +773,24 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
   /// (ETP-002). Read at the moment a surface is built, so a link opened later
   /// carries the decisions made since. [globalUserScripts] is the app's list,
   /// of which the site opts into some; [isolation] decides its container.
+  /// The container group of [sitePosture]: what the site's store is and
+  /// carries under [isolation], for a surface that runs on the store without
+  /// a webview of its own config, as an extension's page does.
+  SiteContainer siteContainer(Isolation isolation) => (
+        containerId: boundContainerId(isolation),
+        incognito: effectiveIncognito,
+        proxy: outboundProxy,
+        thirdPartyCookies: effectiveThirdPartyCookiesEnabled,
+        httpAuthMemory: effectiveHttpAuthMemory,
+        passkeys: effectivePasskeysEnabled,
+        onion: onionRoute,
+      );
+
+  /// The container and proxy any surface running on the site's store binds
+  /// under [isolation] ([WebViewFactory.storeBinding]).
+  StoreBinding storeBinding(Isolation isolation) => WebViewFactory.storeBinding(
+      siteId: siteId, container: siteContainer(isolation));
+
   SitePosture sitePosture({
     required List<UserScriptConfig> globalUserScripts,
     required Isolation isolation,
@@ -785,15 +803,7 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
       siteId: siteId,
       origins: SiteOrigins(initUrl,
           claims: effectiveDomainClaims, onion: onionRoute?.endpoint),
-      container: (
-        containerId: boundContainerId(isolation),
-        incognito: effectiveIncognito,
-        proxy: outboundProxy,
-        thirdPartyCookies: effectiveThirdPartyCookiesEnabled,
-        httpAuthMemory: effectiveHttpAuthMemory,
-        passkeys: effectivePasskeysEnabled,
-        onion: onionRoute,
-      ),
+      container: siteContainer(isolation),
       blocking: (
         clearUrls: forced(TrackingProtectionForce.clearUrls, stored: clearUrlEnabled),
         dns: forced(TrackingProtectionForce.dnsBlock, stored: dnsBlockEnabled),
@@ -1352,7 +1362,8 @@ bool dispatch(NavigationDecision decision,
       // saved onto the opener (CAM-005, MIC-005, SHARE-014).
       final posture =
           runsForeignTab ? identityPosture.forNested() : identityPosture;
-      final storeBinding = WebViewFactory.storeBinding(posture);
+      final storeBinding = WebViewFactory.storeBinding(
+          siteId: posture.siteId, container: posture.container);
       // A first load the route refuses restores nothing either: the queued
       // back stack is still taken, and dropped, since replaying it would
       // load what the factory just refused (LEAK-016).

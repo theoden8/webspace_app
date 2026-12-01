@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_inappwebview/flutter_inappwebview.dart' as inapp;
 import 'package:webspace/services/container_names.dart';
 import 'package:webspace/services/web_extension_attach_engine.dart';
 import 'package:webspace/services/web_extension_native.dart';
@@ -16,7 +17,15 @@ class FakeExtensionEngine implements ExtensionEngine {
   final StreamController<ExtensionProblem> problemsSent =
       StreamController.broadcast();
   ExtensionReport? anyFolder;
-  final List<({ExtensionPage page, WebExtensionId extension, ExtensionHome home})>
+  /// Each page shown, with the route its container was set to first.
+  final List<
+    ({
+      ExtensionPage page,
+      WebExtensionId extension,
+      ExtensionHome home,
+      inapp.ProxySettings? proxy,
+    })
+  >
   shown = [];
   final Map<String, Set<WebExtensionId>> stored = {};
 
@@ -41,6 +50,7 @@ class FakeExtensionEngine implements ExtensionEngine {
     ExtensionPage page, {
     required WebExtensionId extension,
     required ExtensionHome home,
+    required inapp.ProxySettings? proxy,
   }) async {
     final load = [
       for (final load in home.plan.loads)
@@ -53,7 +63,7 @@ class FakeExtensionEngine implements ExtensionEngine {
       ExtensionPage.action => report?.hasAction ?? false,
     };
     if (!has) return false;
-    shown.add((page: page, extension: extension, home: home));
+    shown.add((page: page, extension: extension, home: home, proxy: proxy));
     stored.putIfAbsent(home.container, () => {}).add(extension);
     return true;
   }

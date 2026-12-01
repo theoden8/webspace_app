@@ -519,3 +519,20 @@ What WebKit reports going wrong running an extension SHALL be written to the app
 - **WHEN** the site's webview is built
 - **THEN** Web Inspector lists the extension's background page
 - **AND** with developer mode off, it lists none of the extension's pages
+
+### Requirement: WEBEXT-021 - An extension runs on its site's route
+
+An extension's background page, its options page and its popup SHALL send every request through the route the site's own webview would take: the site's proxy, else the app-wide one, from the extension's first request. This SHALL hold however the extension starts: when a webview of the site is built, or when one of its pages is opened from the site's Extensions screen or menu before any webview of the site exists in this run. A proxy the site expects but cannot bind SHALL open no page, rather than start the extension without it. A proxy the site's container still carries after the site stopped naming one SHALL be cleared before the page opens.
+
+#### Scenario: Settings opened before the site
+
+- **GIVEN** a site with its own proxy and an extension switched on there, and no webview of the site built since the app started
+- **WHEN** the user opens the extension's settings from the site's Extensions screen
+- **THEN** the extension's background page and its settings page send their requests through the site's proxy
+- **AND** none goes through the app-wide proxy or directly
+
+#### Scenario: A proxy that cannot be bound
+
+- **GIVEN** a site whose proxy address cannot be used
+- **WHEN** the user opens an extension's settings there
+- **THEN** no page opens, and the extension does not start

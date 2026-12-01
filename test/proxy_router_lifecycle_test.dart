@@ -19,7 +19,6 @@ import 'package:webspace/services/webview.dart';
 import 'package:webspace/services/webview_proxy.dart';
 import 'package:webspace/services/webview_state_storage.dart';
 import 'package:webspace/settings/proxy.dart';
-import 'package:webspace/settings/user_script.dart';
 import 'package:webspace/web_view_model.dart';
 
 import 'helpers/activation_page.dart';
@@ -97,12 +96,8 @@ void main() {
     settled: Future<void>.value(),
   );
 
-  StoreBinding bindingOf(WebViewModel model) => WebViewFactory.storeBinding(
-        model.sitePosture(
-          globalUserScripts: const <UserScriptConfig>[],
-          isolation: fakeContainers(),
-        ),
-      );
+  StoreBinding bindingOf(WebViewModel model) =>
+      model.storeBinding(fakeContainers());
 
   group('with per-site profiles the relay carries every proxy (PROXY-013)',
       () {

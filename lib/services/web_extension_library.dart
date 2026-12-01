@@ -16,12 +16,15 @@ import 'package:webspace/services/file_store.dart' show StoreKind;
 import 'package:webspace/services/host_storage.dart';
 import 'package:webspace/services/log_service.dart';
 import 'package:webspace/services/outbound_http.dart';
+import 'package:webspace/services/proxy_refused.dart';
 import 'package:webspace/services/web_extension_attach_engine.dart';
 import 'package:webspace/services/web_extension_backup_engine.dart';
 import 'package:webspace/services/web_extension_native.dart';
 import 'package:webspace/services/web_extension_package_engine.dart';
 import 'package:webspace/services/web_extension_search_engine.dart';
 import 'package:webspace/services/web_extension_source_engine.dart';
+import 'package:webspace/services/webview.dart' show StoreBinding;
+import 'package:webspace/services/webview_proxy.dart' show ProxyManager;
 import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/settings/demo_mode.dart';
 import 'package:webspace/settings/pref_read.dart';
@@ -757,13 +760,42 @@ class WebExtensionLibrary {
     if (webExtensionsOffered) _engine.answerTabRequests(handler);
   }
 
-  /// Shows [page] of [extension] over the site [home] belongs to; false
-  /// when it was not shown.
+  /// Shows [page] of [extension] over the site [home] belongs to, on the
+  /// site's [store]; false when it was not shown. Opening a page starts the
+  /// extension, so its route is the site's from its first request, as a
+  /// webview built on the store takes it (WEBEXT-021): a proxy the site
+  /// expects but cannot bind refuses the page rather than run it direct
+  /// (SEC-009), and a proxy the container still carries from before goes
+  /// first (PROXY-029).
   Future<bool> open(
     ExtensionPage page, {
     required WebExtensionId extension,
     required ExtensionHome home,
-  }) => _engine.openPage(page, extension: extension, home: home);
+    required StoreBinding store,
+  }) async {
+    assert(
+      store.containerId == home.container,
+      'an extension page opens on its home\'s store: '
+      '${store.containerId} is not ${home.container}',
+    );
+    if (store.proxyUnavailable || store.relayDown) return false;
+    if (store.releasesContainerProxy) {
+      try {
+        await ProxyManager().releaseContainerProxy(home.container);
+      } on ProxyRefused catch (e) {
+        LogTag.webExtension
+            .info('$extension page not opened: $e', sensitive: true);
+        return false;
+      }
+    }
+    ProxyManager.noteStoreProxy(store.containerId, proxy: store.proxy);
+    return _engine.openPage(
+      page,
+      extension: extension,
+      home: home,
+      proxy: store.proxy,
+    );
+  }
 
   /// What [entries] WebKit ended the app reading: a read still marked from
   /// the last run joins those, and an extension removed or at another
