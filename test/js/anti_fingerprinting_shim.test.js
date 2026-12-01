@@ -356,6 +356,24 @@ function seedChromiumPerf(window) {
   });
 }
 
+// jsdom has no StorageManager. Model a Chromium one: an `estimate` method on
+// StorageManager.prototype resolving to a device-specific quota with the
+// origin's own usage, reached through navigator.storage.
+function seedChromiumStorage(window, { quota = 123456789012, usage = 4242, usageDetails = { indexedDB: 4242 } } = {}) {
+  function StorageManager() {}
+  Object.defineProperty(StorageManager.prototype, 'estimate', {
+    configurable: true, enumerable: true, writable: true,
+    value: function estimate() {
+      return Promise.resolve({ quota, usage, usageDetails });
+    },
+  });
+  window.StorageManager = StorageManager;
+  const sm = new StorageManager();
+  Object.defineProperty(Object.getPrototypeOf(window.navigator), 'storage', {
+    configurable: true, enumerable: true, get: () => sm,
+  });
+}
+
 // jsdom has no NetworkInformation. Model desktop Chromium's: values behind
 // prototype accessors, an `onchange` slot, and no `type` / `downlinkMax`.
 function seedConnection(window) {
@@ -762,6 +780,38 @@ test('performance.memory is NOT introduced where the engine lacks it', () => {
   // add it (a one-expression `'memory' in performance` tell).
   const w = loadShim(ALPHA).window;
   assert.equal('memory' in w.performance, false);
+});
+
+test('storage.estimate pins quota and passes usage through (ETP-010)', async () => {
+  const w = loadShim(ALPHA, undefined, seedChromiumStorage).window;
+  const est = await w.navigator.storage.estimate();
+  assert.equal(est.quota, 10737418240);
+  assert.equal(est.usage, 4242);
+  assert.deepEqual(est.usageDetails, { indexedDB: 4242 });
+  assert.ok(est.quota >= est.usage);
+});
+
+test('storage.estimate quota never drops below the real usage', async () => {
+  const w = loadShim(ALPHA, undefined, (win) =>
+    seedChromiumStorage(win, { quota: 99999999999999, usage: 20000000000 })).window;
+  const est = await w.navigator.storage.estimate();
+  // Real usage (20 GB) exceeds the 10 GiB floor, so quota tracks it rather than
+  // reporting a quota below usage (a contradiction a real engine never shows).
+  assert.equal(est.quota, 20000000000);
+  assert.equal(est.usage, 20000000000);
+});
+
+test('storage.estimate is NOT introduced where the engine lacks StorageManager', () => {
+  // No seed: jsdom has no StorageManager, like a non-secure context. The shim
+  // must not invent navigator.storage.
+  const w = loadShim(ALPHA).window;
+  assert.equal('StorageManager' in w, false);
+});
+
+test('patched storage.estimate stringifies as [native code]', () => {
+  const w = loadShim(ALPHA, undefined, seedChromiumStorage).window;
+  const s = w.Function.prototype.toString.call(w.StorageManager.prototype.estimate);
+  assert.match(s, /\[native code\]/);
 });
 
 test('navigator.plugins is empty PluginArray-shaped', () => {
