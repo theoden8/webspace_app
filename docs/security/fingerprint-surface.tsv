@@ -67,5 +67,5 @@ sampleRate	Audio	BaseAudioContext.sampleRate	open	-	-	-	hardware audio rate (441
 baseLatency	Audio	AudioContext.baseLatency	open	-	-	-	output latency, a device/driver signal
 getShaderPrecisionFormat	WebGL	WebGL(2)RenderingContext.getShaderPrecisionFormat	covered	normalize	no	ETP-006	floats 127/127/23, ints 31/30/0 for every precision; a generic desktop GPU, so the ranges reveal no real GPU
 memory	Hardware	performance.memory	covered	normalize	no	ETP-010	generic desktop heap: jsHeapSizeLimit 2172649472, used/total the 10MB-quantised fresh-page snapshot; a fresh object per read, fields on its prototype; window-only, Chromium-only (guarded like deviceMemory)
-estimate	Storage	navigator.storage.estimate	open	-	-	-	quota reflects device storage class
+estimate	Storage	navigator.storage.estimate	covered	normalize	yes	ETP-010	quota pinned to 10GiB (a generic desktop budget, never below real usage); usage/usageDetails (the site's own stored bytes) pass through; patched in workers too (StorageManager is on WorkerNavigator in a secure context)
 orientation	Screen	screen.orientation.type/angle	open	-	-	-	orientation type/angle; a mobile-vs-desktop and rotation signal

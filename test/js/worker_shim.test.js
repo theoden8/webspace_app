@@ -425,6 +425,19 @@ function simulateWorkerScope() {
   globalThis.self = globalThis;
   globalThis.location = { href: 'https://example.com/app/w.js' };
   globalThis.performance = { now: function() { return 1234.5678; } };
+  // A secure worker exposes StorageManager (navigator.storage), with a
+  // device-specific quota the shim must pin, like the page.
+  globalThis.StorageManager = function StorageManager() {};
+  Object.defineProperty(StorageManager.prototype, 'estimate', {
+    configurable: true, enumerable: true, writable: true,
+    value: function estimate() {
+      return Promise.resolve({ quota: 777777777, usage: 123, usageDetails: {} });
+    },
+  });
+  var _sm = new StorageManager();
+  Object.defineProperty(WorkerNavigator.prototype, 'storage', {
+    configurable: true, get: function() { return _sm; },
+  });
 }
 
 // A Blink host's worker navigator.
@@ -517,6 +530,17 @@ test('worker hardware values are the spoofed ones, matching the page', () => {
   assert.notEqual(worker.run('navigator.hardwareConcurrency'), 10);
   assert.notEqual(worker.run('navigator.deviceMemory'), 2);
   assert.ok(page);
+});
+
+test('worker storage.estimate quota is pinned, matching the page (ETP-010)', async () => {
+  // StorageManager is on WorkerNavigator in a secure context, so the quota the
+  // shim pins must be the same in the worker as the page, or the disagreement
+  // is itself a fingerprint.
+  const { worker } = loadPayloadInWorker();
+  const est = await worker.run('navigator.storage.estimate()');
+  assert.equal(est.quota, 10737418240);
+  // And not the host stub's device-specific value.
+  assert.notEqual(est.quota, 777777777);
 });
 
 test('worker clocks read whole steps, the page\'s at the same time', () => {

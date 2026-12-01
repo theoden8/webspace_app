@@ -502,6 +502,18 @@ read, whose three fields are getters on that object's prototype (not own
 properties), so a page cannot tell the shimmed object from the engine's by
 identity or by shape.
 
+The shim SHALL ALSO normalize `navigator.storage.estimate()`'s `quota`, where
+the engine exposes it, to a fixed generic-desktop budget (10 GiB), never below
+the real `usage`. The quota reflects the device's free disk — a storage-class
+signal — whereas `usage` and `usageDetails` are the calling origin's own stored
+bytes, not a device signal, so they pass through unchanged and a site that
+reads back its own usage still works. `StorageManager` is exposed to secure
+workers as well as the page, so this override SHALL run in worker scope too
+(WORK-003): the page and its workers MUST report the same quota, or the
+disagreement is itself a fingerprint. Residual: a device whose real disk budget
+is below 10 GiB may hit `QuotaExceededError` before the reported quota, the
+accepted cost of hiding the real budget under Tracking Protection.
+
 The shim SHALL ALSO wrap `window.matchMedia` so every `device-width`,
 `device-height` and `device-aspect-ratio` feature in a query resolves
 against the SAME dimensions `screen.*` reports — the pinned
@@ -645,6 +657,22 @@ getters, not own properties)
 **Given** the shim is loaded in a context whose engine exposes no
 `performance.memory` (any WebKit build, or a worker)
 **Then** `'memory' in performance` is `false`
+
+#### Scenario: storage.estimate quota is pinned, usage passes through
+
+**Given** the shim is loaded on an engine that exposes
+`navigator.storage.estimate` reporting a device-specific quota and a non-zero
+usage
+**Then** `(await navigator.storage.estimate()).quota === 10737418240`
+**And** `(await navigator.storage.estimate()).usage` is the engine's own value
+**And** the reported quota is never below the reported usage
+
+#### Scenario: storage.estimate quota agrees in a worker
+
+**Given** the shim is loaded in both the page and a worker whose engine exposes
+`StorageManager`
+**Then** the worker's `(await navigator.storage.estimate()).quota` equals the
+page's, so the two scopes do not disagree
 
 ---
 
