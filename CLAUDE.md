@@ -282,7 +282,12 @@ missing piece: [docs/releasing.md](docs/releasing.md).
   the jobs it names and skips the rest; tokens are `tests`, `android`, `ios`, `linux`,
   `macos`, `screenshots`, comma-separated (`[ci-only: macos,linux]`). Without one,
   tests, Android and iOS run on every PR, and Linux, macOS and the store screenshots
-  only on a manual run or a release PR; a marker naming them runs them on any PR. It is
+  only on a manual run or a release PR; a marker naming them runs them on any PR.
+  The integration tiers (emulators, the desktop tiers, the iOS simulator test, the
+  real-tor tests) are steps in those jobs, run by a manual run's `integration` input,
+  by the `integration` token (alone it runs every job holding them), and always on a
+  release PR, which ignores any marker. Every job and every device step has a
+  `timeout-minutes`. The marker is
   honoured on `pull_request` only, so a marker that survives a merge cannot silence
   master, and the guardrails are gated by
   [`test/js/workflow_shell_syntax.test.js`](test/js/workflow_shell_syntax.test.js).

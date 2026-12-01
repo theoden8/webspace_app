@@ -1,5 +1,19 @@
-// Structural gate over the CI workflow: every run block parses under the
-// shell that runs it, and the plan job's guards hold.
+// Structural gate: the shell blocks embedded in the CI workflow must parse.
+//
+// The Linux integration-test step wraps its whole loop in a single-quoted
+// `bash -c '...'` string inside the YAML. That makes an apostrophe anywhere
+// inside — including in a comment — terminate the string early, and the block
+// dies at runtime with "syntax error: unexpected end of file". It cost a full
+// CI cycle to find once (a comment reading "the WebView's own media gates"),
+// and nothing in `yaml` validation or a Dart/JS test would catch it: the YAML
+// is still well-formed, the damage is one layer down in the shell.
+//
+// This test extracts each embedded block and runs `bash -n` (parse only, no
+// execution) over it, so the next stray quote fails here in seconds instead.
+//
+// Every run block also parses under the shell that runs it, the plan job's
+// guards hold, and every integration step waits on the plan's integration
+// output.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -12,6 +26,27 @@ const { read } = require('./helpers/source');
 
 const WORKFLOW = '.github/workflows/build-and-test.yml';
 
+// Pull out every `bash -c '` ... `'` block: the body runs from the line after
+// the opener to the line whose only non-whitespace character is the closing
+// quote.
+function extractSingleQuotedShellBlocks(text) {
+  const lines = text.split('\n');
+  const blocks = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!/bash -c '\s*$/.test(lines[i])) continue;
+    let end = -1;
+    for (let j = i + 1; j < lines.length; j++) {
+      if (lines[j].trim() === "'") { end = j; break; }
+    }
+    assert.notEqual(end, -1,
+      `unterminated "bash -c '" block starting at ${WORKFLOW}:${i + 1}`);
+    blocks.push({ startLine: i + 2, body: lines.slice(i + 1, end).join('\n') });
+    i = end;
+  }
+  return blocks;
+}
+
+const workflowText = read(WORKFLOW);
 
 /** A job's block: its header line up to the next job's. */
 function job(text, id) {
@@ -20,6 +55,41 @@ function job(text, id) {
   const rest = text.slice(start + 1);
   const next = rest.search(/\n {2}[a-z][a-z-]*:\n/);
   return next === -1 ? rest : rest.slice(0, next);
+}
+
+const blocks = extractSingleQuotedShellBlocks(workflowText);
+
+test('the workflow embeds at least one single-quoted shell block', () => {
+  // Guards the extractor itself: if the workflow is restructured so no block
+  // matches, the syntax assertions below would pass vacuously.
+  assert.ok(blocks.length > 0,
+    'found no `bash -c \'...\'` blocks — has the workflow changed shape?');
+});
+
+for (const block of blocks) {
+  test(`shell block at ${WORKFLOW}:${block.startLine} parses`, () => {
+    // An apostrophe inside would have ended the YAML-level quoting, so the
+    // body we extracted can never legitimately contain one.
+    const apostrophe = block.body.indexOf("'");
+    if (apostrophe !== -1) {
+      const line = block.body.slice(0, apostrophe).split('\n').length;
+      const text = block.body.split('\n')[line - 1];
+      assert.fail(
+        `apostrophe inside the single-quoted block (relative line ${line}): `
+        + `${text.trim()}\nIt terminates the \`bash -c '...'\` string; reword `
+        + 'to avoid it (e.g. "the WebView media gates", not "the WebView’s").',
+      );
+    }
+    const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'wf-sh-')), 'block.sh');
+    fs.writeFileSync(tmp, block.body);
+    try {
+      execFileSync('bash', ['-n', tmp], { stdio: 'pipe' });
+    } catch (e) {
+      assert.fail(`bash -n rejected the block: ${e.stderr?.toString().trim()}`);
+    } finally {
+      fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
+    }
+  });
 }
 
 // Which shell runs a step: its own `shell`, else the job's or the workflow's
@@ -80,7 +150,7 @@ test('every run block parses under the shell that runs it', (t) => {
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
-  assert.ok(parsed > 10, `parsed only ${parsed} run blocks; has the workflow changed shape?`);
+  assert.ok(parsed > 20, `parsed only ${parsed} run blocks; has the workflow changed shape?`);
   assert.deepEqual(failures, []);
 });
 
@@ -137,6 +207,57 @@ test('the ci-only marker is honoured on pull requests only', () => {
   );
 });
 
+// PASSKEY-012 runs inside the Android job rather than a job of its own, so no
+// plan token guards it and nothing above would notice the step going missing.
+test('the Android job runs the passkey gate', () => {
+  assert.ok(
+    /\n +bash scripts\/run_android_passkey_tests\.sh\n/.test(job(read(WORKFLOW), 'build-android')),
+    'build-android no longer runs scripts/run_android_passkey_tests.sh',
+  );
+});
+
+// A job with no cap runs to GitHub's six hours when something below it hangs:
+// an emulator that never settles a call, a WebView deadlocked under Dart's own
+// timeouts. One did, 328 minutes into an emulator step, and every push behind
+// it queued. So every job carries a cap, and every step that boots a device
+// or drives a tier carries its own, under its job's.
+test('no job or device step can run unbounded', () => {
+  const { jobs } = YAML.parse(read(WORKFLOW));
+  const device = /android-emulator|emulator-runner|android_desktop_emulator|simctl bootstatus|integration_test\/|WS_REAL_TOR|screen_share\/check|egress_relay\/check|xcodebuild test/;
+  const missing = [];
+  for (const [id, j] of Object.entries(jobs)) {
+    if (j['timeout-minutes'] === undefined) missing.push(`${id} has no timeout-minutes`);
+    for (const step of j.steps ?? []) {
+      if (device.test(JSON.stringify(step)) && step['timeout-minutes'] === undefined) {
+        missing.push(`${id} / ${step.name} has no timeout-minutes`);
+      }
+    }
+  }
+  assert.deepEqual(missing, []);
+});
+
+// The integration tiers are steps inside the jobs they test, so no job guard
+// keeps them off a pull request: each step names the plan's integration output
+// itself, and a step that drives integration_test/, an emulator or a real tor
+// without it runs on every push.
+test('every integration step waits on the integration output', () => {
+  const { jobs } = YAML.parse(read(WORKFLOW));
+  const drives = /integration_test\/|run_android_|android_desktop_emulator|android-emulator|WS_REAL_TOR|screen_share\/check|egress_relay\/check|egress_guard/;
+  const unguarded = [];
+  let found = 0;
+  for (const [id, j] of Object.entries(jobs)) {
+    if (id.startsWith('screenshots')) continue;
+    for (const step of j.steps ?? []) {
+      const text = JSON.stringify(step);
+      if (!drives.test(text)) continue;
+      found++;
+      if (!/needs\.plan\.outputs\.integration == 'true'/.test(step.if ?? '')) unguarded.push(`${id} / ${step.name}`);
+    }
+  }
+  assert.ok(found > 10, `found only ${found} integration steps; has the workflow changed shape?`);
+  assert.deepEqual(unguarded, []);
+});
+
 // A release cannot go green without its store screenshots (docs/releasing.md),
 // so which runs make them is decided once, by the plan job, from the event and
 // the version line. A step gated on the event by hand would skip the release
@@ -160,7 +281,12 @@ test('optional jobs run on a manual run and on a release PR, decided by plan '
   }
   assert.match(plan,
     /elif \[ "\$\{\{ inputs\.screenshots_only \}\}" = true \]; then\n\s+only=screenshots\n/,
-    'the screenshots_only input is no longer the [ci-only: screenshots] marker');
+    'the screenshots_only input is no longer the [ci-only: screenshots] marker');  // A release cannot go green without the integration tiers (docs/releasing.md):
+  // a release PR turns them on and drops any marker that would skip a job.
+  const release = plan.slice(plan.indexOf('release_pr=true'));
+  assert.match(release, /if \[ "\$\{release_pr:-false\}" = true \]; then\n\s+integration=true\n/,
+    'a release PR no longer runs the integration steps');
+  assert.match(release, /only=""\n/, 'a ci-only marker can still skip a job on a release PR');
 });
 
 // A device's set is a job of its own so a screenshots-only run takes them all
