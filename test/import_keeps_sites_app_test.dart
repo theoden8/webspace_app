@@ -12,21 +12,21 @@ import 'package:webspace/web_view_model.dart';
 import 'helpers/fake_file_picker.dart';
 import 'helpers/real_app.dart';
 
-/// A settings import replaces the site list, and the sites it drops leave
-/// their saved navigation state behind unless the import sweeps it.
+/// A settings import keeps every listed site the backup does not carry, and
+/// the sweep after it keeps that site's saved navigation state (BACKUP-017).
 void main() {
-  testWidgets('an import reclaims the navigation state of the sites it drops',
-      (tester) async {
-    final dropped = WebViewModel(initUrl: 'https://old.test', name: 'Old');
+  testWidgets('BACKUP-017: an import keeps the sites it does not carry, and '
+      'their navigation state', (tester) async {
+    final other = WebViewModel(initUrl: 'https://old.test', name: 'Old');
     final kept = WebViewModel(initUrl: 'https://kept.test', name: 'Kept');
     final state = InMemoryWebViewStateStorage();
     debugWebViewStateStorageOverride = state;
     addTearDown(() => debugWebViewStateStorageOverride = null);
-    await state.saveState(dropped.activeStateKey,
+    await state.saveState(other.activeStateKey,
         state: Uint8List.fromList([1]));
 
-    await pumpRealApp(tester, sites: [dropped, kept]);
-    expect(await state.loadState(dropped.activeStateKey), isNotNull,
+    await pumpRealApp(tester, sites: [other, kept]);
+    expect(await state.loadState(other.activeStateKey), isNotNull,
         reason: 'the launch sweep keeps a live site\'s state');
 
     final backup = SettingsBackupService.createBackup(
@@ -47,8 +47,12 @@ void main() {
     await settleRealApp(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Import'));
     await settleRealApp(tester);
+    expect(find.text('Replace current sites?'), findsOneWidget,
+        reason: 'the backup carries a listed site, so the restore asks first');
+    await tester.tap(find.text('Replace'));
+    await settleRealApp(tester);
 
-    expect(debugWebViewModels!.map((m) => m.name), ['Kept']);
-    expect(await state.loadState(dropped.activeStateKey), isNull);
+    expect(debugWebViewModels!.map((m) => m.name), ['Old', 'Kept']);
+    expect(await state.loadState(other.activeStateKey), isNotNull);
   });
 }
