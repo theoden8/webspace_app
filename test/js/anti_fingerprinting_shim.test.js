@@ -72,6 +72,29 @@ function installFpStubs(window) {
     }
   };
 
+  // Precision-type enums and a stub that returns GPU-specific ranges — a real
+  // GPU reports reduced mediump/lowp ranges, which leak its identity. The shim
+  // must overwrite them with the normalized desktop profile. WebGLShaderPrecisionFormat
+  // is the interface the shim chains so `instanceof` survives.
+  for (const [name, value] of [
+    ['LOW_FLOAT', 0x8DF0], ['MEDIUM_FLOAT', 0x8DF1], ['HIGH_FLOAT', 0x8DF2],
+    ['LOW_INT', 0x8DF3], ['MEDIUM_INT', 0x8DF4], ['HIGH_INT', 0x8DF5],
+    ['FRAGMENT_SHADER', 0x8B30], ['VERTEX_SHADER', 0x8B31],
+  ]) {
+    WebGLRenderingContext.prototype[name] = value;
+  }
+  function WebGLShaderPrecisionFormat() {}
+  window.WebGLShaderPrecisionFormat = WebGLShaderPrecisionFormat;
+  WebGLRenderingContext.prototype.getShaderPrecisionFormat = function(shaderType, precisionType) {
+    record('webgl.getShaderPrecisionFormat', [shaderType, precisionType]);
+    const hi = precisionType === 0x8DF2 || precisionType === 0x8DF5;
+    const o = Object.create(WebGLShaderPrecisionFormat.prototype);
+    o.rangeMin = hi ? 127 : 15;
+    o.rangeMax = hi ? 127 : 15;
+    o.precision = hi ? 23 : 10;
+    return o;
+  };
+
   function WebGL2RenderingContext() {}
   WebGL2RenderingContext.prototype = Object.create(WebGLRenderingContext.prototype);
   window.WebGLRenderingContext = WebGLRenderingContext;
@@ -943,6 +966,35 @@ test('WebGL.getParameter falls through for non-vendor params', () => {
   assert.equal(gl.getParameter(1), null);
   const calls = dom.window.__calls.filter(c => c.name === 'webgl.getParameter');
   assert.equal(calls.length, 1, 'underlying getParameter should have been called once');
+});
+
+test('WebGL.getShaderPrecisionFormat normalizes every precision to a desktop GPU (ETP-006)', () => {
+  const dom = loadShim(ALPHA);
+  const gl = new dom.window.WebGLRenderingContext();
+  const F = gl.FRAGMENT_SHADER;
+  // Floats: highp and (GPU-leaking) mediump/lowp all report the highp profile,
+  // so the reduced mediump ranges the stub returned (15/15/10) are masked.
+  for (const p of [gl.HIGH_FLOAT, gl.MEDIUM_FLOAT, gl.LOW_FLOAT]) {
+    const r = gl.getShaderPrecisionFormat(F, p);
+    assert.equal(r.rangeMin, 127);
+    assert.equal(r.rangeMax, 127);
+    assert.equal(r.precision, 23);
+  }
+  // Ints: the generic desktop 31/30/0, every precision the same.
+  for (const p of [gl.HIGH_INT, gl.MEDIUM_INT, gl.LOW_INT]) {
+    const r = gl.getShaderPrecisionFormat(F, p);
+    assert.equal(r.rangeMin, 31);
+    assert.equal(r.rangeMax, 30);
+    assert.equal(r.precision, 0);
+  }
+});
+
+test('WebGL.getShaderPrecisionFormat keeps the WebGLShaderPrecisionFormat type', () => {
+  const dom = loadShim(ALPHA);
+  const gl = new dom.window.WebGLRenderingContext();
+  const r = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+  assert.ok(r instanceof dom.window.WebGLShaderPrecisionFormat,
+    'result must still be a WebGLShaderPrecisionFormat so a page that checks the type is not tipped off');
 });
 
 test('WebGL.getSupportedExtensions returns the constant minimal list', () => {
