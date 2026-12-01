@@ -180,7 +180,7 @@ class _SiteExtensionsScreenState extends State<SiteExtensionsScreen> {
                 SettingTile(
                   leading: const Icon(Icons.extension_outlined),
                   title: Localized.verbatim(entry.name),
-                  hint: null,
+                  hint: loc.siteExtensionsUnfilteredHint,
                   control: ScopedToggle(
                     value: locks[entry.id] == null && _runs(entry),
                     choice: Scoped.fromStored(

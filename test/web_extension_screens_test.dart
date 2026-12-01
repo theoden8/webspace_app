@@ -19,6 +19,8 @@ import 'package:webspace/settings/web_extension.dart';
 import 'package:webspace/settings/web_view_theme.dart';
 import 'package:webspace/theme/app_theme.dart';
 import 'package:webspace/web_view_model.dart';
+import 'package:webspace/widgets/hint_button.dart';
+import 'package:webspace/widgets/setting_tile.dart';
 import 'package:webspace/widgets/site_menu.dart';
 
 import 'helpers/extension_packages.dart';
@@ -650,6 +652,37 @@ void main() {
       );
       expect(find.text('Menu'), findsNothing);
       expect(siteMenuExtensions(site, isolation: fakeContainers()), isEmpty);
+    });
+
+    testWidgets('WEBEXT-022 each extension says the site\'s blockers do not '
+        'filter its own requests', (tester) async {
+      final entry = await _imported();
+      await pumpLocalized(
+        tester,
+        home: SiteExtensionsScreen(
+          site: WebViewModel(
+            initUrl: 'https://mail.example.com/',
+            webExtensionChoices: {entry.id: true},
+          ),
+          isolation: fakeContainers(),
+          onChanged: () {},
+        ),
+      );
+      final row = find.ancestor(
+        of: find.text(entry.name),
+        matching: find.byType(SettingTile),
+      );
+      await tester.tap(
+        find.descendant(of: row, matching: find.byType(HintButton)),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.textContaining('content blocker and DNS blocklist'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a page that cannot open says so', (tester) async {

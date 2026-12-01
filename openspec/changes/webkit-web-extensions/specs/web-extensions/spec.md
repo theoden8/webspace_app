@@ -536,3 +536,13 @@ An extension's background page, its options page and its popup SHALL send every 
 - **GIVEN** a site whose proxy address cannot be used
 - **WHEN** the user opens an extension's settings there
 - **THEN** no page opens, and the extension does not start
+
+### Requirement: WEBEXT-022 - The site's blockers do not filter an extension's own requests, and the site says so
+
+An extension's own pages (its background page, its options page and its popup) SHALL send their requests unfiltered by the site's content blocker and DNS blocklist, on the site's route (WEBEXT-021). WebKit turns content rule lists off in an extension's pages except for the extension's own, and an extension the user switched on for a site is trusted to reach what it asks for; an extension that clicks the ads a site's blockers hide needs to. The site's Extensions screen SHALL say so beside each extension. The site's own pages stay filtered as before.
+
+#### Scenario: Each extension says it
+
+- **GIVEN** an extension imported, and a site's Extensions screen open
+- **WHEN** the user opens the hint beside the extension's name
+- **THEN** it says the extension's own requests go through the site's proxy and are not blocked by the site's content blocker or DNS blocklist

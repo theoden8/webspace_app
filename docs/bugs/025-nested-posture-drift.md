@@ -142,9 +142,15 @@ site resolves, whichever surface builds it.
    archive, a capture popup answered): the external-link mode, blocked
    cookies, capture modes, and `setController`'s four settings. They read the
    same `effective*` getters the resolver does.
-3. An extension's own webviews (background, options page, popup) take none
-   of the site's blockers or shims. WebKit builds them from a fresh
+3. **Decided 2026-12-01: kept, said (WEBEXT-022).** An extension's own
+   webviews (background, options page, popup) take none of the site's
+   blockers or shims. WebKit builds them from a fresh
    `WKWebViewConfiguration` with content rule lists off but for the
-   extension's own (`WebExtensionContext::webViewConfiguration`), so the
-   site's content rule lists and page scripts never apply to an extension's
-   own requests. Only the route is the site's (attempt 7).
+   extension's own (`WebExtensionContext::webViewConfiguration`), and the
+   one list left on is named after the extension, which its own blocking
+   rules already use, so no list of the app's can reach them. Only the
+   route is the site's (attempt 7). Filtering by host at a loopback relay
+   on the route was possible but would stop an extension reaching what the
+   site blocks, which an ad-clicking extension exists to do, so the app
+   keeps them unfiltered and the site's Extensions screen says so beside
+   each extension.

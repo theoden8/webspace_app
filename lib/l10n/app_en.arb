@@ -6701,6 +6701,10 @@
       }
     }
   },
+  "siteExtensionsUnfilteredHint": "The extension's own requests go through this site's proxy, but this site's content blocker and DNS blocklist don't block them.",
+  "@siteExtensionsUnfilteredHint": {
+    "description": "Explanation behind the hint button beside a browser extension's name in a site's Extensions screen. The extension's own pages (its background page, settings page and popup) send their requests through the site's proxy, but the site's content blocker and DNS blocklist do not block those requests. This is deliberate, not an error."
+  },
   "termAndMeaning": "{term}: {meaning}",
   "@termAndMeaning": {
     "description": "A label followed by what it is set to or what it means, in one line: a permission and its state in a summary ('Camera: Allowed'), or a setting's name and its explanation inside a longer hint. Keep the punctuation your language puts between a label and its explanation (French writes a space before the colon, Chinese a full-width colon).",
