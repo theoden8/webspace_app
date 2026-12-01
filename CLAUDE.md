@@ -279,8 +279,9 @@ missing piece: [docs/releasing.md](docs/releasing.md).
 - After a rebase across a commit that touched `lib/l10n/*.arb`, run `fvm dart tool/gen_l10n.dart` before trusting the test run: `lib/l10n/gen/` is gitignored, so a stale copy fails to compile against the new keys and the failures look like the rebase broke something.
 
 - **`[ci-only: <jobs>]` narrows a CI run.** A commit message carrying it runs only
-  the jobs it names and skips the rest; tokens are `tests`, `android`, `ios`, `linux`,
-  `macos`, `screenshots`, comma-separated (`[ci-only: macos,linux]`). Without one,
+  the jobs it names and skips the rest; tokens are `tests`, `android`, `linux`, `apple`
+  (iOS and macOS in one job, one macOS runner), `screenshots`, comma-separated
+  (`[ci-only: apple,linux]`). Without one,
   tests and every platform's build run on every PR, and the store screenshots only
   on a manual run or a release PR; a marker naming them runs them on any PR.
   The integration tiers (emulators, the desktop tiers, the iOS simulator test, the

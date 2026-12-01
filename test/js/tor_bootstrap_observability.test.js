@@ -458,7 +458,7 @@ test('the Tor scenario cannot be starved by the tier loop', () => {
   // that the loop cannot eat its budget and its verdict still reaches the
   // tail of the log.
   const workflow = read('.github/workflows/build-and-test.yml');
-  const apple = workflow.slice(workflow.indexOf('\n  build-macos:'));
+  const apple = workflow.slice(workflow.indexOf('\n  build-apple:'));
   const own = apple.indexOf('flutter test integration_test/tor_test.dart');
   const loop = apple.indexOf('for t in integration_test/*_test.dart');
   assert.ok(own > 0, 'the Tor scenario must have a step of its own');

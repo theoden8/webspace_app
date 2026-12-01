@@ -147,7 +147,7 @@ test('the macOS tier defuncts a live tor\'s sockets and expects it back', () => 
     'the resume goes through the app\'s own lifecycle path');
   assert.match(probe, /verdict:/);
 
-  const apple = workflow.slice(workflow.indexOf('\n  build-macos:'));
+  const apple = workflow.slice(workflow.indexOf('\n  build-apple:'));
   const at = apple.indexOf('- name: Run the Tor suspension probe');
   assert.ok(at > 0, 'the probe needs a step of its own');
   const step = apple.slice(at, apple.indexOf('\n      - name:', at + 1));

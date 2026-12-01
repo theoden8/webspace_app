@@ -164,9 +164,8 @@ test('every heavy job is gated on the plan job', () => {
   for (const [job, output] of [
     ['tests', 'tests'],
     ['build-android', 'android'],
-    ['build-ios', 'ios'],
     ['build-linux', 'linux'],
-    ['build-macos', 'macos'],
+    ['build-apple', 'apple'],
     ['screenshots-android', 'screenshots'],
     ['screenshots-ios', 'screenshots'],
     ['screenshots-macos', 'screenshots'],
@@ -275,7 +274,7 @@ test('optional jobs run on a manual run and on a release PR, decided by plan '
   assert.match(plan, /\n {6}screenshots: \$\{\{ steps\.pick\.outputs\.screenshots \}\}\n/);
   assert.match(plan, /sed -n 's\/\^version: \/\/p' pubspec\.yaml/,
     'the plan job no longer reads the version line, so a release PR would skip the optional jobs');
-  for (const job of ['tests', 'android', 'ios', 'linux', 'macos']) {
+  for (const job of ['tests', 'android', 'linux', 'apple']) {
     assert.match(plan, new RegExp(`\\n\\s+pick ${job} true\\n`),
       `${job} no longer runs on every push`);
   }
@@ -323,8 +322,8 @@ test('every device feeds the one screenshots artifact (SCREENSHOT-004)', () => {
 // the build it is meant to show.
 const SCREENSHOT_BUILDS = {
   'screenshots-android': 'build-android',
-  'screenshots-ios': 'build-ios',
-  'screenshots-macos': 'build-macos',
+  'screenshots-ios': 'build-apple',
+  'screenshots-macos': 'build-apple',
   'screenshots-linux': 'build-linux',
 };
 
@@ -367,7 +366,7 @@ test('each device\'s screenshots start with the builds, on its build\'s toolchai
     .map((step) => (step.uses === './.github/actions/apple-toolchain'
       ? { ...step, uses: './.github/actions/linux-toolchain' } : step));
   assert.deepEqual(screenshotJobProblems(own),
-    ["screenshots-macos sets up ./.github/actions/linux-toolchain, not build-macos's"]);
+    ["screenshots-macos sets up ./.github/actions/linux-toolchain, not build-apple's"]);
 });
 
 // Some lock files are written only on one platform: Podfile.lock by the pod
@@ -382,7 +381,7 @@ test('every job that writes a lock file feeds the one lockfiles artifact', () =>
   const writes = (j) => (j.steps ?? []).some((s) => s.uses === './.github/actions/apple-toolchain'
     || /\bbundle install\b/.test(s.run ?? ''));
   const writers = Object.keys(jobs).filter((id) => writes(jobs[id]));
-  assert.ok(writers.includes('build-ios') && writers.includes('build-macos'), 'no job writing a lock file was found');
+  assert.ok(writers.includes('build-apple'), 'no job writing a lock file was found');
   for (const id of writers) {
     const step = handIn(jobs[id]);
     assert.ok(step, `${id} writes a lock file and does not hand it in`);

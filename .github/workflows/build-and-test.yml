@@ -58,9 +58,9 @@ jobs:
   # pubspec.yaml's version line, docs/releasing.md). A
   # release PR runs every job with its integration steps, whatever its
   # commit's marker says, so a release cannot go green without them.
-  # `[ci-only: macos]` in the commit message, or several as
-  # `[ci-only: linux,macos]`, runs exactly the jobs it names. Tokens: tests,
-  # android, ios, linux, macos, screenshots, and integration, which turns on
+  # `[ci-only: apple]` in the commit message, or several as
+  # `[ci-only: linux,apple]`, runs exactly the jobs it names. Tokens: tests,
+  # android, linux, apple, screenshots, and integration, which turns on
   # the integration steps of the jobs that run: alone it runs every job that
   # has them, beside a job's token only that job's. Honoured on pull_request
   # only.
@@ -71,9 +71,8 @@ jobs:
     outputs:
       tests: ${{ steps.pick.outputs.tests }}
       android: ${{ steps.pick.outputs.android }}
-      ios: ${{ steps.pick.outputs.ios }}
       linux: ${{ steps.pick.outputs.linux }}
-      macos: ${{ steps.pick.outputs.macos }}
+      apple: ${{ steps.pick.outputs.apple }}
       screenshots: ${{ steps.pick.outputs.screenshots }}
       integration: ${{ steps.pick.outputs.integration }}
     steps:
@@ -123,7 +122,7 @@ jobs:
           esac
           # The jobs that hold integration steps. A marker naming only
           # `integration` runs all of them.
-          hosts="tests android ios linux macos"
+          hosts="tests android linux apple"
           named=false
           for h in $hosts; do
             case ",$only," in *",$h,"*) named=true ;; esac
@@ -148,9 +147,8 @@ jobs:
           {
             pick tests true
             pick android true
-            pick ios true
             pick linux true
-            pick macos true
+            pick apple true
             pick screenshots "$release"
             echo "integration=$integration"
           } >> "$GITHUB_OUTPUT"
@@ -866,12 +864,14 @@ jobs:
           path: build/perf_timeline/
           if-no-files-found: ignore
 
-  build-ios:
-    name: Build iOS
-    timeout-minutes: ${{ needs.plan.outputs.integration == 'true' && 120 || 75 }}
+  # iOS and macOS in one job: one macOS runner to wait for instead of two, and
+  # one Apple toolchain set-up instead of two.
+  build-apple:
+    name: Build iOS & macOS
+    timeout-minutes: ${{ needs.plan.outputs.integration == 'true' && 300 || 90 }}
     runs-on: macos-latest
     needs: plan
-    if: needs.plan.outputs.ios == 'true'
+    if: needs.plan.outputs.apple == 'true'
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -903,7 +903,22 @@ jobs:
           (cd build/ios/ipa && zip -qry webspace-unsigned.ipa Payload && rm -rf Payload)
           ls -l build/ios/ipa
 
-      # The pod install wrote ios/Podfile.lock, failed build included: no
+      # The ad-hoc re-sign is what makes the artifact launchable without a
+      # signing identity (docs/releasing-macos.md).
+      - name: Build macOS
+        timeout-minutes: 45
+        run: |
+          fvm flutter build macos --release
+          bash scripts/verify_adblock_shipped.sh macos
+          bash scripts/verify_tor_framework.sh macos/Pods
+          bash scripts/check_extension_search.sh absent \
+            build/macos/Build/Products/Release/webspace.app/Contents/Frameworks/App.framework/App
+          bash scripts/check_webkit_block_reports.sh absent \
+            build/macos/Build/Products/Release/webspace.app
+          node tool/check_artifact_licences.js build/macos/Build/Products/Release/webspace.app
+          bash scripts/sign_macos.sh adhoc
+
+      # The pod installs wrote both Podfile.locks, failed build included: no
       # machine without macOS can.
       - name: Hand in lock files
         if: success() || failure()
@@ -914,6 +929,18 @@ jobs:
         with:
           name: ios-ipa
           path: build/ios/ipa/*.ipa
+          if-no-files-found: error
+
+      - name: Create macOS ZIP archive
+        run: |
+          cd build/macos/Build/Products/Release
+          zip -r ../../../../../webspace-macos.zip webspace.app
+
+      - name: Upload macOS build
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-app
+          path: webspace-macos.zip
           if-no-files-found: error
 
       # integration_test/ios_refresh_inset_test.dart: a site's webview resized
@@ -955,55 +982,9 @@ jobs:
           path: ios_refresh_inset.log
           if-no-files-found: warn
 
-  build-macos:
-    name: Build macOS
-    timeout-minutes: ${{ needs.plan.outputs.integration == 'true' && 240 || 75 }}
-    runs-on: macos-latest
-    needs: plan
-    if: needs.plan.outputs.macos == 'true'
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Apple toolchain
-        uses: ./.github/actions/apple-toolchain
-
-      - name: Generate launcher icons
-        run: fvm dart run flutter_launcher_icons
-
-      # The ad-hoc re-sign is what makes the artifact launchable without a
-      # signing identity (docs/releasing-macos.md).
-      - name: Build macOS
-        timeout-minutes: 45
-        run: |
-          fvm flutter build macos --release
-          bash scripts/verify_adblock_shipped.sh macos
-          bash scripts/verify_tor_framework.sh macos/Pods
-          bash scripts/check_extension_search.sh absent \
-            build/macos/Build/Products/Release/webspace.app/Contents/Frameworks/App.framework/App
-          bash scripts/check_webkit_block_reports.sh absent \
-            build/macos/Build/Products/Release/webspace.app
-          node tool/check_artifact_licences.js build/macos/Build/Products/Release/webspace.app
-          bash scripts/sign_macos.sh adhoc
-
-      - name: Hand in lock files
-        if: success() || failure()
-        uses: ./.github/actions/lockfiles
-
-      - name: Create macOS ZIP archive
-        run: |
-          cd build/macos/Build/Products/Release
-          zip -r ../../../../../webspace-macos.zip webspace.app
-
-      - name: Upload macOS build
-        uses: actions/upload-artifact@v4
-        with:
-          name: macos-app
-          path: webspace-macos.zip
-          if-no-files-found: error
-
-      # The macOS debug tree the integration steps build sits beside the
-      # Release one; the Release intermediates are not reused by Debug
+      # The macOS debug tree the integration steps build sits beside the iOS
+      # trees and the Release one on a tight disk. iOS keeps only its IPA,
+      # uploaded above. The Release one's the Release intermediates are not reused by Debug
       # (Xcode keys object files by configuration), so they go. The Release
       # .app is uploaded above. rust/webspace_adblock/target stays, so the
       # pod's script phase finds cargo a fast no-op.
@@ -1012,6 +993,10 @@ jobs:
         run: |
           set -x
           df -h .
+          # iOS: keep the IPA, drop the archive and the simulator build.
+          if [ -d build/ios ]; then
+            find build/ios -mindepth 1 -maxdepth 1 ! -name ipa -exec rm -rf {} +
+          fi
           rm -rf build/macos/Build/Intermediates.noindex
           df -h .
 
@@ -1733,7 +1718,7 @@ jobs:
   # failed too: a failed build may be the one that needs a new lock file.
   lockfiles:
     name: Lock files
-    needs: [build-ios, build-macos, screenshots-ios, screenshots-macos, screenshots-linux]
+    needs: [build-apple, screenshots-ios, screenshots-macos, screenshots-linux]
     if: ${{ !cancelled() }}
     timeout-minutes: 10
     runs-on: ubuntu-latest
@@ -1760,7 +1745,7 @@ jobs:
 
   release-summary:
     name: Release Summary
-    needs: [build-android, build-ios, build-macos]
+    needs: [build-android, build-apple]
     timeout-minutes: 10
     runs-on: ubuntu-latest
     if: success()
