@@ -106,15 +106,22 @@ struct SiteEntityQuery: EntityQuery {
 }
 
 /// App Intent the user invokes from Shortcuts.app / Spotlight / Siri to open
-/// a specific WebSpace site. Conforming to `OpenIntent` foregrounds the host
-/// app; `perform()` stashes the chosen siteId in the App Group, where the
-/// cold launch reads it, and says so to a running app at once: iOS runs it
-/// after the app is already in front, so the resume may have looked first.
+/// a specific WebSpace site. `perform()` stashes the chosen siteId in the App
+/// Group, where the cold launch and each resume read it. On iOS 18 and later
+/// it runs before the app is brought forward and then opens it
+/// (`ShowWebSpaceIntent`), so the app knows the site from its first frame
+/// (HS-006); elsewhere iOS runs it once the app is already in front, so it
+/// also tells a running app at once, since the resume may have looked first.
 @available(iOS 16, macOS 13, *)
-struct OpenSiteIntent: AppIntent, OpenIntent {
+struct OpenSiteIntent: AppIntent {
   static var title: LocalizedStringResource = "Open Site"
   static var description = IntentDescription("Open a WebSpace site by name.")
-  static var openAppWhenRun: Bool = true
+  static var openAppWhenRun: Bool {
+    #if os(iOS)
+      if #available(iOS 18, *) { return false }
+    #endif
+    return true
+  }
 
   @Parameter(title: "Site")
   var target: SiteEntity
@@ -125,7 +132,7 @@ struct OpenSiteIntent: AppIntent, OpenIntent {
     self.target = target
   }
 
-  func perform() async throws -> some IntentResult {
+  func perform() async throws -> some IntentResult & OpensIntent {
     WebSpaceLog.line("OpenSiteIntent.perform id=\(target.id) url=\(target.url ?? "nil")", carries: .userData)
     if let defaults = AppGroup.defaults {
       defaults.set(target.id, forKey: AppGroup.pendingShortcutSiteIdKey)
@@ -140,8 +147,18 @@ struct OpenSiteIntent: AppIntent, OpenIntent {
     await MainActor.run {
       NotificationCenter.default.post(name: ShortcutsPlugin.launchPending, object: nil)
     }
-    return .result()
+    return .result(opensIntent: ShowWebSpaceIntent())
   }
+}
+
+/// Brings WebSpace to the front once `OpenSiteIntent` has stored its site.
+@available(iOS 16, macOS 13, *)
+struct ShowWebSpaceIntent: AppIntent {
+  static var title: LocalizedStringResource = "Show WebSpace"
+  static var openAppWhenRun: Bool = true
+  static var isDiscoverable: Bool = false
+
+  func perform() async throws -> some IntentResult { .result() }
 }
 
 /// Declares the discoverable App Shortcut iOS and macOS surface in

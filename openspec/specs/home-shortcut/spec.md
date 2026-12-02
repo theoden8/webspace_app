@@ -207,6 +207,15 @@ Available on iOS 16+ / macOS 13+. On older OS versions the intent type is compil
 **And** the pending siteId is read on the resume lifecycle event, or, when iOS runs `OpenSiteIntent.perform()` after that read, as soon as the plugin says the launch is pending (`launchPending`), once the resume sequence has run
 **And** the chosen site becomes active
 
+#### Scenario: On iOS 18 the shortcut is stored before the app comes forward
+
+**Given** the device runs iOS 18 or later and WebSpace is in the background with site B on screen
+**When** the user taps site A's Shortcut
+**Then** `OpenSiteIntent` runs without opening the app (`openAppWhenRun` false), stores A's launch in the App Group, and then opens the app (`ShowWebSpaceIntent`)
+**And** as the scene enters the foreground with a launch pending, a native view covers the window, so B is not drawn
+**And** the native view is lifted once the app's own cover is drawn (`launchCovered`), or after 1.5 s
+**And** iOS 15 to 17 and macOS run the intent after the app is in front, as before
+
 ---
 
 ### Requirement: HS-009 - Site List Synced to App Group

@@ -173,6 +173,17 @@ class ShortcutService {
 
   static final _pending = StreamController<void>.broadcast();
 
+  /// The app's own cover is drawn, or no launch needs one: iOS lifts the
+  /// native cover it raised as the app came forward with a launch pending
+  /// (HS-006).
+  static Future<void> launchCovered() async {
+    if (!hostIsIOS) return;
+    switch (await _channel.ask<void>('launchCovered')) {
+      case Answered() || PlatformRefused() || NoPlugin():
+        return;
+    }
+  }
+
   /// The enabled pinned home shortcuts, each with the site its launch intent
   /// names (HS-017). A disabled tile is left out: it opens nothing.
   /// Android-only — iOS has no public API to enumerate home-screen tiles, so

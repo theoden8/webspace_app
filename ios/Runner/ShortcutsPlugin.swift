@@ -14,6 +14,57 @@ import Foundation
 import AppIntents
 #endif
 
+#if !canImport(FlutterMacOS)
+  /// A plain view over the window from the moment a scene comes to the front
+  /// with a shortcut's launch already in the App Group (iOS 18 stores it
+  /// before the app is brought forward, `OpenSiteIntent.openAppWhenRun`),
+  /// so the site the app was left on is not drawn before Flutter's own cover
+  /// (HS-006). Lifted when Dart says its cover is drawn, or after `cap`.
+  /// Main thread only (BUG-007: none-shared).
+  final class LaunchCover {
+    private static let cap: TimeInterval = 1.5
+    private var view: UIView?
+    private var raised = 0
+    private var observer: NSObjectProtocol?
+
+    init() {
+      observer = NotificationCenter.default.addObserver(
+        forName: UIScene.willEnterForegroundNotification, object: nil, queue: .main
+      ) { [weak self] note in
+        guard let scene = note.object as? UIWindowScene else { return }
+        self?.raiseIfLaunchPending(over: scene)
+      }
+    }
+
+    deinit {
+      if let observer { NotificationCenter.default.removeObserver(observer) }
+    }
+
+    private func raiseIfLaunchPending(over scene: UIWindowScene) {
+      guard view == nil,
+        AppGroup.defaults?.string(forKey: AppGroup.pendingShortcutSiteIdKey) != nil,
+        let window = scene.windows.first
+      else { return }
+      let cover = UIView(frame: window.bounds)
+      cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+      cover.backgroundColor = .systemBackground
+      window.addSubview(cover)
+      view = cover
+      raised += 1
+      let mine = raised
+      DispatchQueue.main.asyncAfter(deadline: .now() + Self.cap) { [weak self] in
+        guard let self, self.raised == mine else { return }
+        self.lift()
+      }
+    }
+
+    func lift() {
+      view?.removeFromSuperview()
+      view = nil
+    }
+  }
+#endif
+
 /// iOS and macOS bridge for
 /// [`ShortcutService`](../../lib/services/shortcut_service.dart).
 ///
@@ -38,6 +89,9 @@ class ShortcutsPlugin: NSObject {
   /// is in the App Group.
   static let launchPending = Notification.Name("org.codeberg.theoden8.webspace.shortcutLaunchPending")
   private var pendingObserver: NSObjectProtocol?
+  #if !canImport(FlutterMacOS)
+    private let cover = LaunchCover()
+  #endif
 
   init(messenger: FlutterBinaryMessenger) {
     self.channel = FlutterMethodChannel(
@@ -75,6 +129,11 @@ class ShortcutsPlugin: NSObject {
       result(true)
     case "getLaunchSiteId":
       result(drainPendingLaunch())
+    case "launchCovered":
+      #if !canImport(FlutterMacOS)
+        cover.lift()
+      #endif
+      result(nil)
     case "pinShortcut":
       openShortcutsApp(result: result)
     case "removeShortcut":

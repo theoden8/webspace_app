@@ -12,6 +12,7 @@ import 'package:webspace/controllers/site_set_change.dart';
 import 'package:webspace/platform/host_platform.dart';
 import 'package:webspace/screens/add_site.dart' show FaviconUrlCache;
 import 'package:webspace/screens/home_shortcuts_settings.dart';
+import 'package:webspace/services/background_log.dart';
 import 'package:webspace/services/icon_png_export.dart';
 import 'package:webspace/services/log_service.dart';
 import 'package:webspace/services/reentry_guard.dart';
@@ -288,12 +289,16 @@ class ShortcutController implements HomeShortcutsHost {
   /// A shortcut tapped while the app runs.
   Future<void> handleWarmLaunch({required Reached<Launched> after}) async {
     final tap = await _resolveLaunch(warm: true);
-    if (!_host.mounted) return;
-    if (tap.resolution case LaunchOpenSite(:final site)) {
+    BackgroundLog.instance.record(LogTag.shortcut,
+        message: 'Shortcut read on resume: '
+            '${tap.resolution is LaunchNone ? 'none' : 'one pending'}');
+    if (tap.resolution case LaunchOpenSite(:final site) when _host.mounted) {
       await _open(site);
-    } else if (tap.resolution is! LaunchNone) {
-      await _applyInteractive(tap);
+      return;
     }
+    unawaited(ShortcutService.launchCovered());
+    if (!_host.mounted) return;
+    if (tap.resolution is! LaunchNone) await _applyInteractive(tap);
   }
 
   Future<_Tap> _resolveLaunch({required bool warm}) async {

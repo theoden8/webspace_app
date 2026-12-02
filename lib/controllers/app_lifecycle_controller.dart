@@ -86,6 +86,8 @@ class AppLifecycleController {
   /// would have, once it has run. The read drains, so the resume and this
   /// never both open it.
   Future<void> _lateLaunch() async {
+    BackgroundLog.instance.record(LogTag.shortcut,
+        message: 'Shortcut launch pending, told by the plugin');
     await _resuming;
     final launched = await _host.launched();
     if (!_host.mounted || launched == null) return;
