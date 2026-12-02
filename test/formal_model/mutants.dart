@@ -718,6 +718,16 @@ Tables mutated(Mutant m) => switch (m) {
       ),
     ),
   ),
+  // An import that keeps its loaded incognito sites loaded but empties the
+  // jar under them and never sets back the shares they hold in memory
+  // (INC-007, ISO-015).
+  Mutant.importdropsheld => _with(
+    importTurn: _withArms(
+      tables.importTurn,
+      step: ActivationStep.importNukeReply,
+      arms: (s) => s.withArms(branches: const []),
+    ),
+  ),
   Mutant.deletekeepsopener => _with(
     delete: _withArms(
       tables.delete,

@@ -1036,8 +1036,9 @@ enum ActivationWorld {
     invariants: [..._core, ..._jar, Inv.retired],
     holds:
         "shared jar, a backup imported beside an open archive's close: the "
-        "archive's site leaves with its close, and the jar keeps every "
-        'listed session (ARCH-007, ISO-015)',
+        "archive's site leaves with its close, the import keeps it loaded "
+        'and signed in while it stays, and the jar keeps every listed '
+        'session (ARCH-007, INC-007, ISO-015)',
   ),
   importsArchiveContainers(
     cookies: Cookies.containers,
@@ -1654,6 +1655,14 @@ enum Mutant {
         'an import that saves only the shares of the sites it carries again, '
         'then empties the jar: a loaded site it keeps listed loses its '
         'session (BACKUP-017, ISO-015, caught)',
+  ),
+  importdropsheld(
+    world: ActivationWorld.importsArchive,
+    caught: Breaks(Inv.noSessionLoss),
+    doc:
+        'an import that empties the jar and never sets back the share a '
+        'loaded incognito site holds in memory signs it out (INC-007, '
+        'ISO-015, caught)',
   ),
   deletekeepsopener(
     world: ActivationWorld.tabsChildDeleteContainers,

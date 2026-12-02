@@ -383,10 +383,18 @@ class SiteRuntime implements SiteModels {
         );
         // The listed sites the backup does not carry stay, read as it lands
         // (BACKUP-017); every webview goes as the loaded set empties, theirs
-        // too. A carried site takes the row of the listed one it replaces,
-        // and the sites it brings onto the list are appended, as the model's
-        // land puts the rows off the list after the listed ones
+        // too, but a loaded incognito site's on the shared jar, whose session
+        // the import set back in the jar and which stays loaded, as a switch
+        // keeps it (INC-007). A carried site takes the row of the listed one
+        // it replaces, and the sites it brings onto the list are appended, as
+        // the model's land puts the rows off the list after the listed ones
         // (`ImportedRows`).
+        final spared = useContainers
+            ? const <SiteId>{}
+            : {
+                for (final id in _loaded)
+                  if (byId(id)?.effectiveIncognito ?? false) id,
+              };
         final kept = [
           for (final m in models)
             if (!carried.hasKey(m)) m,
@@ -402,14 +410,14 @@ class SiteRuntime implements SiteModels {
         models
           ..clear()
           ..addAll(next);
-        _loaded.clear();
+        _loaded.retainAll(spared);
         _shown = null;
         _version++;
         webspaces
           ..clear()
           ..addAll(merged);
         for (final m in kept) {
-          m.disposeWebView(commit: commit);
+          if (!spared.contains(m.siteId)) m.disposeWebView(commit: commit);
         }
       case ArchiveOpened(
         sites: final opened,

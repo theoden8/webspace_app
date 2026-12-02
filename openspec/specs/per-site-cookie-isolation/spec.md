@@ -582,8 +582,9 @@ success), so there a failed read still arrives as an empty jar.
 ### Requirement: ISO-015 - An Import Keeps the Sessions of the Sites It Carries
 
 A settings import on the shared jar SHALL wait for the jar's turn, save the
-share of each loaded site to that site's stored session, empty the jar, and
-land, all in that one turn
+share of each loaded site to that site's stored session, empty the jar, set
+back the share each loaded incognito site holds in memory, and land, all in
+that one turn, the incognito sites still loaded (INC-007)
 ([`SiteImport`](../../../lib/controllers/site_import.dart)). Its landing
 replaces each site the backup carries again (by id) with a new model and
 keeps every other listed site (BACKUP-017), so a session held only in the
@@ -594,8 +595,9 @@ the backup brings onto the list starts with the backup's cookies alone
 
 `formal/activation.tla` takes the import as a step table in its import
 worlds (`Importing`): `importnocapture`, an import that empties the jar
-without the save, and `importmergedrops`, one that saves only the carried
-sites' shares, are caught by `Inv_NoSessionLoss`.
+without the save, `importmergedrops`, one that saves only the carried
+sites' shares, and `importdropsheld`, one that never sets an incognito
+site's held share back, are caught by `Inv_NoSessionLoss`.
 
 #### Scenario: A signed-in site the backup carries again
 
@@ -611,6 +613,16 @@ sites' shares, are caught by `Inv_NoSessionLoss`.
 **When** the user taps a site the backup carries
 **Then** the tap's restore fills the jar with that site's stored session
 **And** nothing empties the jar after it
+
+#### Scenario: A loaded incognito site beside the import
+
+**Given** an incognito site is loaded and signed in, its session in the jar
+  and in memory alone
+**When** the user imports a backup
+**Then** once the import empties the jar, it sets that site's share back
+**And** the site stays loaded, so it opens again signed in
+  (`test/activation_schedules_test.dart`, "an import keeps a loaded
+  incognito site signed in (INC-007)")
 
 ## Implementation Details
 

@@ -71,6 +71,15 @@ const _mixedIncognito = (
   incognito: ['other.test'],
 );
 
+/// [_mixed] with its second site incognito, on a base domain of its own,
+/// which an import world keeps listed (the third site joins).
+const _secondIncognito = (
+  hosts: ['one.example.com', 'private.test', 'other.test'],
+  pool: <String>[],
+  containers: false,
+  incognito: ['private.test'],
+);
+
 /// Three sites on three base domains, so all three stay loaded together
 /// on the shared jar.
 const _threeBases = (
@@ -1740,6 +1749,21 @@ void main() {
         );
       });
     }
+    // Site 2 is incognito, its session only in the jar and in memory: the
+    // import empties the jar, sets its share back and keeps it loaded, so
+    // it opens again signed in (INC-007, ISO-015).
+    _scheduleTest(
+      'an import keeps a loaded incognito site signed in (INC-007)',
+      body: () async {
+        await _expectEvery(
+          world: () =>
+              ActivationWorld(_secondIncognito, joins: true, imports: true),
+          setup: const [Tap(1), Login(1), Tap(0), Login(0)],
+          script: const [ImportBackup(), Tap(1)],
+          preemptions: _onePast,
+        );
+      },
+    );
   });
 
   group('tab import regressions', () {

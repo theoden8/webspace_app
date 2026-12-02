@@ -35,6 +35,7 @@ enum ImportPlace {
   iSnap,
   iSave,
   iNuke,
+  iSetHeld,
   iLandTurn,
   iLand,
   iFrame,
@@ -46,7 +47,9 @@ enum ImportPlace {
 /// its own session, the backup's cookies seed only the sites it brings
 /// new, and every listed site it does not carry stays (BACKUP-017). On the
 /// shared jar the import first waits for the jar's turn, saves the share of
-/// each loaded site and empties the jar, and lands in that turn (ISO-015).
+/// each loaded site and empties the jar, sets back the share each loaded
+/// incognito site holds in memory, and lands in that turn (ISO-015), those
+/// sites still loaded (INC-007).
 final class SiteImport {
   SiteImport(this._sites, {required SiteImportHost host}) : _host = host;
 
@@ -163,7 +166,8 @@ final class ImportFlow extends JarWorld implements SiteModels {
 }
 
 /// The page's commit, which merges the backup into the lists, empties the
-/// loaded set and the screen and lets go of every listed webview
+/// loaded set but for the incognito sites it spares on the shared jar and
+/// the screen, and lets go of every other listed webview
 /// (`SiteRuntime.apply`); the frame that unmounts them.
 final _landPort = Port<ImportLanding, ImportFlow>(
   'land',
@@ -302,9 +306,9 @@ final _frame = Await<ImportFlow, ImportPlace>(
 
 /// The landing: the backup's sites join the list or take the place of the
 /// listed ones they share an id with, every other listed site stays
-/// (BACKUP-017), the loaded set and the screen empty, every listed webview
-/// goes, a carried site is a new model at the first tier, and the version
-/// moves. The sites it brings back follow the listed ones, as the code's
+/// (BACKUP-017), the loaded set and the screen empty but for the spared
+/// incognito sites, every other listed webview goes, a carried site is a
+/// new model at the first tier, and the version moves. The sites it brings back follow the listed ones, as the code's
 /// list appends them (`ImportedRows`). A site it brings onto the list
 /// starts signed out: whatever session it had left with it, and the
 /// backup's cookies are all it has (BACKUP-003).
@@ -320,7 +324,7 @@ List<Write<ImportFlow>> _landWrites() => [
     ),
   ),
   _signedIn.becomes(_signedIn.value.less(_importing.less(_listed))),
-  _importLoaded.becomes(Expr.none()),
+  _importLoaded.becomes(_spared),
   _importCurrent.becomes(_noSite),
   _importVersion.becomes(_importVersion.value.plus(1)),
   tierOf<ImportFlow>().exceptEach(
@@ -328,8 +332,18 @@ List<Write<ImportFlow>> _landWrites() => [
     x: Bound('s'),
     to: Expr.constant(SiteLifecycleState.resident, tla: '"resident"'),
   ),
-  ...webViewsGone(_listed),
+  ...webViewsGone(_listed.less(_spared.less(_importing))),
 ];
+
+/// The loaded incognito sites an import keeps loaded on the shared jar, as
+/// a switch does (INC-007): their sessions live only in the jar and in
+/// memory, and the import set them back after emptying it. A carried one
+/// is a new model whose webview the next frame builds.
+final _spared = Expr.choose(
+  when: _containers,
+  then: Expr.none<SiteId, ImportFlow>(),
+  otherwise: _importLoaded.value.cap([incognitoOf<ImportFlow>()]),
+);
 
 Call<ImportFlow> _landCall() => Call.on(
   _landPort,
@@ -393,6 +407,7 @@ final StepTable<ImportFlow, ImportPlace> _importTable = StepTable(
     ImportPlace.iSnap ||
     ImportPlace.iSave ||
     ImportPlace.iNuke ||
+    ImportPlace.iSetHeld ||
     ImportPlace.iLandTurn => const Within(_inTurn),
     ImportPlace.done => const Leaves(),
   },
@@ -446,7 +461,13 @@ final StepTable<ImportFlow, ImportPlace> _turnTable = StepTable(
     ImportPlace.iNuke => CookieIsolationEngine.nukeStep(
       ActivationStep.importNukeReply,
       next: ImportPlace.iLandTurn,
+      held: ImportPlace.iSetHeld,
       refused: _refused(next: ImportPlace.iLandTurn),
+    ),
+    ImportPlace.iSetHeld => CookieIsolationEngine.setHeldStep(
+      ActivationStep.importSetHeldReply,
+      at: ImportPlace.iSetHeld,
+      next: ImportPlace.iLandTurn,
     ),
     ImportPlace.iLandTurn => Step(
       ActivationStep.importLandTurnReply,

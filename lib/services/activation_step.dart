@@ -488,12 +488,13 @@ enum ActivationStep {
   deleteFrameReply(calls: {PlatformCall.frame}),
   deleteRetireReply(calls: {PlatformCall.containerDelete}),
 
-  /// A settings import (SiteImport, BACKUP-003, ISO-015, CONT-010): on the
-  /// shared jar it waits for the jar's turn, saves the share of each loaded
-  /// site the backup carries again, empties the jar and lands, all in that
-  /// turn; on containers it lands at once. Its landing replaces the lists,
-  /// and the sites it drops lose their webviews with the next frame, then
-  /// their containers.
+  /// A settings import (SiteImport, BACKUP-003, BACKUP-017, ISO-015): on
+  /// the shared jar it waits for the jar's turn, saves the share of each
+  /// loaded site, empties the jar, sets back the shares its loaded
+  /// incognito sites hold in memory and lands, all in that turn, sparing
+  /// those sites (INC-007); on containers it lands at once. Its landing
+  /// merges the backup into the lists, and every other listed webview goes
+  /// with the next frame.
   importSites(outcomes: {StepOutcome.go, StepOutcome.queued}),
   grantImport(outcomes: {StepOutcome.snap}),
   importSnapReply(
@@ -505,8 +506,13 @@ enum ActivationStep {
     calls: {PlatformCall.cookieStoreSave},
   ),
   importNukeReply(
-    outcomes: {StepOutcome.none, StepOutcome.refused},
+    outcomes: {StepOutcome.none, StepOutcome.others, StepOutcome.refused},
     calls: {PlatformCall.cookiesDeleteAll},
+  ),
+  importSetHeldReply(
+    outcomes: {StepOutcome.end, StepOutcome.more, StepOutcome.refused},
+    calls: {PlatformCall.cookieSet},
+    severalAwaits: _inTurn,
   ),
   importLandTurnReply(calls: {PlatformCall.siteSetCommit}),
   importLandReply(calls: {PlatformCall.siteSetCommit}),
