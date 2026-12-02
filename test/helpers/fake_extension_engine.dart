@@ -63,15 +63,76 @@ class FakeExtensionEngine implements ExtensionEngine {
       ExtensionPage.action => report?.hasAction ?? false,
     };
     if (!has) return false;
+    _bind(home.container, proxy: proxy);
     shown.add((page: page, extension: extension, home: home, proxy: proxy));
     stored.putIfAbsent(home.container, () => {}).add(extension);
+    running.add(home.container);
     return true;
   }
+
+  /// The fork's route table, as `ProxyManager` keeps it: the rule each
+  /// container was last given by a webview's build or a page's open, which
+  /// one naming no proxy leaves as it stands; a container with none goes
+  /// direct, the app writing no app-wide entry where each store binds its own.
+  final Map<ContainerName, String> routes = {};
+
+  /// Containers a webview of which, built with their extensions, is open:
+  /// one of the extension controller's tabs, which the fork keeps it for
+  /// when a delete stops a container's extensions.
+  final Set<ContainerName> tabs = {};
+
+  /// Containers whose extensions run.
+  final Set<ContainerName> running = {};
+
+  /// A mistake planted in [stop], as the fork or the app once had it.
+  StopMistake? planted;
+
+  void _bind(ContainerName container, {required inapp.ProxySettings? proxy}) {
+    if (proxy?.proxyRules.firstOrNull?.url case final url?) {
+      routes[container] = url;
+    }
+  }
+
+  /// The site's webview on [container] built again with [settings], as the
+  /// fork builds it: the store bound to their proxy before the first
+  /// request, and the container's extensions run, the controller made where
+  /// there is none, only where [settings] carry them.
+  void built(
+    ContainerName container, {
+    required inapp.InAppWebViewSettings settings,
+  }) {
+    _bind(container, proxy: settings.proxySettings);
+    if (settings.webExtensions == null) {
+      tabs.remove(container);
+      return;
+    }
+    tabs.add(container);
+    running.add(container);
+  }
+
+  /// `ProxyController.clearProxyOverride(containerId:)`.
+  void cleared(ContainerName container) => routes.remove(container);
 
   @override
   Future<void> forget(WebExtensionId extension) async {
     for (final ids in stored.values) {
       ids.remove(extension);
+    }
+  }
+
+  /// The containers [stop] was asked of, in order.
+  final List<ContainerName> stopped = [];
+
+  @override
+  Future<void> stop(ContainerName container) async {
+    stopped.add(container);
+    switch (planted) {
+      case StopMistake.stopsNothing:
+        return;
+      case StopMistake.keepsOpen when tabs.contains(container):
+        return;
+      case StopMistake.keepsOpen || null:
+        running.remove(container);
     }
   }
 
@@ -94,4 +155,16 @@ class FakeExtensionEngine implements ExtensionEngine {
   }) =>
       tabHandler?.call((extension: extension, container: container, url: url)) ??
       Future.value(false);
+}
+
+/// A mistake planted in [FakeExtensionEngine.stop].
+enum StopMistake {
+  /// It reaches nothing, as before a route change stopped any extension.
+  stopsNothing,
+
+  /// It keeps the extensions of a container a webview of which is open, as
+  /// the fork's release did for a delete: a webview built again where the
+  /// new route cannot be bound loads none, and the old controller runs them
+  /// on the old route.
+  keepsOpen,
 }

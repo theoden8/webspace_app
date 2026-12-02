@@ -28,8 +28,8 @@ const KEPT = {
   'lib/services/headless_site_check.dart': 1,
   // The plugin's ProxyController and WebViewFeature.
   'lib/services/webview_proxy.dart': 4,
-  // The plugin's ContainerController.
-  'lib/services/web_extension_native.dart': 3,
+  // The plugin's ContainerController, through one helper.
+  'lib/services/web_extension_native.dart': 1,
   // The plugin's CookieManager, the jar's one funnel (ISO-003).
   'lib/services/cookie_manager.dart': 1,
   // flutter_secure_storage.

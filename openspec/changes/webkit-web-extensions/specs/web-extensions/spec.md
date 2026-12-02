@@ -522,7 +522,7 @@ What WebKit reports going wrong running an extension SHALL be written to the app
 
 ### Requirement: WEBEXT-021 - An extension runs on its site's route
 
-An extension's background page, its options page and its popup SHALL send every request through the route the site's own webview would take: the site's proxy, else the app-wide one, from the extension's first request. This SHALL hold however the extension starts: when a webview of the site is built, or when one of its pages is opened from the site's Extensions screen or menu before any webview of the site exists in this run. A proxy the site expects but cannot bind SHALL open no page, rather than start the extension without it. A proxy the site's container still carries after the site stopped naming one SHALL be cleared before the page opens.
+An extension's background page, its options page and its popup SHALL send every request through the route the site's own webview would take: the site's proxy, else the app-wide one, from the extension's first request. This SHALL hold however the extension starts: when a webview of the site is built, or when one of its pages is opened from the site's Extensions screen or menu before any webview of the site exists in this run. A proxy the site expects but cannot bind SHALL open no page and load no extension into the site's webview, rather than start the extension without it. A proxy the site's container still carries after the site stopped naming one SHALL be cleared before the page opens. When the site's route changes (its proxy, the app-wide proxy, a saved proxy, Tor, an import), no extension of the site SHALL go on running on the route it left: where a webview of the site is open on a route it can bind, the extensions move with that webview, which the change builds again; otherwise they stop, and start again on the new route with the site's next webview or page, or not until the route can be bound.
 
 #### Scenario: Settings opened before the site
 
@@ -536,6 +536,19 @@ An extension's background page, its options page and its popup SHALL send every 
 - **GIVEN** a site whose proxy address cannot be used
 - **WHEN** the user opens an extension's settings there
 - **THEN** no page opens, and the extension does not start
+
+#### Scenario: The proxy changed while the extension runs
+
+- **GIVEN** a site with an extension running on it, its settings opened before, and no webview of the site open
+- **WHEN** the user gives the site another proxy, or changes the app-wide proxy the site follows
+- **THEN** the extension stops, and none of its requests goes through the route it started on
+- **AND** when the user opens its settings again, it starts on the new route
+
+#### Scenario: Moved to a route not bound yet
+
+- **GIVEN** a site with a webview open and an extension running on it
+- **WHEN** the user moves the site to a proxy that cannot be bound yet (Tor still starting, an address that cannot be used)
+- **THEN** the extension stops, and the site's webview is built again with no extension, until the route can be bound
 
 ### Requirement: WEBEXT-022 - The site's blockers do not filter an extension's own requests, and the site says so
 

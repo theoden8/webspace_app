@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webspace/platform/app_distribution.dart';
 import 'package:webspace/platform/apple_os_floor.dart';
 import 'package:webspace/platform/host_platform.dart';
+import 'package:webspace/services/container_names.dart';
 import 'package:webspace/services/file_store.dart' show StoreKind;
 import 'package:webspace/services/host_storage.dart';
 import 'package:webspace/services/log_service.dart';
@@ -23,7 +24,7 @@ import 'package:webspace/services/web_extension_native.dart';
 import 'package:webspace/services/web_extension_package_engine.dart';
 import 'package:webspace/services/web_extension_search_engine.dart';
 import 'package:webspace/services/web_extension_source_engine.dart';
-import 'package:webspace/services/webview.dart' show StoreBinding;
+import 'package:webspace/services/store_binding.dart';
 import 'package:webspace/services/webview_proxy.dart' show ProxyManager;
 import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/settings/demo_mode.dart';
@@ -778,7 +779,7 @@ class WebExtensionLibrary {
       'an extension page opens on its home\'s store: '
       '${store.containerId} is not ${home.container}',
     );
-    if (store.proxyUnavailable || store.relayDown) return false;
+    if (store.routeUnbound) return false;
     if (store.releasesContainerProxy) {
       try {
         await ProxyManager().releaseContainerProxy(home.container);
@@ -795,6 +796,19 @@ class WebExtensionLibrary {
       home: home,
       proxy: store.proxy,
     );
+  }
+
+  /// The route [containers] run on moved: the extensions of each stop, so
+  /// none goes on running on the route it started on; each starts again,
+  /// with what it stored, with the container's next webview or page, on the
+  /// route then in force, or not until it can be bound (WEBEXT-021). Every
+  /// stop is sent before this returns to the event loop, so none lands
+  /// under a webview the change builds again.
+  Future<void> stopOffRoute(Iterable<ContainerName> containers) async {
+    if (!webExtensionsOffered) return;
+    await Future.wait([
+      for (final container in containers) _engine.stop(container),
+    ]);
   }
 
   /// What [entries] WebKit ended the app reading: a read still marked from

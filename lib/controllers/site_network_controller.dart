@@ -7,6 +7,8 @@ import 'package:webspace/controllers/site_activation_controller.dart';
 import 'package:webspace/controllers/site_runtime.dart';
 import 'package:webspace/platform/host_platform.dart';
 import 'package:webspace/services/isolation.dart';
+import 'package:webspace/services/store_binding.dart';
+import 'package:webspace/services/web_extension_library.dart';
 import 'package:webspace/services/container_native.dart';
 import 'package:webspace/services/icon_service.dart' show retryFailedIcons;
 import 'package:webspace/services/log_service.dart';
@@ -97,18 +99,19 @@ class SiteNetworkController {
     if (!torBindingChanged(_lastTorStatus, next: s)) return;
     _lastTorStatus = s;
     if (s.isUp) retryFailedIcons();
-    var anyTorSite = false;
-    for (final m in _sites.models) {
-      if (resolveEffectiveProxy(m.proxySettings, siteId: m.siteId).type !=
-          ProxyType.TOR) {
-        continue;
-      }
-      anyTorSite = true;
+    final torSites = [
+      for (final m in _sites.models)
+        if (resolveEffectiveProxy(m.proxySettings, siteId: m.siteId).type ==
+            ProxyType.TOR)
+          m,
+    ];
+    if (torSites.isEmpty) return;
+    unawaited(routesMoved(sites: torSites));
+    for (final m in torSites) {
       // A site with no webview shows the placeholder; the rebuild below
       // builds the real one.
       if (m.webview != null) LetGoTable.letGo(_sites, site: m);
     }
-    if (!anyTorSite) return;
     // Router mode encodes a Tor route against the endpoint it saw last
     // (PROXY-016), so a new one, or none, has to reach the route table too.
     unawaited(refreshRoutes());
@@ -420,9 +423,33 @@ class SiteNetworkController {
   /// before [letGo] lets the loaded webviews go, so none is rebuilt
   /// presenting a credential the relay does not route yet (PROXY-034).
   Future<void> appProxyChanged({required void Function() letGo}) async {
+    await routesMoved();
     await refreshRoutes();
     if (_host.mounted) letGo();
   }
+
+  /// [site]'s own proxy changed: its extensions leave the old route
+  /// (WEBEXT-021), and the relay takes its route before its webview is
+  /// built again (PROXY-013).
+  Future<void> siteProxyChanging(WebViewModel site) async {
+    await routesMoved(sites: [site]);
+    await refreshRoutes(active: site);
+  }
+
+  /// The route [sites] run on moved (a site's proxy, the app-wide one, the
+  /// proxy library, Tor, an import), every site by default. A site whose
+  /// webview is open on a route it can bind keeps its extensions: each
+  /// change builds that webview again, which moves the store they run on.
+  /// The extensions of any other stop, to start again with its next webview
+  /// or page, and not while its route cannot be bound, since a webview built
+  /// there loads none (WEBEXT-021). Asked before any webview is let go.
+  Future<void> routesMoved({Iterable<WebViewModel>? sites}) =>
+      WebExtensionLibrary.instance.stopOffRoute([
+        for (final m in sites ?? _sites.models)
+          if (m.webview == null ||
+              m.storeBinding(_sites.isolation).routeUnbound)
+            ?m.boundContainerId(_sites.isolation),
+      ]);
 
   Future<void> refreshRoutes({WebViewModel? active}) async {
     final router = ProxyRouterService.instance;

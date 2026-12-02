@@ -164,7 +164,7 @@ abstract final class PopupWebView {
     final binding = WebViewFactory.bindingFor(parent);
     // Same fail-closed rule as the site webview: a proxy the site expects but
     // the platform cannot honor must not become a direct connection.
-    if (binding.proxyUnavailable || binding.relayDown) {
+    if (binding.routeUnbound) {
       return const SizedBox.shrink();
     }
     ProxyManager.noteStoreProxy(binding.containerId, proxy: binding.proxy);

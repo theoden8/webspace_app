@@ -42,7 +42,7 @@ abstract final class HeadlessSiteChecks {
     final binding = WebViewFactory.bindingFor(config);
     // SEC-009: a proxy the site expects but the platform cannot bind must
     // not become a direct connection.
-    if (binding.proxyUnavailable || binding.relayDown) {
+    if (binding.routeUnbound) {
       return (null, WakeSkip.proxyUnavailable);
     }
     // LEAK-016: nor an overlay name a direct one.
