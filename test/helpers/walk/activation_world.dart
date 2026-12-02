@@ -1979,7 +1979,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
             '${pageLeaves ? '_page' : ''}'
             '${joins ? '_join' : ''}'
             '${imports ? '_import' : ''}'
-            '${page.incognito.isEmpty ? '' : '_incognito'}'
+            '${page.incognito.isEmpty ? '' : '_incognito${[for (final h in page.incognito) page.hosts.indexOf(h) + 1].join()}'}'
             '${_faults.isEmpty ? '' : '_fails_${[for (final f in _faults) f.name].join('_')}'}',
         constants: (
           sites: page.hosts.length,

@@ -80,6 +80,16 @@ const _secondIncognito = (
   incognito: ['private.test'],
 );
 
+/// Two incognito sites on base domains of their own, both listed in an
+/// import world (the third site joins), so an import keeps both loaded and
+/// sets each share back in turn.
+const _twoIncognito = (
+  hosts: ['private.test', 'other.test', 'one.example.com'],
+  pool: <String>[],
+  containers: false,
+  incognito: ['private.test', 'other.test'],
+);
+
 /// Three sites on three base domains, so all three stay loaded together
 /// on the shared jar.
 const _threeBases = (
@@ -1760,6 +1770,38 @@ void main() {
               ActivationWorld(_secondIncognito, joins: true, imports: true),
           setup: const [Tap(1), Login(1), Tap(0), Login(0)],
           script: const [ImportBackup(), Tap(1)],
+          preemptions: _onePast,
+        );
+      },
+    );
+    _scheduleTest(
+      'an import sets back the share of each loaded incognito site (INC-007)',
+      body: () async {
+        await _expectEvery(
+          world: () =>
+              ActivationWorld(_twoIncognito, joins: true, imports: true),
+          setup: const [Tap(0), Login(0), Tap(1), Login(1)],
+          script: const [ImportBackup()],
+          preemptions: _onePast,
+        );
+      },
+    );
+    // A jar that refuses the share set back: the session is lost, the
+    // import lands all the same (ISO-014).
+    _scheduleTest(
+      'an import whose set-back the jar refuses lands (ISO-014)',
+      body: () async {
+        await _expectEvery(
+          world: () =>
+              ActivationWorld(_secondIncognito, joins: true, imports: true),
+          setup: const [
+            Tap(1),
+            Login(1),
+            Tap(0),
+            Login(0),
+            Fails(Fault.jarWrite),
+          ],
+          script: const [ImportBackup()],
           preemptions: _onePast,
         );
       },
