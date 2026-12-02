@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Instellingen importeren",
   "homeImportSettingsConfirm": "{sites} site(s) en {webspaces} webspace(s) importeren?",
   "homeImportExportedLabel": "Geëxporteerd: {date}",
-  "homeImportSettingsSessionsNote": "Je inlogsessies blijven behouden voor overeenkomende domeinen. Inloggegevens voor verwijderde sites worden gewist.",
+  "homeImportSettingsSessionsNote": "Je inlogsessies blijven behouden voor overeenkomende domeinen.",
   "homeImportAction": "Importeren",
   "homeImportInvalidBackup": "Importeren mislukt: het back-upbestand is ongeldig of beschadigd. Je bestaande sites zijn ongewijzigd gebleven.",
   "backupImportUnreadable": "Importeren mislukt: het bestand kon niet worden gelezen. Je bestaande sites zijn ongewijzigd gebleven.",

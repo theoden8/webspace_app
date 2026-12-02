@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Importa impostazioni",
   "homeImportSettingsConfirm": "Importare {sites} sito/i e {webspaces} webspace?",
   "homeImportExportedLabel": "Esportato: {date}",
-  "homeImportSettingsSessionsNote": "Le tue sessioni di accesso verranno conservate per i domini corrispondenti. Gli accessi per i siti rimossi verranno cancellati.",
+  "homeImportSettingsSessionsNote": "Le tue sessioni di accesso verranno conservate per i domini corrispondenti.",
   "homeImportAction": "Importa",
   "homeImportInvalidBackup": "Importazione non riuscita: il file di backup non è valido o è danneggiato. I tuoi siti esistenti non sono stati modificati.",
   "backupImportUnreadable": "Importazione non riuscita: impossibile leggere il file. I tuoi siti esistenti non sono stati modificati.",

@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "সেটিংস ইম্পোর্ট করুন",
   "homeImportSettingsConfirm": "{sites}টি সাইট এবং {webspaces}টি webspace ইম্পোর্ট করবেন?",
   "homeImportExportedLabel": "এক্সপোর্ট করা হয়েছে: {date}",
-  "homeImportSettingsSessionsNote": "মিলযুক্ত ডোমেনের জন্য আপনার লগইন সেশন সংরক্ষিত থাকবে। সরানো সাইটের লগইন সাফ করা হবে।",
+  "homeImportSettingsSessionsNote": "মিলযুক্ত ডোমেনের জন্য আপনার লগইন সেশন সংরক্ষিত থাকবে।",
   "homeImportAction": "ইম্পোর্ট",
   "homeImportInvalidBackup": "আমদানি ব্যর্থ হয়েছে: ব্যাকআপ ফাইলটি অবৈধ বা ক্ষতিগ্রস্ত। আপনার বিদ্যমান সাইটগুলো অপরিবর্তিত রাখা হয়েছে।",
   "backupImportUnreadable": "আমদানি ব্যর্থ হয়েছে: ফাইলটি পড়া যায়নি। আপনার বিদ্যমান সাইটগুলো অপরিবর্তিত রাখা হয়েছে।",

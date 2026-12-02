@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "ಸೆಟ್ಟಿಂಗ್ಸ್ ಆಮದು ಮಾಡಿ",
   "homeImportSettingsConfirm": "{sites} ಸೈಟ್(ಗಳು) ಮತ್ತು {webspaces} webspace(ಗಳು) ಆಮದು ಮಾಡಬೇಕೆ?",
   "homeImportExportedLabel": "ರಫ್ತು ಮಾಡಲಾಗಿದೆ: {date}",
-  "homeImportSettingsSessionsNote": "ಹೊಂದಾಣಿಕೆಯ ಡೊಮೇನ್‌ಗಳಿಗೆ ನಿಮ್ಮ ಲಾಗಿನ್ ಸೆಷನ್‌ಗಳನ್ನು ಸಂರಕ್ಷಿಸಲಾಗುತ್ತದೆ. ತೆಗೆದುಹಾಕಿದ ಸೈಟ್‌ಗಳ ಲಾಗಿನ್‌ಗಳನ್ನು ತೆರವುಗೊಳಿಸಲಾಗುತ್ತದೆ.",
+  "homeImportSettingsSessionsNote": "ಹೊಂದಾಣಿಕೆಯ ಡೊಮೇನ್‌ಗಳಿಗೆ ನಿಮ್ಮ ಲಾಗಿನ್ ಸೆಷನ್‌ಗಳನ್ನು ಸಂರಕ್ಷಿಸಲಾಗುತ್ತದೆ.",
   "homeImportAction": "ಆಮದು",
   "homeImportInvalidBackup": "ಆಮದು ವಿಫಲವಾಗಿದೆ: ಬ್ಯಾಕಪ್ ಫೈಲ್ ಅಮಾನ್ಯ ಅಥವಾ ಹಾಳಾಗಿದೆ. ನಿಮ್ಮ ಈಗಿನ ಸೈಟ್‌ಗಳನ್ನು ಬದಲಾಯಿಸಲಾಗಿಲ್ಲ.",
   "backupImportUnreadable": "ಆಮದು ವಿಫಲವಾಗಿದೆ: ಫೈಲ್ ಅನ್ನು ಓದಲಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಈಗಿನ ಸೈಟ್‌ಗಳನ್ನು ಬದಲಾಯಿಸಲಾಗಿಲ್ಲ.",

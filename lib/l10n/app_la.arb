@@ -681,7 +681,7 @@
   "homeImportSettingsTitle": "Institutiones importare",
   "homeImportSettingsConfirm": "{sites} locos et {webspaces} webspatia importare?",
   "homeImportExportedLabel": "Exportatum: {date}",
-  "homeImportSettingsSessionsNote": "Sessiones tuae aditus pro dominiis congruentibus servabuntur. Aditus pro locis remotis purgabuntur.",
+  "homeImportSettingsSessionsNote": "Sessiones tuae aditus pro dominiis congruentibus servabuntur.",
   "homeImportAction": "Importare",
   "homeImportInvalidBackup": "Importatio defecit: plica subsidiaria irrita aut corrupta est. Loca tua exstantia immutata relicta sunt.",
   "backupImportUnreadable": "Importatio defecit: plica legi non potuit. Loca tua exstantia immutata relicta sunt.",

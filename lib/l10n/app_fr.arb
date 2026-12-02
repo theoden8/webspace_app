@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Importer les paramètres",
   "homeImportSettingsConfirm": "Importer {sites} site(s) et {webspaces} webspace(s) ?",
   "homeImportExportedLabel": "Exporté : {date}",
-  "homeImportSettingsSessionsNote": "Vos sessions de connexion seront conservées pour les domaines correspondants. Les connexions des sites supprimés seront effacées.",
+  "homeImportSettingsSessionsNote": "Vos sessions de connexion seront conservées pour les domaines correspondants.",
   "homeImportAction": "Importer",
   "homeImportInvalidBackup": "Échec de l'importation : le fichier de sauvegarde est invalide ou corrompu. Vos sites actuels n'ont pas été modifiés.",
   "backupImportUnreadable": "Échec de l'importation : le fichier n'a pas pu être lu. Vos sites actuels n'ont pas été modifiés.",

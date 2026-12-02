@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Impor Pengaturan",
   "homeImportSettingsConfirm": "Impor {sites} situs dan {webspaces} webspace?",
   "homeImportExportedLabel": "Diekspor: {date}",
-  "homeImportSettingsSessionsNote": "Sesi login Anda akan dipertahankan untuk domain yang cocok. Login untuk situs yang dihapus akan dibersihkan.",
+  "homeImportSettingsSessionsNote": "Sesi login Anda akan dipertahankan untuk domain yang cocok.",
   "homeImportAction": "Impor",
   "homeImportInvalidBackup": "Impor gagal: file cadangan tidak valid atau rusak. Situs Anda yang ada tidak diubah.",
   "backupImportUnreadable": "Impor gagal: file tidak dapat dibaca. Situs Anda yang ada tidak diubah.",

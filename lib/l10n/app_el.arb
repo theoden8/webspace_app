@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Εισαγωγή ρυθμίσεων",
   "homeImportSettingsConfirm": "Εισαγωγή {sites} ιστότοπου(ων) και {webspaces} webspace(s);",
   "homeImportExportedLabel": "Εξήχθη: {date}",
-  "homeImportSettingsSessionsNote": "Οι περίοδοι σύνδεσής σας θα διατηρηθούν για αντίστοιχους τομείς. Οι συνδέσεις για ιστότοπους που αφαιρέθηκαν θα διαγραφούν.",
+  "homeImportSettingsSessionsNote": "Οι περίοδοι σύνδεσής σας θα διατηρηθούν για αντίστοιχους τομείς.",
   "homeImportAction": "Εισαγωγή",
   "homeImportInvalidBackup": "Η εισαγωγή απέτυχε: το αρχείο αντιγράφου ασφαλείας είναι μη έγκυρο ή κατεστραμμένο. Οι υπάρχοντες ιστότοποί σας παρέμειναν αμετάβλητοι.",
   "backupImportUnreadable": "Η εισαγωγή απέτυχε: δεν ήταν δυνατή η ανάγνωση του αρχείου. Οι υπάρχοντες ιστότοποί σας παρέμειναν αμετάβλητοι.",

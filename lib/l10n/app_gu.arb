@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "સેટિંગ્સ આયાત કરો",
   "homeImportSettingsConfirm": "{sites} સાઇટ્સ અને {webspaces} webspaces આયાત કરવા?",
   "homeImportExportedLabel": "નિકાસ થયું: {date}",
-  "homeImportSettingsSessionsNote": "મેળ ખાતા ડોમેન્સ માટે તમારા લૉગિન સત્રો સાચવાશે. દૂર કરેલી સાઇટ્સ માટેના લૉગિન સાફ થઈ જશે.",
+  "homeImportSettingsSessionsNote": "મેળ ખાતા ડોમેન્સ માટે તમારા લૉગિન સત્રો સાચવાશે.",
   "homeImportAction": "આયાત કરો",
   "homeImportInvalidBackup": "આયાત નિષ્ફળ: બેકઅપ ફાઇલ અમાન્ય અથવા બગડેલી છે. તમારી હાલની સાઇટ્સ યથાવત રાખવામાં આવી છે.",
   "backupImportUnreadable": "આયાત નિષ્ફળ: ફાઇલ વાંચી શકાઈ નહીં. તમારી હાલની સાઇટ્સ યથાવત રાખવામાં આવી છે.",

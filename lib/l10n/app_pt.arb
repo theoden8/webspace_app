@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Importar definições",
   "homeImportSettingsConfirm": "Importar {sites} site(s) e {webspaces} webspace(s)?",
   "homeImportExportedLabel": "Exportado: {date}",
-  "homeImportSettingsSessionsNote": "As suas sessões de início de sessão serão preservadas para os domínios correspondentes. Os inícios de sessão de sites removidos serão limpos.",
+  "homeImportSettingsSessionsNote": "As suas sessões de início de sessão serão preservadas para os domínios correspondentes.",
   "homeImportAction": "Importar",
   "homeImportInvalidBackup": "A importação falhou: o ficheiro de cópia de segurança é inválido ou está danificado. Os seus sites existentes não foram alterados.",
   "backupImportUnreadable": "A importação falhou: não foi possível ler o ficheiro. Os seus sites existentes não foram alterados.",

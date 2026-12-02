@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Mewnforio Gosodiadau",
   "homeImportSettingsConfirm": "Mewnforio {sites} safle a {webspaces} webspace?",
   "homeImportExportedLabel": "Allforiwyd: {date}",
-  "homeImportSettingsSessionsNote": "Caiff eich sesiynau mewngofnodi eu cadw ar gyfer parthau sy'n cyfateb. Caiff mewngofnodiadau ar gyfer safleoedd a dynnwyd eu clirio.",
+  "homeImportSettingsSessionsNote": "Caiff eich sesiynau mewngofnodi eu cadw ar gyfer parthau sy'n cyfateb.",
   "homeImportAction": "Mewnforio",
   "homeImportInvalidBackup": "Methodd y mewnforio: mae'r ffeil wrth gefn yn annilys neu wedi'i llygru. Gadawyd eich safleoedd presennol yn ddigyfnewid.",
   "backupImportUnreadable": "Methodd y mewnforio: nid oedd modd darllen y ffeil. Gadawyd eich safleoedd presennol yn ddigyfnewid.",

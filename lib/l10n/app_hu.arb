@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Beállítások importálása",
   "homeImportSettingsConfirm": "Importál {sites} webhelyet és {webspaces} webspace-t?",
   "homeImportExportedLabel": "Exportálva: {date}",
-  "homeImportSettingsSessionsNote": "A bejelentkezési munkamenetei megmaradnak az egyező domaineknél. Az eltávolított webhelyek bejelentkezései törlődnek.",
+  "homeImportSettingsSessionsNote": "A bejelentkezési munkamenetei megmaradnak az egyező domaineknél.",
   "homeImportAction": "Importálás",
   "homeImportInvalidBackup": "Az importálás nem sikerült: a biztonsági mentés fájlja érvénytelen vagy sérült. A meglévő webhelyei változatlanok maradtak.",
   "backupImportUnreadable": "Az importálás nem sikerült: a fájlt nem lehetett beolvasni. A meglévő webhelyei változatlanok maradtak.",

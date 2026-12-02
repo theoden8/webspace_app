@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "सेटिंग्ज आयात करा",
   "homeImportSettingsConfirm": "{sites} साइट आणि {webspaces} webspace(s) आयात करायचे?",
   "homeImportExportedLabel": "निर्यात केले: {date}",
-  "homeImportSettingsSessionsNote": "जुळणाऱ्या डोमेनसाठी तुमची लॉगिन सत्रे जतन केली जातील. काढून टाकलेल्या साइटसाठी लॉगिन साफ केले जातील.",
+  "homeImportSettingsSessionsNote": "जुळणाऱ्या डोमेनसाठी तुमची लॉगिन सत्रे जतन केली जातील.",
   "homeImportAction": "आयात करा",
   "homeImportInvalidBackup": "आयात अयशस्वी: बॅकअप फाइल अवैध किंवा खराब आहे. तुमच्या विद्यमान साइट्स जशाच्या तशा ठेवल्या आहेत.",
   "backupImportUnreadable": "आयात अयशस्वी: फाइल वाचता आली नाही. तुमच्या विद्यमान साइट्स जशाच्या तशा ठेवल्या आहेत.",

@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Ayarları İçe Aktar",
   "homeImportSettingsConfirm": "{sites} site ve {webspaces} webspace içe aktarılsın mı?",
   "homeImportExportedLabel": "Dışa aktarıldı: {date}",
-  "homeImportSettingsSessionsNote": "Oturum açma oturumlarınız eşleşen alan adları için korunur. Kaldırılan sitelerin oturumları temizlenir.",
+  "homeImportSettingsSessionsNote": "Oturum açma oturumlarınız eşleşen alan adları için korunur.",
   "homeImportAction": "İçe aktar",
   "homeImportInvalidBackup": "İçe aktarma başarısız: yedek dosyası geçersiz veya bozuk. Mevcut siteleriniz değiştirilmeden bırakıldı.",
   "backupImportUnreadable": "İçe aktarma başarısız: dosya okunamadı. Mevcut siteleriniz değiştirilmeden bırakıldı.",

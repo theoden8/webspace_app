@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Importér indstillinger",
   "homeImportSettingsConfirm": "Importér {sites} side(r) og {webspaces} webspace(s)?",
   "homeImportExportedLabel": "Eksporteret: {date}",
-  "homeImportSettingsSessionsNote": "Dine login-sessioner bevares for matchende domæner. Logins for fjernede sider ryddes.",
+  "homeImportSettingsSessionsNote": "Dine login-sessioner bevares for matchende domæner.",
   "homeImportAction": "Importér",
   "homeImportInvalidBackup": "Import mislykkedes: sikkerhedskopifilen er ugyldig eller beskadiget. Dine eksisterende websteder blev ikke ændret.",
   "backupImportUnreadable": "Import mislykkedes: filen kunne ikke læses. Dine eksisterende websteder blev ikke ændret.",

@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Увези поставки",
   "homeImportSettingsConfirm": "Да се увезат {sites} страница(и) и {webspaces} webspace(ови)?",
   "homeImportExportedLabel": "Извезено: {date}",
-  "homeImportSettingsSessionsNote": "Вашите сесии за најава ќе бидат зачувани за соодветните домени. Најавите за отстранетите страници ќе бидат исчистени.",
+  "homeImportSettingsSessionsNote": "Вашите сесии за најава ќе бидат зачувани за соодветните домени.",
   "homeImportAction": "Увези",
   "homeImportInvalidBackup": "Увозот не успеа: резервната датотека е неважечка или оштетена. Вашите постојни страници останаа непроменети.",
   "backupImportUnreadable": "Увозот не успеа: датотеката не може да се прочита. Вашите постојни страници останаа непроменети.",

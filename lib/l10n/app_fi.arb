@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Tuo asetukset",
   "homeImportSettingsConfirm": "Tuodaanko {sites} sivusto(a) ja {webspaces} webspace(a)?",
   "homeImportExportedLabel": "Viety: {date}",
-  "homeImportSettingsSessionsNote": "Kirjautumisistuntosi säilytetään vastaaville verkkotunnuksille. Poistettujen sivustojen kirjautumiset tyhjennetään.",
+  "homeImportSettingsSessionsNote": "Kirjautumisistuntosi säilytetään vastaaville verkkotunnuksille.",
   "homeImportAction": "Tuo",
   "homeImportInvalidBackup": "Tuonti epäonnistui: varmuuskopiotiedosto on virheellinen tai vioittunut. Nykyisiä sivustojasi ei muutettu.",
   "backupImportUnreadable": "Tuonti epäonnistui: tiedostoa ei voitu lukea. Nykyisiä sivustojasi ei muutettu.",

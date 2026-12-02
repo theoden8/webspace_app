@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Importa la configuració",
   "homeImportSettingsConfirm": "Voleu importar {sites} lloc/s i {webspaces} webspace/s?",
   "homeImportExportedLabel": "Exportat: {date}",
-  "homeImportSettingsSessionsNote": "Les vostres sessions d'inici es conservaran per als dominis coincidents. Els inicis de sessió dels llocs eliminats s'esborraran.",
+  "homeImportSettingsSessionsNote": "Les vostres sessions d'inici es conservaran per als dominis coincidents.",
   "homeImportAction": "Importa",
   "homeImportInvalidBackup": "Ha fallat la importació: el fitxer de còpia de seguretat no és vàlid o està malmès. Els teus llocs actuals no s'han modificat.",
   "backupImportUnreadable": "Ha fallat la importació: no s'ha pogut llegir el fitxer. Els teus llocs actuals no s'han modificat.",

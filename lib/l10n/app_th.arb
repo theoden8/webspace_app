@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "นำเข้าการตั้งค่า",
   "homeImportSettingsConfirm": "นำเข้า {sites} เว็บไซต์ และ {webspaces} Webspace?",
   "homeImportExportedLabel": "ส่งออกเมื่อ: {date}",
-  "homeImportSettingsSessionsNote": "เซสชันการเข้าสู่ระบบของคุณจะถูกรักษาไว้สำหรับโดเมนที่ตรงกัน การเข้าสู่ระบบสำหรับเว็บไซต์ที่ถูกนำออกจะถูกล้าง",
+  "homeImportSettingsSessionsNote": "เซสชันการเข้าสู่ระบบของคุณจะถูกรักษาไว้สำหรับโดเมนที่ตรงกัน",
   "homeImportAction": "นำเข้า",
   "homeImportInvalidBackup": "นำเข้าไม่สำเร็จ: ไฟล์สำรองข้อมูลไม่ถูกต้องหรือเสียหาย ไซต์ที่มีอยู่ของคุณไม่ถูกเปลี่ยนแปลง",
   "backupImportUnreadable": "นำเข้าไม่สำเร็จ: อ่านไฟล์ไม่ได้ ไซต์ที่มีอยู่ของคุณไม่ถูกเปลี่ยนแปลง",

@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Import Tetapan",
   "homeImportSettingsConfirm": "Import {sites} tapak dan {webspaces} webspace?",
   "homeImportExportedLabel": "Dieksport: {date}",
-  "homeImportSettingsSessionsNote": "Sesi log masuk anda akan dikekalkan untuk domain yang sepadan. Log masuk untuk tapak yang dibuang akan dikosongkan.",
+  "homeImportSettingsSessionsNote": "Sesi log masuk anda akan dikekalkan untuk domain yang sepadan.",
   "homeImportAction": "Import",
   "homeImportInvalidBackup": "Import gagal: fail sandaran tidak sah atau rosak. Tapak sedia ada anda dibiarkan tidak berubah.",
   "backupImportUnreadable": "Import gagal: fail tidak dapat dibaca. Tapak sedia ada anda dibiarkan tidak berubah.",

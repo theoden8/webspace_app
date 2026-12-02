@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Importuj ustawienia",
   "homeImportSettingsConfirm": "Zaimportować {sites} stron i {webspaces} webspace'ów?",
   "homeImportExportedLabel": "Wyeksportowano: {date}",
-  "homeImportSettingsSessionsNote": "Twoje sesje logowania zostaną zachowane dla pasujących domen. Loginy dla usuniętych stron zostaną wyczyszczone.",
+  "homeImportSettingsSessionsNote": "Twoje sesje logowania zostaną zachowane dla pasujących domen.",
   "homeImportAction": "Importuj",
   "homeImportInvalidBackup": "Importowanie nie powiodło się: plik kopii zapasowej jest nieprawidłowy lub uszkodzony. Twoje istniejące witryny pozostały bez zmian.",
   "backupImportUnreadable": "Importowanie nie powiodło się: nie można odczytać pliku. Twoje istniejące witryny pozostały bez zmian.",

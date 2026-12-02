@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Mag-import ng mga Setting",
   "homeImportSettingsConfirm": "I-import ang {sites} na site at {webspaces} na webspace?",
   "homeImportExportedLabel": "Na-export: {date}",
-  "homeImportSettingsSessionsNote": "Pananatilihin ang iyong mga session ng pag-login para sa mga tumutugmang domain. Bubura ang mga login para sa mga inalis na site.",
+  "homeImportSettingsSessionsNote": "Pananatilihin ang iyong mga session ng pag-login para sa mga tumutugmang domain.",
   "homeImportAction": "Mag-import",
   "homeImportInvalidBackup": "Nabigo ang pag-import: hindi wasto o sira ang backup file. Hindi binago ang iyong kasalukuyang mga site.",
   "backupImportUnreadable": "Nabigo ang pag-import: hindi mabasa ang file. Hindi binago ang iyong kasalukuyang mga site.",

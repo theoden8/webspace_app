@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Voer instellings in",
   "homeImportSettingsConfirm": "Voer {sites} webwerf(e) en {webspaces} webspace(s) in?",
   "homeImportExportedLabel": "Uitgevoer: {date}",
-  "homeImportSettingsSessionsNote": "Jou aanmeldsessies sal vir passende domeine behoue bly. Aanmeldings vir verwyderde webwerwe sal skoongemaak word.",
+  "homeImportSettingsSessionsNote": "Jou aanmeldsessies sal vir passende domeine behoue bly.",
   "homeImportAction": "Voer in",
   "homeImportInvalidBackup": "Invoer het misluk: die rugsteunlêer is ongeldig of korrup. Jou bestaande webwerwe is onveranderd gelaat.",
   "backupImportUnreadable": "Invoer het misluk: die lêer kon nie gelees word nie. Jou bestaande webwerwe is onveranderd gelaat.",

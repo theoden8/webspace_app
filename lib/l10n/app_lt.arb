@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Importuoti nustatymus",
   "homeImportSettingsConfirm": "Importuoti {sites} svetainę (-ių) ir {webspaces} webspace?",
   "homeImportExportedLabel": "Eksportuota: {date}",
-  "homeImportSettingsSessionsNote": "Jūsų prisijungimo seansai bus išsaugoti atitinkamiems domenams. Pašalintų svetainių prisijungimai bus išvalyti.",
+  "homeImportSettingsSessionsNote": "Jūsų prisijungimo seansai bus išsaugoti atitinkamiems domenams.",
   "homeImportAction": "Importuoti",
   "homeImportInvalidBackup": "Importuoti nepavyko: atsarginės kopijos failas netinkamas arba sugadintas. Jūsų esamos svetainės liko nepakeistos.",
   "backupImportUnreadable": "Importuoti nepavyko: failo nepavyko perskaityti. Jūsų esamos svetainės liko nepakeistos.",

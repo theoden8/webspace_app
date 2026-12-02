@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "匯入設定",
   "homeImportSettingsConfirm": "匯入 {sites} 個網站與 {webspaces} 個 webspace？",
   "homeImportExportedLabel": "已匯出：{date}",
-  "homeImportSettingsSessionsNote": "符合網域的登入工作階段會被保留。已移除網站的登入會被清除。",
+  "homeImportSettingsSessionsNote": "符合網域的登入工作階段會被保留。",
   "homeImportAction": "匯入",
   "homeImportInvalidBackup": "匯入失敗：備份檔案無效或已損毀。您現有的網站未做任何變更。",
   "backupImportUnreadable": "匯入失敗：無法讀取檔案。您現有的網站未做任何變更。",

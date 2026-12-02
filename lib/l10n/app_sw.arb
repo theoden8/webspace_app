@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Leta Mipangilio",
   "homeImportSettingsConfirm": "Leta tovuti {sites} na webspaces {webspaces}?",
   "homeImportExportedLabel": "Imehamishwa: {date}",
-  "homeImportSettingsSessionsNote": "Vipindi vyako vya kuingia vitahifadhiwa kwa vikoa vinavyolingana. Kuingia kwa tovuti zilizoondolewa kutafutwa.",
+  "homeImportSettingsSessionsNote": "Vipindi vyako vya kuingia vitahifadhiwa kwa vikoa vinavyolingana.",
   "homeImportAction": "Leta",
   "homeImportInvalidBackup": "Kuleta kumeshindwa: faili ya nakala rudufu si sahihi au imeharibika. Tovuti zako zilizopo zimeachwa bila kubadilishwa.",
   "backupImportUnreadable": "Kuleta kumeshindwa: faili haikuweza kusomwa. Tovuti zako zilizopo zimeachwa bila kubadilishwa.",

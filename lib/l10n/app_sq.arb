@@ -681,7 +681,7 @@
   "homeImportSettingsTitle": "Importo cilësimet",
   "homeImportSettingsConfirm": "Të importohen {sites} faqe dhe {webspaces} webspace?",
   "homeImportExportedLabel": "Eksportuar: {date}",
-  "homeImportSettingsSessionsNote": "Sesionet e tua të hyrjes do të ruhen për domenet përputhëse. Hyrjet për faqet e hequra do të pastrohen.",
+  "homeImportSettingsSessionsNote": "Sesionet e tua të hyrjes do të ruhen për domenet përputhëse.",
   "homeImportAction": "Importo",
   "homeImportInvalidBackup": "Importimi dështoi: skedari i rezervës është i pavlefshëm ose i dëmtuar. Faqet tuaja ekzistuese u lanë të pandryshuara.",
   "backupImportUnreadable": "Importimi dështoi: skedari nuk mund të lexohej. Faqet tuaja ekzistuese u lanë të pandryshuara.",

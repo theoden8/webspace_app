@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Importar ajustes",
   "homeImportSettingsConfirm": "¿Importar {sites} sitio(s) y {webspaces} webspace(s)?",
   "homeImportExportedLabel": "Exportado: {date}",
-  "homeImportSettingsSessionsNote": "Tus sesiones de inicio de sesión se conservarán para los dominios coincidentes. Las sesiones de los sitios eliminados se borrarán.",
+  "homeImportSettingsSessionsNote": "Tus sesiones de inicio de sesión se conservarán para los dominios coincidentes.",
   "homeImportAction": "Importar",
   "homeImportInvalidBackup": "Error al importar: el archivo de copia de seguridad no es válido o está dañado. Tus sitios actuales no se modificaron.",
   "backupImportUnreadable": "Error al importar: no se pudo leer el archivo. Tus sitios actuales no se modificaron.",

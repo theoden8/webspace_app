@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "설정 가져오기",
   "homeImportSettingsConfirm": "사이트 {sites}개와 웹스페이스 {webspaces}개를 가져올까요?",
   "homeImportExportedLabel": "내보낸 날짜: {date}",
-  "homeImportSettingsSessionsNote": "일치하는 도메인에 대한 로그인 세션은 유지됩니다. 제거된 사이트의 로그인은 지워집니다.",
+  "homeImportSettingsSessionsNote": "일치하는 도메인에 대한 로그인 세션은 유지됩니다.",
   "homeImportAction": "가져오기",
   "homeImportInvalidBackup": "가져오기 실패: 백업 파일이 잘못되었거나 손상되었습니다. 기존 사이트는 변경되지 않았습니다.",
   "backupImportUnreadable": "가져오기 실패: 파일을 읽을 수 없습니다. 기존 사이트는 변경되지 않았습니다.",

@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "సెట్టింగ్‌లను దిగుమతి చేయి",
   "homeImportSettingsConfirm": "{sites} సైట్(లు) మరియు {webspaces} webspace(లు) దిగుమతి చేయాలా?",
   "homeImportExportedLabel": "ఎగుమతి చేయబడింది: {date}",
-  "homeImportSettingsSessionsNote": "సరిపోలే డొమైన్‌ల కోసం మీ లాగిన్ సెషన్‌లు భద్రపరచబడతాయి. తీసివేయబడిన సైట్‌ల లాగిన్‌లు క్లియర్ చేయబడతాయి.",
+  "homeImportSettingsSessionsNote": "సరిపోలే డొమైన్‌ల కోసం మీ లాగిన్ సెషన్‌లు భద్రపరచబడతాయి.",
   "homeImportAction": "దిగుమతి చేయి",
   "homeImportInvalidBackup": "దిగుమతి విఫలమైంది: బ్యాకప్ ఫైల్ చెల్లదు లేదా పాడైంది. మీ ప్రస్తుత సైట్‌లు మార్చకుండా ఉంచబడ్డాయి.",
   "backupImportUnreadable": "దిగుమతి విఫలమైంది: ఫైల్‌ను చదవలేకపోయాము. మీ ప్రస్తుత సైట్‌లు మార్చకుండా ఉంచబడ్డాయి.",

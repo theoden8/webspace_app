@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Importar axustes",
   "homeImportSettingsConfirm": "Importar {sites} sitio(s) e {webspaces} webspace(s)?",
   "homeImportExportedLabel": "Exportado: {date}",
-  "homeImportSettingsSessionsNote": "As túas sesións de inicio conservaranse para os dominios coincidentes. Borraranse os inicios de sesión dos sitios eliminados.",
+  "homeImportSettingsSessionsNote": "As túas sesións de inicio conservaranse para os dominios coincidentes.",
   "homeImportAction": "Importar",
   "homeImportInvalidBackup": "Produciuse un erro na importación: o ficheiro de copia de seguranza non é válido ou está danado. Os teus sitios actuais non se modificaron.",
   "backupImportUnreadable": "Produciuse un erro na importación: non se puido ler o ficheiro. Os teus sitios actuais non se modificaron.",

@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Importovat nastavení",
   "homeImportSettingsConfirm": "Importovat {sites} stránek a {webspaces} webspaces?",
   "homeImportExportedLabel": "Exportováno: {date}",
-  "homeImportSettingsSessionsNote": "Vaše přihlašovací relace budou zachovány pro odpovídající domény. Přihlášení pro odebrané stránky budou vymazána.",
+  "homeImportSettingsSessionsNote": "Vaše přihlašovací relace budou zachovány pro odpovídající domény.",
   "homeImportAction": "Importovat",
   "homeImportInvalidBackup": "Import selhal: záložní soubor je neplatný nebo poškozený. Vaše stávající stránky zůstaly beze změny.",
   "backupImportUnreadable": "Import selhal: soubor nelze přečíst. Vaše stávající stránky zůstaly beze změny.",

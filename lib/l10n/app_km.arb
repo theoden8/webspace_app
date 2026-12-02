@@ -681,7 +681,7 @@
   "homeImportSettingsTitle": "Import ការកំណត់",
   "homeImportSettingsConfirm": "Import {sites} site(s) និង {webspaces} webspace(s)?",
   "homeImportExportedLabel": "បាន export: {date}",
-  "homeImportSettingsSessionsNote": "Login sessions របស់អ្នកនឹងត្រូវបានរក្សាសម្រាប់ domain ដែលត្រូវគ្នា។ Logins សម្រាប់ sites ដែលដកចេញនឹងត្រូវបានលុប។",
+  "homeImportSettingsSessionsNote": "Login sessions របស់អ្នកនឹងត្រូវបានរក្សាសម្រាប់ domain ដែលត្រូវគ្នា។",
   "homeImportAction": "Import",
   "homeImportInvalidBackup": "ការនាំចូលបានបរាជ័យ៖ ឯកសារបម្រុងទុកមិនត្រឹមត្រូវ ឬខូច។ គេហទំព័រដែលមានស្រាប់របស់អ្នកមិនត្រូវបានផ្លាស់ប្ដូរទេ។",
   "backupImportUnreadable": "ការនាំចូលបានបរាជ័យ៖ មិនអាចអានឯកសារបានទេ។ គេហទំព័រដែលមានស្រាប់របស់អ្នកមិនត្រូវបានផ្លាស់ប្ដូរទេ។",

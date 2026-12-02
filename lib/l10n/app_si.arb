@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "සැකසුම් ආයාත කරන්න",
   "homeImportSettingsConfirm": "අඩවි {sites}ක් සහ webspaces {webspaces}ක් ආයාත කරන්නද?",
   "homeImportExportedLabel": "නිර්යාත කළේ: {date}",
-  "homeImportSettingsSessionsNote": "ගැලපෙන වසම් සඳහා ඔබේ පිවිසුම් සැසි ආරක්ෂා වේ. ඉවත් කළ අඩවි සඳහා පිවිසුම් ඉවත් කෙරේ.",
+  "homeImportSettingsSessionsNote": "ගැලපෙන වසම් සඳහා ඔබේ පිවිසුම් සැසි ආරක්ෂා වේ.",
   "homeImportAction": "ආයාත කරන්න",
   "homeImportInvalidBackup": "ආයාත කිරීම අසාර්ථකයි: උපස්ථ ගොනුව වලංගු නොවේ හෝ දූෂිතයි. ඔබගේ පවතින අඩවි වෙනස් නොකර තබා ඇත.",
   "backupImportUnreadable": "ආයාත කිරීම අසාර්ථකයි: ගොනුව කියවිය නොහැකි විය. ඔබගේ පවතින අඩවි වෙනස් නොකර තබා ඇත.",

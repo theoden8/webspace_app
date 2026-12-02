@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Увези подешавања",
   "homeImportSettingsConfirm": "Увести {sites} сајтова и {webspaces} webspace-ова?",
   "homeImportExportedLabel": "Извезено: {date}",
-  "homeImportSettingsSessionsNote": "Ваше сесије пријаве ће бити сачуване за одговарајуће домене. Пријаве за уклоњене сајтове ће бити обрисане.",
+  "homeImportSettingsSessionsNote": "Ваше сесије пријаве ће бити сачуване за одговарајуће домене.",
   "homeImportAction": "Увези",
   "homeImportInvalidBackup": "Увоз није успео: резервна датотека је неважећа или оштећена. Ваши постојећи сајтови остали су непромењени.",
   "backupImportUnreadable": "Увоз није успео: датотека није могла да се прочита. Ваши постојећи сајтови остали су непромењени.",

@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "استيراد الإعدادات",
   "homeImportSettingsConfirm": "استيراد {sites} موقع و {webspaces} مساحة ويب؟",
   "homeImportExportedLabel": "تم التصدير: {date}",
-  "homeImportSettingsSessionsNote": "ستُحفظ جلسات تسجيل الدخول للنطاقات المطابقة. ستُمسح جلسات الدخول للمواقع المحذوفة.",
+  "homeImportSettingsSessionsNote": "ستُحفظ جلسات تسجيل الدخول للنطاقات المطابقة.",
   "homeImportAction": "استيراد",
   "homeImportInvalidBackup": "فشل الاستيراد: ملف النسخة الاحتياطية غير صالح أو تالف. لم يتم تغيير مواقعك الحالية.",
   "backupImportUnreadable": "فشل الاستيراد: تعذّرت قراءة الملف. لم يتم تغيير مواقعك الحالية.",

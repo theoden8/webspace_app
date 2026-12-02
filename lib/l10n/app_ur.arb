@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "سیٹنگز درآمد کریں",
   "homeImportSettingsConfirm": "{sites} سائٹ(س) اور {webspaces} webspace(s) درآمد کریں؟",
   "homeImportExportedLabel": "برآمد کیا گیا: {date}",
-  "homeImportSettingsSessionsNote": "آپ کے لاگ اِن سیشنز مماثل ڈومینز کے لیے محفوظ رکھے جائیں گے۔ ہٹائی گئی سائٹس کے لاگ اِنز صاف کر دیے جائیں گے۔",
+  "homeImportSettingsSessionsNote": "آپ کے لاگ اِن سیشنز مماثل ڈومینز کے لیے محفوظ رکھے جائیں گے۔",
   "homeImportAction": "درآمد کریں",
   "homeImportInvalidBackup": "درآمد ناکام: بیک اپ فائل غلط یا خراب ہے۔ آپ کی موجودہ سائٹس کو بغیر تبدیلی کے چھوڑ دیا گیا ہے۔",
   "backupImportUnreadable": "درآمد ناکام: فائل پڑھی نہیں جا سکی۔ آپ کی موجودہ سائٹس کو بغیر تبدیلی کے چھوڑ دیا گیا ہے۔",

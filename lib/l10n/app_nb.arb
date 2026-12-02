@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Importer innstillinger",
   "homeImportSettingsConfirm": "Importere {sites} nettsted(er) og {webspaces} webspace(s)?",
   "homeImportExportedLabel": "Eksportert: {date}",
-  "homeImportSettingsSessionsNote": "Innloggingsøktene dine bevares for samsvarende domener. Innlogginger for fjernede nettsteder tømmes.",
+  "homeImportSettingsSessionsNote": "Innloggingsøktene dine bevares for samsvarende domener.",
   "homeImportAction": "Importer",
   "homeImportInvalidBackup": "Importen mislyktes: sikkerhetskopifilen er ugyldig eller skadet. De eksisterende nettstedene dine ble ikke endret.",
   "backupImportUnreadable": "Importen mislyktes: filen kunne ikke leses. De eksisterende nettstedene dine ble ikke endret.",

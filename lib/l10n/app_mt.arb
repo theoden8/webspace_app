@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Importa s-Settings",
   "homeImportSettingsConfirm": "Timporta {sites} sit/siti u {webspaces} webspace(s)?",
   "homeImportExportedLabel": "Esportat: {date}",
-  "homeImportSettingsSessionsNote": "Is-sessjonijiet tal-login tiegħek se jinżammu għad-dominji li jaqblu. Il-logins għas-siti mneħħija jitneħħew.",
+  "homeImportSettingsSessionsNote": "Is-sessjonijiet tal-login tiegħek se jinżammu għad-dominji li jaqblu.",
   "homeImportAction": "Importa",
   "homeImportInvalidBackup": "L-importazzjoni falliet: il-fajl tal-backup mhuwiex validu jew huwa korrott. Is-siti eżistenti tiegħek tħallew mingħajr bidla.",
   "backupImportUnreadable": "L-importazzjoni falliet: il-fajl ma setax jinqara. Is-siti eżistenti tiegħek tħallew mingħajr bidla.",

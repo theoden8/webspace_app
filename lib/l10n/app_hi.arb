@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "सेटिंग आयात करें",
   "homeImportSettingsConfirm": "{sites} साइट और {webspaces} webspace आयात करें?",
   "homeImportExportedLabel": "निर्यात किया गया: {date}",
-  "homeImportSettingsSessionsNote": "मेल खाते डोमेन के लिए आपके लॉगिन सत्र सुरक्षित रखे जाएँगे। हटाई गई साइटों के लॉगिन साफ़ कर दिए जाएँगे।",
+  "homeImportSettingsSessionsNote": "मेल खाते डोमेन के लिए आपके लॉगिन सत्र सुरक्षित रखे जाएँगे।",
   "homeImportAction": "आयात करें",
   "homeImportInvalidBackup": "आयात विफल: बैकअप फ़ाइल अमान्य या दूषित है। आपकी मौजूदा साइटें अपरिवर्तित रखी गई हैं।",
   "backupImportUnreadable": "आयात विफल: फ़ाइल पढ़ी नहीं जा सकी। आपकी मौजूदा साइटें अपरिवर्तित रखी गई हैं।",

@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "ייבא הגדרות",
   "homeImportSettingsConfirm": "לייבא {sites} אתרים ו-{webspaces} webspaces?",
   "homeImportExportedLabel": "יוצא: {date}",
-  "homeImportSettingsSessionsNote": "הפעלות ההתחברות שלך יישמרו עבור דומיינים תואמים. התחברויות לאתרים שהוסרו ינוקו.",
+  "homeImportSettingsSessionsNote": "הפעלות ההתחברות שלך יישמרו עבור דומיינים תואמים.",
   "homeImportAction": "ייבא",
   "homeImportInvalidBackup": "הייבוא נכשל: קובץ הגיבוי אינו תקין או פגום. האתרים הקיימים שלך נותרו ללא שינוי.",
   "backupImportUnreadable": "הייבוא נכשל: לא ניתן היה לקרוא את הקובץ. האתרים הקיימים שלך נותרו ללא שינוי.",

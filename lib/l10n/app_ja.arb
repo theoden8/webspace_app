@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "設定をインポート",
   "homeImportSettingsConfirm": "{sites} 件のサイトと {webspaces} 件の webspace をインポートしますか？",
   "homeImportExportedLabel": "エクスポート日時: {date}",
-  "homeImportSettingsSessionsNote": "一致するドメインのログインセッションは保持されます。削除されたサイトのログインはクリアされます。",
+  "homeImportSettingsSessionsNote": "一致するドメインのログインセッションは保持されます。",
   "homeImportAction": "インポート",
   "homeImportInvalidBackup": "インポートに失敗しました。バックアップファイルが無効か破損しています。既存のサイトは変更されていません。",
   "backupImportUnreadable": "インポートに失敗しました。ファイルを読み取れませんでした。既存のサイトは変更されていません。",

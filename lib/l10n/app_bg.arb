@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Импортиране на настройки",
   "homeImportSettingsConfirm": "Да се импортират ли {sites} сайт(а) и {webspaces} webspace-а?",
   "homeImportExportedLabel": "Експортирано: {date}",
-  "homeImportSettingsSessionsNote": "Сесиите ви за вход ще бъдат запазени за съответстващите домейни. Влизанията за премахнати сайтове ще бъдат изчистени.",
+  "homeImportSettingsSessionsNote": "Сесиите ви за вход ще бъдат запазени за съответстващите домейни.",
   "homeImportAction": "Импортирай",
   "homeImportInvalidBackup": "Импортирането е неуспешно: архивният файл е невалиден или повреден. Съществуващите ви сайтове останаха непроменени.",
   "backupImportUnreadable": "Импортирането е неуспешно: файлът не можа да бъде прочетен. Съществуващите ви сайтове останаха непроменени.",

@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Importera inställningar",
   "homeImportSettingsConfirm": "Importera {sites} webbplats(er) och {webspaces} webspace(s)?",
   "homeImportExportedLabel": "Exporterad: {date}",
-  "homeImportSettingsSessionsNote": "Dina inloggningssessioner bevaras för matchande domäner. Inloggningar för borttagna webbplatser rensas.",
+  "homeImportSettingsSessionsNote": "Dina inloggningssessioner bevaras för matchande domäner.",
   "homeImportAction": "Importera",
   "homeImportInvalidBackup": "Importen misslyckades: säkerhetskopian är ogiltig eller skadad. Dina befintliga webbplatser lämnades oförändrade.",
   "backupImportUnreadable": "Importen misslyckades: filen kunde inte läsas. Dina befintliga webbplatser lämnades oförändrade.",

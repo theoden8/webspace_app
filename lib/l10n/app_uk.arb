@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Імпортувати налаштування",
   "homeImportSettingsConfirm": "Імпортувати {sites} сайт(ів) і {webspaces} простір(ів)?",
   "homeImportExportedLabel": "Експортовано: {date}",
-  "homeImportSettingsSessionsNote": "Ваші сесії входу буде збережено для відповідних доменів. Сесії для вилучених сайтів буде очищено.",
+  "homeImportSettingsSessionsNote": "Ваші сесії входу буде збережено для відповідних доменів.",
   "homeImportAction": "Імпортувати",
   "homeImportInvalidBackup": "Не вдалося імпортувати: файл резервної копії недійсний або пошкоджений. Ваші наявні сайти залишилися без змін.",
   "backupImportUnreadable": "Не вдалося імпортувати: файл не вдалося прочитати. Ваші наявні сайти залишилися без змін.",

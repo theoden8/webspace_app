@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Uvozi nastavitve",
   "homeImportSettingsConfirm": "Uvozim {sites} strani in {webspaces} webspace-ov?",
   "homeImportExportedLabel": "Izvoženo: {date}",
-  "homeImportSettingsSessionsNote": "Vaše prijavne seje bodo ohranjene za ujemajoče se domene. Prijave za odstranjene strani bodo počiščene.",
+  "homeImportSettingsSessionsNote": "Vaše prijavne seje bodo ohranjene za ujemajoče se domene.",
   "homeImportAction": "Uvozi",
   "homeImportInvalidBackup": "Uvoz ni uspel: varnostna kopija je neveljavna ali poškodovana. Vaša obstoječa spletna mesta so ostala nespremenjena.",
   "backupImportUnreadable": "Uvoz ni uspel: datoteke ni bilo mogoče prebrati. Vaša obstoječa spletna mesta so ostala nespremenjena.",

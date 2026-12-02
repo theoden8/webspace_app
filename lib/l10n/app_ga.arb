@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Iompórtáil Socruithe",
   "homeImportSettingsConfirm": "Iompórtáil {sites} suíomh agus {webspaces} webspace?",
   "homeImportExportedLabel": "Easpórtáilte: {date}",
-  "homeImportSettingsSessionsNote": "Caomhnófar do sheisiúin logála isteach do na fearainn a mheaitseálann. Glanfar logálacha isteach do shuíomhanna a baineadh.",
+  "homeImportSettingsSessionsNote": "Caomhnófar do sheisiúin logála isteach do na fearainn a mheaitseálann.",
   "homeImportAction": "Iompórtáil",
   "homeImportInvalidBackup": "Theip ar an iompórtáil: tá an comhad cúltaca neamhbhailí nó truaillithe. Fágadh do láithreáin reatha gan athrú.",
   "backupImportUnreadable": "Theip ar an iompórtáil: níorbh fhéidir an comhad a léamh. Fágadh do láithreáin reatha gan athrú.",

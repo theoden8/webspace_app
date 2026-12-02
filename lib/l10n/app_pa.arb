@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "ਸੈਟਿੰਗਾਂ ਇੰਪੋਰਟ ਕਰੋ",
   "homeImportSettingsConfirm": "{sites} ਸਾਈਟਾਂ ਅਤੇ {webspaces} webspaces ਇੰਪੋਰਟ ਕਰੀਏ?",
   "homeImportExportedLabel": "ਐਕਸਪੋਰਟ ਕੀਤਾ: {date}",
-  "homeImportSettingsSessionsNote": "ਤੁਹਾਡੇ ਲੌਗਇਨ ਸੈਸ਼ਨ ਮੇਲ ਖਾਂਦੇ ਡੋਮੇਨਾਂ ਲਈ ਸੁਰੱਖਿਅਤ ਰੱਖੇ ਜਾਣਗੇ। ਹਟਾਈਆਂ ਸਾਈਟਾਂ ਲਈ ਲੌਗਇਨ ਸਾਫ਼ ਕੀਤੇ ਜਾਣਗੇ।",
+  "homeImportSettingsSessionsNote": "ਤੁਹਾਡੇ ਲੌਗਇਨ ਸੈਸ਼ਨ ਮੇਲ ਖਾਂਦੇ ਡੋਮੇਨਾਂ ਲਈ ਸੁਰੱਖਿਅਤ ਰੱਖੇ ਜਾਣਗੇ।",
   "homeImportAction": "ਇੰਪੋਰਟ ਕਰੋ",
   "homeImportInvalidBackup": "ਇੰਪੋਰਟ ਅਸਫਲ: ਬੈਕਅੱਪ ਫਾਈਲ ਅਵੈਧ ਜਾਂ ਖਰਾਬ ਹੈ। ਤੁਹਾਡੀਆਂ ਮੌਜੂਦਾ ਸਾਈਟਾਂ ਬਿਨਾਂ ਬਦਲੇ ਰੱਖੀਆਂ ਗਈਆਂ ਹਨ।",
   "backupImportUnreadable": "ਇੰਪੋਰਟ ਅਸਫਲ: ਫਾਈਲ ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕੀ। ਤੁਹਾਡੀਆਂ ਮੌਜੂਦਾ ਸਾਈਟਾਂ ਬਿਨਾਂ ਬਦਲੇ ਰੱਖੀਆਂ ਗਈਆਂ ਹਨ।",

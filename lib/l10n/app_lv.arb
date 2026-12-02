@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Importēt iestatījumus",
   "homeImportSettingsConfirm": "Importēt {sites} vietni(-es) un {webspaces} webspace(-s)?",
   "homeImportExportedLabel": "Eksportēts: {date}",
-  "homeImportSettingsSessionsNote": "Jūsu pieteikšanās sesijas tiks saglabātas atbilstošajiem domēniem. Noņemto vietņu pieteikšanās tiks notīrītas.",
+  "homeImportSettingsSessionsNote": "Jūsu pieteikšanās sesijas tiks saglabātas atbilstošajiem domēniem.",
   "homeImportAction": "Importēt",
   "homeImportInvalidBackup": "Importēšana neizdevās: dublējuma fails ir nederīgs vai bojāts. Jūsu esošās vietnes netika mainītas.",
   "backupImportUnreadable": "Importēšana neizdevās: failu nevarēja nolasīt. Jūsu esošās vietnes netika mainītas.",

@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "პარამეტრების იმპორტი",
   "homeImportSettingsConfirm": "დაიმპორტდეს {sites} საიტი და {webspaces} webspace?",
   "homeImportExportedLabel": "დაექსპორტდა: {date}",
-  "homeImportSettingsSessionsNote": "თქვენი ავტორიზაციის სესიები შენარჩუნდება შესაბამისი დომენებისთვის. წაშლილი საიტების ავტორიზაციები გასუფთავდება.",
+  "homeImportSettingsSessionsNote": "თქვენი ავტორიზაციის სესიები შენარჩუნდება შესაბამისი დომენებისთვის.",
   "homeImportAction": "იმპორტი",
   "homeImportInvalidBackup": "იმპორტი ვერ მოხერხდა: სარეზერვო ფაილი არასწორია ან დაზიანებულია. თქვენი არსებული საიტები უცვლელი დარჩა.",
   "backupImportUnreadable": "იმპორტი ვერ მოხერხდა: ფაილის წაკითხვა ვერ მოხერხდა. თქვენი არსებული საიტები უცვლელი დარჩა.",

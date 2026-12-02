@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Ներմուծել կարգավորումները",
   "homeImportSettingsConfirm": "Ներմուծե՞լ {sites} կայք և {webspaces} webspace։",
   "homeImportExportedLabel": "Արտահանված է՝ {date}",
-  "homeImportSettingsSessionsNote": "Ձեր մուտքի սեսիաները կպահպանվեն համընկնող դոմենների համար։ Հեռացված կայքերի մուտքերը կմաքրվեն։",
+  "homeImportSettingsSessionsNote": "Ձեր մուտքի սեսիաները կպահպանվեն համընկնող դոմենների համար։",
   "homeImportAction": "Ներմուծել",
   "homeImportInvalidBackup": "Ներմուծումը ձախողվեց. պահուստային ֆայլն անվավեր է կամ վնասված։ Ձեր առկա կայքերը մնացել են անփոփոխ։",
   "backupImportUnreadable": "Ներմուծումը ձախողվեց. ֆայլը հնարավոր չեղավ կարդալ։ Ձեր առկա կայքերը մնացել են անփոփոխ։",

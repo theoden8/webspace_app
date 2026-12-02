@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "ቅንብሮችን አስመጣ",
   "homeImportSettingsConfirm": "{sites} ጣቢያ(ዎች) እና {webspaces} webspace(ዎች) ይስመጡ?",
   "homeImportExportedLabel": "ተልኳል: {date}",
-  "homeImportSettingsSessionsNote": "የመግቢያ ክፍለ-ጊዜዎችህ ለተዛማጅ ጎራዎች ይጠበቃሉ። ለተወገዱ ጣቢያዎች መግቢያዎች ይጸዳሉ።",
+  "homeImportSettingsSessionsNote": "የመግቢያ ክፍለ-ጊዜዎችህ ለተዛማጅ ጎራዎች ይጠበቃሉ።",
   "homeImportAction": "አስመጣ",
   "homeImportInvalidBackup": "ማስመጣት አልተሳካም፦ የመጠባበቂያ ፋይሉ ልክ ያልሆነ ወይም የተበላሸ ነው። ነባር ጣቢያዎችዎ ሳይለወጡ ቀርተዋል።",
   "backupImportUnreadable": "ማስመጣት አልተሳካም፦ ፋይሉ ሊነበብ አልቻለም። ነባር ጣቢያዎችዎ ሳይለወጡ ቀርተዋል።",

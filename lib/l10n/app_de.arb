@@ -679,7 +679,7 @@
   "homeImportSettingsTitle": "Einstellungen importieren",
   "homeImportSettingsConfirm": "{sites} Seite(n) und {webspaces} Webspace(s) importieren?",
   "homeImportExportedLabel": "Exportiert: {date}",
-  "homeImportSettingsSessionsNote": "Ihre Anmeldesitzungen bleiben für übereinstimmende Domains erhalten. Anmeldungen für entfernte Seiten werden gelöscht.",
+  "homeImportSettingsSessionsNote": "Ihre Anmeldesitzungen bleiben für übereinstimmende Domains erhalten.",
   "homeImportAction": "Importieren",
   "homeImportInvalidBackup": "Import fehlgeschlagen: Die Sicherungsdatei ist ungültig oder beschädigt. Deine vorhandenen Websites wurden nicht verändert.",
   "backupImportUnreadable": "Import fehlgeschlagen: Die Datei konnte nicht gelesen werden. Deine vorhandenen Websites wurden nicht verändert.",
