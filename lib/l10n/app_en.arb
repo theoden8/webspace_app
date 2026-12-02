@@ -3471,9 +3471,9 @@
       }
     }
   },
-  "homeImportSettingsSessionsNote": "Your login sessions will be preserved for matching domains. Logins for removed sites will be cleared.",
+  "homeImportSettingsSessionsNote": "Your login sessions will be preserved for matching domains.",
   "@homeImportSettingsSessionsNote": {
-    "description": "Note in the import dialog explaining how login sessions are handled"
+    "description": "Note in the import dialog: a backup site that replaces a current site keeps its login sessions. Current sites the backup does not include stay, so no login is cleared."
   },
   "homeImportGlobalProxyWarning": "This backup sets an app-wide outbound proxy: {address}. Every site that has no proxy of its own will route through it.",
   "@homeImportGlobalProxyWarning": {
