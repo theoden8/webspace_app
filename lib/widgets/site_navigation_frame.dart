@@ -172,6 +172,13 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
   @override
   void didUpdateWidget(SiteNavigationFrame oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // A gesture of the arrow tab ends with the tab: once it is gone, nothing
+    // will report the pull, the move or the lift ending.
+    if (!widget.surfaces.arrowTab) {
+      _pull = null;
+      _moved = 0;
+      _lifted = null;
+    }
     if (oldWidget.surfaces.dock != widget.surfaces.dock) {
       _overRail = false;
       _overFlyout = false;

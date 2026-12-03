@@ -1121,6 +1121,13 @@ Its controls SHALL be:
 - **THEN** the sidebar stays hidden and the arrow tab is back on the edge
 - **AND** `test/site_sidebar_app_test.dart` holds it
 
+#### Scenario: A pull ends with the arrow tab
+
+- **GIVEN** an iPhone, the sidebar hidden, the user pulling the arrow tab
+- **WHEN** the tab is taken away mid-pull, as the drawer opening does
+- **THEN** when the tab is back, no sliver of the sidebar is left over the page
+- **AND** `test/site_sidebar_app_test.dart` holds it ([BUG-048](../../../../../docs/bugs/048-arrow-tab-pull-outlives-its-gesture.md))
+
 #### Scenario: Collapse, hide, bring back
 
 - **GIVEN** the sidebar open on a wide window

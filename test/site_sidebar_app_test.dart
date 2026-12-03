@@ -73,8 +73,9 @@ Widget frame(
   VoidCallback? onDismissFloat,
   EdgeBack? edgeBack,
   bool still = true,
-}) => MaterialApp(
-  home: MediaQuery(
+  bool arrowTab = false,
+}) => localizedApp(
+  MediaQuery(
     data: MediaQueryData(disableAnimations: still),
     child: Scaffold(
       body: SiteNavigationFrame(
@@ -82,7 +83,7 @@ Widget frame(
           strip: false,
           dock: dock,
           float: float,
-          arrowTab: false,
+          arrowTab: arrowTab,
           tabCountButton: false,
           stripButton: false,
         ),
@@ -190,6 +191,27 @@ void main() {
     await long.up();
     await settleRealApp(tester);
     expect(find.byType(SiteSidebar), findsOneWidget);
+  });
+
+  testWidgets('TAB-032 a pull ends with the arrow tab: hidden mid-pull, as '
+      'the drawer opening hides it on an iPhone, no sliver of the sidebar is '
+      'left when the tab is back', (tester) async {
+    await tester.pumpWidget(frame(SidebarDock.none, arrowTab: true));
+    final pull = await tester.startGesture(
+      tester.getCenter(find.byType(SidebarArrowTab)),
+    );
+    await pull.moveBy(const Offset(40, 0));
+    await tester.pump();
+    await pull.moveBy(const Offset(10, 0));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('panel')), findsOneWidget);
+
+    await tester.pumpWidget(frame(SidebarDock.none));
+    await pull.up();
+    await tester.pumpWidget(frame(SidebarDock.none, arrowTab: true));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('panel')), findsNothing);
+    expect(find.byType(SidebarArrowTab), findsOneWidget);
   });
 
   testWidgets('squares by default: the site on screen opens its tabs (TAB-034)', (
