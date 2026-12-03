@@ -359,8 +359,8 @@ packages:
     dependency: "direct main"
     description:
       path: flutter_inappwebview
-      ref: "v6.2.0-beta.3-privacy-v13.19"
-      resolved-ref: "56f877cdc2f66862be6d515952fb8699d135306c"
+      ref: "v6.2.0-beta.3-privacy-v13.20"
+      resolved-ref: "c128e2e07b597f238e985e01c2ce36e88bb42482"
       url: "https://github.com/theoden8/flutter_inappwebview"
     source: git
     version: "6.2.0-beta.3"
@@ -368,8 +368,8 @@ packages:
     dependency: "direct dev"
     description:
       path: flutter_inappwebview_android
-      ref: "v6.2.0-beta.3-privacy-v13.19"
-      resolved-ref: "56f877cdc2f66862be6d515952fb8699d135306c"
+      ref: "v6.2.0-beta.3-privacy-v13.20"
+      resolved-ref: "c128e2e07b597f238e985e01c2ce36e88bb42482"
       url: "https://github.com/theoden8/flutter_inappwebview"
     source: git
     version: "1.2.0-beta.3"
@@ -385,8 +385,8 @@ packages:
     dependency: "direct overridden"
     description:
       path: flutter_inappwebview_ios
-      ref: "v6.2.0-beta.3-privacy-v13.19"
-      resolved-ref: "56f877cdc2f66862be6d515952fb8699d135306c"
+      ref: "v6.2.0-beta.3-privacy-v13.20"
+      resolved-ref: "c128e2e07b597f238e985e01c2ce36e88bb42482"
       url: "https://github.com/theoden8/flutter_inappwebview"
     source: git
     version: "1.2.0-beta.3"
@@ -394,8 +394,8 @@ packages:
     dependency: "direct overridden"
     description:
       path: flutter_inappwebview_linux
-      ref: "v6.2.0-beta.3-privacy-v13.19"
-      resolved-ref: "56f877cdc2f66862be6d515952fb8699d135306c"
+      ref: "v6.2.0-beta.3-privacy-v13.20"
+      resolved-ref: "c128e2e07b597f238e985e01c2ce36e88bb42482"
       url: "https://github.com/theoden8/flutter_inappwebview"
     source: git
     version: "0.1.0-beta.2"
@@ -403,8 +403,8 @@ packages:
     dependency: "direct dev"
     description:
       path: flutter_inappwebview_macos
-      ref: "v6.2.0-beta.3-privacy-v13.19"
-      resolved-ref: "56f877cdc2f66862be6d515952fb8699d135306c"
+      ref: "v6.2.0-beta.3-privacy-v13.20"
+      resolved-ref: "c128e2e07b597f238e985e01c2ce36e88bb42482"
       url: "https://github.com/theoden8/flutter_inappwebview"
     source: git
     version: "1.2.0-beta.3"
@@ -412,8 +412,8 @@ packages:
     dependency: "direct overridden"
     description:
       path: flutter_inappwebview_platform_interface
-      ref: "v6.2.0-beta.3-privacy-v13.19"
-      resolved-ref: "56f877cdc2f66862be6d515952fb8699d135306c"
+      ref: "v6.2.0-beta.3-privacy-v13.20"
+      resolved-ref: "c128e2e07b597f238e985e01c2ce36e88bb42482"
       url: "https://github.com/theoden8/flutter_inappwebview"
     source: git
     version: "1.4.0-beta.3"
