@@ -16,8 +16,8 @@ import AppIntents
 
 #if !canImport(FlutterMacOS)
   /// A plain view over the window from the moment a scene comes to the front
-  /// with a shortcut's launch already in the App Group (iOS 18 stores it
-  /// before the app is brought forward, `OpenSiteIntent.openAppWhenRun`),
+  /// with a shortcut's launch already in the App Group (`OpenSiteIntent`
+  /// stores it before the app is brought forward),
   /// so the site the app was left on is not drawn before Flutter's own cover
   /// (HS-006). Lifted when Dart says its cover is drawn, or after `cap`.
   /// Main thread only (BUG-007: none-shared).

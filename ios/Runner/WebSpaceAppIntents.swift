@@ -106,22 +106,17 @@ struct SiteEntityQuery: EntityQuery {
 }
 
 /// App Intent the user invokes from Shortcuts.app / Spotlight / Siri to open
-/// a specific WebSpace site. `perform()` stashes the chosen siteId in the App
-/// Group, where the cold launch and each resume read it. On iOS 18 and later
-/// it runs before the app is brought forward and then opens it
-/// (`ShowWebSpaceIntent`), so the app knows the site from its first frame
-/// (HS-006); elsewhere iOS runs it once the app is already in front, so it
-/// also tells a running app at once, since the resume may have looked first.
+/// a specific WebSpace site. `perform()` runs before the app is brought
+/// forward, stashes the chosen siteId in the App Group, where the cold launch
+/// and each resume read it, and then opens the app (`ShowWebSpaceIntent`), so
+/// the app knows the site from its first frame (HS-006). It also tells a
+/// running app at once. `openAppWhenRun` must be a constant: App Intents
+/// reads it at build time.
 @available(iOS 16, macOS 13, *)
 struct OpenSiteIntent: AppIntent {
   static var title: LocalizedStringResource = "Open Site"
   static var description = IntentDescription("Open a WebSpace site by name.")
-  static var openAppWhenRun: Bool {
-    #if os(iOS)
-      if #available(iOS 18, *) { return false }
-    #endif
-    return true
-  }
+  static var openAppWhenRun: Bool = false
 
   @Parameter(title: "Site")
   var target: SiteEntity
