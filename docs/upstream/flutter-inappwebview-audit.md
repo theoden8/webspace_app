@@ -345,3 +345,89 @@ from `WebKitWebView.h.in` on `webkitglib/2.48`, present on `webkitglib/2.50`. It
 is the only symbol actually forcing our 2.50 floor, so PR #2781's guard should
 free the `debian:sid-slim` pin on its own. The full Linux job is still the proof,
 but the second symbol in that comment was never a reason.
+
+## Audit 2026-12-03
+
+**Fork ref:** `v6.2.0-beta.3-privacy-v13.20`, read with the fork branch
+`agent/tender-albattani-1io7zb` that carries the fixes below.
+**Baseline:** unchanged, `merge-base(fork, upstream/master)` = `17527cae`.
+Upstream master has not moved since the first audit.
+
+**Method changes.** The issues endpoint is closed to this session, so issues
+were harvested through GitHub search (`repo:pichillilorenzo/flutter_inappwebview
+is:issue`, sorted both ways by created and updated), which also returns each
+body. Upstream's stale bot has closed most issues touched since 2026-09-06
+without a fix, so **closed is not fixed**: a closure counts only with a linked
+commit. Nobody with merge rights has acted on the tracker since the first
+audit (#2946 asks whether the project is dead), so every fix we need is a fork
+patch.
+
+**Coverage:** the 58 issues created or updated since 2026-09-06 and the 42
+open PRs updated since 2026-09-07. Of the open issues, 76 were not yet recorded
+here; the shipped-platform ones among them are triaged below or listed under
+"Still owed".
+
+### Affects us, fixed in the fork
+
+Each fix is a commit on the fork branch, kept with its contributor's authorship
+where upstream wrote it, and held by a gate in the fork's `verify/`
+(`npm run verify`).
+
+| # | Title | Evidence | Fix |
+|---|---|---|---|
+| 2945 | App killed when the renderer goes away during `dispose()` | fork `InAppWebView.java` `dispose()` swaps in a `WebViewClient` with no `onRenderProcessGone`, whose default `false` makes Chromium kill the app; our renderer recovery ([BUG-002](../bugs/002-black-screen.md)) disposes the dead view exactly then | cherry-picked PR #2947; `verify/renderer_gone.test.mjs` holds every client to answering it |
+| 2893 | `ClassCastException` in `setAlgorithmicDarkeningAllowed` | called unconditionally in `prepare()` (`InAppWebView.java:543` at our ref), so a vendor WebView with the wrapped settings class crashed every WebView we build; the same cast sits under all 36 `WebSettingsCompat` calls, 2 guarded | one `CompatSettings` funnel for all 36 (supersedes PR #2894's one site); `verify/compat_settings.test.mjs`. On such a device the UA-CH metadata override is now skipped and logged, where it crashed before ([UAID-005](../../openspec/changes/upstream-webview-defects/specs/user-agent-identity/spec.md) still owes the fail-closed half) |
+| 2940 | iOS/macOS `callHandler` leaks an unhandled rejection after dispose | fork `JavaScriptBridgeJS.swift` discards WebKit's `postMessage` promise; the page sees `unhandledrejection` on every disposal of a focused view | cherry-picked PR #2941; `verify/apple_bridge.test.mjs` runs the bridge each Swift file builds in Node |
+| (PR 2900) | `WebResourceError.fromMap` null check on an unknown error code | generated `fromMap` ends in `!`; a native code the enum lacks threw inside `onReceivedError` | cherry-picked; `flutter_inappwebview_platform_interface/test/web_resource_error_test.dart` |
+
+### Affects us, owed
+
+| # | Title | Verdict | Evidence | Next |
+|---|---|---|---|---|
+| 2849 | `HeadlessInAppWebView` crashes on a cold engine (`Must be started before we block!`) | AFFECTS, high | `UserContentController.java:189,213,295` call `addDocumentStartJavaScript` gated only on the feature flag; our wake builds a headless check in an engine started with no activity (`WorkerFlutterEngine.kt`, `lib/services/headless_site_check.dart:81`), and the router probe builds one early (`lib/services/proxy_router_probe.dart:55`) | the issue's interim try/catch would drop the scripts and load the site without our shims: fail open. Wait for engine start-up (`WebViewCompat.startUpWebView`, experimental in webkit 1.14) before building a headless view, or refuse the load |
+| 2843 | `onWebViewCreated` never fires on ~50% of release cold starts | MAYBE, high | release builds only, stops with `javaScriptBridgeEnabled: false`; the reporter links #2849. We leave the bridge on | needs a release build on a device |
+| — | 20 more generated `fromMap` enum reads end in `!` | AFFECTS on a new OS value | same shape as PR 2900, in `PermissionRequest`, `ConsoleMessage`, `ShowFileChooserRequest`, `WebMessage` and others; the fork's `verify/README.md` lists them | a fallback in the generator, then a gate over the `.g.dart` files |
+
+### Watch list
+
+- **#2939, #2950, #2889, #2837**: Android surfaces that go black or white, or
+  repaint partly, after a background, a reload or a long lock. We run hybrid
+  composition (`WebViewFactory.hybridComposition`) under Impeller, the
+  reporters' combination. Compositor-side, so no fork read settles them; the
+  [BUG-001](../bugs/001-white-screen.md) lineage is where one would land.
+- **#2904**: Linux abort on a robust mutex when a view is disposed mid-playback,
+  WPE 2.48 and 2.52. We dispose views with media playing on every unload.
+  WPE-side teardown; needs a reproduction.
+- **#2943 (PR)**: iOS JS panels always answered. Real
+  (`NSInternalInconsistencyException` when a panel is never answered), and we
+  leave real alerts to the plugin's dialog (`lib/services/webview.dart:881`).
+  It also calls a pending paused-timers handler early, which is the path
+  PAUSE-030 leans on, so take it only after a device run.
+
+### Cleared, with the reason
+
+| # | Reason |
+|---|---|
+| 2903 | The fork issues the initial load from the content-filter callback (`in_app_webview.cc:320-334` at our ref), and every exit of `applyContentFilters` and `ContentBlockerHandler::setContentBlockers` calls back. |
+| 2814, 2896, 2884, 2938, 2957, 2956, 2963, 2959, 2937, 2936, 2906, 2899, 2953, 2786, 2838, 2806 | Windows: not shipped. |
+| 2955, 2737, 2702 | Web: not shipped. |
+| 2942, 2949, 2961 | Gradle 9 / AGP 9 build changes; our AGP is 8.13.1. Due at the next AGP bump. |
+| 2951, 2841, 2842, 2902 | Swift Package Manager adoption; we build through CocoaPods. |
+| 2946, 2958 | Another fork advertised; not a defect report. |
+| 2907, 2885, 2944, 2822 | Not defect reports (the last is our own showcase). |
+
+### Still owed
+
+Open on shipped platforms, older than the first audit, and recorded nowhere
+here, so they need a first read: 1684, 1974, 2019, 2066, 2502, 2536, 2590,
+2636, 2659, 2660, 2667, 2700, 2720, 2742, 2769, 2778, 2782, 2787, 2793, 2797,
+2804, 2813, 2815, 2820, 2824, 2831, 2835, 2846, 2852, 2895. First by likely
+reach: 2720 (local HTML failing after a background, iOS: our file-import
+sites), 2804 (passkey prompt: passkey-support), 2536 (CWE-502), 2831 (iOS 26
+location prompt: per-site-location), 2700 (task 6.2 already pins it, verdict
+unrecorded).
+
+Open PRs worth a read for the next pass: #2954 (Android pending resource
+callbacks on dispose; we keep the latch disarmed, task 4.1), #2908 to #2911
+(`takeScreenshot`), #2901 (prompt cleanup on dispose), #2960 (Linux WPE
+backends and frame rendering, overlaps #2881).
