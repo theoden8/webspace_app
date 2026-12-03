@@ -793,39 +793,6 @@
       }
     }
   },
-  "addSiteAddSuggestedTitle": "Add Suggested Site",
-  "@addSiteAddSuggestedTitle": {
-    "description": "Title of the dialog for adding a new suggested site shortcut"
-  },
-  "addSiteNameLabel": "Name",
-  "@addSiteNameLabel": {
-    "description": "Label for the name field when adding a suggested site"
-  },
-  "addSiteUrlLabel": "URL",
-  "@addSiteUrlLabel": {
-    "description": "Label for the URL field when adding a suggested site"
-  },
-  "addSiteAddNamedTitle": "Add {name}",
-  "@addSiteAddNamedTitle": {
-    "description": "Title of the dialog for adding a specific suggested site, with the site name",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "addSiteSiteUrlLabel": "Site URL",
-  "@addSiteSiteUrlLabel": {
-    "description": "Label for the URL field in the add-suggested-site dialog"
-  },
-  "addSiteIncognitoOn": "Incognito mode on",
-  "@addSiteIncognitoOn": {
-    "description": "Tooltip when the incognito toggle in the add-site dialog is enabled"
-  },
-  "addSiteIncognitoOff": "Incognito mode off",
-  "@addSiteIncognitoOff": {
-    "description": "Tooltip when the incognito toggle in the add-site dialog is disabled"
-  },
   "addSiteScreenTitle": "Add Site",
   "@addSiteScreenTitle": {
     "description": "App bar title of the add-site screen"
@@ -849,31 +816,6 @@
   "addSiteSchemeTip": "Tip: enter a full URL with scheme (e.g. https://) or just a domain",
   "@addSiteSchemeTip": {
     "description": "Hint text below the add-site input explaining URL entry"
-  },
-  "addSiteSuggestedSitesHeader": "Suggested Sites",
-  "@addSiteSuggestedSitesHeader": {
-    "description": "Header above the grid of suggested site shortcuts"
-  },
-  "addSiteAddSuggestedTooltip": "Add suggested site",
-  "@addSiteAddSuggestedTooltip": {
-    "description": "Tooltip for the button that opens the add-suggested-site dialog"
-  },
-  "addSiteRemoveSuggestionTitle": "Remove {name}?",
-  "@addSiteRemoveSuggestionTitle": {
-    "description": "Title of the confirmation dialog for removing a suggested site",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "addSiteRemoveSuggestionBody": "Remove this site from suggestions?",
-  "@addSiteRemoveSuggestionBody": {
-    "description": "Body of the confirmation dialog for removing a suggested site"
-  },
-  "addSiteNoSuggestions": "No suggested sites",
-  "@addSiteNoSuggestions": {
-    "description": "Placeholder shown when the suggested sites grid is empty"
   },
   "appSettingsTitle": "App Settings",
   "@appSettingsTitle": {
