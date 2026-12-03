@@ -413,8 +413,11 @@ class.
 ```
 
 `--resume` keeps `build/formal`: the printed model and each schedule shard are
-reused while [`input_key.py`](input_key.py)'s key over every committable file
-is the one they were made under, and TLC, the replay and TLAPS answer from
+reused while [`input_key.py`](input_key.py)'s key is the one they were made
+under: the printed model's over every committable file, a shard's over the
+files the schedules test can read (what it imports, the asset trees, the
+pubspec, and each file its sources name by path), so editing a script, a
+document or `levels.tsv` keeps every shard. TLC, the replay and TLAPS answer from
 their memos. On a machine that may be replaced mid-run, point `FORMAL_CACHE`
 and `TLAPM_CACHE_DIR` at a path that outlives it.
 
