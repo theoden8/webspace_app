@@ -212,8 +212,9 @@ Available on iOS 16+ / macOS 13+. On older OS versions the intent type is compil
 **Given** WebSpace is in the background on iOS with site B on screen
 **When** the user taps site A's Shortcut
 **Then** `OpenSiteIntent` runs without opening the app (`openAppWhenRun` false), stores A's launch in the App Group, and then opens the app (`ShowWebSpaceIntent`)
-**And** as the scene enters the foreground with a launch pending, a native view covers the window, so B is not drawn
-**And** the native view is lifted once the app's own cover is drawn (`launchCovered`), or after 1.5 s
+**And** as the launch is stored, while the app is still in the background, a native view covers the window and iOS is asked to retake its snapshot (`requestSceneSessionRefresh`), so the picture iOS animates the app in with is not B
+**And** a scene that enters the foreground with a launch pending and no cover up raises one then
+**And** the native view is lifted once a frame is drawn after the app's own cover is up (`launchCovered`), or 1.5 s after the scene comes forward
 **And** on macOS the intent runs the same way, with no native cover
 
 ---
@@ -674,7 +675,7 @@ The rule is the same for a cold launch (including after the app was killed) and 
 **Then** a cover hides the page from the first frame the app paints after reading the shortcut, with no fade in: A's card in the library design, a plain surface in the legacy one
 **And** B is sent away and A switched to under it, at home only if its Always open Home is on
 **And** the card fades only once A is on screen (or at `Motion.launchHold`, as every switch's card)
-**And** what the app paints before it reads the shortcut, and the snapshot iOS shows while it brings the app forward, are outside this: the app does not know the shortcut until the OS has handed it over
+**And** on Android, what the app paints before it reads the shortcut is outside this: the app does not know the shortcut until the OS has handed it over; on iOS the shortcut is handed over before the app comes forward (HS-008's "The shortcut is stored before the app comes forward")
 
 #### Scenario: Non-shortcut cold launch is unchanged
 

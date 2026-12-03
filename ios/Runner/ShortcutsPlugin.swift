@@ -15,47 +15,74 @@ import AppIntents
 #endif
 
 #if !canImport(FlutterMacOS)
-  /// A plain view over the window from the moment a scene comes to the front
-  /// with a shortcut's launch already in the App Group (`OpenSiteIntent`
-  /// stores it before the app is brought forward),
-  /// so the site the app was left on is not drawn before Flutter's own cover
-  /// (HS-006). Lifted when Dart says its cover is drawn, or after `cap`.
+  /// A plain view over the window while a shortcut's launch is pending, so
+  /// the site the app was left on is not seen before Flutter's own cover
+  /// (HS-006): raised as `OpenSiteIntent` stores the launch while the app is
+  /// away, else as a scene comes to the front with one stored. Lifted when
+  /// Dart says its cover is drawn, or `cap` after the scene comes forward.
   /// Main thread only (BUG-007: none-shared).
   final class LaunchCover {
     private static let cap: TimeInterval = 1.5
     private var view: UIView?
     private var raised = 0
-    private var observer: NSObjectProtocol?
+    private var observers: [NSObjectProtocol] = []
 
     init() {
-      observer = NotificationCenter.default.addObserver(
-        forName: UIScene.willEnterForegroundNotification, object: nil, queue: .main
-      ) { [weak self] note in
-        guard let scene = note.object as? UIWindowScene else { return }
-        self?.raiseIfLaunchPending(over: scene)
-      }
+      let center = NotificationCenter.default
+      observers = [
+        center.addObserver(
+          forName: ShortcutsPlugin.launchPending, object: nil, queue: .main
+        ) { [weak self] _ in
+          self?.raiseWhileAway()
+        },
+        center.addObserver(
+          forName: UIScene.willEnterForegroundNotification, object: nil, queue: .main
+        ) { [weak self] note in
+          guard let scene = note.object as? UIWindowScene else { return }
+          self?.enter(scene)
+        },
+      ]
     }
 
     deinit {
-      if let observer { NotificationCenter.default.removeObserver(observer) }
+      for observer in observers { NotificationCenter.default.removeObserver(observer) }
     }
 
-    private func raiseIfLaunchPending(over scene: UIWindowScene) {
-      guard view == nil,
-        AppGroup.defaults?.string(forKey: AppGroup.pendingShortcutSiteIdKey) != nil,
-        let window = scene.windows.first
+    /// The intent stores a launch before it brings the app forward. iOS
+    /// animates the app in from its snapshot of the last screen, so the
+    /// cover goes up while the app is still away and the snapshot is taken
+    /// again with it.
+    private func raiseWhileAway() {
+      let app = UIApplication.shared
+      guard app.applicationState != .active,
+        let scene = app.connectedScenes.lazy.compactMap({ $0 as? UIWindowScene }).first,
+        raise(over: scene)
       else { return }
-      let cover = UIView(frame: window.bounds)
-      cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-      cover.backgroundColor = .systemBackground
-      window.addSubview(cover)
-      view = cover
+      app.requestSceneSessionRefresh(scene.session)
+    }
+
+    private func enter(_ scene: UIWindowScene) {
+      if view == nil {
+        guard AppGroup.defaults?.string(forKey: AppGroup.pendingShortcutSiteIdKey) != nil,
+          raise(over: scene)
+        else { return }
+      }
       raised += 1
       let mine = raised
       DispatchQueue.main.asyncAfter(deadline: .now() + Self.cap) { [weak self] in
         guard let self, self.raised == mine else { return }
         self.lift()
       }
+    }
+
+    private func raise(over scene: UIWindowScene) -> Bool {
+      guard view == nil, let window = scene.windows.first else { return false }
+      let cover = UIView(frame: window.bounds)
+      cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+      cover.backgroundColor = .systemBackground
+      window.addSubview(cover)
+      view = cover
+      return true
     }
 
     func lift() {

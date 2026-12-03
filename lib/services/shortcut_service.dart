@@ -4,6 +4,7 @@ import 'package:webspace/settings/site_ids.dart';
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show compute, visibleForTesting;
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/services.dart';
 import 'package:webspace/services/channel_reply.dart';
 import 'package:webspace/services/launcher_tile_engine.dart';
@@ -173,11 +174,13 @@ class ShortcutService {
 
   static final _pending = StreamController<void>.broadcast();
 
-  /// The app's own cover is drawn, or no launch needs one: iOS lifts the
-  /// native cover it raised as the app came forward with a launch pending
-  /// (HS-006).
+  /// The app's own cover is up, or no launch needs one: once the next frame
+  /// is drawn, iOS lifts the native cover it raised for a pending launch
+  /// (HS-006). A frame waits while the app is in the background, so a call
+  /// made there lifts nothing before the app paints again.
   static Future<void> launchCovered() async {
     if (!hostIsIOS) return;
+    await SchedulerBinding.instance.endOfFrame;
     switch (await _channel.ask<void>('launchCovered')) {
       case Answered() || PlatformRefused() || NoPlugin():
         return;
