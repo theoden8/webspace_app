@@ -705,20 +705,26 @@ whose cache restore matched nothing takes master's newest one
 runs cold.
 
 A run of `activation.tla` is keyed by what its world can reach instead
-([world_key.py](world_key.py)): the hand-written modules whole, and of each printed
-module its text outside the definitions and every definition reached from the config and
-from that text, except the actions the world cannot take. An action needs what its guard
+([world_key.py](world_key.py)): of each module, its comments blanked, the text outside
+the definitions and every definition reached from the config and from that text, except
+the actions the world cannot take; a hand-written module with a top-level definition that
+does not start at column 0 is kept whole. An action needs what its guard
 needs of the constants (`activation_footprints.tsv`, which the printer computes from the
 guard it prints, as the footprint gate holds), so where the world's constants
 (`activation_worlds.tsv`) do not give it, it is false in every state and a formula over
 it reads the same whatever its text. A change to a table step only some worlds take reruns
 those worlds: one to the wake's `Background` reruns the 15 that can wake, and the 24
 mutant runs, whose tables print no needs and so cut nothing: 39 of the 111, the base
-config not among them. A step every world takes (`Tap`) still reruns all. The text no
+config not among them. A step every world takes (`Tap`) still reruns all. A hand-written definition is cut the
+same way: `Unwakeable`, which only the wake's step names, reruns the worlds that can wake,
+128 of 301 and 2.6 of 20.9 hours of TLC, where keeping `activation_base.tla` whole reran
+them all; a comment reruns none. The text no
 world reaches still parses in every full verify: the proofs extend the whole model. The script
 checks itself on every run (a change to one such action must move the keys of exactly the
-runs that load it and can take it), and two planted mistakes in the key, one cutting that
-action everywhere and one keeping every module whole, must each fail that check.
+runs that load it and can take it, and so must a change to a hand-written definition only
+actions name; a comment before every definition must move none), and four planted
+mistakes in the key, cutting that action everywhere, keeping every module whole, keeping
+the hand-written modules whole and keying the comments, must each fail that check.
 
 ## Adding a spec: "does it mix?"
 

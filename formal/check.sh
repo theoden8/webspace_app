@@ -860,14 +860,14 @@ if reporting; then
     echo "FAIL: the world key's self-test" >&2
     exit 1
   fi
-  for plant in cut whole; do
+  for plant in cut whole hand comments; do
     if activation_runs | cut -f1,4 |
         python3 world_key.py --spec activation.tla --self-test --plant "$plant" >/dev/null; then
       echo "FAIL: the world key's self-test passed a key planted with $plant" >&2
       exit 1
     fi
   done
-  echo "  OK   planted: a key that cuts a world's action, and one that keeps every module whole, are caught by its self-test"
+  echo "  OK   planted: a key that cuts a world's action, one that keeps every module whole, one that keeps the hand-written modules whole and one that keys the comments are caught by its self-test"
 fi
 
 section "TRACE CONFORMANCE" "code stayed inside the model"
