@@ -22,23 +22,53 @@ enum FlowKind {
 /// made (`pace`): a step declares its calls from here and a fake can only
 /// report one of these, so neither side can name a call the other lacks.
 enum PlatformCall {
-  webViewClearCache('WebViewController.clearCache'),
-  webViewSaveState('WebViewController.saveState'),
-  webViewPause('WebViewController.pause'),
-  webViewResume('WebViewController.resume'),
-  webViewEvaluateJavascript('WebViewController.evaluateJavascript'),
+  webViewClearCache(
+    'WebViewController.clearCache',
+    fork: [(channel: _webView, methods: ['clearCache'], on: _everywhere)],
+  ),
+  webViewSaveState(
+    'WebViewController.saveState',
+    fork: [(channel: _webView, methods: ['saveState'], on: _everywhere)],
+  ),
+  webViewPause(
+    'WebViewController.pause',
+    fork: [(channel: _webView, methods: ['pauseTimers'], on: {ForkPlatform.ios})],
+  ),
+  webViewResume(
+    'WebViewController.resume',
+    fork: [(channel: _webView, methods: ['resumeTimers'], on: {ForkPlatform.ios})],
+  ),
+  webViewEvaluateJavascript(
+    'WebViewController.evaluateJavascript',
+    fork: [(channel: _webView, methods: ['evaluateJavascript'], on: _everywhere)],
+  ),
   cookiesGet('CookieManager.getCookies'),
-  cookiesGetAll('CookieManager.getAllCookies'),
-  cookieSet('CookieManager.setCookie'),
+  cookiesGetAll(
+    'CookieManager.getAllCookies',
+    fork: [
+      (channel: _cookies, methods: ['getAllCookies'], on: _apple),
+      (channel: _cookies, methods: ['getCookies'], on: _notApple),
+    ],
+  ),
+  cookieSet(
+    'CookieManager.setCookie',
+    fork: [(channel: _cookies, methods: ['setCookie'], on: _everywhere)],
+  ),
   cookieDelete('CookieManager.deleteCookie'),
-  cookiesDeleteAll('CookieManager.deleteAllCookies'),
+  cookiesDeleteAll(
+    'CookieManager.deleteAllCookies',
+    fork: [(channel: _cookies, methods: ['deleteAllCookies'], on: _everywhere)],
+  ),
   cookiesDeleteAllForUrl('CookieManager.deleteAllCookiesForUrl'),
   cookieStoreLoad('CookieSecureStorage.loadCookiesForSite'),
   cookieStoreSave('CookieSecureStorage.saveCookiesForSite'),
   cookieStoreRemoveOrphans('CookieSecureStorage.removeOrphanedCookies'),
   containerIsSupported('ContainerNative.isSupported'),
   containerGetOrCreate('ContainerNative.getOrCreateContainer'),
-  containerDelete('ContainerNative.deleteContainer'),
+  containerDelete(
+    'ContainerNative.deleteContainer',
+    fork: [(channel: _containers, methods: ['deleteContainer'], on: _everywhere)],
+  ),
   containerClearData('ContainerNative.clearContainerData'),
   containerList('ContainerNative.listContainers'),
   navStateSave('WebViewStateStorage.saveState'),
@@ -51,10 +81,19 @@ enum PlatformCall {
   htmlImportRead('HtmlImportStorage.preloadOne'),
   webspaceSave('ShellStore.saveSelectedWebspaceId'),
   routerSetRoutes('ProxyRouter.refreshRoutes'),
-  proxyOverride('ProxyController.setProxyOverride'),
+  proxyOverride(
+    'ProxyController.setProxyOverride',
+    fork: [(channel: _proxy, methods: ['setProxyOverride'], on: {ForkPlatform.android})],
+  ),
   nestedScreen('Navigator.push'),
-  headlessOpen('HeadlessInAppWebView.run'),
-  headlessClose('HeadlessInAppWebView.dispose'),
+  headlessOpen(
+    'HeadlessInAppWebView.run',
+    fork: [(channel: _headless, methods: ['run'], on: _everywhere)],
+  ),
+  headlessClose(
+    'HeadlessInAppWebView.dispose',
+    fork: [(channel: _headlessView, methods: ['dispose'], on: _everywhere)],
+  ),
   wakeSettle('BackgroundWake.settle'),
   dnsFetch('DnsBlockService.fetchLevel'),
   connectivity('ConnectivityService.isOnline'),
@@ -63,11 +102,46 @@ enum PlatformCall {
   siteSetCommit('PageHost.commitSites'),
   frame('SchedulerBinding.endOfFrame');
 
-  const PlatformCall(this.label);
+  const PlatformCall(this.label, {this.fork = const []});
 
   /// `Interface.method`, as a log line names it.
   final String label;
+
+  /// The flutter_inappwebview fork's channels the call crosses, one per
+  /// set of platforms that sends the same methods; none for a call answered
+  /// above the fork (the app's stores, its own plugins). Printed as
+  /// `platform_contract.tsv`, which the fork's `verify/` holds to its
+  /// handlers.
+  final List<ForkCall> fork;
 }
+
+/// A platform the fork answers on, as its packages are named.
+enum ForkPlatform { android, ios, macos, linux }
+
+/// A platform call as the fork sees it: the channel, `*` for a view's own
+/// id, the methods the call sends there in order, and the platforms the
+/// app makes it on.
+typedef ForkCall = ({
+  String channel,
+  List<String> methods,
+  Set<ForkPlatform> on,
+});
+
+const _everywhere = {
+  ForkPlatform.android,
+  ForkPlatform.ios,
+  ForkPlatform.macos,
+  ForkPlatform.linux,
+};
+const _apple = {ForkPlatform.ios, ForkPlatform.macos};
+const _notApple = {ForkPlatform.android, ForkPlatform.linux};
+const _webView = 'com.pichillilorenzo/flutter_inappwebview_*';
+const _cookies = 'com.pichillilorenzo/flutter_inappwebview_cookiemanager';
+const _containers =
+    'com.pichillilorenzo/flutter_inappwebview_containercontroller';
+const _proxy = 'com.pichillilorenzo/flutter_inappwebview_proxycontroller';
+const _headless = 'com.pichillilorenzo/flutter_headless_inappwebview';
+const _headlessView = 'com.pichillilorenzo/flutter_headless_inappwebview_*';
 
 /// The branch a step took, named as `formal/activation.tla` names it.
 enum StepOutcome {
