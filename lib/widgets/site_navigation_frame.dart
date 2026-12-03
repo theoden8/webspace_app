@@ -488,7 +488,7 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
                     box.maxHeight - SidebarArrowTab.size.height,
                   ),
                   child: IgnorePointer(
-                    child: ArrowTabFace(
+                    child: ArrowTabFace.docked(
                       color: Theme.of(context).colorScheme.primary,
                       onColor: Theme.of(context).colorScheme.onPrimary,
                     ),

@@ -37,7 +37,12 @@ class SidebarArrowTab extends StatefulWidget {
     this.exclusion,
   });
 
-  static const Size size = Size(18, 60);
+  /// Where a finger takes the tab: the face, and room around it a finger
+  /// just beside it lands in, which draws nothing over the page.
+  static const Size size = Size(40, 80);
+
+  /// What the tab shows, on the left of [size] and centred in its height.
+  static const Size face = Size(18, 60);
 
   final VoidCallback onTap;
 
@@ -75,8 +80,16 @@ class _SidebarArrowTabState extends State<SidebarArrowTab> {
     if (box is! RenderBox || !box.hasSize) return;
     final ratio = View.of(context).devicePixelRatio;
     final rect = (box.localToGlobal(Offset.zero) & box.size);
-    unawaited(_exclusion.keep(Rect.fromLTRB(rect.left * ratio,
-        rect.top * ratio, rect.right * ratio, rect.bottom * ratio)));
+    unawaited(
+      _exclusion.keep(
+        Rect.fromLTRB(
+          rect.left * ratio,
+          rect.top * ratio,
+          rect.right * ratio,
+          rect.bottom * ratio,
+        ),
+      ),
+    );
   }
 
   @override
@@ -87,10 +100,12 @@ class _SidebarArrowTabState extends State<SidebarArrowTab> {
         if (!mounted) return;
         final messenger = ScaffoldMessenger.maybeOf(context);
         if (messenger == null) return;
-        unawaited(ArrowDragHint.maybeShow(
-          messenger,
-          message: AppLocalizations.of(context).sidebarArrowDragHint,
-        ));
+        unawaited(
+          ArrowDragHint.maybeShow(
+            messenger,
+            message: AppLocalizations.of(context).sidebarArrowDragHint,
+          ),
+        );
       });
     }
   }
@@ -132,9 +147,9 @@ class _SidebarArrowTabState extends State<SidebarArrowTab> {
         },
         onLongPressStart: switch (widget.lift) {
           final lift? => (d) {
-              unawaited(HapticFeedback.mediumImpact());
-              lift.onLift(d.globalPosition);
-            },
+            unawaited(HapticFeedback.mediumImpact());
+            lift.onLift(d.globalPosition);
+          },
           null => null,
         },
         onLongPressMoveUpdate: switch (widget.lift) {
@@ -157,7 +172,10 @@ class _SidebarArrowTabState extends State<SidebarArrowTab> {
           }
           _drag = _Drag.none;
         },
-        child: ArrowTabFace(color: scheme.primary, onColor: scheme.onPrimary),
+        child: ArrowTabFace.docked(
+          color: scheme.primary,
+          onColor: scheme.onPrimary,
+        ),
       ),
     );
   }
@@ -165,26 +183,39 @@ class _SidebarArrowTabState extends State<SidebarArrowTab> {
 
 /// How the arrow tab looks, on the edge or lifted.
 class ArrowTabFace extends StatelessWidget {
-  const ArrowTabFace({super.key, required this.color, required this.onColor});
+  const ArrowTabFace({super.key, required this.color, required this.onColor})
+    : docked = false;
+
+  /// The face where it sits in a docked tab's [SidebarArrowTab.size].
+  const ArrowTabFace.docked({
+    super.key,
+    required this.color,
+    required this.onColor,
+  }) : docked = true;
 
   final Color color;
   final Color onColor;
+  final bool docked;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: color,
-        elevation: 3,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.horizontal(
-            right: Radius.circular(Radii.xl),
-          ),
-        ),
-        child: SizedBox(
-          width: SidebarArrowTab.size.width,
-          height: SidebarArrowTab.size.height,
-          child: Icon(Icons.chevron_right, size: 16, color: onColor),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final face = Material(
+      color: color,
+      elevation: 3,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.horizontal(right: Radius.circular(Radii.xl)),
+      ),
+      child: SizedBox.fromSize(
+        size: SidebarArrowTab.face,
+        child: Icon(Icons.chevron_right, size: 16, color: onColor),
+      ),
+    );
+    if (!docked) return face;
+    return SizedBox.fromSize(
+      size: SidebarArrowTab.size,
+      child: Align(alignment: Alignment.centerLeft, child: face),
+    );
+  }
 }
 
 /// The strip along the left edge a lifted control docks in, lit while it
@@ -205,7 +236,10 @@ class DockZone extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(left: BorderSide(color: color, width: 3)),
             gradient: LinearGradient(
-              colors: [color.withValues(alpha: 0.3), color.withValues(alpha: 0)],
+              colors: [
+                color.withValues(alpha: 0.3),
+                color.withValues(alpha: 0),
+              ],
             ),
           ),
           child: const SizedBox(width: NavigationLift.dockZone),
