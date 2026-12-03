@@ -74,7 +74,7 @@ String _topPage(String frameUrl) => '''
           window.__sec.top = { error: 'no-handler' };
           return;
         }
-        window.__sec.top = r;
+        window.__sec.top = (typeof r === 'string') ? JSON.parse(r) : r;
       }).catch(function(e) { window.__sec.top = { error: String(e) }; });
     })();
   })();
@@ -103,7 +103,7 @@ String _framePage() => '''
           if (n < 40) return setTimeout(go, 150);
           return report({ error: 'no-handler' });
         }
-        report(r);
+        report((typeof r === 'string') ? JSON.parse(r) : r);
       }).catch(function(e) { report({ error: String(e) }); });
     })();
   })();
@@ -181,10 +181,13 @@ void main() {
                   config: config,
                   frame: data,
                 );
-                return {
+                // A JSON string, not a Map: the Linux WPE bridge returns a
+                // Dart map to JS as an empty object, so the handler encodes
+                // and the page parses.
+                return jsonEncode({
                   'origin': from.origin.toString(),
                   'standing': from.standing.name,
-                };
+                });
               },
             );
           },
