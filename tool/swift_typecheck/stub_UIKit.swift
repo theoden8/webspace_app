@@ -28,6 +28,20 @@ open class UIApplication: NSObject {
     options: [UIApplication.OpenExternalURLOptionsKey: Any] = [:],
     completionHandler completion: ((Bool) -> Void)? = nil
   ) {}
+
+  // typedef NS_ENUM(NSInteger, UIApplicationState)
+  public enum State: Int {
+    case active, inactive, background
+  }
+
+  // @property(nonatomic, readonly) UIApplicationState applicationState;
+  open var applicationState: UIApplication.State { .active }
+
+  // @property(nonatomic, readonly) NSSet<UIScene *> *connectedScenes;
+  open var connectedScenes: Set<UIScene> { [] }
+
+  // - (void)requestSceneSessionRefresh:(UISceneSession *)sceneSession;
+  open func requestSceneSessionRefresh(_ sceneSession: UISceneSession) {}
 }
 
 // MARK: - UIResponder.h, UIScene.h, UISceneSession.h, UISceneOptions.h, UIOpenURLContext.h
@@ -41,6 +55,9 @@ open class UIScene: UIResponder {
     // @property (nonatomic, readonly, copy) NSSet<UIOpenURLContext *> *URLContexts;
     open var urlContexts: Set<UIOpenURLContext> { [] }
   }
+
+  // @property (nonatomic, readonly) UISceneSession *session;
+  open var session: UISceneSession { UISceneSession() }
 
   // UIKIT_EXTERN NSNotificationName const UISceneWillEnterForegroundNotification;
   public static let willEnterForegroundNotification =
