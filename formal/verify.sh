@@ -233,6 +233,14 @@ finish() {
   echo "Every formal check passed."
 }
 
+# timed <stage>: runs it and says how long it took, so a slow verify names
+# the stage to look at.
+timed() {
+  local start=$SECONDS
+  "$1"
+  printf '  TIME %s took %dm%02ds\n' "$1" $(((SECONDS - start) / 60)) $(((SECONDS - start) % 60))
+}
+
 case "$STAGE" in
   prepare) rm -rf "$OUT"; mkdir -p "$OUT"; prepare; lean ;;
   schedules) schedules ;;
@@ -243,16 +251,16 @@ case "$STAGE" in
   all)
     if [ "$RESUME" -eq 0 ]; then rm -rf "$OUT"; fi
     mkdir -p "$OUT"
-    prepare
-    if [ "$FAST" -eq 0 ]; then schedules; fi
-    lean
+    timed prepare
+    if [ "$FAST" -eq 0 ]; then timed schedules; fi
+    timed lean
     if [ "$FAST" -eq 1 ]; then
       FORMAL_MODEL="$OUT/model" FORMAL_ONLY=ACTIVATION "$ROOT/formal/check.sh"
     else
-      models
-      steps
-      proofs
-      finish
+      timed models
+      timed steps
+      timed proofs
+      timed finish
     fi
     ;;
 esac
