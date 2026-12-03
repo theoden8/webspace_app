@@ -18,6 +18,7 @@ import 'package:webspace/services/step_table.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
 
+import 'helpers/isolations.dart';
 import 'helpers/mock_secure_storage.dart';
 import 'helpers/model_fixture.dart';
 
@@ -46,7 +47,9 @@ SiteRuntime _runtime(
   List<String> loaded = const [],
   SiteId? shown,
 }) {
-  final r = SiteRuntime()..applied(SitesLoaded(sites));
+  final r = SiteRuntime()
+    ..isolation = fakeSharedJar()
+    ..applied(SitesLoaded(sites));
   WebViewModel byId(SiteId id) => r.models.singleWhere((m) => m.siteId == id);
   r.seed(
     loaded: [for (final id in loaded) byId(SiteId(id))],

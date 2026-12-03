@@ -12,6 +12,7 @@ import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
 
+import 'helpers/isolations.dart';
 import 'helpers/mock_secure_storage.dart';
 import 'helpers/model_fixture.dart';
 
@@ -84,7 +85,7 @@ void main() {
   late SiteSetCommit commit;
 
   setUp(() {
-    sites = SiteRuntime();
+    sites = SiteRuntime()..isolation = fakeSharedJar();
     host = _Host(sites);
     commit = SiteSetCommit(sites, host: host);
   });
@@ -142,7 +143,7 @@ void main() {
       SiteUnarchived.new,
     ];
     for (final change in changes) {
-      sites = SiteRuntime();
+      sites = SiteRuntime()..isolation = fakeSharedJar();
       host = _Host(sites);
       commit = SiteSetCommit(sites, host: host);
       final a = _site('a');
