@@ -660,7 +660,13 @@ checkpoint TLC finished writing there passes `-recover`, with as many workers as
 TLC keeps a trace file per worker and recovers only with all of them. A run that ends, by a verdict or
 a failed recovery, deletes its checkpoint, so only a cut-short run's survives. The verdict
 is the run's whatever its starts, since a recovered run explores the states the checkpoint
-had not. It is off by default because a checkpoint copies the state queue beside the run's
+had not. Its coverage is not: TLC counts only the actions a recovered run takes after the
+checkpoint, and the footprint gate would call a pair no world takes that one did. So with
+checkpoints a run reports coverage every minute or two into a log beside them, and a
+recovery first hands on the last whole report the cut-short segment printed after its last
+checkpoint, which counts everything taken before it, or starts afresh where it printed none
+(`coverage_carry.py`, with a self-test that plants each mistake). The run's log ends with
+the reports it was handed, and a kept run recovered without them runs again. It is off by default because a checkpoint copies the state queue beside the run's
 own. A suite also prunes the run directories a restart left behind (each records the boot
 and the shell that made it). The runner's tests hold all of this with a fake TLC
 (`test/js/formal_runner.test.js`).
