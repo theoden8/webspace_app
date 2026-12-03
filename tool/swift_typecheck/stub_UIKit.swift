@@ -41,6 +41,51 @@ open class UIScene: UIResponder {
     // @property (nonatomic, readonly, copy) NSSet<UIOpenURLContext *> *URLContexts;
     open var urlContexts: Set<UIOpenURLContext> { [] }
   }
+
+  // UIKIT_EXTERN NSNotificationName const UISceneWillEnterForegroundNotification;
+  public static let willEnterForegroundNotification =
+    Notification.Name("UISceneWillEnterForegroundNotification")
+}
+
+// MARK: - UIWindowScene.h, UIWindow.h, UIView.h, UIColor.h
+
+// @interface UIWindowScene : UIScene
+open class UIWindowScene: UIScene {
+  // @property (nonatomic, readonly) NSArray<UIWindow *> *windows;
+  open var windows: [UIWindow] { [] }
+}
+
+// @interface UIView : UIResponder
+open class UIView: UIResponder {
+  // typedef NS_OPTIONS(NSUInteger, UIViewAutoresizing)
+  public struct AutoresizingMask: OptionSet {
+    public let rawValue: UInt
+    public init(rawValue: UInt) { self.rawValue = rawValue }
+    public static let flexibleWidth = AutoresizingMask(rawValue: 1 << 1)
+    public static let flexibleHeight = AutoresizingMask(rawValue: 1 << 4)
+  }
+
+  // - (instancetype)initWithFrame:(CGRect)frame;
+  public init(frame: CGRect) {}
+  // @property(nonatomic) CGRect bounds;
+  open var bounds: CGRect = .zero
+  // @property(nonatomic) UIViewAutoresizing autoresizingMask;
+  open var autoresizingMask: AutoresizingMask = []
+  // @property(nullable, nonatomic, copy) UIColor *backgroundColor;
+  open var backgroundColor: UIColor?
+  // - (void)addSubview:(UIView *)view;
+  open func addSubview(_ view: UIView) {}
+  // - (void)removeFromSuperview;
+  open func removeFromSuperview() {}
+}
+
+// @interface UIWindow : UIView
+open class UIWindow: UIView {}
+
+// @interface UIColor : NSObject
+open class UIColor: NSObject {
+  // @property (class, nonatomic, readonly) UIColor *systemBackgroundColor;
+  open class var systemBackground: UIColor { UIColor() }
 }
 
 // @interface UISceneSession : NSObject <NSSecureCoding>

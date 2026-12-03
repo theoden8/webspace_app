@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:webspace/services/shortcut_service.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/widgets/launch_zoom.dart';
@@ -18,7 +19,13 @@ class EntryCover {
     required Future<Object?> until,
   }) {
     unawaited(until.then((_) => lift()));
+    _drawn();
   }
+
+  /// Once the frame with the cover is on screen, the native one iOS raised
+  /// for a pending launch is no longer needed.
+  void _drawn() => unawaited(WidgetsBinding.instance.endOfFrame
+      .then((_) => ShortcutService.launchCovered()));
 
   /// The library's card a site's entry runs under; null in the legacy design.
   final LaunchZoomState? Function() card;
@@ -50,6 +57,7 @@ class EntryCover {
     required Future<void> Function() show,
   }) async {
     _covering.value = true;
+    _drawn();
     decided(site);
     Future<void> uncover() => show().whenComplete(lift);
     final zoom = card();
