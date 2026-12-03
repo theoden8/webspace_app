@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webspace/controllers/backup_controller.dart';
 import 'package:webspace/services/settings_backup.dart';
+import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/settings/web_extension_backup.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/widgets/backup_prompts.dart';
@@ -89,11 +90,11 @@ void main() {
       ),
       exportedAt: DateTime(2026),
     );
-    final answer = DialogBackupPrompts(context).reviewImport(backup);
+    final answer = DialogBackupPrompts(context).reviewImport(backup, listed: const {});
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'Selected backup sites replace their matching current sites. Uncheck one to keep its current version. Importing every backup site also replaces the site list.',
+        'Selected backup sites replace their matching current sites. Uncheck one to keep its current version. Your other sites stay.',
       ),
       findsOneWidget,
     );
@@ -171,7 +172,7 @@ void main() {
       themeMode: 0,
       exportedAt: DateTime(2026),
     );
-    final answer = DialogBackupPrompts(context).reviewImport(backup);
+    final answer = DialogBackupPrompts(context).reviewImport(backup, listed: const {});
     await tester.pumpAndSettle();
     await tester.tap(find.text('Choose what to restore'));
     await tester.pumpAndSettle();
@@ -231,7 +232,7 @@ void main() {
       themeMode: 0,
       exportedAt: DateTime(2026),
     );
-    final answer = DialogBackupPrompts(context).reviewImport(backup);
+    final answer = DialogBackupPrompts(context).reviewImport(backup, listed: const {});
     await tester.pumpAndSettle();
     await tester.tap(find.text('Choose what to restore'));
     await tester.pumpAndSettle();
@@ -287,7 +288,7 @@ void main() {
       themeMode: 0,
       exportedAt: DateTime(2026),
     );
-    final answer = DialogBackupPrompts(context).reviewImport(backup);
+    final answer = DialogBackupPrompts(context).reviewImport(backup, listed: const {});
     await tester.pumpAndSettle();
     await tester.tap(find.text('Import').last);
     final choices = (await answer)!;
@@ -307,7 +308,7 @@ void main() {
     );
     final folderAnswer = DialogBackupPrompts(
       context,
-    ).reviewImport(folderBackup);
+    ).reviewImport(folderBackup, listed: const {});
     await tester.pumpAndSettle();
     await tester.tap(find.text('Import').last);
     final folderChoices = (await folderAnswer)!;
@@ -315,4 +316,81 @@ void main() {
     expect(folderChoices.siteIndices, isEmpty);
     expect(folderChoices.webspaceIndices, {0});
   });
+
+  testWidgets('the restore review marks a backup site that replaces a '
+      'listed one (BACKUP-017)', (tester) async {
+    late BuildContext context;
+    await pumpLocalized(
+      tester,
+      home: Builder(
+        builder: (c) {
+          context = c;
+          return const SizedBox();
+        },
+      ),
+    );
+    final backup = SettingsBackup(
+      version: 1,
+      sites: const [
+        {'siteId': 'a', 'name': 'Alpha'},
+        {'siteId': 'b', 'name': 'Beta'},
+      ],
+      webspaces: const [],
+      themeMode: 0,
+      exportedAt: DateTime(2026),
+    );
+    final answer = DialogBackupPrompts(
+      context,
+    ).reviewImport(backup, listed: {SiteId('a')});
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose what to restore'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sites'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ExpansionTile, 'Alpha'),
+        matching: find.text('Replaces a current site'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ExpansionTile, 'Beta'),
+        matching: find.text('Replaces a current site'),
+      ),
+      findsNothing,
+    );
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import').last);
+    expect((await answer)!.siteIndices, {0, 1});
+  });
+
+  for (final (label, yes) in const [('Replace', true), ('Cancel', false)]) {
+    testWidgets('replacing listed sites names them and answers $yes on '
+        '$label (BACKUP-017)', (tester) async {
+      late BuildContext context;
+      await pumpLocalized(
+        tester,
+        home: Builder(
+          builder: (c) {
+            context = c;
+            return const SizedBox();
+          },
+        ),
+      );
+      final answer = DialogBackupPrompts(context).confirmReplaceSites([
+        WebViewModel(initUrl: 'https://a.test', name: 'Alpha'),
+        WebViewModel(initUrl: 'https://b.test', name: 'Beta'),
+      ]);
+      await tester.pumpAndSettle();
+      expect(find.text('Replace current sites?'), findsOneWidget);
+      expect(find.text('Alpha'), findsOneWidget);
+      expect(find.text('Beta'), findsOneWidget);
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(await answer, yes);
+    });
+  }
 }

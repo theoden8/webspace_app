@@ -186,6 +186,13 @@ forced restart).
 **And** its in-memory cookies / localStorage are intact (within the live native session)
 **And** on the shared jar the switch leaves the incognito site loaded, though the new webspace does not show it, since it keeps nothing in the jar to save (`test/activation_schedules_test.dart`, "a switch keeps an incognito site it stops showing (INC-007)"; `formal/activation.tla`'s `Inv_SwitchSparesIncognito` and its `switchdropsincognito` mutant)
 
+#### Scenario: Incognito state preserved across a settings import
+
+**Given** an incognito site is loaded and signed in on the shared jar
+**When** the user imports a backup, which empties the jar
+**Then** the import sets the site's share back from memory and leaves it loaded (ISO-015)
+**And** the site opens again signed in (`test/activation_schedules_test.dart`, "an import keeps a loaded incognito site signed in (INC-007)"; `formal/activation.tla`'s `importdropsheld` mutant)
+
 #### Scenario: Incognito state preserved across app background-resume
 
 **Given** an incognito site is loaded

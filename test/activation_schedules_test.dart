@@ -71,6 +71,25 @@ const _mixedIncognito = (
   incognito: ['other.test'],
 );
 
+/// [_mixed] with its second site incognito, on a base domain of its own,
+/// which an import world keeps listed (the third site joins).
+const _secondIncognito = (
+  hosts: ['one.example.com', 'private.test', 'other.test'],
+  pool: <String>[],
+  containers: false,
+  incognito: ['private.test'],
+);
+
+/// Two incognito sites on base domains of their own, both listed in an
+/// import world (the third site joins), so an import keeps both loaded and
+/// sets each share back in turn.
+const _twoIncognito = (
+  hosts: ['private.test', 'other.test', 'one.example.com'],
+  pool: <String>[],
+  containers: false,
+  incognito: ['private.test', 'other.test'],
+);
+
 /// Three sites on three base domains, so all three stay loaded together
 /// on the shared jar.
 const _threeBases = (
@@ -725,16 +744,15 @@ const _tabDeleteAlphabet = <SiteAction>[
   Tap(0),
 ];
 
-/// An import beside the flows on the sites it carries and drops: it carries
+/// An import beside the flows on the sites it carries and keeps: it carries
 /// site 1 again and brings site 3, which starts off the list, and site 2
-/// leaves (BACKUP-003). On the shared jar it saves site 1's share before
-/// it empties the jar (ISO-015); with containers it deletes site 2's once
-/// the frame has unmounted its webview (CONT-010).
+/// stays (BACKUP-003, BACKUP-017). On the shared jar it saves the share of
+/// each loaded site before it empties the jar (ISO-015).
 const _importSetups = <String, List<SiteAction>>{
   'site 1 signed in on screen': _signedInOnScreen,
   'site 2 signed in behind site 1': [Tap(1), Login(1), Tap(0)],
-  // Site 2 is the one a backup leaves out: a partial restore keeps it
-  // listed, so its session must be saved before the jar empties.
+  // Site 2 is the one a backup leaves out: the import keeps it listed, so
+  // its session must be saved before the jar empties.
   'site 2, which the backup leaves out, signed in on screen': [
     Tap(1),
     Login(1),
@@ -1558,34 +1576,28 @@ void main() {
     });
   }
 
-  // A whole restore and a partial one, which keeps the listed sites the
-  // backup does not carry (ImportScope.merge).
+  // An import keeps the listed sites the backup does not carry
+  // (BACKUP-017).
   for (final cookies in ['shared jar', 'containers']) {
-    for (final (scope, merges) in const [
-      ('an import', false),
-      ('a partial restore', true),
-    ]) {
-      for (final MapEntry(key: setupName, value: setup)
-          in _importSetups.entries) {
-        _scheduleTest('$scope, $cookies, $setupName: every schedule holds',
-            body: () async {
-          for (var length = 1; length <= _importLength; length++) {
-            for (final script in _scripts(length, alphabet: _importAlphabet)) {
-              await _expectEvery(
-                world: () => ActivationWorld(
-                  cookies == 'containers' ? _mixedContainers : _mixed,
-                  joins: true,
-                  imports: true,
-                  importMerges: merges,
-                ),
-                setup: setup,
-                script: script,
-                preemptions: _preemptions,
-              );
-            }
+    for (final MapEntry(key: setupName, value: setup)
+        in _importSetups.entries) {
+      _scheduleTest('an import, $cookies, $setupName: every schedule holds',
+          body: () async {
+        for (var length = 1; length <= _importLength; length++) {
+          for (final script in _scripts(length, alphabet: _importAlphabet)) {
+            await _expectEvery(
+              world: () => ActivationWorld(
+                cookies == 'containers' ? _mixedContainers : _mixed,
+                joins: true,
+                imports: true,
+              ),
+              setup: setup,
+              script: script,
+              preemptions: _preemptions,
+            );
           }
-        });
-      }
+        }
+      });
     }
   }
 
@@ -1747,6 +1759,53 @@ void main() {
         );
       });
     }
+    // Site 2 is incognito, its session only in the jar and in memory: the
+    // import empties the jar, sets its share back and keeps it loaded, so
+    // it opens again signed in (INC-007, ISO-015).
+    _scheduleTest(
+      'an import keeps a loaded incognito site signed in (INC-007)',
+      body: () async {
+        await _expectEvery(
+          world: () =>
+              ActivationWorld(_secondIncognito, joins: true, imports: true),
+          setup: const [Tap(1), Login(1), Tap(0), Login(0)],
+          script: const [ImportBackup(), Tap(1)],
+          preemptions: _onePast,
+        );
+      },
+    );
+    _scheduleTest(
+      'an import sets back the share of each loaded incognito site (INC-007)',
+      body: () async {
+        await _expectEvery(
+          world: () =>
+              ActivationWorld(_twoIncognito, joins: true, imports: true),
+          setup: const [Tap(0), Login(0), Tap(1), Login(1)],
+          script: const [ImportBackup()],
+          preemptions: _onePast,
+        );
+      },
+    );
+    // A jar that refuses the share set back: the session is lost, the
+    // import lands all the same (ISO-014).
+    _scheduleTest(
+      'an import whose set-back the jar refuses lands (ISO-014)',
+      body: () async {
+        await _expectEvery(
+          world: () =>
+              ActivationWorld(_secondIncognito, joins: true, imports: true),
+          setup: const [
+            Tap(1),
+            Login(1),
+            Tap(0),
+            Login(0),
+            Fails(Fault.jarWrite),
+          ],
+          script: const [ImportBackup()],
+          preemptions: _onePast,
+        );
+      },
+    );
   });
 
   group('tab import regressions', () {
@@ -1809,11 +1868,20 @@ void main() {
 
   group('planted frame mistakes', () {
     for (final m in FrameMistake.values) {
-      final (:setup, :script, :undeclared) = switch (m) {
+      final (:setup, :script, :undeclared, :imports) = switch (m) {
         FrameMistake.deleteDropKeepsWebView => (
           setup: _deleteSetups['site 1 on screen']!,
           script: const <SiteAction>[Delete()],
           undeclared: 'built, hist in deleteDropReply',
+          imports: false,
+        ),
+        // A site the import brings back is appended after the listed ones
+        // (BACKUP-017).
+        FrameMistake.importLandKeepsRows => (
+          setup: const <SiteAction>[Tap(0)],
+          script: const <SiteAction>[Delete(), ImportBackup()],
+          undeclared: 'rows in importLandReply',
+          imports: true,
         ),
       };
       _scheduleTest('${m.name} is caught', body: () async {
@@ -1822,6 +1890,8 @@ void main() {
             world: () => ActivationWorld(
               _mixedContainers,
               deletes: true,
+              joins: imports,
+              imports: imports,
               declared: frameMistake(m),
             ),
             setup: setup,

@@ -410,14 +410,10 @@ JoinOne == {3}
 \* And arriving under a listed site's id (SEC-044).
 ClashOne == {3}
 \* The import configs': the backup carries site 1, signed in on screen at
-\* the start, and brings site 3, off the list (JoinOne); site 2 leaves.
+\* the start, and brings site 3, off the list (JoinOne); site 2 stays.
 ImportOne == {1, 3}
-\* Beside an open archive (ArchiveOne): it carries site 1 alone, so the
-\* archive's site leaves with site 2.
+\* Beside an open archive (ArchiveOne): it carries site 1 alone.
 ImportKeep == {1}
-\* A partial restore's (ImportScope.merge): the listed sites it does not
-\* carry stay.
-ImportMerging == TRUE
 
 \* R8, ARCH-016: no two listed sites share an id, so a lookup by id names
 \* one site.

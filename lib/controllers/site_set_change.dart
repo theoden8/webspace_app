@@ -227,39 +227,27 @@ final class SitesMoved extends FunnelChange {
   final int to;
 }
 
-/// What an import does with the listed sites its backup does not carry,
-/// read off the list as the import lands, so a site listed meanwhile counts
-/// (BACKUP-003).
-enum ImportScope {
-  /// A whole restore: every listed site the backup does not carry leaves.
-  replace,
-
-  /// A partial restore: every listed site stays, and the backup's sites
-  /// join the list or take the place of the listed ones they share an id
-  /// with; its webspaces merge into the listed ones.
-  merge,
-}
-
-/// A settings import replaced the sites and webspaces (`SiteImport`), the
-/// listed ones it does not carry as [scope] says.
+/// A settings import put the backup's sites and webspaces in (`SiteImport`):
+/// a backup site takes the place of the listed one it shares an id with,
+/// the others join the list, and every listed site it does not carry stays,
+/// read off the list as the import lands, so a site listed meanwhile stays
+/// too (BACKUP-003, BACKUP-017).
 final class SitesReplaced extends SiteDrop {
   const SitesReplaced({
     required this.sites,
     required this.webspaces,
-    required this.selectedWebspaceId,
     required this.closed,
-    required this.scope,
     this.restoreCookiesForSiteIds = const {},
   });
 
   /// The backup's sites.
   final List<WebViewModel> sites;
-  final ImportScope scope;
 
-  /// The archives' turn the replace lands in, every archive closed.
+  /// The archives' turn the import lands in, every archive closed.
   final ArchivesClosed closed;
+
+  /// The backup's webspaces, merged into the listed ones.
   final List<Webspace> webspaces;
-  final WebspaceId? selectedWebspaceId;
 
   /// Explicit opt-in to replace a matching site's non-secure cookies.
   final Set<SiteId> restoreCookiesForSiteIds;

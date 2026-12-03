@@ -12,6 +12,7 @@ import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
 
+import 'helpers/isolations.dart';
 import 'helpers/mock_secure_storage.dart';
 import 'helpers/model_fixture.dart';
 
@@ -84,7 +85,7 @@ void main() {
   late SiteSetCommit commit;
 
   setUp(() {
-    sites = SiteRuntime();
+    sites = SiteRuntime()..isolation = fakeSharedJar();
     host = _Host(sites);
     commit = SiteSetCommit(sites, host: host);
   });
@@ -126,10 +127,8 @@ void main() {
       SiteRemoved.new,
       (_) => const SitesMoved(0, to: 1),
       (_) => SitesReplaced(
-        scope: ImportScope.replace,
         sites: [_site('c')],
         webspaces: [Webspace(id: WebspaceId('w'), name: 'w', siteIds: [SiteId('c')])],
-        selectedWebspaceId: WebspaceId('w'),
         closed: ArchivesClosed.inTest(),
       ),
       (_) => ArchiveOpened(
@@ -144,7 +143,7 @@ void main() {
       SiteUnarchived.new,
     ];
     for (final change in changes) {
-      sites = SiteRuntime();
+      sites = SiteRuntime()..isolation = fakeSharedJar();
       host = _Host(sites);
       commit = SiteSetCommit(sites, host: host);
       final a = _site('a');
@@ -165,7 +164,7 @@ void main() {
   test('the reconcile (LIR-034) runs before ineligible hosted tabs close',
       () async {
     await commit.landed(
-      SitesReplaced(scope: ImportScope.replace, sites: [_site('a')], webspaces: const [], selectedWebspaceId: null, closed: ArchivesClosed.inTest()),
+      SitesReplaced(sites: [_site('a')], webspaces: const [], closed: ArchivesClosed.inTest()),
     );
     expect(host.calls.indexOf('reconcile'), greaterThan(-1));
     expect(host.calls.indexOf('reconcile'),
@@ -197,7 +196,7 @@ void main() {
     expect(host.calls, contains('sweep'));
     host.calls.clear();
     await commit.landed(
-      SitesReplaced(scope: ImportScope.replace, sites: [_site('c')], webspaces: const [], selectedWebspaceId: null, closed: ArchivesClosed.inTest()),
+      SitesReplaced(sites: [_site('c')], webspaces: const [], closed: ArchivesClosed.inTest()),
     );
     expect(host.calls, contains('sweep'));
   });

@@ -245,32 +245,54 @@ enum FrameMistake {
   /// The delete's drop leaves out the webview it lets go, as its table did
   /// before the step replay found it.
   deleteDropKeepsWebView,
+
+  /// The import's landing leaves the rows alone, as its table did before a
+  /// site the import brings back was appended after the listed ones
+  /// (BACKUP-017).
+  importLandKeepsRows,
 }
+
+/// [table] with [step] declaring every write but those of [variables].
+StepTable<W, P> _withoutWrites<W, P extends Enum>(
+  StepTable<W, P> table, {
+  required ActivationStep step,
+  required Set<ModelVar> variables,
+}) => _withArms(
+  table,
+  step: step,
+  arms: (s) => Step(
+    s.name,
+    holds: s.holds,
+    granted: s.granted,
+    call: Call(
+      run: (_) async {},
+      writes: [
+        for (final w in s.call!.writes)
+          if (!variables.contains(w.variable)) w,
+      ],
+      reads: s.call!.reads,
+    ),
+    pick: s.pick,
+    site: s.site,
+    tab: s.tab,
+    branches: s.branches,
+    otherwise: s.otherwise,
+  ),
+);
 
 Tables frameMistake(FrameMistake m) => switch (m) {
   FrameMistake.deleteDropKeepsWebView => _with(
-    delete: _withArms(
+    delete: _withoutWrites(
       tables.delete,
       step: ActivationStep.deleteDropReply,
-      arms: (s) => Step(
-        s.name,
-        holds: s.holds,
-        granted: s.granted,
-        call: Call(
-          run: (_) async {},
-          writes: [
-            for (final w in s.call!.writes)
-              if (w.variable != ModelVar.built && w.variable != ModelVar.hist)
-                w,
-          ],
-          reads: s.call!.reads,
-        ),
-        pick: s.pick,
-        site: s.site,
-        tab: s.tab,
-        branches: s.branches,
-        otherwise: s.otherwise,
-      ),
+      variables: {ModelVar.built, ModelVar.hist},
+    ),
+  ),
+  FrameMistake.importLandKeepsRows => _with(
+    import: _withoutWrites(
+      tables.import,
+      step: ActivationStep.importLandReply,
+      variables: {ModelVar.rows},
     ),
   ),
 };

@@ -257,7 +257,14 @@ extension TablePrint<W, P extends Enum> on StepTable<W, P> {
       turn: _turnOf(s, awaited: awaited),
       reads: reads,
       writes: writes,
-      needs: {...?s.enabled?.needs, ...?s.pick?.from.needs},
+      needs: {
+        ...?s.enabled?.needs,
+        ...?s.pick?.from.needs,
+        // The launch's turn is queued only by a cold launch's `Init`
+        // (`Launched_<Lock>`), which no guard of the step reads.
+        if (s.environment && s.granted != null)
+          (of: ModelConst.coldStart, set: true),
+      },
       guard: {...?s.enabled?.reads.vars},
       arms: [for (final (i, arm) in arms.indexed) row(arm, at: i)],
     );

@@ -7,6 +7,7 @@ import 'package:webspace/settings_import_engine.dart';
 import 'package:webspace/services/web_extension_backup_engine.dart';
 import 'package:webspace/services/web_extension_package_engine.dart';
 import 'package:webspace/settings/byte_size.dart';
+import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/settings/web_extension_backup.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/widgets/confirm_dialog.dart';
@@ -308,7 +309,10 @@ class DialogBackupPrompts implements BackupPrompts {
   }
 
   @override
-  Future<BackupRestoreChoices?> reviewImport(SettingsBackup backup) {
+  Future<BackupRestoreChoices?> reviewImport(
+    SettingsBackup backup, {
+    required Set<SiteId> listed,
+  }) {
     final loc = AppLocalizations.of(context);
     var sites = backup.includesSites;
     var appSettings = backup.includesAppSettings;
@@ -660,6 +664,10 @@ class DialogBackupPrompts implements BackupPrompts {
                               ? backup.sites[i]['name'] as String
                               : loc.backupUnnamedSite(i + 1),
                         ),
+                        subtitle: listed.contains(
+                                SiteId.parse(backup.sites[i]['siteId']))
+                            ? Text(loc.backupSiteReplacesCurrent)
+                            : null,
                         children: selectedSites.contains(i)
                             ? [
                                 CheckboxListTile(
@@ -862,6 +870,28 @@ class DialogBackupPrompts implements BackupPrompts {
       ),
       confirmLabel: loc.homeImportAction,
       destructive: false,
+    );
+  }
+
+  @override
+  Future<bool> confirmReplaceSites(List<WebViewModel> sites) {
+    final loc = AppLocalizations.of(context);
+    final theme = Theme.of(context).textTheme;
+    return confirm(
+      context,
+      title: loc.backupReplaceSitesTitle,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(loc.backupReplaceSitesBody),
+          const SizedBox(height: Spacing.md),
+          for (final site in sites)
+            Text(site.getDisplayName(), style: theme.titleSmall),
+        ],
+      ),
+      confirmLabel: loc.backupReplaceSitesAction,
+      destructive: true,
     );
   }
 

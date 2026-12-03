@@ -47,6 +47,15 @@ const _mixedIncognito = (
   incognito: ['other.test'],
 );
 
+/// Site 2 incognito on its own base domain, which an import world keeps
+/// listed (site 3 joins).
+const _secondIncognito = (
+  hosts: ['one.example.com', 'private.test', 'other.test'],
+  pool: <String>[],
+  containers: false,
+  incognito: ['private.test'],
+);
+
 /// Sites 0 and 1 on one proxy and site 2 on another, under one
 /// process-wide proxy (PROXY-008).
 const WalkProxies _mismatched = (
@@ -383,39 +392,27 @@ _Catch _catching(Mutant m) => switch (m) {
     script: const [ImportBackup()],
     breaks: 'walk-0 lost cookies its page set, while unloaded',
   ),
+  Mutant.importdropsheld => _By(
+    world: (d) => ActivationWorld(
+      _secondIncognito,
+      joins: true,
+      imports: true,
+      declared: d,
+    ),
+    setup: const [Tap(1), Login(1), Tap(0), Login(0)],
+    script: const [ImportBackup()],
+    breaks: 'walk-1 lost cookies its page set, while loaded',
+  ),
   Mutant.importmergedrops => _By(
     world: (d) => ActivationWorld(
       _mixed,
       joins: true,
       imports: true,
-      importMerges: true,
       declared: d,
     ),
     setup: const [Tap(1), Login(1)],
     script: const [ImportBackup()],
     breaks: 'walk-1 lost cookies its page set',
-  ),
-  Mutant.importkeepsbox => _By(
-    world: (d) => ActivationWorld(
-      _mixedContainers,
-      joins: true,
-      imports: true,
-      declared: d,
-    ),
-    setup: const [Tap(1), Tap(0)],
-    script: const [ImportBackup()],
-    breaks: _offTheList,
-  ),
-  Mutant.importnoframe => _By(
-    world: (d) => ActivationWorld(
-      _mixedContainers,
-      joins: true,
-      imports: true,
-      declared: d,
-    ),
-    setup: const [Tap(1)],
-    script: const [ImportBackup()],
-    breaks: _offTheList,
   ),
   Mutant.closenoframe => _By(
     world: (d) =>

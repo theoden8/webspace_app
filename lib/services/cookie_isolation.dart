@@ -795,22 +795,91 @@ class CookieIsolationEngine {
   }
 
   /// The jar emptied in its turn, then the flow goes on to [next]. The
-  /// restore places it, and so does an import.
+  /// restore places it, and so does an import, which first sets back the
+  /// shares its loaded incognito sites hold in memory at [held], when it
+  /// holds any (INC-001).
   static Step<W, P> nukeStep<W extends JarWorld, P extends Enum>(
     ActivationStep mark, {
     required P next,
+    P? held,
     required Refused<W, P> refused,
-  }) => Step(
-    mark,
-    holds: holdsTurn(),
-    call: Call.on(
-      _jarPort(),
-      run: (c) => c.api.empty(),
-      writes: [_jar<W>().becomes(Expr.none())],
-    ),
-    otherwise: Otherwise(StepOutcome.none, then: [], next: to(next)),
-    refused: refused,
-  );
+  }) {
+    final todo = Field<List<SiteId>, W>(FlowField.todo);
+    final kept = Field<List<SiteId>, W>(
+      FlowField.ls,
+    ).value.cap([incognitoOf<W>()]);
+    return Step(
+      mark,
+      holds: holdsTurn(),
+      call: Call.on(
+        _jarPort(),
+        run: (c) => c.api.empty(),
+        writes: [_jar<W>().becomes(Expr.none())],
+      ),
+      branches: [
+        if (held != null)
+          Branch(
+            StepOutcome.others,
+            when: ~kept.isEmpty,
+            then: [todo.becomes(kept)],
+            next: to(held),
+          ),
+      ],
+      otherwise: Otherwise(StepOutcome.none, then: [], next: to(next)),
+      refused: refused,
+    );
+  }
+
+  /// One held share set back into the emptied jar, a site at a time, then
+  /// the flow goes on to [next]: a loaded incognito site keeps what it had
+  /// though the jar was emptied under it (INC-001). A write the jar refuses
+  /// loses that cookie alone (ISO-014).
+  static Step<W, P> setHeldStep<W extends JarWorld, P extends Enum>(
+    ActivationStep mark, {
+    required P at,
+    required P next,
+  }) {
+    final todo = Field<List<SiteId>, W>(FlowField.todo);
+    final snap = Field<List<Cookie>, W>(FlowField.snap);
+    final each = Pick(todo.value);
+    final picked = each.it;
+    final last = todo.value.isOnly(picked);
+    final rest = todo.becomes(todo.value.without(picked));
+    return Step(
+      mark,
+      holds: holdsTurn(),
+      pick: each,
+      call: Call.on(
+        _jarPort(),
+        run: (c) => c.api.setKept(site: picked.run(c)),
+        writes: [
+          _jar<W>().becomes(
+            _jar<W>().value.union(_shareOf(picked, of: snap.value)),
+          ),
+        ],
+      ),
+      site: picked,
+      branches: [
+        Branch(StepOutcome.end, when: last, then: [rest], next: to(next)),
+      ],
+      otherwise: Otherwise(StepOutcome.more, then: [rest], next: to(at)),
+      refused: Refused(
+        refusal: jarRefusal,
+        when: _jarRefuses(),
+        then: [
+          rest,
+          Note(
+            (c) => LogTag.cookieIsolation.error(
+              'A held session for "${_siteIn(c, id: picked.run(c)).name}" '
+              'was refused a cookie as the jar was refilled',
+              sensitive: true,
+            ),
+          ),
+        ],
+        next: Expr.choose(when: last, then: to(next), otherwise: to(at)),
+      ),
+    );
+  }
   static const _tmp = Field<List<Cookie>, RestoreWorld>(FlowField.tmp);
   static const _target = Field<SiteId, RestoreWorld>(FlowField.site);
   static const _unrestored = Field<bool, RestoreWorld>(FlowField.unrestored);

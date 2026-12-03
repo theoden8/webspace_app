@@ -63,15 +63,14 @@ non-secure cookies are the backup's and its secure ones stay. Where there are
 containers, the backup's cookies SHALL reach the site's container with its
 webview's first controller, or the container never sees them.
 
-A partial restore (some of the backup's sites chosen) SHALL keep every listed
-site the backup does not carry, read off the list as the import lands, so a
-site listed while the import awaited stays with its container
-([`ImportScope.merge`](../../../lib/controllers/site_set_change.dart)). It
+A restore SHALL keep every listed site the backup does not carry (BACKUP-017),
+read off the list as the import lands, so a site listed while the import
+awaited stays with its container
+([`SiteRuntime.apply`](../../../lib/controllers/site_runtime.dart)). It
 SHALL keep the list's order: a carried site takes the place of the listed one
 it replaces, and the sites it brings onto the list follow. On the
-shared jar, the import SHALL save the share of every loaded site that stays
-listed before it empties the jar: a whole restore's carried sites, a partial
-restore's every one.
+shared jar, the import SHALL save the share of every loaded site before it
+empties the jar, since every listed site stays.
 
 #### Scenario: Import restores non-secure cookies
 
@@ -95,19 +94,19 @@ restore's every one.
 **Then** A holds the secure session and `backup`
 **And** where there are containers, A's first controller writes `backup` into its container
 
-#### Scenario: A partial restore keeps a site listed while it awaited
+#### Scenario: A restore keeps a site listed while it awaited
 
 **Given** sites B and C are on the list, C added after the restore began
-**When** a partial restore of a backup carrying only A lands
+**When** a restore of a backup carrying only A lands
 **Then** A, B and C are listed, and B's and C's containers remain
 
-#### Scenario: A partial restore keeps the session of a loaded site it leaves out
+#### Scenario: A restore keeps the session of a loaded site it leaves out
 
 **Given** the shared jar, and site B loaded and signed in
-**When** a partial restore of a backup carrying only A lands
+**When** a restore of a backup carrying only A lands
 **Then** B is listed and keeps its session: its share was saved before the import emptied the jar
 
-Tests: `test/activation_schedules_test.dart` ("a partial restore, shared jar, site 2, which the backup leaves out, signed in on screen"); `formal/check.sh` (`activation_imports_merge.cfg`, the `importmergedrops` mutant).
+Tests: `test/activation_schedules_test.dart` ("an import, shared jar, site 2, which the backup leaves out, signed in on screen"); `formal/check.sh` (`activation_imports.cfg`, the `importmergedrops` mutant).
 
 #### Scenario: Import keeps a carried site's own session
 
@@ -577,6 +576,52 @@ nothing outside it remain BACKUP-013, verified by its scenarios.
 **Given** any code outside `planSettingsImport`
 **When** it tries to build a `SettingsImportPlan`
 **Then** it does not compile, because the constructor is private
+
+---
+
+### Requirement: BACKUP-017 - A Restore Never Removes A Site The Backup Does Not Carry
+
+A restore SHALL NOT remove a listed site the backup does not carry, however
+many of the backup's sites the user chooses: a chosen backup site takes the
+place of the listed site it shares an id with, the others join the list, and
+every other listed site stays, with its container, its session and its row
+([`SiteImport`](../../../lib/controllers/site_import.dart),
+[`SiteRuntime.apply`](../../../lib/controllers/site_runtime.dart)). The
+backup's webspaces merge into the listed ones. There is no whole restore that
+replaces the list: one dropped every site a one-site backup lacked, so a site
+exported from its settings and imported back wiped every other site.
+
+Before anything is applied, `BackupController.import` SHALL name the listed
+sites a chosen backup site would replace and restore only once the user says
+yes (`BackupPrompts.confirmReplaceSites`); with none to replace it asks
+nothing. The review's site list marks each backup site that would replace a
+listed one.
+
+#### Scenario: A one-site export imported back keeps every other site
+
+**Given** sites A, B and C are listed
+**And** a backup exported from B's settings carries B alone
+**When** the user restores it and confirms replacing B
+**Then** A, B and C are listed in that order, B is the backup's copy, and A's
+  and C's models and containers are the ones they had
+(`test/site_import_test.dart`, `test/backup_import_confirm_test.dart`)
+
+#### Scenario: A restore asks before it replaces a listed site
+
+**Given** sites A, B and C are listed
+**And** a backup carries B under B's id
+**When** the user chooses B in the review
+**Then** the review marks B as replacing a current site
+**And** before anything is applied the app asks whether to replace the
+  current sites, naming B
+**And** a no leaves every listed site as it was, and nothing of the backup is applied
+(`test/backup_import_confirm_test.dart`, `test/backup_config_dialog_test.dart`)
+
+#### Scenario: A restore that replaces nothing asks nothing
+
+**Given** sites A, B and C are listed
+**When** the user restores a backup carrying only D
+**Then** no replace confirmation is shown, and A, B, C and D are listed
 
 ---
 

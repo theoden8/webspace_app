@@ -243,8 +243,8 @@ final class Delete extends SiteAction {
 }
 
 /// The user imports a backup that carries site 1 again and brings the
-/// page's last site, which starts off the list; site 2 leaves
-/// (`ImportSites`, `ImportOne`).
+/// page's last site, which starts off the list; site 2 stays (BACKUP-017,
+/// `ImportSites`, `ImportOne`).
 final class ImportBackup extends SiteAction {
   const ImportBackup();
   @override
@@ -612,7 +612,6 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     this.deletes = false,
     this.joins = false,
     this.imports = false,
-    this.importMerges = false,
     this.rehosts = false,
     this.pageLeaves = false,
     this.lateControllers = false,
@@ -795,13 +794,6 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
   /// container (`Importing`, `Frame`).
   final bool imports;
 
-  /// The import is a partial restore ([ImportScope.merge]): the listed
-  /// sites it does not carry stay (`ImportMerges`).
-  final bool importMerges;
-
-  /// The sites an import took off the list, as it found them.
-  final List<WebViewModel> _unlisted = [];
-
   /// The sites a backup carries, by number (`ImportOne`).
   Set<int> get _carried => {1, page.hosts.length};
 
@@ -810,8 +802,8 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     host: _WalkImportHost(this),
   );
 
-  /// The sites off the list: those a close, a delete or an import took,
-  /// and the one yet to join (`gone`), each once.
+  /// The sites off the list: those a close or a delete took, and the one
+  /// yet to join (`gone`), each once.
   Iterable<WebViewModel> get _offList => _byId([
     ..._followed.where(_gone),
     if (_joining case final j? when _gone(j)) j,
@@ -866,7 +858,6 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
         if (_siteNumber(m) == 1) m,
     ],
     if (imports) ...[
-      ..._unlisted,
       for (final m in sites.models)
         if (!_carried.contains(_siteNumber(m))) m,
     ],
@@ -1988,8 +1979,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
             '${pageLeaves ? '_page' : ''}'
             '${joins ? '_join' : ''}'
             '${imports ? '_import' : ''}'
-            '${imports && importMerges ? '_merge' : ''}'
-            '${page.incognito.isEmpty ? '' : '_incognito'}'
+            '${page.incognito.isEmpty ? '' : '_incognito${[for (final h in page.incognito) page.hosts.indexOf(h) + 1].join()}'}'
             '${_faults.isEmpty ? '' : '_fails_${[for (final f in _faults) f.name].join('_')}'}',
         constants: (
           sites: page.hosts.length,
@@ -2062,8 +2052,6 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
       ModelConst.deletable => set(deletes ? const [1] : const <int>[]),
       ModelConst.importing => set(imports ? _carried : const <int>[]),
       ModelConst.imports => null,
-      ModelConst.importMerges =>
-        imports && importMerges ? 'TRUE' : null,
       ModelConst.resettable => set(every),
       // A renderer dies only where the world builds webviews.
       ModelConst.rebuilt => set(_boxed || rehosts ? every : const <int>[]),
@@ -2168,6 +2156,18 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     _rowsAtDrop = _listedRows;
   }
 
+  /// The rows an import's landing leaves (`ImportedRows`): the listed rows
+  /// first, in order, then the rows off the list, in theirs, as the code
+  /// appends the sites the import brings back after the listed ones.
+  void _noteRowsAtImport() {
+    final listed = {for (final m in sites.models) _siteNumber(m)};
+    final rows = _rows;
+    _rowsAtDrop = [
+      ...rows.where(listed.contains),
+      ...rows.where((r) => !listed.contains(r)),
+    ];
+  }
+
   /// The sites a landing takes off the list leave the walk's sign-ins: what
   /// their pages signed in to goes with them (`signedIn \ gone`).
   void _forgetUnlisted() {
@@ -2191,18 +2191,24 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     }
   }
 
+  /// The backup lists its sites in the rows' order, so those it brings
+  /// back are appended in the order `ImportedRows` keeps them.
   Future<void> _importBackup() async {
+    final rows = _rows;
     await siteImport.replace(
       SitesReplaced(
         sites: [
-          for (final m in _byId([...sites.models, ..._offList]))
+          for (final m in _byId([...sites.models, ..._offList])
+            ..sort(
+              (a, b) => rows
+                  .indexOf(_siteNumber(a))
+                  .compareTo(rows.indexOf(_siteNumber(b))),
+            ))
             if (_carried.contains(_siteNumber(m)))
               _site(page.hosts[_siteNumber(m) - 1], id: m.siteId),
         ],
         webspaces: [...sites.webspaces],
-        selectedWebspaceId: sites.selectedWebspaceId,
         closed: ArchivesClosed.inTest(),
-        scope: importMerges ? ImportScope.merge : ImportScope.replace,
       ),
     );
   }
@@ -3240,7 +3246,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     // A site that left the list keeps its files until the startup orphan
     // sweep, which the walk does not run.
     final left = {
-      for (final m in {?_deleted, ..._archived, ..._unlisted})
+      for (final m in {?_deleted, ..._archived})
         if (!sites.models.hasKey(m))
           for (final t in m.tabs) m.stateKeyForTab(t.id),
     };
@@ -3983,15 +3989,12 @@ final class _WalkImportHost implements SiteImportHost {
 
   @override
   SiteSetStage stageSites(SiteDrop drop) {
-    final before = [...world.sites.models];
     return _WalkStage(
       world,
       drop: drop,
       before: () => world._noteRowsAtDrop(overwrite: false),
-      landed: () {
-        world._unlisted.addAll(before.where(world._gone));
-        world._forgetUnlisted();
-      },
+      landing: world._noteRowsAtImport,
+      landed: world._forgetUnlisted,
     );
   }
 
@@ -4010,14 +4013,17 @@ final class _WalkStage implements SiteSetStage {
     this.world, {
     required SiteDrop drop,
     required void Function() before,
+    void Function()? landing,
     void Function()? landed,
   }) : _inner = world._siteSetCommit.stage(drop),
        _before = before,
+       _landing = landing,
        _landed = landed;
 
   final ActivationWorld world;
   final SiteSetStage _inner;
   final void Function() _before;
+  final void Function()? _landing;
   final void Function()? _landed;
 
   @override
@@ -4029,6 +4035,7 @@ final class _WalkStage implements SiteSetStage {
 
   @override
   void land({required Commit commit}) {
+    _landing?.call();
     _inner.land(commit: commit);
     _landed?.call();
   }

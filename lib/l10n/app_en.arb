@@ -3471,9 +3471,9 @@
       }
     }
   },
-  "homeImportSettingsSessionsNote": "Your login sessions will be preserved for matching domains. Logins for removed sites will be cleared.",
+  "homeImportSettingsSessionsNote": "Your login sessions will be preserved for matching domains.",
   "@homeImportSettingsSessionsNote": {
-    "description": "Note in the import dialog explaining how login sessions are handled"
+    "description": "Note in the import dialog: a backup site that replaces a current site keeps its login sessions. Current sites the backup does not include stay, so no login is cleared."
   },
   "homeImportGlobalProxyWarning": "This backup sets an app-wide outbound proxy: {address}. Every site that has no proxy of its own will route through it.",
   "@homeImportGlobalProxyWarning": {
@@ -6540,8 +6540,16 @@
   "@backupPrefWebspacesLayout": {"description": "Name of an app setting in the backup review: whether the library's list of webspaces shows as a grid, a list or automatically."},
   "backupIndividualSites": "Individual sites",
   "@backupIndividualSites": {"description": "Heading in the backup import site picker."},
-  "backupReplaceSitesNote": "Selected backup sites replace their matching current sites. Uncheck one to keep its current version. Importing every backup site also replaces the site list.",
-  "@backupReplaceSitesNote": {"description": "Import summary warning: a selected site with the same ID replaces its current version; selecting all backup sites replaces the current site list."},
+  "backupReplaceSitesNote": "Selected backup sites replace their matching current sites. Uncheck one to keep its current version. Your other sites stay.",
+  "@backupReplaceSitesNote": {"description": "Import summary note: a selected backup site with the same ID as a current site replaces that site; every current site the backup does not include stays on the list."},
+  "backupSiteReplacesCurrent": "Replaces a current site",
+  "@backupSiteReplacesCurrent": {"description": "Subtitle under a backup site in the restore dialog's site list: this backup site has the same ID as a site already in the app, so restoring it replaces that site."},
+  "backupReplaceSitesTitle": "Replace current sites?",
+  "@backupReplaceSitesTitle": {"description": "Title of the confirmation shown before a restore that would replace sites already in the app with the backup's copies of them."},
+  "backupReplaceSitesBody": "The backup has its own copy of these sites. Restoring replaces them with it. Your other sites stay.",
+  "@backupReplaceSitesBody": {"description": "Body of the confirmation before a restore replaces current sites; the names of the sites it replaces are listed below this text."},
+  "backupReplaceSitesAction": "Replace",
+  "@backupReplaceSitesAction": {"description": "Confirm button of the dialog that asks whether a restore may replace the listed current sites with the backup's copies."},
   "backupRestoreContents": "Choose what to restore",
   "@backupRestoreContents": {"description": "Label or explanation in the backup creation and restore flow."},
   "backupChooseSiteActivation": "Choose where scripts and extensions run",

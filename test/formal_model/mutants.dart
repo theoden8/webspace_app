@@ -703,9 +703,8 @@ Tables mutated(Mutant m) => switch (m) {
       ),
     ),
   ),
-  // A partial restore that saves only the shares of the sites it carries
-  // again, as a full import may, though the sites it does not carry stay
-  // listed (BACKUP-003, ISO-015).
+  // An import that saves only the shares of the sites it carries again,
+  // though the sites it does not carry stay listed (BACKUP-017, ISO-015).
   Mutant.importmergedrops => _with(
     importTurn: _withArms(
       tables.importTurn,
@@ -719,34 +718,14 @@ Tables mutated(Mutant m) => switch (m) {
       ),
     ),
   ),
-  // An import that leaves the containers of the sites it drops, as it did
-  // before it ran as a table: the next startup's sweep alone took them.
-  Mutant.importkeepsbox => _with(
-    import: _withArms(
-      tables.import,
-      step: ActivationStep.importRetireReply,
-      arms: (s) => Step(
-        s.name,
-        holds: s.holds,
-        call: Call(run: (_) async {}, writes: const []),
-        branches: s.branches,
-        otherwise: s.otherwise,
-      ),
-    ),
-  ),
-  // An import that deletes containers without waiting for the frame that
-  // unmounts the webviews binding them (CONT-010).
-  Mutant.importnoframe => _with(
-    import: _withArms(
-      tables.import,
-      step: ActivationStep.importFrameReply,
-      arms: (s) => Step(
-        s.name,
-        holds: s.holds,
-        call: Call(run: (_) async {}, writes: const []),
-        branches: s.branches,
-        otherwise: s.otherwise,
-      ),
+  // An import that keeps its loaded incognito sites loaded but empties the
+  // jar under them and never sets back the shares they hold in memory
+  // (INC-007, ISO-015).
+  Mutant.importdropsheld => _with(
+    importTurn: _withArms(
+      tables.importTurn,
+      step: ActivationStep.importNukeReply,
+      arms: (s) => s.withArms(branches: const []),
     ),
   ),
   Mutant.deletekeepsopener => _with(

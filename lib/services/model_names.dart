@@ -281,10 +281,6 @@ enum FlowField {
   /// The DNS levels a prune drops.
   drops('{}', range: r'SUBSET (1..5)'),
 
-  /// The listed sites an import's landing took off the list: the backup
-  /// does not carry them (BACKUP-003).
-  dropped('{}', range: r'SUBSET Sites'),
-
   /// A call of the restore on the shared jar was refused, so its target is
   /// not shown once the rest of the refill is written (ISO-014).
   unrestored('FALSE', range: r'BOOLEAN');
@@ -341,7 +337,6 @@ enum ModelConst {
   deletable(ConstKind.set, range: r'SUBSET Sites'),
   importing(ConstKind.set, range: r'SUBSET Sites'),
   imports(ConstKind.off, range: r'BOOLEAN', follows: {importing}),
-  importMerges(ConstKind.off, range: r'BOOLEAN', follows: {importing}),
   resettable(ConstKind.set, range: r'SUBSET Sites'),
   rebuilt(ConstKind.set, range: r'SUBSET Sites'),
   pageGoes(ConstKind.off, range: r'BOOLEAN'),
@@ -465,6 +460,12 @@ enum BaseOp {
   /// as the code's list is, a row off the list kept in place. Written only
   /// through the land, which makes the move in the code.
   movedRows(reads: {ModelVar.rows, ModelVar.gone}, arity: 1),
+
+  /// The rows once an import lands (`ImportedRows`, BACKUP-017): the
+  /// listed rows first, in order, then the rows off the list, in theirs,
+  /// as the code's list keeps the listed sites and appends those the
+  /// import brings back. Written only through the land.
+  importedRows(reads: {ModelVar.rows, ModelVar.gone}),
 
   /// Every flow finished (`Idle`): how the model schedules, which a
   /// footprint leaves out (`formal/footprint.py`), so it reads nothing a

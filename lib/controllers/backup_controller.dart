@@ -96,13 +96,22 @@ abstract interface class BackupPrompts {
     required ExtensionCarryOffer? extensions,
     bool siteOnly = false,
   });
-  Future<BackupRestoreChoices?> reviewImport(SettingsBackup backup);
+  /// What to restore of [backup]; [listed] are the app-tier sites on the
+  /// list, so a backup site that replaces one is marked (BACKUP-017).
+  Future<BackupRestoreChoices?> reviewImport(
+    SettingsBackup backup, {
+    required Set<SiteId> listed,
+  });
 
   /// The backup file the user picks, or null.
   Future<SettingsBackup?> pick();
 
   /// Whether to replace the app's sites and settings with [backup]'s.
   Future<bool> confirmImport(SettingsBackup backup);
+
+  /// Whether to restore over [sites], the listed sites the chosen backup
+  /// sites share an id with, each replaced by its backup copy (BACKUP-017).
+  Future<bool> confirmReplaceSites(List<WebViewModel> sites);
 
   /// Writes [backup] where the user chooses.
   Future<void> save(SettingsBackup backup);
@@ -330,20 +339,22 @@ class BackupController {
       return;
     }
 
-    final restoreChoices = await _prompts.reviewImport(backup);
+    Set<SiteId> listed() => {
+      for (final m in _sites.models)
+        if (!m.isArchiveTier) m.siteId,
+    };
+    final restoreChoices = await _prompts.reviewImport(
+      backup,
+      listed: listed(),
+    );
     if (restoreChoices == null) {
       return;
     }
 
     // Decide the whole import BEFORE touching live state: a site entry that
     // does not parse throws here, and a malformed/hostile backup would
-    // otherwise leave the user with their sites already cleared and the
+    // otherwise leave the user with their sites already changed and the
     // restore half-done.
-    final partialSiteImport =
-        restoreChoices.restoreSites &&
-        (restoreChoices.siteIndices.length < backup.sites.length ||
-            (backup.sites.isEmpty &&
-                restoreChoices.webspaceIndices.isNotEmpty));
     final SettingsImportPlan plan;
     try {
       plan = planSettingsImport(
@@ -354,17 +365,26 @@ class BackupController {
         siteScriptIndices: restoreChoices.siteScriptIndices,
         siteCookieIndices: restoreChoices.siteCookieIndices,
         siteExtensionIndices: restoreChoices.siteExtensionIndices,
-        keeping: partialSiteImport
-            ? {
-                for (final m in _sites.models)
-                  if (!m.isArchiveTier) m.siteId,
-              }
-            : const {},
+        keeping: listed(),
       );
     } on FormatException catch (e) {
       LogTag.import.error('Aborted import; live state left intact: $e');
       _host.toast((loc) => loc.homeImportInvalidBackup);
       return;
+    }
+    // A restore keeps every listed site the backup does not carry, and
+    // replaces only those it does, once the user has seen which (BACKUP-017).
+    if (restoreChoices.restoreSites) {
+      final carried = {for (final s in plan.sites) s.siteId};
+      final replacing = [
+        for (final m in _sites.models)
+          if (!m.isArchiveTier && carried.contains(m.siteId)) m,
+      ];
+      if (replacing.isNotEmpty &&
+          !await _prompts.confirmReplaceSites(replacing)) {
+        return;
+      }
+      if (!_host.mounted) return;
     }
     final remintedGlobals =
         restoreChoices.restoreGlobalScripts && plan.globalUserScripts != null
@@ -486,20 +506,14 @@ class BackupController {
         );
       }
       // On the shared jar the import empties the jar in its own turn, after
-      // saving the share of each loaded site it carries again (ISO-015).
+      // saving the share of each loaded site (ISO-015).
       replaced =
           !restoreChoices.restoreSites ||
           await _imports.replace(
             SitesReplaced(
               sites: plan.sites,
               webspaces: plan.webspaces,
-              selectedWebspaceId: plan.selectedWebspaceId,
               closed: closed,
-              // The listed sites a partial restore keeps are read as it
-              // lands, not here: the awaits above let the list change.
-              scope: partialSiteImport
-                  ? ImportScope.merge
-                  : ImportScope.replace,
               restoreCookiesForSiteIds: {
                 for (final index in restoreChoices.siteCookieIndices)
                   if (importedBySource[index] case final site?) site.siteId,
@@ -513,12 +527,9 @@ class BackupController {
     }
     if (!replaced || !_host.mounted) return;
 
-    WebViewModel? restore = switch (plan.currentIndex) {
-      final i? when i >= 0 && i < _sites.models.length => _sites.models[i],
-      _ => null,
-    };
-    if (partialSiteImport) restore = null;
-    if (restoreChoices.restoreSites) await _host.activate(restore);
+    // The listed sites stay, so the backup's site on screen is no index of
+    // theirs: the restore shows the webspace list.
+    if (restoreChoices.restoreSites) await _host.activate(null);
     if (!_host.mounted) return;
     _host.rebuild();
     _host.themeChanged();
