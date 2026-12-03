@@ -26,7 +26,10 @@ import os
 import sys
 
 START = "The coverage statistics at"
-END = "End of statistics."
+# TLC ends a report with a note over two lines.
+END = "End of statistics"
+NOTE = ("End of statistics (please note that for performance reasons large models\n",
+        "are best checked with coverage and cost statistics disabled).\n")
 DONE = "Checkpointing completed at"
 CARRIED = "Coverage carried from a run a restart cut short"
 
@@ -38,7 +41,10 @@ def reports(lines):
         if line.startswith(START):
             start = i
         elif line.startswith(END) and start is not None:
-            out.append((start, i + 1))
+            end = i + 1
+            if line == NOTE[0] and lines[end:end + 1] == [NOTE[1]]:
+                end += 1
+            out.append((start, end))
             start = None
     return out
 
@@ -82,7 +88,7 @@ def block(**taken):
     return (["%s 2026-01-01 00:00:00\n" % START]
             + ["<%s line 1, col 1 to line 1, col 1 of module M>: %d:%d\n"
                % (name, n, n) for name, n in sorted(taken.items())]
-            + [END + "\n"])
+            + list(NOTE))
 
 
 def taken(lines):
@@ -100,15 +106,16 @@ def scenario(plant=None):
     """Early is taken only before the first segment's last checkpoint, Mid
     only after it, Late only once the run is recovered: the run's log must
     count all three."""
-    seg1 = (["Progress\n"] + block(Early=0) + [DONE + " (1)\n"]
-            + block(Early=1) + ["Checkpointing of run\n", DONE + " (2)\n"]
-            + block(Early=1) + block(Early=1, Mid=1) + block(Early=1)[:2])
+    head = (["Progress\n"] + block(Early=0) + [DONE + " (1)\n"]
+            + block(Early=1) + ["Checkpointing of run\n", DONE + " (2)\n"])
+    cut = block(Early=1)[:2]
+    seg1 = head + block(Early=1) + block(Early=1, Mid=1) + cut
     seg2 = (["Starting recovery from checkpoint\n"] + block(Early=0)
             + block(Late=1))
     carried = handed_on(seg1, plant)
     if carried is None:
         return None
-    if handed_on(seg1[:-8], plant) is not None:
+    if handed_on(head + cut, plant) is not None:
         return set()
     if handed_on(["Progress\n"] + block(Early=1)) != []:
         return set()

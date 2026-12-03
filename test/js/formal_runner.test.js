@@ -87,7 +87,8 @@ function runner(t, { script = (text) => text } = {}) {
       if (args.includes('-coverage')) {
         console.log('The coverage statistics at 2026-01-01 00:00:00');
         console.log(`<${recovering ? 'Late' : 'Early'} line 1, col 1 to line 1, col 1 of module kernel>: 1:1`);
-        console.log('End of statistics.');
+        console.log('End of statistics (please note that for performance reasons large models');
+        console.log('are best checked with coverage and cost statistics disabled).');
       }
     }, Number(process.env.TLC_TEST_DELAY));
   }), { mode: 0o755 });
@@ -421,7 +422,9 @@ const covering = (text) => text.replace(
   'local covered=-; [ -z "${COVERAGE:-}" ] || covered=on', 'local covered=on');
 const report = (action) => [
   'The coverage statistics at 2026-01-01 00:00:00',
-  `<${action} line 1, col 1 to line 1, col 1 of module kernel>: 1:1`, 'End of statistics.'];
+  `<${action} line 1, col 1 to line 1, col 1 of module kernel>: 1:1`,
+  'End of statistics (please note that for performance reasons large models',
+  'are best checked with coverage and cost statistics disabled).'];
 
 /** A checkpoint a restart left for a coverage run, and the log its segment wrote. */
 function cutShort(check, segment) {
