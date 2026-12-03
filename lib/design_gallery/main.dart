@@ -1107,12 +1107,8 @@ Widget _siteBehaviour(BuildContext _) {
   );
 }
 
-/// The real AddSiteScreen: the URL entry and suggestion surface.
-Widget _addSite(BuildContext _) => AddSiteScreen(
-      suggestions: const [],
-      onSuggestionsChanged: (_) {},
-      existingUrls: const [],
-    );
+/// The real AddSiteScreen: the URL entry.
+Widget _addSite(BuildContext _) => AddSiteScreen(existingUrls: const []);
 
 /// The real per-site SettingsScreen, driven by a seeded WebViewModel. Every
 /// section is the app's own: privacy, proxy, capture permissions, scripts.

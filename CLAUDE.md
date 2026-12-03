@@ -82,7 +82,7 @@ Rules are fixed; a new one replaces one. The map grows one row per item. No reci
 | `SiteField` (`settings/site_field.dart`) | every key a site's JSON carries, its older names, and whether a QR share carries it | an exhaustive `switch` each for save and read in `web_view_model_json.dart`; `SiteSettingsQrCodec.includedKeys` and the compat test iterate `SiteField.values` |
 | `SecureJsonStore` / `Keystores` / `KeychainAead` | secrets at rest and their keychain options | `SecureJsonStore<T>` on a `Keystores` set |
 | `host_platform` (`platform/`) | dart:io primitives, importable from plain Dart | conditional export |
-| `ShellStore` (`controllers/shell_store.dart`) | what the page saves beside its sites: theme, global user scripts, suggested sites, webspaces, the site on screen | `_shell.theme` etc.; `save*` per value |
+| `ShellStore` (`controllers/shell_store.dart`) | what the page saves beside its sites: theme, global user scripts, webspaces, the site on screen | `_shell.theme` etc.; `save*` per value |
 | `SiteActivationController`, running `ActivationTable` (`controllers/activation_table.dart`) | which site is on screen, and the residency, capture and teardown that move with it; a site loaded off screen (`preload`); a nested screen that runs as a site beside them (`openNested`, the model's `nested`); a webspace switch's unloads (`switchWebspace`, WEBSPACE-013); a site a reset sends home or a revoked certificate unloads (`unload`) | `activate(WebViewModel?)` (null shows the webspace list), `preload(siteId)`, `openNested(site, opening:)`, `switchWebspace(leaving:)`, `unload(site, reason:)`; talks back through `ActivationHost` and a `NestedScreenHost` (`controllers/activation_host.dart`) |
 | `SiteSetCommit` (`controllers/site_set_commit.dart`) | the order every change to the set of sites runs its steps in; which steps a change needs is `SiteSetChange.effects`, and a site that leaves the list leaves the loaded set, the screen and its webview in `SiteRuntime.apply` | `commit(FunnelChange)`, or `stage(SiteDrop)`, a delete's, an archive close's or an import's, which its table's step lands in its own turn (`SiteSetStage`: `prepare`, `land(commit:)`, `follow`); `commitOf(change)` is the model's action a funnel change is; talks back through `SiteSetCommitHost`, which the page and the walk implement |
 | `SiteDeletion` (`controllers/site_deletion.dart`) | a site's delete, in the order an archive's close keeps: the commit takes it off the list, the frame unmounts its webview, then its container goes (CONT-010) | `delete(site)`; talks back through `SiteDeletionHost` |
@@ -583,7 +583,6 @@ Specs live under `openspec/specs/<slug>/spec.md` (Given/When/Then). **Read the r
 | captcha-support | |
 | clearurls | tracking-param removal, per-site toggle |
 | legal | App Store encryption declaration + licence composition of the shipped work: `licences.tsv` beside the spec is the policy, `components.tsv` every component a build pulls in outside pub and Cargo, held by `test/js/licence_policy.test.js` (with what pub packages ship) and by `rust/webspace_adblock/build.rs` for crates |
-| configurable-suggested-sites | the user's own list, empty in every build so no flavor changes the Dart; a downloaded, filtered CrUX top list completes a typed address on the device |
 | content-blocker | ABP filter lists via adblock-rust (network, cosmetic, procedural, $redirect/$csp/$removeparam); per-site list selection is a mask over the app-wide set |
 | cookie-secure-storage | encrypted cookie persistence |
 | design-gallery | designer works in Dart on web; web-clean, token-validity, render-matrix and card gates |
@@ -621,6 +620,7 @@ Specs live under `openspec/specs/<slug>/spec.md` (Given/When/Then). **Read the r
 | per-site-containers | native containers (preferred when supported) |
 | per-site-location | geo + IANA tz override + WebRTC lockdown |
 | platform-support | platform abstraction layer |
+| popular-sites | a downloaded, filtered CrUX top list completes a typed address on the add-site screen, on the device; no build ships a list of its own |
 | proxy | per-site HTTP/HTTPS/SOCKS5; a proxy library (saved proxies, gateways, credentials tied to gateways) any site or the app-wide proxy picks from, with a connection indicator *(saved-proxies change)*; Android routes mismatched-proxy sites through a loopback relay where its WebView reports `MULTI_PROFILE` (PROXY-013) and serialises them elsewhere (PROXY-008) |
 | proxy-password-secure-storage | secrets in flutter_secure_storage; never in JSON |
 | screenshots | integration-test driven |

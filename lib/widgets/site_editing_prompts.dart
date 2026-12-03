@@ -1,7 +1,5 @@
-import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:webspace/controllers/shell_store.dart';
 import 'package:webspace/controllers/site_editing_controller.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/screens/add_site.dart' show AddSiteScreen;
@@ -10,8 +8,6 @@ import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/services/shortcut_service.dart';
 import 'package:webspace/services/site_overrides.dart' show resolveKiosk;
 import 'package:webspace/services/site_settings_qr_codec.dart';
-import 'package:webspace/services/suggested_sites_service.dart'
-    as suggested_sites;
 import 'package:webspace/settings/location.dart';
 import 'package:webspace/settings/proxy.dart';
 import 'package:webspace/settings/site_field.dart';
@@ -38,13 +34,11 @@ Map<SiteField, String> qrReviewLabels(AppLocalizations loc) => {
     };
 
 /// [SiteEditingPrompts] as the add-site screen and dialogs over the page that
-/// owns [context]. The add-site screen also edits the suggested sites, which
-/// [shell] holds.
+/// owns [context].
 class DialogSiteEditingPrompts implements SiteEditingPrompts {
-  const DialogSiteEditingPrompts(this.context, {required this.shell});
+  const DialogSiteEditingPrompts(this.context);
 
   final BuildContext context;
-  final ShellStore shell;
 
   @override
   Future<bool> updateRedirectHome(String url) {
@@ -78,11 +72,6 @@ class DialogSiteEditingPrompts implements SiteEditingPrompts {
       context,
       MaterialPageRoute(
         builder: (context) => AddSiteScreen(
-          suggestions: shell.suggestedSites,
-          onSuggestionsChanged: (sites) {
-            shell.suggestedSites = sites;
-            unawaited(suggested_sites.saveSuggestedSites(sites));
-          },
           existingUrls: existingUrls,
           initialUrl: initialUrl,
           webspaces: pick,

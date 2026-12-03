@@ -45,9 +45,6 @@ typedef HeldExtensionChoices = ({
   Map<WebExtensionId, bool> choices,
 });
 
-/// A suggested site as the backup lists it.
-typedef ImportedSuggestion = ({String name, String url, String domain});
-
 /// A script the backup ran that [sanitizeImportedSites] switched off, held
 /// until the user reads it and turns it back on (BACKUP-015).
 sealed class HeldScript {
@@ -225,7 +222,6 @@ class SettingsImportPlan {
   /// Each site's choices for [webExtensions], which [sanitizeImportedSites]
   /// cleared; empty when the backup carries no extensions.
   final List<HeldExtensionChoices> heldExtensionChoices;
-  final List<ImportedSuggestion>? suggestedSites;
   final int? dnsBlockLevel;
   final List<Map<String, dynamic>>? contentBlockerLists;
   final List<String> extraSections;
@@ -246,7 +242,6 @@ class SettingsImportPlan {
     required this.heldScripts,
     required this.webExtensions,
     required this.heldExtensionChoices,
-    required this.suggestedSites,
     required this.dnsBlockLevel,
     required this.contentBlockerLists,
     required this.extraSections,
@@ -389,17 +384,6 @@ SettingsImportPlan planSettingsImport(
     heldScripts: heldScripts,
     webExtensions: backup.webExtensions,
     heldExtensionChoices: heldExtensionChoices,
-    suggestedSites: backup.suggestedSites == null
-        ? null
-        : [
-            for (final e in backup.suggestedSites!)
-              if ((e['name'], e['url'], e['domain']) case (
-                final String name,
-                final String url,
-                final String domain,
-              ))
-                (name: name, url: url, domain: domain),
-          ],
     dnsBlockLevel: switch (backup.dnsBlockLevel) {
       final int level when level >= kDnsLevelOff && level <= kDnsMaxLevel =>
         level,

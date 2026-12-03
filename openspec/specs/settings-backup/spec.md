@@ -510,8 +510,8 @@ whole, with the user's sites untouched.
   `initUrl`, or an entry of either list that is not an object, rejects the
   file.
 - Every other field is optional. A value of the wrong type reads as absent;
-  an entry of an optional list (`suggestedSites`, `globalUserScripts`,
-  `contentBlockerLists`, `extraSections`) that does not parse is dropped.
+  an entry of an optional list (`globalUserScripts`, `contentBlockerLists`,
+  `extraSections`) that does not parse is dropped.
 - A `globalPrefs` value is applied under the registry's type, never the
   file's: a String stored under a key read with `getBool` would throw on
   every later read. An integral double is accepted for an int. Otherwise

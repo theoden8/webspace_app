@@ -392,8 +392,6 @@ void main() {
         await pumpLocalized(
           tester,
           home: AddSiteScreen(
-            suggestions: const [],
-            onSuggestionsChanged: (_) {},
             existingUrls: const [],
           ),
         );
@@ -514,8 +512,6 @@ void main() {
       await pumpLocalized(
         tester,
         home: AddSiteScreen(
-          suggestions: const [],
-          onSuggestionsChanged: (_) {},
           existingUrls: const ['https://www.github.com/'],
         ),
       );
@@ -539,8 +535,6 @@ void main() {
       await pumpLocalized(
         tester,
         home: AddSiteScreen(
-          suggestions: const [],
-          onSuggestionsChanged: (_) {},
           existingUrls: const [],
         ),
       );

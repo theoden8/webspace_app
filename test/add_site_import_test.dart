@@ -20,8 +20,6 @@ Future<List<Object?>> _open(WidgetTester tester) async {
           await Navigator.of(context).push<Object?>(
             MaterialPageRoute<Object?>(
               builder: (_) => AddSiteScreen(
-                suggestions: const [],
-                onSuggestionsChanged: (_) {},
                 existingUrls: const [],
               ),
             ),

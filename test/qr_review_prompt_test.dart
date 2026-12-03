@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:webspace/controllers/shell_store.dart';
-import 'package:webspace/controllers/site_runtime.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/settings/site_field.dart';
 import 'package:webspace/widgets/site_editing_prompts.dart';
@@ -47,10 +45,8 @@ void main() {
       home: Builder(
         builder: (context) => Scaffold(
           body: TextButton(
-            onPressed: () => unawaited(DialogSiteEditingPrompts(
-              context,
-              shell: ShellStore(SiteRuntime()),
-            ).reviewQrSettings(qr)),
+            onPressed: () => unawaited(
+                DialogSiteEditingPrompts(context).reviewQrSettings(qr)),
             child: const Text('Open review'),
           ),
         ),

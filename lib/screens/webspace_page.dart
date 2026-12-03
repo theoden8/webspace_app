@@ -223,7 +223,7 @@ class _WebSpacePageState extends State<WebSpacePage>
   late final SiteEditingController _editing = SiteEditingController(
     _sites,
     host: _PageHost(this),
-    prompts: DialogSiteEditingPrompts(context, shell: _shell),
+    prompts: DialogSiteEditingPrompts(context),
     shell: _shell,
     shortcuts: _shortcuts,
     deletion: _deletion,

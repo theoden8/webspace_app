@@ -181,6 +181,8 @@ const Map<String, String> _retiredKeys = {
   'experimentalWebExtensions': 'WEBEXT-001: web extensions graduated out of '
       'the Experimental group on iOS and macOS; there is no switch to '
       'restore',
+  'suggestedSites': 'the suggested sites grid on the add-site screen is '
+      'gone; there is no list to restore',
 };
 
 /// A pref whose default HEAD changed, and why. A release's minimal backup
@@ -313,9 +315,6 @@ SettingsBackup _reexport(SettingsImportPlan plan) =>
       globalPrefs: plan.appPrefs,
       selectedWebspaceId: plan.selectedWebspaceId,
       currentIndex: plan.currentIndex,
-      suggestedSites: plan.suggestedSites
-          ?.map((s) => {'name': s.name, 'url': s.url, 'domain': s.domain})
-          .toList(),
       globalUserScripts:
           plan.globalUserScripts?.map((s) => s.toJson()).toList(),
       dnsBlockLevel: plan.dnsBlockLevel,
@@ -577,10 +576,8 @@ void main() {
         }
       });
 
-      test('optional sections (SUGGEST-005)', () {
+      test('optional sections', () {
         final json = jsonDecode(raw) as Map<String, dynamic>;
-        expect(plan.suggestedSites?.map((s) => s.url).toList(),
-            json.containsKey('suggestedSites') ? ['https://example.com'] : null);
         if (json.containsKey('globalUserScripts')) {
           expect(plan.globalUserScripts!.single.id, 'global-script-1');
           expect(plan.globalUserScripts!.single.enabled, isFalse);
@@ -841,7 +838,6 @@ void main() {
         'selectedWebspaceId': 7,
         'exportedAt': 'yesterday',
         'globalPrefs': ['not', 'a', 'map'],
-        'suggestedSites': 'none',
         'globalUserScripts': {'id': 'x'},
         'dnsBlockLevel': '3',
         'contentBlockerLists': 5,
@@ -851,7 +847,6 @@ void main() {
       expect(p.currentIndex, isNull);
       expect(p.selectedWebspaceId, WebspaceId.all);
       expect(p.appPrefs, resolveExportedAppPrefs(const {}));
-      expect(p.suggestedSites, isNull);
       expect(p.globalUserScripts, isNull);
       expect(p.dnsBlockLevel, isNull);
       expect(p.contentBlockerLists, isNull);
@@ -996,11 +991,6 @@ void main() {
 
     test('malformed optional entries are dropped, not fatal', () {
       final p = plan(backupOf(extra: {
-        'suggestedSites': [
-          {'name': 'ok', 'url': 'https://ok.example', 'domain': 'ok.example'},
-          {'name': 'no domain', 'url': 'https://x.example'},
-          'not a map',
-        ],
         'globalUserScripts': [
           {'id': 'ok', 'name': 'ok', 'source': '1', 'enabled': true},
           {'id': 5, 'name': 'bad id'},
@@ -1011,7 +1001,6 @@ void main() {
           {'id': 'easylist', 'name': 'EasyList', 'url': 'https://e', 'enabled': true},
         ],
       }));
-      expect(p.suggestedSites!.map((s) => s.name), ['ok']);
       expect(p.globalUserScripts!.map((s) => s.name), ['ok', 'bad id'],
           reason: 'a script with a mistyped id is kept under a fresh one');
       expect(p.globalUserScripts![1].id, isNot('5'));

@@ -50,7 +50,7 @@ and [accessibility testing guide](https://developer.android.com/guide/topics/ui/
 What Apple's "common tasks" means for this app. A label is claimed only when
 every one of these works with the feature on.
 
-1. First launch: the empty state, the suggested sites, adding a first site.
+1. First launch: the empty state, adding a first site.
 2. Add, edit and delete a site.
 3. Switch sites: drawer, site strip, tabs sheet.
 4. Use a site: read and operate the page, back, reload, URL bar, find in page.

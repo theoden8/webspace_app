@@ -50,6 +50,8 @@ const RETIRED = {
   html_cache_version:
     'the page snapshot cache it stamped is gone: HTML caching reads the engine\'s own cache, '
     + 'and retireSnapshotCache only asks whether a release left one behind, then removes it',
+  suggested_sites:
+    'the suggested sites grid on the add-site screen is gone; there is no list to restore',
 };
 
 const head = scan(path.join(root, 'lib'));

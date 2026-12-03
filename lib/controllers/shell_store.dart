@@ -8,15 +8,13 @@ import 'package:webspace/services/archive_membership_engine.dart';
 import 'package:webspace/services/log_service.dart';
 import 'package:webspace/settings/demo_mode.dart';
 import 'package:webspace/settings/pref_read.dart';
-import 'package:webspace/settings/site_suggestion.dart';
 import 'package:webspace/settings/user_script.dart';
 import 'package:webspace/theme/app_theme.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
 
 /// What the page saves beside its sites: the theme, the global user scripts,
-/// the suggested sites, the webspaces, and which webspace and site were on
-/// screen.
+/// the webspaces, and which webspace and site were on screen.
 class ShellStore {
   ShellStore(this._sites);
 
@@ -32,7 +30,6 @@ class ShellStore {
     WebViewModel.appTheme = value.themeMode.webViewTheme;
   }
   List<UserScriptConfig> globalUserScripts = [];
-  List<SiteSuggestion> suggestedSites = [];
 
   /// Reads the theme, carrying over the two formats before it; with none
   /// saved, the default, which the sites follow too.

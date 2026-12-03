@@ -1,14 +1,11 @@
 import 'dart:async';
-import 'package:webspace/theme/accent_theme.dart';
 import 'package:webspace/platform/host_platform.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
-import 'package:webspace/widgets/confirm_dialog.dart';
 import 'package:webspace/widgets/toast.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/widgets/webspace_chips.dart';
@@ -28,7 +25,6 @@ import '../widgets/datasets.dart' show TopSitesDataset;
 import '../widgets/setting_tile.dart' show HintedTitle;
 import '../services/url_host.dart';
 import '../settings/proxy.dart';
-import '../settings/site_suggestion.dart';
 import '../utils/url_utils.dart';
 import '../web_view_model.dart' show WebViewModel;
 import 'site_settings_qr.dart';
@@ -473,8 +469,6 @@ class _UnifiedFaviconImageState extends State<UnifiedFaviconImage> {
 }
 
 class AddSiteScreen extends StatefulWidget {
-  final List<SiteSuggestion> suggestions;
-  final Function(List<SiteSuggestion>) onSuggestionsChanged;
   final String? initialUrl;
 
   /// The homes of the sites already added, which the field does not offer.
@@ -485,8 +479,6 @@ class AddSiteScreen extends StatefulWidget {
   final WebspacePick? webspaces;
 
   AddSiteScreen({
-    required this.suggestions,
-    required this.onSuggestionsChanged,
     required this.existingUrls,
     this.initialUrl,
     this.webspaces,
@@ -512,12 +504,10 @@ class _AddSiteScreenState extends State<AddSiteScreen> {
   bool _downloadingTopSites = false;
   Timer? _debounceTimer;
   String? _previewUrl;
-  late List<SiteSuggestion> _suggestions;
 
   @override
   void initState() {
     super.initState();
-    _suggestions = List.of(widget.suggestions);
     _topSites.addListener(_rebuild);
     unawaited(TopSitesService.instance.load().then((_) {
       if (mounted) setState(() => _topSitesRead = true);
@@ -675,128 +665,6 @@ class _AddSiteScreenState extends State<AddSiteScreen> {
     }
   }
 
-  void _showAddSuggestionDialog() {
-    final nameController = TextEditingController();
-    final urlController = TextEditingController();
-
-    unawaited(showDialog(
-      context: context,
-      builder: (context) {
-        final loc = AppLocalizations.of(context);
-        final urlHint = 'https://example.com';
-        return AlertDialog(
-          title: Text(loc.addSiteAddSuggestedTitle),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                decoration: InputDecoration(
-                  labelText: loc.addSiteNameLabel,
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              SizedBox(height: 8),
-              TextField(
-                controller: urlController,
-                autocorrect: false,
-                enableSuggestions: false,
-                keyboardType: TextInputType.url,
-                decoration: InputDecoration(
-                  labelText: loc.addSiteUrlLabel,
-                  border: OutlineInputBorder(),
-                  hintText: urlHint,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(loc.commonCancel),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final name = nameController.text.trim();
-                var url = urlController.text.trim();
-                if (name.isEmpty || url.isEmpty) return;
-                url = ensureUrlScheme(url);
-                final uri = Uri.tryParse(url);
-                if (uri == null || uri.host.isEmpty) return;
-                final suggestion = SiteSuggestion(
-                  name: name,
-                  url: url,
-                  domain: uri.host,
-                );
-                Navigator.of(context).pop();
-                setState(() => _suggestions.add(suggestion));
-                widget.onSuggestionsChanged(_suggestions);
-              },
-              child: Text(loc.commonAdd),
-            ),
-          ],
-        );
-      },
-    ));
-  }
-
-  void _showSuggestionDialog(SiteSuggestion suggestion) {
-    final TextEditingController urlController = TextEditingController(text: suggestion.url);
-    bool incognito = false;
-
-    unawaited(showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            final loc = AppLocalizations.of(context);
-            return AlertDialog(
-              title: Text(loc.addSiteAddNamedTitle(suggestion.name)),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: urlController,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    keyboardType: TextInputType.url,
-                    decoration: InputDecoration(
-                      labelText: loc.addSiteSiteUrlLabel,
-                      border: OutlineInputBorder(),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          incognito ? Icons.visibility_off : Icons.visibility_off_outlined,
-                          color: incognito ? Theme.of(context).colorScheme.accentIndicator : null,
-                        ),
-                        tooltip: incognito ? loc.addSiteIncognitoOn : loc.addSiteIncognitoOff,
-                        onPressed: () =>
-                            setDialogState(() => incognito = !incognito),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(loc.commonCancel),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    final url = ensureUrlScheme(urlController.text.trim());
-                    Navigator.of(context).pop();
-                    Navigator.of(context).pop({'url': url, 'name': '', 'incognito': incognito});
-                  },
-                  child: Text(loc.commonAdd),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    ));
-  }
-
   /// Add and Import side by side, or one above the other once the system
   /// text size is too large for both labels to fit half the width (A11Y-006).
   Widget _addButtons(AppLocalizations loc) {
@@ -834,185 +702,75 @@ class _AddSiteScreenState extends State<AddSiteScreen> {
       appBar: AppBar(title: Text(loc.addSiteScreenTitle)),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final tileSize = (constraints.maxWidth - 36) / 4; // 4 columns with 12px spacing
-            final iconSize = tileSize * 0.7;
-
-            return CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Popular sites complete the address on this device
-                      // only: no option's icon is fetched (SUGGEST-007).
-                      Autocomplete<String>(
-                        textEditingController: _urlController,
-                        focusNode: _urlFocus,
-                        optionsBuilder: (value) => TopSitesService.instance
-                            .match(value.text, added: _added),
-                        fieldViewBuilder:
-                            (context, controller, focusNode, onSubmitted) =>
-                                TextField(
-                          controller: controller,
-                          focusNode: focusNode,
-                          autofocus: true,
-                          autocorrect: false,
-                          enableSuggestions: false,
-                          keyboardType: TextInputType.url,
-                          onSubmitted: (_) => onSubmitted(),
-                          decoration: InputDecoration(
-                            labelText: loc.addSiteEnterUrlLabel,
-                            prefixIcon: _previewUrl != null
-                                ? Padding(
-                                    padding: const EdgeInsets.all(12.0),
-                                    child: SizedBox(
-                                      width: 24,
-                                      height: 24,
-                                      child: UnifiedFaviconImage(
-                                        url: _previewUrl!,
-                                        size: 24,
-                                        proxy: OutboundProxy.app,
-                                      ),
-                                    ),
-                                  )
-                                : null,
-                            suffixIcon: IconButton(
-                              icon: const Icon(Icons.qr_code_scanner),
-                              tooltip: loc.addSiteAddFromQr,
-                              onPressed: _addByQr,
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (_offerTopSites) _topSitesOffer(loc),
-                      if (widget.webspaces case final pick?) ...[
-                        const SizedBox(height: Spacing.md),
-                        WebspaceChips(pick: pick),
-                      ],
-                      SizedBox(height: 8),
-                      _addButtons(loc),
-                      SizedBox(height: 8),
-                      Text(
-                        loc.addSiteSchemeTip,
-                        style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                        textAlign: TextAlign.center,
-                      ),
-                      SizedBox(height: 24),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              loc.addSiteSuggestedSitesHeader,
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                          IconButton(
-                            icon: Icon(Icons.add, size: 20),
-                            tooltip: loc.addSiteAddSuggestedTooltip,
-                            onPressed: _showAddSuggestionDialog,
-                            visualDensity: VisualDensity.compact,
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 12),
-                    ],
-                  ),
-                ),
-                if (_suggestions.isNotEmpty)
-                  SliverGrid(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 4,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: 1,
-                    ),
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final suggestion = _suggestions[index];
-                        Future<void> removeAsked() async {
-                          final remove = await confirm(
-                            context,
-                            title: loc.addSiteRemoveSuggestionTitle(suggestion.name),
-                            body: loc.addSiteRemoveSuggestionBody,
-                            confirmLabel: loc.commonRemove,
-                            destructive: false,
-                          );
-                          if (!remove || !mounted) return;
-                          setState(() => _suggestions.removeAt(index));
-                          widget.onSuggestionsChanged(_suggestions);
-                        }
-
-                        return Semantics(
-                          customSemanticsActions: {
-                            CustomSemanticsAction(label: loc.commonRemove): () =>
-                                unawaited(removeAsked()),
-                          },
-                          child: InkWell(
-                            onTap: () => _showSuggestionDialog(suggestion),
-                            onLongPress: removeAsked,
-                            borderRadius: BorderRadius.circular(12),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.5),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Popular sites complete the address on this device
+                  // only: no option's icon is fetched (SUGGEST-007).
+                  Autocomplete<String>(
+                    textEditingController: _urlController,
+                    focusNode: _urlFocus,
+                    optionsBuilder: (value) => TopSitesService.instance
+                        .match(value.text, added: _added),
+                    fieldViewBuilder:
+                        (context, controller, focusNode, onSubmitted) =>
+                            TextField(
+                      controller: controller,
+                      focusNode: focusNode,
+                      autofocus: true,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      keyboardType: TextInputType.url,
+                      onSubmitted: (_) => onSubmitted(),
+                      decoration: InputDecoration(
+                        labelText: loc.addSiteEnterUrlLabel,
+                        prefixIcon: _previewUrl != null
+                            ? Padding(
+                                padding: const EdgeInsets.all(12.0),
+                                child: SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: UnifiedFaviconImage(
+                                    url: _previewUrl!,
+                                    size: 24,
+                                    proxy: OutboundProxy.app,
+                                  ),
                                 ),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(4.0),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Expanded(
-                                      child: Center(
-                                        child: UnifiedFaviconImage(
-                                          url: 'https://${suggestion.domain}',
-                                          size: iconSize,
-                                          proxy: OutboundProxy.app,
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(height: 2),
-                                    Text(
-                                      suggestion.name,
-                                      style: TextStyle(fontSize: 10),
-                                      textAlign: TextAlign.center,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                      childCount: _suggestions.length,
-                    ),
-                  ),
-                if (_suggestions.isEmpty)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 24.0),
-                      child: Center(
-                        child: Text(
-                          loc.addSiteNoSuggestions,
-                          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                              )
+                            : null,
+                        suffixIcon: IconButton(
+                          icon: const Icon(Icons.qr_code_scanner),
+                          tooltip: loc.addSiteAddFromQr,
+                          onPressed: _addByQr,
                         ),
                       ),
                     ),
                   ),
-                SliverPadding(
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.of(context).padding.bottom,
+                  if (_offerTopSites) _topSitesOffer(loc),
+                  if (widget.webspaces case final pick?) ...[
+                    const SizedBox(height: Spacing.md),
+                    WebspaceChips(pick: pick),
+                  ],
+                  SizedBox(height: 8),
+                  _addButtons(loc),
+                  SizedBox(height: 8),
+                  Text(
+                    loc.addSiteSchemeTip,
+                    style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    textAlign: TextAlign.center,
                   ),
-                ),
-              ],
-            );
-          },
+                ],
+              ),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).padding.bottom,
+              ),
+            ),
+          ],
         ),
       ),
     );
