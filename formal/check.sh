@@ -86,6 +86,24 @@ PROGRESS="${FORMAL_PROGRESS_SECONDS:-60}"
 CHECKPOINT="${FORMAL_CHECKPOINT_MINUTES:-0}"
 [ "$CHECKPOINT" -ge 0 ] 2>/dev/null || { echo "FORMAL_CHECKPOINT_MINUTES is not a count of minutes: $CHECKPOINT" >&2; exit 2; }
 [ "$PROGRESS" -ge 1 ] 2>/dev/null || { echo "FORMAL_PROGRESS_SECONDS is not a positive interval: $PROGRESS" >&2; exit 2; }
+# The memory the runs share: the machine's, or less where a cgroup caps it.
+memory_mb() {
+  local least="" path lim
+  least="$(awk '/^MemTotal:/{print int($2 / 1024)}' /proc/meminfo 2>/dev/null || true)"
+  path="$(sed -n 's/^[0-9]*:memory:\(.*\)/\1/p' /proc/self/cgroup 2>/dev/null | head -1 || true)"
+  for lim in "/sys/fs/cgroup/memory$path/memory.limit_in_bytes" "/sys/fs/cgroup$path/memory.max"; do
+    lim="$(cat "$lim" 2>/dev/null || true)"
+    case "$lim" in ''|*[!0-9]*) continue ;; esac
+    lim=$((lim / 1048576))
+    if [ -z "$least" ] || [ "$lim" -lt "$least" ]; then least="$lim"; fi
+  done
+  echo "$least"
+}
+# Each run's heap is its workers' share of seven tenths of that: the JVM's
+# default, a quarter of the memory each, put four runs past it and the kernel
+# killed one, losing its checkpoint. Unknown, the JVM picks.
+MEMORY="${FORMAL_MEMORY_MB:-$(memory_mb)}"
+[ -z "$MEMORY" ] || [ "$MEMORY" -ge 1 ] 2>/dev/null || { echo "FORMAL_MEMORY_MB is not a count of megabytes: $MEMORY" >&2; exit 2; }
 CACHE="${FORMAL_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/webspace-formal}"
 TIMES="$CACHE/times" MEMO="$CACHE/memo" CHECKPOINTS="$CACHE/checkpoints"
 mkdir -p "$TIMES" "$MEMO" "$CHECKPOINTS"
@@ -221,7 +239,7 @@ plan() {
 # left behind, the runs fill the disk.
 pool() {
   trap 'kill $(jobs -p) 2>/dev/null; wait; exit 1' TERM
-  local free="$SLOTS" running="" name w cfg spec lib cover meta recover workers d out every
+  local free="$SLOTS" running="" name w cfg spec lib cover meta recover workers d out every heap
   while IFS=$'\t' read -r -u 4 name w cfg spec lib cover; do
     meta="$(metadir "$name")"
     read -r recover workers <<<"$(checkpoint "$meta" "$(basename "$spec" .tla)")"
@@ -262,7 +280,8 @@ pool() {
     fi
     # The parallel collector: the default G1 cost a world 10% of its states a
     # minute (formal/tlc-performance.md).
-    java -XX:+UseParallelGC "-Djava.io.tmpdir=$RUNS/$name.tmp" ${lib:+"-DTLA-Library=$lib"} -cp "$JAR" \
+    heap=""; [ -z "$MEMORY" ] || heap="-Xmx$((MEMORY * 7 / 10 * w / SLOTS))m"
+    java -XX:+UseParallelGC ${heap:+"$heap"} "-Djava.io.tmpdir=$RUNS/$name.tmp" ${lib:+"-DTLA-Library=$lib"} -cp "$JAR" \
       tlc2.TLC -workers "$w" -checkpoint "$CHECKPOINT" ${cover:+-coverage "$every"} \
       ${recover:+-recover "$recover"} -metadir "$meta" -config "$cfg" "$spec" >"$out" 2>&1 &
     running="$running $!:$name:$w:$SECONDS"
