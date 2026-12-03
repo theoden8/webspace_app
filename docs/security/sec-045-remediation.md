@@ -1,9 +1,19 @@
 # SEC-045 remediation: platform-sourced frame identity for the JS bridge
 
 The implementable fix for SEC-045 ([2026-11-07-review.md](2026-11-07-review.md)).
-It belongs in `theoden8/flutter_inappwebview` plus the app's handler wiring. This
-spec is exact enough to build and test; it has not been built or tested in the
-session that wrote it, so it is a plan, not a verified fix.
+It belongs in `theoden8/flutter_inappwebview` plus the app's handler wiring.
+
+> **Status (as built): Android shipped as the target fix; Linux shipped the
+> fail-closed stopgap.** The fork fix is tagged `v6.2.0-beta.3-privacy-v13.20`
+> and pinned into the app by #1172 (squash f2bc5b25). Android routes the handler
+> call through the internal `WebViewCompat.addWebMessageListener`, so the engine
+> supplies the origin and main-frame flag. Linux injects the bridge
+> main-frame-only (the stopgap in this doc), denying subframes a capability by
+> absence; the web-process-extension fix that would *attribute* subframes is
+> still owed (see "Linux" below). The regression,
+> `integration_test/sec045_iframe_attribution_test.dart`, passed on the Android
+> and Linux real-engine tiers. The sections below are the full plan, kept as the
+> record of what each path owes next.
 
 ## The invariant to establish
 
@@ -141,6 +151,13 @@ for its own engine.
    a mock bridge and never counts as native evidence (lab.md).
 
 Type or model is the proof; these integration tests are the regression that
-shows it holds on the real engine. Until they pass, SEC-045 stays open and R2 to
-R4 keep their platform caveat in [policy.md](policy.md) and their rows in
-[policy_debt.tsv](policy_debt.tsv).
+shows it holds on the real engine. The regression
+(`integration_test/sec045_iframe_attribution_test.dart`) now passes on the
+Android emulator and Linux WPE tiers (#1172), so the exploitable leak is closed
+on every affected platform and SEC-045 is marked fixed in
+[2026-11-07-review.md](2026-11-07-review.md). What stays owed is provability and
+Linux attribution, not an open leak: R2 to R4 keep their platform caveat in
+[policy.md](policy.md) and their `type`-owed rows in
+[policy_debt.tsv](policy_debt.tsv) until the app-side `Requester`
+private-constructor type lands (Android/Apple, compile-enforced) and the Linux
+web-process extension attributes subframes.
