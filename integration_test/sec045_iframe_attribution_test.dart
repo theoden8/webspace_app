@@ -134,9 +134,12 @@ void main() {
     await bareSetUp();
     siteServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     frameServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    // dart:io sends X-Frame-Options: SAMEORIGIN by default, which would refuse
-    // the cross-port frame.
+    // dart:io sends X-Frame-Options: SAMEORIGIN by default. The header that
+    // decides whether the cross-origin frame renders is on the *embedded*
+    // document (frameServer); without stripping it Chromium refuses the frame
+    // and its script never runs.
     siteServer.defaultResponseHeaders.removeAll('x-frame-options');
+    frameServer.defaultResponseHeaders.removeAll('x-frame-options');
     topUrl = 'http://127.0.0.1:${siteServer.port}/site';
     frameUrl = 'http://127.0.0.1:${frameServer.port}/framed';
     originA = 'http://127.0.0.1:${siteServer.port}';
