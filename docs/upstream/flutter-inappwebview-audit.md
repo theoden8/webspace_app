@@ -371,7 +371,8 @@ here; the shipped-platform ones among them are triaged below or listed under
 
 Each fix is a commit on the fork branch, kept with its contributor's authorship
 where upstream wrote it, and held by a gate in the fork's `verify/`
-(`npm run verify`).
+(`npm run verify`). All four shipped in tag `v6.2.0-beta.3-privacy-v13.21`,
+which this repository pins.
 
 | # | Title | Evidence | Fix |
 |---|---|---|---|
@@ -386,7 +387,7 @@ where upstream wrote it, and held by a gate in the fork's `verify/`
 |---|---|---|---|---|
 | 2849 | `HeadlessInAppWebView` crashes on a cold engine (`Must be started before we block!`) | AFFECTS, high | `UserContentController.java:189,213,295` call `addDocumentStartJavaScript` gated only on the feature flag; our wake builds a headless check in an engine started with no activity (`WorkerFlutterEngine.kt`, `lib/services/headless_site_check.dart:81`), and the router probe builds one early (`lib/services/proxy_router_probe.dart:55`) | the issue's interim try/catch would drop the scripts and load the site without our shims: fail open. Wait for engine start-up (`WebViewCompat.startUpWebView`, experimental in webkit 1.14) before building a headless view, or refuse the load |
 | 2843 | `onWebViewCreated` never fires on ~50% of release cold starts | MAYBE, high | release builds only, stops with `javaScriptBridgeEnabled: false`; the reporter links #2849. We leave the bridge on | needs a release build on a device |
-| — | 20 more generated `fromMap` enum reads end in `!` | AFFECTS on a new OS value | same shape as PR 2900, in `PermissionRequest`, `ConsoleMessage`, `ShowFileChooserRequest`, `WebMessage` and others; the fork's `verify/README.md` lists them | a fallback in the generator, then a gate over the `.g.dart` files |
+| — | 20 more generated `fromMap` enum reads end in `!` | AFFECTS on a new OS value | same shape as PR 2900, in `PermissionRequest`, `ConsoleMessage`, `ShowFileChooserRequest`, `WebMessage` and others; the fork's `verify/README.md` lists them | a fallback in the generator; the fork's `verify/codegen.sh` already holds every `.g.dart` to its build |
 
 ### Watch list
 
