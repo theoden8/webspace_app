@@ -1018,6 +1018,19 @@ enum ActivationWorld {
         'every listed site stays, a carried one keeps its session, and the '
         'one it brings joins (BACKUP-003, BACKUP-017, ISO-015)',
   ),
+  // The printed world for ClearJar and ImportSetHeldReply joins site 3 and
+  // allows the import alone, so no incognito site is loaded at its grant.
+  importsIncognitoCold(
+    cookies: Cookies.sharedJar,
+    coldStart: true,
+    inputs: 3,
+    env: {Env.importOne, Env.incognitoOne},
+    invariants: [..._core, ..._jar, Inv.retired],
+    holds:
+        "shared jar from launch, a backup carrying an incognito site opened "
+        "after the jar's clear: the import sets its session back from memory "
+        '(INC-007, ISO-015)',
+  ),
   importsContainers(
     cookies: Cookies.containers,
     coldStart: false,
