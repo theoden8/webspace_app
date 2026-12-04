@@ -1114,6 +1114,14 @@ Its controls SHALL be:
 - **WHEN** the user drags right from the arrow tab at the screen's edge
 - **THEN** the sidebar pulls out under the finger, and the page does not go back
 
+#### Scenario: A finger beside the arrow tab takes it
+
+- **GIVEN** a phone, the sidebar hidden
+- **WHEN** the user taps or drags just right of, above or below the arrow tab
+- **THEN** the tab takes it as it would on the tab itself, though the tab shows
+  no larger and draws nothing over the page around it
+- **AND** `test/sidebar_arrow_tab_test.dart` holds it
+
 #### Scenario: A short pull puts the arrow tab back
 
 - **GIVEN** a phone, the sidebar hidden

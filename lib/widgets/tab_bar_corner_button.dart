@@ -239,7 +239,7 @@ class _TabBarCornerOverlayState extends State<TabBarCornerOverlay> {
             child: Visibility(
               visible: _docking,
               child: IgnorePointer(
-                child: ArrowTabFace(
+                child: ArrowTabFace.docked(
                   color: scheme.primary,
                   onColor: scheme.onPrimary,
                 ),

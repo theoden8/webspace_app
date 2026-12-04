@@ -105,7 +105,11 @@ void main() {
     await gesture.up();
     await tester.pump();
     expect(liftedOff, isEmpty);
-    expect(handle.single, closeTo((450 - 30) / (600 - 60), 0.01));
+    const tab = SidebarArrowTab.size;
+    expect(
+      handle.single,
+      closeTo((450 - tab.height / 2) / (600 - tab.height), 0.01),
+    );
   });
 
   testWidgets('TAB-038 the strip\'s button dragged to the left edge docks as '
