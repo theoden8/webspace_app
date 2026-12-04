@@ -1,0 +1,15 @@
+✨ New Features:
+• Sites run as installed apps, tinted by their theme colour
+• Keyboard shortcuts in the macOS menu bar
+
+🔧 Improvements:
+• Accessibility: larger tap targets, screen reader labels, reduced motion
+• Stronger fingerprinting protection
+• Post-quantum Tor links on Linux
+• Restoring a backup never removes a site
+
+🐛 Bug Fixes:
+• Cookies kept after the app is killed
+• Home screen shortcuts on iOS
+• Extensions use their site's proxy
+• Security fixes
