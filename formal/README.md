@@ -699,6 +699,21 @@ and the tables' sum as a proved one is, and only a module that proved what it mu
 caught by a case: a key that leaves out the inputs, a key that names the path, a kept
 failure, a remembered output let past its pin, a rerun that remembers.
 
+### Carried runs
+
+A machine with no caches reruns every world, about 53 hours of TLC on one core.
+`formal/bundle.sh export <file>` after a full `./formal/verify.sh` passed in a checkout
+writes the memos that run used: the TLC, replay and proof memos it read or wrote
+(`verify.sh` stamps `build/formal/.started` as a full run begins and `.passed` as it passes,
+and every memo the run used is touched after the first), the recorded times, and the
+schedule shards with their keys. `formal/bundle.sh import <file>` on another machine puts
+them in its caches, dated as they land so the fortnight's sweep keeps them; then
+`./formal/verify.sh --resume` reruns only what differs there. Nothing in a bundle is
+trusted beyond its key: a memo answers only a run that reads the same bytes, and a shard
+is kept only while its key is, so a bundle from another commit costs only the runs it
+does not answer. `test/js/formal_bundle.test.js` holds the export to the run's memos and
+the import's dates, each with a planted mistake.
+
 CI restores and saves these caches separately, saving completed work even when a
 later check fails. Each model shard and the proof job has a five-hour verification
 timeout inside the job's six-hour limit so cache saving has time to run.
