@@ -57,7 +57,17 @@ one next time, which the server has already retired.
    *Why partial:* the gate reads the four ops the Dart side scopes today; a
    new scoped op is held only once it takes a `webViewController`.
 
+4. **2026-11-30, this change.** On the shared jar the launch's clear
+   (`CookieIsolationEngine.clearUnloaded`) held "no site is loaded" by an
+   assert alone, so a release build that broke the turn order would empty a
+   loaded site's session. It now keeps the jar, logs an error and passes the
+   launch's turn on. *Why:* the model holds the clear to the jar's first
+   turn (`Launched_Jar`), but a release build has no assert behind it.
+   *Why partial:* the branch is reachable only with asserts off, which
+   `flutter test` never runs, so no test drives it; the model's proof that
+   the state cannot arise is what holds it.
+
 ## Known open gaps
 
-1. On the shared jar, `CookieIsolationEngine.clearUnloaded` checks that no
-   site is loaded only by an assert, which a release build drops.
+1. A kill within 2 seconds of a cookie write loses that write. Android's
+   webview reports no cookie change, so the app cannot commit on each one.
