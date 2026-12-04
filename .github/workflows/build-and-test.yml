@@ -707,6 +707,14 @@ jobs:
           rm -rf /var/lib/apt/lists/*
           test/linux/egress_relay/check.sh
 
+      # webspace-confine (PLATFORM-015, TOR-029), which holds the built-in
+      # tor, its transports and, where bubblewrap cannot run, a page's
+      # process: on this kernel's Landlock, with the mistakes it plants.
+      - name: Landlock confinement
+        if: needs.plan.outputs.integration == 'true'
+        timeout-minutes: 10
+        run: test/linux/confine/check.sh
+
       # Everything the integration step would otherwise fetch mid-suite,
       # fetched here while the runner still has a network. The egress
       # guard below cannot tell a toolchain download from an app leak, and
