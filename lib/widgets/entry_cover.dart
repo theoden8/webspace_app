@@ -34,18 +34,26 @@ class EntryCover {
 
   final _covering = ValueNotifier(true);
   Timer? _cap;
+  int _decision = 0;
   bool _disposed = false;
 
   /// The launch knows its screen: the list shows at once, a [site] once its
-  /// activation ends ([lift]), and no later than [Motion.launchHold], as a
-  /// switch whose platform call is slow shows as it is.
+  /// activation ends ([lift]), and no later than [Motion.launchHold] after
+  /// the cover is first drawn, as a switch whose platform call is slow shows
+  /// as it is. iOS hands a warm shortcut over while the app is still in the
+  /// background, where timers run and frames do not.
   void decided(WebViewModel? site) {
     if (site == null) return lift();
     _cap?.cancel();
-    _cap = Timer(Motion.launchHold, lift);
+    final decision = ++_decision;
+    unawaited(WidgetsBinding.instance.endOfFrame.then((_) {
+      if (decision != _decision || _disposed) return;
+      _cap = Timer(Motion.launchHold, lift);
+    }));
   }
 
   void lift() {
+    _decision++;
     _cap?.cancel();
     if (!_disposed) _covering.value = false;
   }

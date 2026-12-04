@@ -312,6 +312,38 @@ void main() {
   }
 
   testWidgets(
+    'an entry handled while the app is away, drawing nothing, keeps its card '
+    'for the whole cap once the app draws again (HS-006)',
+    (tester) async {
+      final zoom = await _pump(tester, onButton: () {});
+      final entering = zoom.cover(
+        _site(),
+        to: (show: () async {}, shown: () => false),
+      );
+      await tester.binding.delayed(Motion.launchHold * 3);
+      await tester.pump();
+      for (var frame = 0; frame < 5; frame++) {
+        await tester.pump(Motion.launchHold ~/ 10);
+      }
+      final opacity = tester
+          .widget<Opacity>(
+            find.descendant(
+              of: find.byType(LaunchZoom),
+              matching: find.byType(Opacity),
+            ),
+          )
+          .opacity;
+      expect(opacity, 1,
+          reason: 'no frame was drawn while the app was away, so the card '
+              'has not begun to fade');
+      await tester.pump(Motion.launchHold);
+      await tester.pumpAndSettle();
+      await entering;
+      expect(_card, findsNothing, reason: 'the cap let it go');
+    },
+  );
+
+  testWidgets(
     'an entry to the site already on screen keeps its card until the switch '
     'has finished, which first sends the site home (HS-006)',
     (tester) async {

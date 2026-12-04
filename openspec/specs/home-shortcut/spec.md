@@ -651,7 +651,7 @@ The rule is the same for a cold launch (including after the app was killed) and 
 **When** the user taps A's home shortcut
 **Then** the app starts up
 **And** A opens at `https://www.google.com/maps/@40.7,-74.0,15z`, on the tab it was on when A has tabs
-**And** the webspace list is never shown on the way: a launch is covered by a plain surface until it has read the shortcut, lifted at once when no site is named and once A's activation ends otherwise (at most `Motion.launchHold` after the read)
+**And** the webspace list is never shown on the way: a launch is covered by a plain surface until it has read the shortcut, lifted at once when no site is named and once A's activation ends otherwise (at most `Motion.launchHold` after the cover is first drawn)
 
 #### Scenario: Always open Home sends it home
 
@@ -674,7 +674,7 @@ The rule is the same for a cold launch (including after the app was killed) and 
 **When** the user taps site A's (DDG) home shortcut
 **Then** a cover hides the page from the first frame the app paints after reading the shortcut, with no fade in: A's card in the library design, a plain surface in the legacy one
 **And** B is sent away and A switched to under it, at home only if its Always open Home is on
-**And** the card fades only once A is on screen (or at `Motion.launchHold`, as every switch's card)
+**And** the card fades only once A is on screen (or `Motion.launchHold` after it is first drawn, as every switch's card), so a tap iOS hands over while the app is still in the background, where timers run and no frame is drawn, has not spent its cover by the time the app is seen
 **And** on Android, what the app paints before it reads the shortcut is outside this: the app does not know the shortcut until the OS has handed it over; on iOS the shortcut is handed over before the app comes forward (HS-008's "The shortcut is stored before the app comes forward")
 
 #### Scenario: Non-shortcut cold launch is unchanged
