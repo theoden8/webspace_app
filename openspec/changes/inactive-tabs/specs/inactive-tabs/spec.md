@@ -1279,6 +1279,13 @@ app where the platform lets it, so the gesture never stops answering.
 - **WHEN** the user presses Back again
 - **THEN** the app leaves
 
+#### Scenario: The webspace list has no arrow tab on a phone
+
+- **GIVEN** the legacy design on an iPhone, Sidebar chosen and not hidden
+- **WHEN** the app starts on the webspace list, no site on screen
+- **THEN** no arrow tab shows, and picking a webspace opens the sidebar
+- **AND** `test/navigation_surface_engine_test.dart` holds it
+
 #### Scenario: A hidden sidebar is the drawer
 
 - **GIVEN** the legacy design with the sidebar hidden
