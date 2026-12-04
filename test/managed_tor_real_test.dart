@@ -223,6 +223,24 @@ void main() {
     await cache.delete(recursive: true);
   });
 
+  if (_beside != null) {
+    test('TOR-029 tor runs under the webspace-confine the build puts beside '
+        'it', () async {
+      expect(install.confine, isNotNull, reason: 'no webspace-confine beside $_beside');
+      final phase = _until<TorBootstrapping>(runtime,
+          within: const Duration(seconds: 60), matches: (s) => s.tag != null);
+      await runtime.start();
+      await phase;
+      expect(
+          LogService.instance.sensitiveEntries
+              .map((e) => e.message)
+              .where((m) => m.contains('webspace-confine:') &&
+                  m.contains('confined:')),
+          isNotEmpty,
+          reason: 'the confining line it writes before it runs tor');
+    });
+  }
+
   test('TOR-027 the real tor: its control socket, its phase, its log, a '
       'stop it obeys, and a start after it', () async {
     final phase = _until<TorBootstrapping>(runtime,
