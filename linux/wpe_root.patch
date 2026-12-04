@@ -6,8 +6,8 @@ index 885eead..50e243d 100644
          const char* dataDir = PKGDATADIR;
          GUniqueOutPtr<GError> error;
  
-+        // WebSpace: as for the helper processes, WEBSPACE_WPE_ROOT names
-+        // where a WebKit moved whole now keeps its /usr tree.
++        // Changed by WebSpace, November 2026: as for the helper processes,
++        // WEBSPACE_WPE_ROOT names where a WebKit moved whole keeps its /usr.
 +        GUniquePtr<char> movedDataDir;
 +        const char* root = g_getenv("WEBSPACE_WPE_ROOT");
 +        if (root && *root) {
@@ -59,8 +59,8 @@ index d94182a..3652053 100644
  
  WTF_EXPORT_PRIVATE const UTF8CString& sandboxedUserRuntimeDirectory();
  
-+// WebSpace: [configured], a sandbox helper's path (bwrap, xdg-dbus-proxy), under
-+// the directory WEBSPACE_WPE_ROOT names where it is set.
++// Changed by WebSpace, December 2026: [configured], a sandbox helper's path
++// (bwrap, xdg-dbus-proxy), under the directory WEBSPACE_WPE_ROOT names if set.
 +WTF_EXPORT_PRIVATE const char* sandboxHelperPath(const char* configured);
 +
  } // namespace WTF
@@ -118,8 +118,8 @@ index 3e519be..22a695d 100644
      if (bundleDirectory && g_file_test(bundleDirectory, G_FILE_TEST_IS_DIR))
          return UTF8CString::unsafeFromUTF8(bundleDirectory);
  
-+    // WebSpace: as for the helper processes, WEBSPACE_WPE_ROOT names where a
-+    // WebKit moved whole now keeps its /usr tree.
++    // Changed by WebSpace, November 2026: as for the helper processes,
++    // WEBSPACE_WPE_ROOT names where a WebKit moved whole keeps its /usr tree.
 +    const char* root = g_getenv("WEBSPACE_WPE_ROOT");
 +    if (root && *root) {
 +        GUniquePtr<char> moved(g_strconcat(root, PKGLIBDIR G_DIR_SEPARATOR_S "injected-bundle" G_DIR_SEPARATOR_S, nullptr));
@@ -137,8 +137,8 @@ index d031b8d..d00cb66 100644
  
      addExtraPaths(launchOptions.extraSandboxPaths, sandboxArgs);
  
-+    // WebSpace: a WebKit moved whole runs its helper processes, the libraries
-+    // they link and xdg-dbus-proxy from under WEBSPACE_WPE_ROOT.
++    // Changed by WebSpace, December 2026: a WebKit moved whole runs its helper
++    // processes, their libraries and xdg-dbus-proxy from under WEBSPACE_WPE_ROOT.
 +    if (const char* root = g_getenv("WEBSPACE_WPE_ROOT"); root && *root) {
 +        sandboxArgs.appendList<UTF8CString>({
 +            "--ro-bind"_s, UTF8CString::unsafeFromUTF8(root), UTF8CString::unsafeFromUTF8(root),
