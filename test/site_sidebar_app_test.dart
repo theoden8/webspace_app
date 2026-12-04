@@ -109,6 +109,17 @@ Widget frame(
   ),
 );
 
+double arrowOpacity(WidgetTester tester) => tester
+    .widget<Opacity>(
+      find
+          .ancestor(
+            of: find.byType(SidebarArrowTab),
+            matching: find.byType(Opacity),
+          )
+          .first,
+    )
+    .opacity;
+
 void main() {
   testWidgets('TAB-032 wide: open, the collapse button gives the rail, its cross '
       'hides it, and only the arrow tab brings it back', (tester) async {
@@ -179,6 +190,9 @@ void main() {
     expect(AppPref.sidebarState.value, 'hidden');
     expect(find.byType(SidebarArrowTab), findsOneWidget,
         reason: 'the tab outlives the pull it starts');
+    expect(find.byType(SiteSidebar), findsNothing,
+        reason: 'no sliver of the sidebar is left over the page');
+    expect(arrowOpacity(tester), 1);
     expect(tester.getTopLeft(find.byType(SidebarArrowTab)).dx, 0);
 
     final long = await tester.startGesture(
@@ -212,6 +226,27 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey('panel')), findsNothing);
     expect(find.byType(SidebarArrowTab), findsOneWidget);
+  });
+
+  testWidgets('TAB-032 the first pull of the arrow tab ends when the finger '
+      'lets go: no sliver of the sidebar, the tab back on the edge (BUG-048)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(frame(SidebarDock.none, arrowTab: true));
+    final pull = await tester.startGesture(
+      tester.getCenter(find.byType(SidebarArrowTab)),
+    );
+    await pull.moveBy(const Offset(40, 0));
+    await tester.pump();
+    await pull.moveBy(const Offset(15, 0));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('panel')), findsOneWidget);
+    expect(arrowOpacity(tester), 0);
+
+    await pull.up();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('panel')), findsNothing);
+    expect(arrowOpacity(tester), 1);
   });
 
   testWidgets('squares by default: the site on screen opens its tabs (TAB-034)', (

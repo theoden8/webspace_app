@@ -4,7 +4,8 @@ Status: open
 
 **Spec:** [inactive-tabs](../../openspec/changes/inactive-tabs/specs/inactive-tabs/spec.md) TAB-032
 **Tests:** [test/site_sidebar_app_test.dart](../../test/site_sidebar_app_test.dart)
-("a pull let go short of halfway", "a pull ends with the arrow tab")
+("a pull let go short of halfway", "a pull ends with the arrow tab",
+"the first pull of the arrow tab ends when the finger lets go")
 
 ## Symptom
 
@@ -32,8 +33,23 @@ tab ends no later than the tab does.
 2. **2026-12-03.** `didUpdateWidget` clears `_pull`, `_moved` and `_lifted`
    whenever the surfaces show no arrow tab. Why: the frame owns the gesture
    state, and the surfaces are the one input that can take the tab away.
+   Partial: the tab was still rebuilt under the finger by the frame's own
+   stack, below.
+3. **2026-12-04.** The arrow tab's `Positioned` in the frame's `Stack` is
+   keyed. Why: a pull draws its panel as an unkeyed child inserted before the
+   tab, so the stack's children were matched by position, the panel took the
+   tab's element, and the tab was built anew: its pan recognizer was
+   disposed with the gesture in hand, and neither `onPanEnd` nor
+   `onPanCancel` ever ran. Every first pull stuck; the next one, with the
+   panel already in the stack, ended. #1169's test passed because it checked
+   only that a tab was found, not that it showed or that the panel had gone;
+   it now checks both.
 
 ## Known open gaps
+
+- Any other child inserted before the tab in the frame's stack is matched
+  by key now, but nothing fails if a later change drops the key: the tests
+  above catch it by behaviour, not by structure.
 
 - The invariant is held at the frame (rung 2 would be an assert that `_pull`
   is null while `surfaces.arrowTab` is false; the clear makes it hold by

@@ -1129,6 +1129,14 @@ Its controls SHALL be:
 - **THEN** the sidebar stays hidden and the arrow tab is back on the edge
 - **AND** `test/site_sidebar_app_test.dart` holds it
 
+#### Scenario: The first pull ends when the finger lets go
+
+- **GIVEN** a phone, the sidebar hidden, the arrow tab just shown
+- **WHEN** the user moves the arrow tab a little to the right and lets go
+- **THEN** no sliver of the sidebar is left over the page and the arrow tab
+  shows on the edge again
+- **AND** `test/site_sidebar_app_test.dart` holds it ([BUG-048](../../../../../docs/bugs/048-arrow-tab-pull-outlives-its-gesture.md))
+
 #### Scenario: A pull ends with the arrow tab
 
 - **GIVEN** an iPhone, the sidebar hidden, the user pulling the arrow tab
