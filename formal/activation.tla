@@ -421,6 +421,8 @@ Inv_IdsUnique ==
     \A s, t \in Sites \ gone : s # t => ids[s] # ids[t]
 \* The reset config's: site 3, loaded and signed in at the start, off screen.
 ResetOne == {3}
+\* The settle config's: an edit may unload any loaded site off screen.
+SettleAny == Sites
 \* The incognito config's: site 3, loaded and signed in at the start.
 IncognitoOne == {3}
 

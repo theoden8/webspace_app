@@ -141,6 +141,12 @@ final class _Owed extends _Catch {
 }
 
 _Catch _catching(Mutant m) => switch (m) {
+  Mutant.settlenotpicked => _By(
+    world: (d) => ActivationWorld(_mixed, declared: d),
+    setup: _slot0Behind,
+    script: const [EditRoutes(1), Tap(0)],
+    breaks: _disposedLive,
+  ),
   Mutant.recapture => _By(
     world: (d) => ActivationWorld(_mixed, declared: d),
     setup: _slot0Behind,

@@ -101,6 +101,11 @@ Def<bool, W> takesOf<W>() {
 Members<S, W> resettableOf<S, W>() =>
     Members(ModelConst.resettable, test: (_, {required member}) => true);
 
+/// The sites a settings edit may unload: any loaded site in the code, a
+/// world's own choice in the model (`Settleable`).
+Members<S, W> settleableOf<S, W>() =>
+    Members(ModelConst.settleable, test: (_, {required member}) => true);
+
 Members<S, W> tabbedOf<S, W>() =>
     Members(ModelConst.tabbed, test: (_, {required member}) => true);
 

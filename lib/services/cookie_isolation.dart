@@ -493,6 +493,11 @@ class CookieIsolationEngine {
   static Act<W> _release<W>() => Lock.jar.release();
 
   static const _unloadSnap = Field<List<Cookie>, UnloadWorld>(FlowField.snap);
+
+  /// `signedIn`, kept by the model alone.
+  static const _signedIn = Mutable<Iterable<SiteId>, UnloadWorld>.remote(
+    ModelVar.signedIn,
+  );
   static const _victim = Field<SiteId, UnloadWorld>(FlowField.victim);
   /// The unload engine's answers about the victim, which change nothing the
   /// model holds: the definitions it owns, run by name, and the note of a
@@ -580,12 +585,16 @@ class CookieIsolationEngine {
             then: [_passTurn(), backoff(), ..._unloadReturn(disposed: false)],
             next: to(UnloadPlace.afterUnload),
           ),
+          // Its session is promised only while it is loaded (INC-001).
           Branch(
             StepOutcome.disposed,
             when: _incognito(_victim.value),
             then: [
               _passTurn(),
               _dispose,
+              Act.of([
+                _signedIn.becomes(_signedIn.value.less(_victim.value.asSet)),
+              ]),
               evictedMid(),
               ..._unloadReturn(disposed: true),
             ],

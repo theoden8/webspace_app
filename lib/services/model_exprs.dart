@@ -461,6 +461,19 @@ extension SetExpr<E, W> on Expr<Iterable<E>, W> {
     reads: reads,
   );
 
+  /// `(SUBSET S) \\ {{}}`: any set drawn from this one but the empty one,
+  /// which needs what S needs to have members; the code takes [taken],
+  /// asserted to be one of them.
+  Expr<List<List<E>>, W> anyNonEmptySubset({
+    required List<E> Function(StepView<W> c) taken,
+  }) => _subsets(
+    tla: '(SUBSET ${tlaOperand(tla)}) \\ {{}}',
+    holds: (c, {required pick, required all}) => pick.isNotEmpty,
+    taken: taken,
+    reads: reads,
+    needs: needs,
+  );
+
   /// `{C \in SUBSET S : Cardinality(C) = size}`: the sets of [size] drawn
   /// from this one. The model may take any; the code takes [taken], which
   /// is asserted to be one of them, so a pick over these runs as the code's
@@ -524,6 +537,7 @@ extension SetExpr<E, W> on Expr<Iterable<E>, W> {
     holds,
     required List<E> Function(StepView<W> c) taken,
     required Reads reads,
+    Set<Need> needs = const {},
   }) => Expr._(
     run: (c) {
       final pick = taken(c);
@@ -537,6 +551,7 @@ extension SetExpr<E, W> on Expr<Iterable<E>, W> {
     },
     tla: tla,
     reads: reads,
+    needs: needs,
   );
 }
 

@@ -410,6 +410,14 @@ const _regressions =
         setup: [Tap(0), Login(0), Tap(1), Login(1)],
         script: [UnloadSite(1), Tap(0)],
       ),
+      // A settings edit unloads a site off screen that a tap may be opening
+      // meanwhile: the switch lands on a loaded site and no session is lost
+      // (LAZY-007, PROXY-008).
+      'a settings edit unloads a site a tap opens (PROXY-008)': (
+        page: _threeBases,
+        setup: [Tap(0), Login(0), Tap(1), Login(1)],
+        script: [EditRoutes(1), Tap(0)],
+      ),
       // A jar that does not answer: what the capture could not read stays
       // as stored, and a restore that cannot read, empty or refill the jar
       // leaves its target unshown, whatever lands meanwhile (ISO-014).

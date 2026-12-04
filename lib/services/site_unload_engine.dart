@@ -510,11 +510,13 @@ class SiteUnloadEngine {
     SiteUnloadHost host, {
     required ResidencyPlan plan,
     required bool Function() isStale,
+    required FlowKind kind,
   }) async {
     final flow = _start(
       host,
       plan: plan,
       isStale: isStale,
+      kind: kind,
       victims: [for (final u in plan.unloads) u.site.siteId],
     );
     final left = await unloadFlow.run(
@@ -533,14 +535,19 @@ class SiteUnloadEngine {
     SiteUnloadHost host, {
     required ResidencyPlan plan,
     required bool Function() isStale,
+    required FlowKind kind,
     required List<SiteId> victims,
   }) {
     final flow = StepContext(
       UnloadFlow(host: host, plan: plan, isStale: isStale),
     );
+    const Field<FlowKind, UnloadFlow>(FlowField.kind).put(flow, value: kind);
     _victims.put(flow, value: victims);
     _clears.put(flow, value: [for (final m in plan.cacheClears) m.siteId]);
-    _pickedVictims.put(flow, value: pickedOf(plan));
+    _pickedVictims.put(
+      flow,
+      value: kind == FlowKind.settle ? victims : pickedOf(plan),
+    );
     return flow;
   }
 
@@ -764,33 +771,24 @@ class SiteUnloadEngine {
           level: reason.logLevel,
           sensitivity: LogSensitivity.sensitive,
         );
-        return _keeps.run(c) ? plan.beginNavCapture(site.siteId) : null;
+        final keeps = _keeps.run(c);
+        assert(
+          keeps == reason.keepsNavState,
+          'a home reset or a revoke, and no other unload, keeps no back '
+          'stack (PAUSE-007)',
+        );
+        return keeps ? plan.beginNavCapture(site.siteId) : null;
       },
       marks: _victim.value,
       keeps: _keeps,
     ),
   );
 
-  /// Whether the victim's reason keeps its back stack (PAUSE-007): a home
-  /// reset's does not, which the model knows by its flow's kind.
-  static final _keeps = () {
-    final notReset = const Field<FlowKind, UnloadFlow>(FlowField.kind).value
-        .neq(Expr.constant(FlowKind.unload));
-    return Expr.handPaired<bool, UnloadFlow>(
-      HandPaired.unloadKeeps,
-      tla: notReset.tla,
-      run: (c) {
-        final keeps = _plan.from(c).reasonOf(_victim.of(c)).keepsNavState;
-        assert(
-          !const Field<FlowKind, UnloadFlow>(FlowField.kind).isSet(c) ||
-              keeps == notReset.run(c),
-          'a home reset, and no other unload, keeps no back stack',
-        );
-        return keeps;
-      },
-      reads: notReset.reads,
-    );
-  }();
+  /// Whether the victim's back stack is kept (PAUSE-007): not where a reset
+  /// or a revoke sends it, the unload input's, which the flow's kind names.
+  static final _keeps = const Field<FlowKind, UnloadFlow>(FlowField.kind)
+      .value
+      .neq(Expr.constant(FlowKind.unload));
 
   static final unloadFlow = StepTable<UnloadFlow, UnloadPlace>(
     UnloadPlace.values,

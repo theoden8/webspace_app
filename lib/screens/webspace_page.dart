@@ -415,9 +415,8 @@ class _WebSpacePageState extends State<WebSpacePage>
     await _network.siteProxyChanging(model);
     final slot = _sites.models.indexOfObject(model);
     if (slot < 0 || !mounted || model.controller == null) return;
-    await _activation.applyResidency(
+    await _activation.settle(
       _activation.residencyPlan(SlotIdentityChanged(slot)),
-      isStale: () => !mounted,
     );
   }
 

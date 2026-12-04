@@ -139,6 +139,16 @@ final class UnloadSite extends SiteAction {
   String toString() => 'UnloadSite($slot)';
 }
 
+/// A settings edit unloads the loaded sites its new route contends with
+/// (`settle(plan)`, LAZY-007, PROXY-008, TOR-014): those [mask] names by
+/// row, never the one on screen, which the plan keeps (`SlotIdentityChanged`).
+final class EditRoutes extends SiteAction {
+  const EditRoutes(this.mask);
+  final int mask;
+  @override
+  String toString() => 'EditRoutes($mask)';
+}
+
 /// The OS wakes the app off screen to check its notification sites
 /// (`BackgroundWakeEngine.wake`), left running.
 final class Wake extends SiteAction {
@@ -1394,6 +1404,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     GoHome() ||
     Pressure() ||
     UnloadSite() ||
+    EditRoutes() ||
     Wake() ||
     Background() ||
     Foreground() ||
@@ -2053,6 +2064,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
       ModelConst.importing => set(imports ? _carried : const <int>[]),
       ModelConst.imports => null,
       ModelConst.resettable => set(every),
+      ModelConst.settleable => set(every),
       // A renderer dies only where the world builds webviews.
       ModelConst.rebuilt => set(_boxed || rehosts ? every : const <int>[]),
       ModelConst.pageGoes => pageLeaves ? 'TRUE' : null,
@@ -2090,6 +2102,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     GoHome() => ActivationStep.goHome,
     Pressure() => ActivationStep.pressure,
     UnloadSite() => ActivationStep.unloadSite,
+    EditRoutes() => ActivationStep.settleRoutes,
     Preload() => ActivationStep.preload,
     OpenNested() => ActivationStep.nestedOpen,
     Wake() => ActivationStep.wake,
@@ -2615,6 +2628,21 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
           }
           _track(activation.unload(m, reason: UnloadReason.homeReset));
         }
+      case EditRoutes(:final mask):
+        final current = sites.vars.current.value;
+        _track(
+          activation.settle(
+            ResidencyPlan(
+              unloads: [
+                for (final (i, m) in sites.models.indexed)
+                  if ((mask >> i) & 1 == 1 &&
+                      sites.vars.loaded.value.contains(m.siteId) &&
+                      m.siteId != current)
+                    (site: m, reason: UnloadReason.proxyMismatch),
+              ],
+            ),
+          ),
+        );
       case Preload(:final slot):
         if (n > 0) {
           _track(
@@ -2883,6 +2911,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
           GoHome() ||
           Pressure() ||
           UnloadSite() ||
+          EditRoutes() ||
           Preload() ||
           Add() ||
           JoinSite() ||
