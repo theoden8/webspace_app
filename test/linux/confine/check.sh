@@ -88,7 +88,14 @@ elif what == 'write':
 elif what == 'tcp':
     print(ok(lambda: socket.create_connection(('127.0.0.1', int(arg)), timeout=2).close()))
 elif what == 'unshare':
-    print(ok(lambda: os.unshare(os.CLONE_NEWUSER)))
+    # libc's, as os.unshare is Python 3.12's and Ubuntu 22.04 has 3.10.
+    import ctypes
+    libc = ctypes.CDLL(None, use_errno=True)
+    def unshare():
+        if libc.unshare(0x10000000) != 0:  # CLONE_NEWUSER
+            e = ctypes.get_errno()
+            raise OSError(e, os.strerror(e))
+    print(ok(unshare))
 elif what == 'tiocsti':
     fd = os.open('/dev/null', os.O_RDWR)
     print(ok(lambda: fcntl.ioctl(fd, termios.TIOCSTI, b'x')))
