@@ -21,12 +21,19 @@ function tagged(sources, tag) {
     .sort();
 }
 
-/** The test files the schedules stage of formal/verify.sh runs. */
+const FILE = /test\/[\w/]+_test\.dart/g;
+
+/** The test files the schedules stage of formal/verify.sh runs: those it
+ * names, and those a variable it reads was set to at the top level. */
 function stageFiles(verify) {
   const start = verify.indexOf('\nschedules() {');
   assert.notEqual(start, -1, 'formal/verify.sh has no schedules() stage');
   const body = verify.slice(start, verify.indexOf('\n}', start));
-  return [...new Set(body.match(/test\/[\w/]+_test\.dart/g) ?? [])].sort();
+  const set = Object.fromEntries(
+    [...verify.matchAll(/^(\w+)=(\S+)$/gm)].map(([, name, value]) => [name, value]),
+  );
+  const read = [...body.matchAll(/\$\{?(\w+)\}?/g)].map(([, name]) => set[name] ?? '');
+  return [...new Set([body, ...read].flatMap((text) => text.match(FILE) ?? []))].sort();
 }
 
 const testSources = Object.fromEntries(
@@ -49,4 +56,7 @@ test('the gate sees what it guards', () => {
   assert.deepEqual(
     stageFiles('x\nschedules() {\n  $FLUTTER test test/a_test.dart\n}\ny() {\n  test/b_test.dart\n}\n'),
     ['test/a_test.dart']);
+  assert.deepEqual(
+    stageFiles('T=test/c_test.dart\nU=test/d_test.dart\nschedules() {\n  $FLUTTER test "$T"\n}\n'),
+    ['test/c_test.dart']);
 });
