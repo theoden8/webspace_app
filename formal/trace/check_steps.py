@@ -326,8 +326,9 @@ class Memo:
     catches."""
 
     def __init__(self, model, jar, keep, leave_out=None):
-        cache = os.environ.get("FORMAL_CACHE") or os.path.expanduser(
-            "~/.cache/webspace-formal")
+        cache = os.environ.get("FORMAL_CACHE") or os.path.join(
+            os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"),
+            "webspace-formal")
         self.dir = os.path.join(cache, "replay")
         self.rerun = bool(os.environ.get("FORMAL_RERUN"))
         self.keep = keep

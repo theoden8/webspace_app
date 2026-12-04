@@ -140,7 +140,8 @@ schedules() {
     [ "$i" -lt "$shards" ] || rm -rf "$dir"
   done
   for i in $(seq 0 $((shards - 1))); do
-    if kept "$OUT/steps/$i/.key" "$SCHEDULES_KEY" "$i/$shards"; then
+    # The levels gate reads what a shard reached from its log.
+    if [ -f "$OUT/steps.$i.log" ] && kept "$OUT/steps/$i/.key" "$SCHEDULES_KEY" "$i/$shards"; then
       printf '  KEPT schedule shard %s/%s, recorded under this key\n' "$((i + 1))" "$shards"
       continue
     fi
@@ -256,6 +257,10 @@ case "$STAGE" in
   all)
     if [ "$RESUME" -eq 0 ]; then rm -rf "$OUT"; fi
     mkdir -p "$OUT"
+    # A full run that passes touched every memo it used and no other, which
+    # is what formal/bundle.sh export carries.
+    rm -f "$OUT/.passed"
+    [ "$FAST" -eq 1 ] || touch "$OUT/.started"
     timed prepare
     if [ "$FAST" -eq 0 ]; then timed schedules; fi
     timed lean
@@ -266,6 +271,7 @@ case "$STAGE" in
       timed steps
       timed proofs
       timed finish
+      touch "$OUT/.passed"
     fi
     ;;
 esac
