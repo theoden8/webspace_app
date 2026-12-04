@@ -54,7 +54,8 @@ echo shared > "$h/ro/data"
 printf '#!/bin/sh\necho ran\n' > "$h/bundle/bin/tool"
 chmod +x "$h/bundle/bin/tool"
 
-python3 -m http.server 0 --bind 127.0.0.1 --directory "$work" > "$work/http.log" 2>&1 &
+# -u: the port line is read from the log while the server runs.
+python3 -u -m http.server 0 --bind 127.0.0.1 --directory "$work" > "$work/http.log" 2>&1 &
 server=$!
 trap 'kill "$server" 2>/dev/null || true; rm -rf "$work"' EXIT
 port=''
