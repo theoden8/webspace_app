@@ -5,7 +5,9 @@
 # link taken from the build host (Ubuntu 22.04, the snap's base) but those
 # linux/appimage/excludelist leaves to the machine, and the modules GLib, GTK
 # and WebKit load at run time: the GIO modules (TLS, proxies, settings), the
-# gdk-pixbuf loaders, and the GStreamer plugins WebKit plays media with. Each
+# gdk-pixbuf loaders, and the GStreamer plugins WebKit plays media with; and
+# bwrap and xdg-dbus-proxy, which WebKit's web process sandbox runs from the
+# bundle (linux/wpe_root.patch, PLATFORM-015). Each
 # ELF file finds what it links by its RUNPATH, so nothing the app starts
 # inherits a library path. Each bundled package's copyright file goes with
 # it, for tool/check_bundle_licences.js. linux/appimage/AppRun points WebKit
@@ -23,6 +25,7 @@ module_packages=(
   glib-networking libgtk-3-common libgdk-pixbuf-2.0-0 librsvg2-common
   libgstreamer1.0-0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good
   gstreamer1.0-plugins-bad gstreamer1.0-gl gstreamer1.0-pipewire gstreamer1.0-alsa
+  bubblewrap xdg-dbus-proxy
 )
 # What builds the AppDir.
 tool_packages=(patchelf libglib2.0-bin)
@@ -66,6 +69,10 @@ gst_plugins=(
 )
 # gdk-pixbuf has PNG and JPEG built in; GTK's symbolic icons are SVG.
 pixbuf_loaders=(svg gif ico bmp)
+# The programs WebKit's sandbox runs, at the paths it was configured with
+# under the bundle's root (snap/snapcraft.yaml's BWRAP_EXECUTABLE and
+# DBUS_PROXY_EXECUTABLE).
+sandbox_programs=(/usr/bin/bwrap /usr/bin/xdg-dbus-proxy)
 # Sonames nothing loads on Linux: libdartjni.so links the JVM, used only on
 # Android.
 missing_ok=(libjvm.so)
@@ -99,6 +106,13 @@ for l in "${pixbuf_loaders[@]}"; do
   install -m 644 "$host_lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-$l.so" "$libdir/gdk-pixbuf-2.0/2.10.0/loaders/"
   taken+=("$host_lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-$l.so")
 done
+mkdir -p "$appdir/usr/bin"
+for program in "${sandbox_programs[@]}"; do
+  install -m 755 "$program" "$appdir$program"
+  taken+=("$program")
+done
+[ -x "$appdir/opt/webspace/lib/webspace-confine" ] \
+  || fail "$prime holds no opt/webspace/lib/webspace-confine"
 # GTK's own schemas, which its file chooser aborts without, compiled: their
 # sources carry the LGPL's notice, which ships only among the notices.
 while read -r f; do

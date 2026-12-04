@@ -100,6 +100,7 @@ class FakeManagedTorHost implements ManagedTorHost {
       dataDirectory: '/cache/tor',
       controlSocket: '/tmp/wstor$n/control',
       torrc: '/tmp/wstor$n/torrc',
+      geoIpTables: '/cache/tor_geoip',
     );
     prepared.add(places);
     return places;

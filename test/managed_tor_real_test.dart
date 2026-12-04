@@ -32,6 +32,7 @@ import 'package:webspace/services/tor_bridges.dart';
 import 'package:webspace/services/tor_control.dart';
 import 'package:webspace/services/tor_control_io.dart';
 import 'package:webspace/services/tor_engine.dart';
+import 'package:webspace/services/tor_geoip_io.dart';
 import 'package:webspace/services/tor_socks_probe_io.dart';
 
 final bool _required = Platform.environment['WS_REAL_TOR'] == '1';
@@ -223,6 +224,24 @@ void main() {
     await cache.delete(recursive: true);
   });
 
+  if (_beside != null) {
+    test('TOR-029 tor runs under the webspace-confine the build puts beside '
+        'it', () async {
+      expect(install.confine, isNotNull, reason: 'no webspace-confine beside $_beside');
+      final phase = _until<TorBootstrapping>(runtime,
+          within: const Duration(seconds: 60), matches: (s) => s.tag != null);
+      await runtime.start();
+      await phase;
+      expect(
+          LogService.instance.sensitiveEntries
+              .map((e) => e.message)
+              .where((m) => m.contains('webspace-confine:') &&
+                  m.contains('confined:')),
+          isNotEmpty,
+          reason: 'the confining line it writes before it runs tor');
+    });
+  }
+
   test('TOR-027 the real tor: its control socket, its phase, its log, a '
       'stop it obeys, and a start after it', () async {
     final phase = _until<TorBootstrapping>(runtime,
@@ -285,7 +304,9 @@ void main() {
 
     // A one-row table in tor's format: enough for tor to report GeoIP
     // loaded, which is all a pin waits for before its SETCONF.
-    final geoip = File('${cache.path}/geoip-test')
+    // Kept where the app keeps its tables: the only place outside the
+    // system's a confined tor reads (TOR-029).
+    final geoip = File('${torGeoIpDirectory(cache).path}/geoip-test')
       ..writeAsStringSync('16777216,16777471,DE\n');
     await runtime.applyExitCountry('{de}', geoipFile: geoip.path);
     await runtime.applyExitCountry(null);

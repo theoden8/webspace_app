@@ -45,6 +45,11 @@ apps:
       # libWPEWebKit and libwpe, for the app and for WebKit's helper
       # processes, which inherit it.
       LD_LIBRARY_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR
+      # Each web process under webspace-confine's Landlock rules and seccomp
+      # filter (linux/wpe_root.patch, PLATFORM-015): snapd holds the app from
+      # the system, this holds a page's process from the app's other sites,
+      # where WebKit's bubblewrap cannot run.
+      WEBSPACE_WEB_PROCESS_CONFINE: $SNAP/opt/webspace/lib/webspace-confine
     # The GNOME extension adds desktop (portals, notifications), desktop-legacy,
     # gsettings, opengl, wayland and x11. Each plug here names what needs it.
     plugs:
@@ -169,8 +174,12 @@ parts:
     # linked in statically at the end of every C++ link (CMake's standard
     # libraries) and kept out of what WebKit exports; unwinding stays the
     # machine's libgcc_s, and 16-byte atomics its libatomic, as GCC links them.
-    # WebKit's bubblewrap sandbox is off: strict confinement grants none of
-    # the user namespaces it needs, and snapd confines the processes itself.
+    # WebKit's bubblewrap sandbox is built in for the AppImage made from this
+    # part, which runs bwrap and xdg-dbus-proxy from its own tree
+    # (linux/wpe_root.patch, PLATFORM-015). In the snap WebKit leaves it off by
+    # itself (WTF::shouldUseBubblewrap() is false where $SNAP is set): strict
+    # confinement grants none of the user namespaces it needs. The app's
+    # environment runs each web process under webspace-confine there instead.
     # Its Swift back-forward list is off: WebKit turns it on wherever CMake
     # finds a swiftc, as on a CI runner, and the flatpak's SDK has none.
     # Precompiled headers are off: with them clang splits WebKit into
@@ -213,7 +222,9 @@ parts:
         -DENABLE_MINIBROWSER=OFF \
         -DENABLE_WEBDRIVER=OFF \
         -DENABLE_SPEECH_SYNTHESIS=OFF \
-        -DENABLE_BUBBLEWRAP_SANDBOX=OFF \
+        -DENABLE_BUBBLEWRAP_SANDBOX=ON \
+        -DBWRAP_EXECUTABLE=/usr/bin/bwrap \
+        -DDBUS_PROXY_EXECUTABLE=/usr/bin/xdg-dbus-proxy \
         -DENABLE_BACK_FORWARD_LIST_SWIFT=OFF \
         -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON \
         -DENABLE_WPE_PLATFORM_DRM=OFF \
@@ -235,6 +246,7 @@ parts:
         --changed "$changed"
       install -m 644 "$CRAFT_PROJECT_DIR/linux/wpe_root.patch" "$CRAFT_PART_INSTALL/usr/share/doc/wpewebkit/"
     build-packages:
+      - bubblewrap
       - ccache
       - fonts-liberation2
       - git
@@ -263,6 +275,7 @@ parts:
       - liblcms2-dev
       - libmanette-0.2-dev
       - libpng-dev
+      - libseccomp-dev
       - libsoup-3.0-dev
       - libsqlite3-dev
       - libsystemd-dev
@@ -274,11 +287,13 @@ parts:
       - libxml2-dev
       - libxslt1-dev
       - wayland-protocols
+      - xdg-dbus-proxy
       - zlib1g-dev
-    # The one library WebKit links that neither core22 nor the GNOME runtime
-    # ships.
+    # What WebKit links that neither core22 nor the GNOME runtime is sure to
+    # ship: libavif, and libseccomp for its sandbox's filter.
     stage-packages:
       - libavif13
+      - libseccomp2
     prime:
       - -usr/include
       - -usr/lib/*/pkgconfig

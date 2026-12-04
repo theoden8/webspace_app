@@ -36,6 +36,7 @@ const _install = ManagedTorInstall(
     TorTransport.dnstt: [],
   },
   bundled: true,
+  confine: null,
 );
 
 /// Statuses [runtime] publishes from here on.
@@ -591,6 +592,18 @@ void main() {
         '${root.path}/bin/snowflake-client',
       ]);
       expect(install.transports[TorTransport.dnstt], isEmpty);
+      expect(install.confine, isNull,
+          reason: 'a build without webspace-confine runs tor as the app');
+    });
+
+    test('TOR-029 the build\'s webspace-confine beside the executable', () {
+      touch('app/lib/tor/tor');
+      touch('app/lib/webspace-confine');
+      final install = findManagedTor(
+        executable: '${root.path}/app/webspace_app',
+        environment: const {},
+      )!;
+      expect(install.confine, '${root.path}/app/lib/webspace-confine');
     });
 
     test("the machine's tor where the build bundles none, as a flatpak or "
@@ -622,6 +635,58 @@ void main() {
             environment: {'PATH': '${root.path}/bin'},
           ),
           isNull);
+    });
+  });
+
+  group('TOR-029 tor and its transports run confined', () {
+    const confined = ManagedTorInstall(
+      tor: '/app/lib/tor/tor',
+      environment: {'LD_LIBRARY_PATH': '/app/lib/tor'},
+      transports: {
+        TorTransport.obfs4: ['/app/lib/tor/pluggable_transports/lyrebird'],
+        TorTransport.snowflake: [],
+        TorTransport.meekLite: [],
+        TorTransport.webtunnel: [],
+        TorTransport.dnstt: [],
+      },
+      bundled: true,
+      confine: '/app/lib/webspace-confine',
+    );
+
+    setUp(() => runtime = ManagedTorRuntime(install: confined, host: host));
+
+    test('tor reads only the GeoIP tables and writes only its data directory '
+        'and its control socket\'s',
+        () async {
+      await runtime.start();
+      final launch = host.torProcess!.launch;
+      final places = host.prepared.single;
+      expect(launch.executable, '/app/lib/webspace-confine');
+      final split = launch.arguments.indexOf('--');
+      expect(launch.arguments.sublist(0, split), [
+        '--read', places.geoIpTables,
+        '--write', places.dataDirectory,
+        '--write', '/tmp/wstor0',
+        '--exec', '/app/lib/tor',
+      ]);
+      expect(launch.arguments[split + 1], '/app/lib/tor/tor');
+      expect(_arg(launch.arguments, flag: '--DataDirectory'),
+          places.dataDirectory);
+      expect(launch.environment, containsPair('LD_LIBRARY_PATH', '/app/lib/tor'));
+    });
+
+    test('a transport writes only its state directory', () async {
+      expect(await runtime.startTransport('obfs4'), 4711);
+      final launch = host.transports.single.launch;
+      expect(launch.executable, '/app/lib/webspace-confine');
+      expect(launch.arguments, [
+        '--write', '/cache/tor_transports',
+        '--exec', '/app/lib/tor/pluggable_transports',
+        '--',
+        '/app/lib/tor/pluggable_transports/lyrebird',
+      ]);
+      expect(launch.environment,
+          containsPair('TOR_PT_STATE_LOCATION', '/cache/tor_transports'));
     });
   });
 }

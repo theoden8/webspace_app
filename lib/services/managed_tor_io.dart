@@ -12,6 +12,7 @@ import 'package:webspace/services/tor_bridges.dart' show TorTransport;
 import 'package:webspace/services/tor_control_io.dart';
 import 'package:webspace/services/tor_control_link.dart';
 import 'package:webspace/services/tor_engine.dart' show TorRuntimeFailure;
+import 'package:webspace/services/tor_geoip_io.dart' show torGeoIpDirectory;
 
 /// The built-in Tor runtime on this machine, or null when no tor is here
 /// to run (TOR-027).
@@ -86,8 +87,16 @@ ManagedTorInstall? findManagedTor({
         ],
     },
     bundled: bundled,
+    confine: File(_confineIn(executable)).existsSync()
+        ? _confineIn(executable)
+        : null,
   );
 }
+
+/// Where the build puts webspace-confine beside the executable
+/// (linux/CMakeLists.txt).
+String _confineIn(String executable) =>
+    '${File(executable).parent.path}/lib/webspace-confine';
 
 String? _which(String name, {required Map<String, String> environment}) {
   final dirs = [
@@ -136,11 +145,17 @@ class IoManagedTorHost implements ManagedTorHost {
       }
       final torrc = File('${run.path}/torrc');
       await torrc.writeAsString('');
+      // Made here, private as tor requires: a confined tor writes only
+      // inside it, so cannot make it itself (TOR-029).
+      final data = '${cache.path}/tor';
+      _privateDirectoryAt(data);
+      final tables = torGeoIpDirectory(cache);
+      await tables.create(recursive: true);
       return ManagedTorPlaces(
-        // tor makes it, private, on its first launch.
-        dataDirectory: '${cache.path}/tor',
+        dataDirectory: data,
         controlSocket: socket,
         torrc: torrc.path,
+        geoIpTables: tables.path,
       );
     } on IOException catch (e) {
       throw TorRuntimeFailure('Could not prepare a directory for tor: $e');
@@ -197,6 +212,29 @@ typedef _MkdtempDart = ffi.Pointer<Utf8> Function(ffi.Pointer<Utf8> template);
 
 final _mkdtemp = ffi.DynamicLibrary.process()
     .lookupFunction<_MkdtempC, _MkdtempDart>('mkdtemp');
+
+typedef _MkdirC = ffi.Int32 Function(ffi.Pointer<Utf8> path, ffi.Uint32 mode);
+typedef _MkdirDart = int Function(ffi.Pointer<Utf8> path, int mode);
+
+final _mkdir =
+    ffi.DynamicLibrary.process().lookupFunction<_MkdirC, _MkdirDart>('mkdir');
+
+/// [path] as a directory only this user can list: libc's mkdir with 0700,
+/// as tor requires of its DataDirectory; one already there is kept as it
+/// is, and tor checks it.
+const int _privateMode = 0x1C0; // 0700
+
+void _privateDirectoryAt(String path) {
+  if (Directory(path).existsSync()) return;
+  final native = path.toNativeUtf8();
+  try {
+    if (_mkdir(native, _privateMode) != 0 && !Directory(path).existsSync()) {
+      throw FileSystemException('mkdir failed', path);
+    }
+  } finally {
+    malloc.free(native);
+  }
+}
 
 /// A new directory under [in_] that only this user can list, as tor
 /// requires of the one its control socket is in. libc's mkdtemp, which

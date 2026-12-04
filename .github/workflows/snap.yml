@@ -237,10 +237,24 @@ jobs:
             --key "$RUNNER_TEMP/throwaway.asc" --update-info "$info"
           ls -l WebSpace-ci-*
 
+      # webspace-confine on a VM runner, which opens namespaces itself, so
+      # every planted mistake is reachable, the one that lets a namespace
+      # through among them; Build and Test's runs it in a container, whose
+      # seccomp profile refuses namespaces first (PLATFORM-015).
+      - name: Landlock confinement on a VM
+        env:
+          CI: 'true'
+          WEBSPACE_CONFINE_PLANTS: all
+        run: test/linux/confine/check.sh
+
+      # A VM runner opens user namespaces, so WebKit's bubblewrap sandbox
+      # holds the page's process; the container below opens none, so
+      # webspace-confine does (PLATFORM-015).
       - name: Run the AppImage with a site
         run: |
           sudo apt-get install -y --no-install-recommends fuse3 xvfb libglib2.0-bin dbus
-          bash scripts/check_appimage.sh AppDir "WebSpace-ci-${{ matrix.appimage_arch }}.AppImage"
+          WEBSPACE_CHECK_CONFINEMENT=bubblewrap \
+            bash scripts/check_appimage.sh AppDir "WebSpace-ci-${{ matrix.appimage_arch }}.AppImage"
 
       # As AppImageHub runs it: on the oldest Ubuntu LTS still supported, with
       # its own libstdc++, older than the build's, which this runner's toolchain
@@ -256,7 +270,7 @@ jobs:
               libpipewire-0.3-0 libfontconfig1 libharfbuzz0b libfribidi0 libice6 libsm6 \
               libusb-1.0-0 libwayland-client0 libwayland-egl1 libwayland-cursor0 libp11-kit0 \
               libx11-xcb1 libxcb-dri2-0 libxcb-dri3-0 fonts-dejavu-core >/dev/null
-            bash scripts/check_appimage.sh AppDir
+            WEBSPACE_CHECK_CONFINEMENT=confine bash scripts/check_appimage.sh AppDir
           '
 
       - name: Keep the AppDir for the release

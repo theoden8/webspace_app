@@ -31,4 +31,32 @@ void main() {
           reason: version);
     }
   });
+
+  test('PLATFORM-015 the web process confinement the app logs', () {
+    expect(WebProcessConfinement.of(const {}), WebProcessConfinement.bubblewrap);
+    expect(
+        WebProcessConfinement.of(const {
+          'WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS': '1',
+          'WEBSPACE_WEB_PROCESS_CONFINE': '/app/lib/webspace-confine',
+        }),
+        WebProcessConfinement.landlock,
+        reason: "the AppImage where bwrap cannot start");
+    expect(
+        WebProcessConfinement.of(const {
+          'SNAP': '/snap/webspace-app/1',
+          'WEBSPACE_WEB_PROCESS_CONFINE': '/snap/webspace-app/1/opt/webspace/lib/webspace-confine',
+        }),
+        WebProcessConfinement.landlock,
+        reason: 'the snap, where WebKit never starts bubblewrap');
+    expect(WebProcessConfinement.of(const {'SNAP': '/snap/x/1'}),
+        WebProcessConfinement.none);
+    expect(
+        WebProcessConfinement.of(
+            const {'WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS': '1'}),
+        WebProcessConfinement.none);
+    expect(
+        WebProcessConfinement.of(
+            const {'WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS': '0'}),
+        WebProcessConfinement.bubblewrap);
+  });
 }

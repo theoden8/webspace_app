@@ -103,6 +103,7 @@ What the rules above take as given rather than check.
 | Layer | Separates | Cannot separate |
 |---|---|---|
 | OS mandatory access control (SELinux on Android, the App Sandbox on Apple, AppArmor or a Flatpak/snap profile on Linux) | the app from other apps and the system; on Android the WebView renderer runs in a separate, more confined domain | one site from another: every site runs under the app's one identity, so the OS sees one subject |
+| The engine's process sandbox (on Linux, WebKit's bubblewrap sandbox in the AppImage, else `webspace-confine`'s Landlock and seccomp, which the snap always uses; PLATFORM-015) | a compromised web process from the user's files and the rest of the system; tor and its transports likewise (TOR-029) | the network process, which runs as the app does; one site from another in the same web process |
 | The engine (WebKit, Chromium) | origins, by the same-origin policy; containers, where the engine has them | anything the app hands across, through a bridge, a shared container or a shared jar |
 | The app | sites, surfaces and standings, at its bridge, grant store, navigation and import paths | a compromised renderer, which this policy does not cover |
 

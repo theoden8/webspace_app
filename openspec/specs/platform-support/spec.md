@@ -372,6 +372,8 @@ desktop entry and metainfo are the bundle's (PLATFORM-008).
   each with the source offer LGPL asks for, libwpe's with the build host's
   LGPL and Apache-2.0 texts and the header notice its tree has no file of
   (LICENSE-003, LICENSE-004).
+- **Web processes (PLATFORM-015):** each runs under `webspace-confine`,
+  since WebKit runs no bubblewrap sandbox in a snap.
 - **One instance (PLATFORM-011):** a dbus slot gives the snap its application
   ID on the session bus, the one name strict confinement lets it own.
 - **Permissions:** each plug names what needs it, and none grants the home
@@ -423,6 +425,8 @@ keeps them. It runs as `org.codeberg.theoden8.webspace` (PLATFORM-009).
   build machine's directory is searched. The AppImage mounts somewhere new
   each run, so `AppRun` names the bundle to WebKit (`WEBSPACE_WPE_ROOT`), GIO,
   gdk-pixbuf and GStreamer.
+- **Web processes (PLATFORM-015):** WebKit's bubblewrap sandbox, from the
+  `bwrap` and `xdg-dbus-proxy` the AppImage carries, else `webspace-confine`.
 - **C++ library:** WebKit carries LLVM's libc++ inside it, so the AppImage
   needs no libstdc++ newer than Ubuntu 22.04's and leaves it to the machine.
 - **Desktop entry and metainfo:** they pass `desktop-file-validate` and
@@ -474,6 +478,74 @@ running from the AppImage
 **When** `tool/appimage_signature.js` reads it
 **Then** it verifies only when the release key signed those bytes, the key it
 carries is that key, and its updates come from the repository's latest release
+
+### Requirement: PLATFORM-015 - A page's process runs confined on Linux
+
+Every Linux package SHALL run WebKit's web processes, which parse and run
+every page, confined, so a renderer exploit does not reach the user's files:
+
+- **AppImage, user namespaces open:** WebKit's own bubblewrap sandbox. The
+  AppImage carries `bwrap` and `xdg-dbus-proxy` from the build host, and
+  `linux/wpe_root.patch` (`sandboxHelperPath`) has WebKit run them from the
+  bundle (`WEBSPACE_WPE_ROOT`) and bind the bundle into each sandbox. Each web
+  process gets its own mount, PID and network namespaces, WebKit's seccomp
+  filter, and D-Bus only through the proxy.
+- **AppImage, user namespaces closed** (Ubuntu 24.04's AppArmor rule for
+  unprivileged namespaces, a container): `AppRun` asks the bundled `bwrap`
+  to start and, where it cannot, turns WebKit's sandbox off and names
+  `webspace-confine` in `WEBSPACE_WEB_PROCESS_CONFINE` instead.
+- **Snap:** WebKit runs no bubblewrap sandbox under `$SNAP`, and strict
+  confinement refuses the namespaces it needs, so the snap names
+  `webspace-confine` in `WEBSPACE_WEB_PROCESS_CONFINE`, inside the snap's own
+  AppArmor profile.
+
+`webspace-confine` ([linux/webspace_confine.cc](../../../linux/webspace_confine.cc)),
+installed at the bundle's `lib/`, runs a program under Landlock and a seccomp
+filter. Its `web-process` profile, which the patch's launcher passes for
+every process but the network process, opens what WebKit's sandbox binds:
+the system's directories, the bundle, fonts and fontconfig's cache,
+GStreamer's plugins and registry, the sound server's configuration and the
+render, sound and video devices; nothing else of the home directory, no TCP
+unless the inspector server is asked for, no new namespace, no `ptrace`, no
+`TIOCSTI`. On a kernel with no Landlock it applies the seccomp filter alone
+and says so in the log. The network process runs as the app does in every
+package, as WebKit leaves it.
+
+A Landlock domain refuses the mounts bubblewrap makes, so the app as a whole
+is not held to chosen folders: that would leave the web process no sandbox
+of its own, and the portal's file chooser hands back paths anywhere.
+
+The app logs which confinement its web processes run under
+(`WebProcessConfinement`, `Web processes:`).
+
+#### Scenario: The AppImage where bubblewrap starts
+
+**Given** the AppImage on a machine whose kernel lets an unprivileged user
+make namespaces
+**When** a site's page is requested
+**Then** the web process runs in a mount namespace other than the app's
+
+#### Scenario: The AppImage where bubblewrap cannot start
+
+**Given** the AppImage in a plain Ubuntu 22.04 container
+**When** a site's page is requested
+**Then** the web process runs with no new privileges and a seccomp filter
+**And** the log has `webspace-confine`'s line for it
+
+#### Scenario: The snap
+
+**Given** the snap installed and one site saved
+**When** a site's page is requested
+**Then** the log has `webspace-confine`'s line for the web process
+
+#### Scenario: What the helper lets a program reach
+
+**Given** `webspace-confine` built on a kernel with Landlock
+**When** `test/linux/confine/check.sh` runs programs under it
+**Then** each reads the system's files and the places it is given, and no other
+file of a home directory, writes only where it is given, makes no namespace and
+types nothing into a terminal
+**And** a copy of the helper with any of its planted mistakes fails the check
 
 ---
 

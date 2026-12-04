@@ -206,6 +206,15 @@ elseif(EXISTS "${WEBSPACE_ADBLOCK_SO}")
     COMPONENT Runtime)
 endif()
 
+# What runs tor, its pluggable transports (TOR-029) and, in the AppImage
+# where bubblewrap cannot start, WebKit's web process (PLATFORM-015) under
+# Landlock and a seccomp filter: lib/webspace-confine, libc alone.
+add_executable(webspace_confine "webspace_confine.cc")
+apply_standard_settings(webspace_confine)
+set_target_properties(webspace_confine PROPERTIES OUTPUT_NAME "webspace-confine")
+install(TARGETS webspace_confine RUNTIME DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime)
+
 # The built-in Tor (TOR-027), at lib/tor/ beside the executable.
 include("${CMAKE_CURRENT_SOURCE_DIR}/tor.cmake")
 if(FLUTTER_TARGET_PLATFORM MATCHES "arm64$" OR

@@ -40,6 +40,7 @@ final class ManagedTorInstall {
     required this.environment,
     required this.transports,
     required this.bundled,
+    required this.confine,
   });
 
   /// tor's executable.
@@ -55,6 +56,11 @@ final class ManagedTorInstall {
   /// Whether [tor] is the one the build bundles, rather than one found on
   /// the machine.
   final bool bundled;
+
+  /// The build's webspace-confine (`linux/webspace_confine.cc`), which every
+  /// process started from the install runs under (TOR-029); null where the
+  /// build has none, and they run as the app does.
+  final String? confine;
 }
 
 /// Where one launch keeps its files.
@@ -63,6 +69,7 @@ final class ManagedTorPlaces {
     required this.dataDirectory,
     required this.controlSocket,
     required this.torrc,
+    required this.geoIpTables,
   });
 
   /// tor's DataDirectory: its consensus, its guards and its cookie.
@@ -76,6 +83,10 @@ final class ManagedTorPlaces {
   /// machine's own tor service keeps (`/etc/tor/torrc`) never reaches this
   /// one.
   final String torrc;
+
+  /// The directory the app keeps GeoIP tables in, the only place outside
+  /// the system's that tor reads a pin's table from.
+  final String geoIpTables;
 }
 
 /// A program the runtime started.
@@ -96,12 +107,44 @@ final class ManagedLaunch {
     required this.executable,
     required this.arguments,
     required this.environment,
+    required this.reads,
+    required this.writes,
   });
 
   final String executable;
   final List<String> arguments;
   final Map<String, String> environment;
+
+  /// The directories the program reads beyond the system's, each made before
+  /// it starts: all else it may read when it runs confined.
+  final List<String> reads;
+
+  /// The directories the program writes, each made before it starts: all it
+  /// may write when it runs confined.
+  final List<String> writes;
 }
+
+/// [launch] run under webspace-confine at [helper] (TOR-029): it writes only
+/// [ManagedLaunch.writes], runs programs only from its own directory and the
+/// system's, reads nothing else of a home directory but
+/// [ManagedLaunch.reads], and makes no
+/// namespace. It keeps TCP: tor and a transport are the network.
+ManagedLaunch confinedLaunch(ManagedLaunch launch, {required String helper}) =>
+    ManagedLaunch(
+      executable: helper,
+      arguments: [
+        for (final place in launch.reads) ...['--read', place],
+        for (final place in launch.writes) ...['--write', place],
+        '--exec',
+        _directoryOf(launch.executable),
+        '--',
+        launch.executable,
+        ...launch.arguments,
+      ],
+      environment: launch.environment,
+      reads: launch.reads,
+      writes: launch.writes,
+    );
 
 /// What the runtime asks of the machine.
 abstract interface class ManagedTorHost {
@@ -318,13 +361,15 @@ class ManagedTorRuntime implements TorRuntime {
             : 'Starting ${_install.tor}${_bridgeNote()}.');
         final ManagedChild child;
         try {
-          child = await _host.spawn(ManagedLaunch(
+          child = await _spawn(ManagedLaunch(
             executable: _install.tor,
             arguments: managedTorArguments(
                 places: places,
                 ownerPid: _host.ownPid,
                 options: _torrcOptions),
             environment: _install.environment,
+            reads: [places.geoIpTables],
+            writes: [places.dataDirectory, _directoryOf(places.controlSocket)],
           ));
         } on TorRuntimeFailure {
           await _host.release(places);
@@ -335,6 +380,13 @@ class ManagedTorRuntime implements TorRuntime {
         unawaited(child.exitCode.then((code) => _onExit(code, run: run)));
         unawaited(_attach(run));
       });
+
+  /// Every process the runtime starts, confined where the build can.
+  Future<ManagedChild> _spawn(ManagedLaunch launch) {
+    final helper = _install.confine;
+    return _host.spawn(
+        helper == null ? launch : confinedLaunch(launch, helper: helper));
+  }
 
   String _bridgeNote() => _torrcOptions.isEmpty
       ? ', with no bridges configured'
@@ -746,7 +798,7 @@ class ManagedTorRuntime implements TorRuntime {
       {required String program, required String stateDirectory}) async {
     final ManagedChild child;
     try {
-      child = await _host.spawn(ManagedLaunch(
+      child = await _spawn(ManagedLaunch(
         executable: program,
         arguments: const [],
         environment: {
@@ -754,6 +806,8 @@ class ManagedTorRuntime implements TorRuntime {
           ...managedTransportEnvironment(
               transport: transport, stateDirectory: stateDirectory),
         },
+        reads: const [],
+        writes: [stateDirectory],
       ));
     } on TorRuntimeFailure catch (e) {
       _note('$program did not start: $e');
@@ -823,4 +877,9 @@ class ManagedTorRuntime implements TorRuntime {
     _status = status;
     if (!_events.isClosed) _events.add(status);
   }
+}
+
+String _directoryOf(String path) {
+  assert(path.startsWith('/'), 'a launch names its files by absolute path');
+  return path.substring(0, path.lastIndexOf('/'));
 }

@@ -2137,3 +2137,30 @@ the TLS groups it sets.
   machine's `libssl.so.3`
 - **WHEN** `scripts/verify_tor_shipped.sh` checks the bundle
 - **THEN** it fails naming TOR-028
+
+### Requirement: TOR-029 - The Linux tor and its transports run confined
+
+Where the bundle carries `webspace-confine` (PLATFORM-015) beside the app's
+executable, at `lib/webspace-confine`, the built-in Tor on Linux (TOR-027)
+SHALL start tor and each pluggable transport under it
+(`confinedLaunch`, [managed_tor_runtime.dart](../../../../../lib/services/managed_tor_runtime.dart)):
+each runs the system's programs and its own directory, reads the system's
+files, and writes only its own places, tor its data directory and its control
+socket's, a transport its state directory. Beyond the system's files tor reads
+only the directory the app keeps its GeoIP tables in (`torGeoIpDirectory`),
+which the app makes before tor starts, so a pin's table is one tor can load. Tor is built without its own
+seccomp sandbox, and a transport parses what a bridge sends; under the helper
+neither reaches the rest of the user's files, makes a namespace or types into
+a terminal. The app makes tor's data directory itself, private to the user,
+since a confined tor cannot make the directory it may write in. Where the
+bundle has no helper (a tor from the machine with an app built elsewhere),
+tor runs as before.
+
+#### Scenario: The bundled tor runs confined
+
+- **GIVEN** a Linux bundle with `lib/webspace-confine` beside the executable
+  and tor at `lib/tor/`
+- **WHEN** the built-in Tor starts
+- **THEN** the log has the helper's line for tor
+- **AND** tor bootstraps, takes an exit pin and stops as it does unconfined
+  with no GeoIP data on the machine, from a table the app keeps
