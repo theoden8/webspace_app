@@ -1,0 +1,12 @@
+✨ New Features:
+• Sidebar
+• Sites as installed apps
+• Shortcuts menu (macOS)
+
+🔧 Improvements:
+• Accessibility
+• PQC Tor links (Linux)
+• Restore keeps existing sites
+
+🐛 Bug Fixes:
+• Security fixes
