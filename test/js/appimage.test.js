@@ -23,7 +23,8 @@ test('PLATFORM-013 AppRun names the moved WebKit by the variable the patch reads
   const patch = read('linux/wpe_root.patch');
   const added = patch.split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++'));
   const reads = new Set(added.flatMap((l) => [...l.matchAll(/g_getenv\("(\w+)"\)/g)].map((m) => m[1])));
-  assert.deepEqual([...reads], ['WEBSPACE_WPE_ROOT'], 'the patch reads one variable');
+  assert.deepEqual([...reads].sort(), ['WEBSPACE_WEB_PROCESS_CONFINE', 'WEBSPACE_WPE_ROOT'],
+    'the patch reads the moved root and the confining program, nothing else');
   for (const configured of ['PKGLIBEXECDIR', 'PKGLIBDIR', 'PKGDATADIR']) {
     assert.ok(added.some((l) => l.includes(`g_strconcat(root, ${configured}`)),
       `the patch does not move ${configured} under the root`);
@@ -70,4 +71,28 @@ test('PLATFORM-013 no plugin a licence row reads as left out is bundled', () => 
   assert.ok(named.length > 0, 'no row names a plugin left out');
   assert.deepEqual([...new Set(named)].filter((p) => bundled.has(p)), [],
     'bundled now: read those stanzas again before the rows call them build-only');
+});
+
+// PLATFORM-015: the page's process runs confined in every Linux package. The
+// AppImage tries bubblewrap from its own tree and else names webspace-confine
+// to the patch; the snap, where WebKit never starts bubblewrap, names it
+// always; and both name the variable the patch reads, at the path the build
+// installs the helper to.
+test('PLATFORM-015 every package confines the web process by the variable the patch reads', () => {
+  const patch = read('linux/wpe_root.patch');
+  assert.match(patch, /^\+ {4}const char\* confine = g_getenv\("WEBSPACE_WEB_PROCESS_CONFINE"\);$/m);
+  assert.match(patch, /^\+ {8}UTF8CString::unsafeFromUTF8\(sandboxHelperPath\(BWRAP_EXECUTABLE\)\),$/m,
+    'bubblewrap is not looked for under the moved root');
+  assert.match(read('linux/CMakeLists.txt'), /OUTPUT_NAME "webspace-confine"\)\ninstall\(TARGETS webspace_confine RUNTIME DESTINATION "\$\{INSTALL_BUNDLE_LIB_DIR\}"/);
+  const appRun = read('linux/appimage/AppRun');
+  assert.match(appRun, /^confine="\$here\/opt\/webspace\/lib\/webspace-confine"$/m);
+  assert.match(appRun, /^ {2}export WEBSPACE_WEB_PROCESS_CONFINE="\$confine"$/m);
+  assert.match(appRun, /"\$here\/usr\/bin\/bwrap" /, 'AppRun tries a bwrap other than the bundle\'s');
+  const snap = read('snap/snapcraft.yaml');
+  assert.match(snap, /^ {6}WEBSPACE_WEB_PROCESS_CONFINE: \$SNAP\/opt\/webspace\/lib\/webspace-confine$/m);
+  assert.match(snap, /^ {8}-DENABLE_BUBBLEWRAP_SANDBOX=ON \\$/m);
+  assert.match(snap, /^ {8}-DBWRAP_EXECUTABLE=\/usr\/bin\/bwrap \\$/m);
+  assert.match(snap, /^ {8}-DDBUS_PROXY_EXECUTABLE=\/usr\/bin\/xdg-dbus-proxy \\$/m);
+  assert.match(read('linux/appimage/build_appdir.sh'), /^sandbox_programs=\(\/usr\/bin\/bwrap \/usr\/bin\/xdg-dbus-proxy\)$/m,
+    'the AppDir carries bwrap or xdg-dbus-proxy at a path the build did not configure');
 });

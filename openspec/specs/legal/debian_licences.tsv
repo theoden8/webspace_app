@@ -408,3 +408,6 @@ GFDL-1.2+	LicenseRef-build-only	libunistring2	doc/*	the manual
 GPL-2	GPL-2.0-only WITH Linux-syscall-note	libsystemd0	src/basic/ioprio.h	the kernel's UAPI ioprio.h constants, compiled in through src/basic; read as libevdev2's input.h above; 24.04's systemd lists it under src/basic/linux/*, under the syscall note
 GPL-2	GPL-2.0-only WITH Linux-syscall-note	libudev1	src/basic/ioprio.h	the kernel's UAPI ioprio.h constants, compiled in through src/basic; read as libevdev2's input.h above; 24.04's systemd lists it under src/basic/linux/*, under the syscall note
 BSD-3-clause and GPL-2	BSD-3-Clause OR GPL-2.0-only	libzstd1	* examples/*	zstd is dual-licensed, BSD or GPLv2 at the user's option (its README and LICENSE); 22.04's file writes "and", 24.04's "or"
+GPL-2+ with Autoconf exception	LicenseRef-build-only	bubblewrap	m4/attributes.m4	an autoconf macro
+pd-bubblewrap.jpg	LicenseRef-build-only	bubblewrap	bubblewrap.jpg	a picture in the source tree, not installed
+permissive-git.mk	LicenseRef-build-only	bubblewrap	git.mk	a make fragment of the build

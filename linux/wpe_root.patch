@@ -1,5 +1,5 @@
 diff --git a/Source/WTF/wtf/glib/GResources.cpp b/Source/WTF/wtf/glib/GResources.cpp
-index 885eead4..50e243d5 100644
+index 885eead..50e243d 100644
 --- a/Source/WTF/wtf/glib/GResources.cpp
 +++ b/Source/WTF/wtf/glib/GResources.cpp
 @@ -37,6 +37,15 @@ void registerInspectorResourceIfNeeded()
@@ -18,8 +18,61 @@ index 885eead4..50e243d5 100644
          const char* path = g_getenv("WEBKIT_INSPECTOR_RESOURCES_PATH");
          if (path && g_file_test(path, G_FILE_TEST_IS_DIR))
              dataDir = path;
+diff --git a/Source/WTF/wtf/glib/Sandbox.cpp b/Source/WTF/wtf/glib/Sandbox.cpp
+index d8e3846..bd1527f 100644
+--- a/Source/WTF/wtf/glib/Sandbox.cpp
++++ b/Source/WTF/wtf/glib/Sandbox.cpp
+@@ -34,6 +34,19 @@
+ 
+ namespace WTF {
+ 
++// WebSpace: as for the helper processes, WEBSPACE_WPE_ROOT names where a
++// WebKit moved whole now keeps its /usr tree, bwrap and xdg-dbus-proxy among it.
++const char* sandboxHelperPath(const char* configured)
++{
++    const char* root = g_getenv("WEBSPACE_WPE_ROOT");
++    if (!root || !*root)
++        return configured;
++    char* moved = g_strconcat(root, configured, nullptr);
++    const char* interned = g_intern_string(moved);
++    g_free(moved);
++    return interned;
++}
++
+ bool isInsideFlatpak()
+ {
+     static bool returnValue = g_file_test("/.flatpak-info", G_FILE_TEST_EXISTS);
+@@ -51,7 +64,7 @@ bool isInsideUnsupportedContainer()
+     // So this just does a basic test of if `bwrap` runs successfully.
+     if (inContainer && supportedContainer == -1) {
+         const char* bwrapArgs[] = {
+-            BWRAP_EXECUTABLE,
++            sandboxHelperPath(BWRAP_EXECUTABLE),
+             "--ro-bind", "/", "/",
+             "--proc", "/proc",
+             "--dev", "/dev",
+diff --git a/Source/WTF/wtf/glib/Sandbox.h b/Source/WTF/wtf/glib/Sandbox.h
+index d94182a..3652053 100644
+--- a/Source/WTF/wtf/glib/Sandbox.h
++++ b/Source/WTF/wtf/glib/Sandbox.h
+@@ -32,6 +32,10 @@ WTF_EXPORT_PRIVATE bool checkFlatpakPortalVersion(int);
+ 
+ WTF_EXPORT_PRIVATE const UTF8CString& sandboxedUserRuntimeDirectory();
+ 
++// WebSpace: [configured], a sandbox helper's path (bwrap, xdg-dbus-proxy), under
++// the directory WEBSPACE_WPE_ROOT names where it is set.
++WTF_EXPORT_PRIVATE const char* sandboxHelperPath(const char* configured);
++
+ } // namespace WTF
+ 
+ using WTF::isInsideFlatpak;
+@@ -42,3 +46,4 @@ using WTF::shouldUsePortal;
+ using WTF::checkFlatpakPortalVersion;
+ 
+ using WTF::sandboxedUserRuntimeDirectory;
++using WTF::sandboxHelperPath;
 diff --git a/Source/WebKit/Shared/glib/ProcessExecutablePathGLib.cpp b/Source/WebKit/Shared/glib/ProcessExecutablePathGLib.cpp
-index e2d99ba8..0cf769c9 100644
+index e2d99ba..0cf769c 100644
 --- a/Source/WebKit/Shared/glib/ProcessExecutablePathGLib.cpp
 +++ b/Source/WebKit/Shared/glib/ProcessExecutablePathGLib.cpp
 @@ -29,6 +29,7 @@
@@ -58,7 +111,7 @@ index e2d99ba8..0cf769c9 100644
  
  String executablePathOfWebProcess()
 diff --git a/Source/WebKit/UIProcess/API/glib/WebKitWebContext.cpp b/Source/WebKit/UIProcess/API/glib/WebKitWebContext.cpp
-index 3e519be4..22a695da 100644
+index 3e519be..22a695d 100644
 --- a/Source/WebKit/UIProcess/API/glib/WebKitWebContext.cpp
 +++ b/Source/WebKit/UIProcess/API/glib/WebKitWebContext.cpp
 @@ -348,6 +348,14 @@ static UTF8CString injectedBundleDirectory()
@@ -76,3 +129,87 @@ index 3e519be4..22a695da 100644
      return PKGLIBDIR G_DIR_SEPARATOR_S "injected-bundle"_s G_DIR_SEPARATOR_S;
  }
  
+diff --git a/Source/WebKit/UIProcess/Launcher/glib/BubblewrapLauncher.cpp b/Source/WebKit/UIProcess/Launcher/glib/BubblewrapLauncher.cpp
+index d031b8d..d00cb66 100644
+--- a/Source/WebKit/UIProcess/Launcher/glib/BubblewrapLauncher.cpp
++++ b/Source/WebKit/UIProcess/Launcher/glib/BubblewrapLauncher.cpp
+@@ -850,9 +850,17 @@ GRefPtr<GSubprocess> bubblewrapSpawn(GSubprocessLauncher* launcher, const Proces
+ 
+     addExtraPaths(launchOptions.extraSandboxPaths, sandboxArgs);
+ 
++    // WebSpace: a WebKit moved whole runs its helper processes, the libraries
++    // they link and xdg-dbus-proxy from under WEBSPACE_WPE_ROOT.
++    if (const char* root = g_getenv("WEBSPACE_WPE_ROOT"); root && *root) {
++        sandboxArgs.appendList<UTF8CString>({
++            "--ro-bind"_s, UTF8CString::unsafeFromUTF8(root), UTF8CString::unsafeFromUTF8(root),
++        });
++    }
++
+     if (launchOptions.processType == ProcessLauncher::ProcessType::DBusProxy) {
+         sandboxArgs.appendList<UTF8CString>({
+-            "--ro-bind"_s, ASCIILiteral { DBUS_PROXY_EXECUTABLE }, ASCIILiteral { DBUS_PROXY_EXECUTABLE },
++            "--ro-bind"_s, UTF8CString::unsafeFromUTF8(sandboxHelperPath(DBUS_PROXY_EXECUTABLE)), UTF8CString::unsafeFromUTF8(sandboxHelperPath(DBUS_PROXY_EXECUTABLE)),
+             "--bind"_s, sandboxedUserRuntimeDirectory(), sandboxedUserRuntimeDirectory(),
+         });
+ 
+@@ -983,7 +991,7 @@ GRefPtr<GSubprocess> bubblewrapSpawn(GSubprocessLauncher* launcher, const Proces
+     g_subprocess_launcher_take_fd(launcher, bwrapFd, bwrapFd);
+ 
+     Vector<UTF8CString> bwrapArgs = {
+-        ASCIILiteral { BWRAP_EXECUTABLE },
++        UTF8CString::unsafeFromUTF8(sandboxHelperPath(BWRAP_EXECUTABLE)),
+         "--args"_s,
+         String::number(bwrapFd).utf8(),
+         "--"_s,
+diff --git a/Source/WebKit/UIProcess/Launcher/glib/ProcessLauncherGLib.cpp b/Source/WebKit/UIProcess/Launcher/glib/ProcessLauncherGLib.cpp
+index 507dd91..bc1dca5 100644
+--- a/Source/WebKit/UIProcess/Launcher/glib/ProcessLauncherGLib.cpp
++++ b/Source/WebKit/UIProcess/Launcher/glib/ProcessLauncherGLib.cpp
+@@ -101,6 +101,25 @@ static int connectionOptions()
+     return IPC::PlatformConnectionOptions::SetCloexecOnClient | IPC::PlatformConnectionOptions::SetCloexecOnServer;
+ }
+ 
++// WebSpace: where bubblewrap cannot start, the AppImage names its
++// webspace-confine in WEBSPACE_WEB_PROCESS_CONFINE, and every process but the
++// network process runs under its Landlock rules and seccomp filter instead.
++static GRefPtr<GSubprocess> spawnConfinedWhereAsked(GSubprocessLauncher* launcher, ProcessLauncher::ProcessType processType, Vector<char*>& argv, GError** error)
++{
++    const char* confine = g_getenv("WEBSPACE_WEB_PROCESS_CONFINE");
++    if (processType == ProcessLauncher::ProcessType::Network || !confine || !*confine)
++        return adoptGRef(g_subprocess_launcher_spawnv(launcher, argv.span().data(), error));
++
++    Vector<char*> confined = {
++        const_cast<char*>(confine),
++        const_cast<char*>("--profile"),
++        const_cast<char*>("web-process"),
++        const_cast<char*>("--"),
++    };
++    confined.appendVector(argv);
++    return adoptGRef(g_subprocess_launcher_spawnv(launcher, confined.span().data(), error));
++}
++
+ void ProcessLauncher::launchProcess()
+ {
+ #if ENABLE(BUBBLEWRAP_SANDBOX)
+@@ -265,7 +284,7 @@ void ProcessLauncher::launchProcess()
+ #endif // ENABLE(BUBBLEWRAP_SANDBOX)
+     else
+ #endif // OS(LINUX)
+-        process = adoptGRef(g_subprocess_launcher_spawnv(launcher.get(), argv.span().data(), &error.outPtr()));
++        process = spawnConfinedWhereAsked(launcher.get(), m_launchOptions.processType, argv, &error.outPtr());
+ 
+     if (!process.get())
+         g_error("Unable to spawn a new child process: %s", error->message);
+diff --git a/Source/WebKit/UIProcess/Launcher/glib/XDGDBusProxy.cpp b/Source/WebKit/UIProcess/Launcher/glib/XDGDBusProxy.cpp
+index e19dd29..5ce4d56 100644
+--- a/Source/WebKit/UIProcess/Launcher/glib/XDGDBusProxy.cpp
++++ b/Source/WebKit/UIProcess/Launcher/glib/XDGDBusProxy.cpp
+@@ -193,7 +193,7 @@ void XDGDBusProxy::launch(const ProcessLaunchOptions& webProcessLaunchOptions)
+     // sandboxed process's application ID, and will break if it's missing.
+     int proxyFd = argumentsToFileDescriptor(proxyArgs, "dbus-proxy");
+     Vector<UTF8CString> args = {
+-        ASCIILiteral { DBUS_PROXY_EXECUTABLE },
++        UTF8CString::unsafeFromUTF8(sandboxHelperPath(DBUS_PROXY_EXECUTABLE)),
+         makeString("--args="_s, proxyFd).utf8(),
+     };
+     auto argv = args.map([](auto& arg) {

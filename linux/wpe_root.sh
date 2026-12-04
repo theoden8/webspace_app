@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Applies linux/wpe_root.patch to WebKit's tree before its build, so a WebKit
 # moved whole, its /usr tree under another directory, finds its helper
-# processes, its injected bundle and its inspector resources there when
-# WEBSPACE_WPE_ROOT names that directory (PLATFORM-013, the AppImage). Unset,
-# as in the snap, WebKit reads the paths it was configured with, as before. A
-# tree it already patched is left as it is. Prints what it changed, for the
-# copyright file linux/install_notices.sh writes.
+# processes, its injected bundle, its inspector resources, bwrap and
+# xdg-dbus-proxy there when WEBSPACE_WPE_ROOT names that directory, and binds
+# that directory into a web process's bubblewrap sandbox (PLATFORM-013,
+# PLATFORM-015, the AppImage). Where WEBSPACE_WEB_PROCESS_CONFINE names
+# webspace-confine, a process the sandbox would hold runs under it instead.
+# Unset, as in the snap, WebKit reads the paths it was configured with, as
+# before. A tree it already patched is left as it is. Prints what it changed,
+# for the copyright file linux/install_notices.sh writes.
 #
 #   wpe_root.sh --src WEBKIT_TREE
 set -euo pipefail
@@ -25,5 +28,9 @@ if ! git -C "$src" apply --reverse --check "$patch" 2>/dev/null; then
 fi
 grep -q 'WEBSPACE_WPE_ROOT' "$src/Source/WebKit/Shared/glib/ProcessExecutablePathGLib.cpp" \
   || { echo "wpe_root.sh: $patch did not reach the helper processes' lookup" >&2; exit 1; }
+grep -q 'sandboxHelperPath(BWRAP_EXECUTABLE)' "$src/Source/WebKit/UIProcess/Launcher/glib/BubblewrapLauncher.cpp" \
+  || { echo "wpe_root.sh: $patch did not reach bubblewrap's launch" >&2; exit 1; }
+grep -q 'WEBSPACE_WEB_PROCESS_CONFINE' "$src/Source/WebKit/UIProcess/Launcher/glib/ProcessLauncherGLib.cpp" \
+  || { echo "wpe_root.sh: $patch did not reach the process launcher" >&2; exit 1; }
 
-echo "Source/WebKit/Shared/glib/ProcessExecutablePathGLib.cpp, Source/WebKit/UIProcess/API/glib/WebKitWebContext.cpp and Source/WTF/wtf/glib/GResources.cpp look for the paths WebKit was configured with under the directory WEBSPACE_WPE_ROOT names, where it is set, by linux/wpe_root.patch (wpe_root.patch beside this file)"
+echo "Source/WebKit/Shared/glib/ProcessExecutablePathGLib.cpp, Source/WebKit/UIProcess/API/glib/WebKitWebContext.cpp, Source/WTF/wtf/glib/GResources.cpp, Source/WTF/wtf/glib/Sandbox.h, Source/WTF/wtf/glib/Sandbox.cpp, Source/WebKit/UIProcess/Launcher/glib/XDGDBusProxy.cpp and Source/WebKit/UIProcess/Launcher/glib/BubblewrapLauncher.cpp look for the paths WebKit was configured with, bwrap and xdg-dbus-proxy among them, under the directory WEBSPACE_WPE_ROOT names, where it is set, and bind that directory into the bubblewrap sandbox; Source/WebKit/UIProcess/Launcher/glib/ProcessLauncherGLib.cpp runs every process but the network process under the program WEBSPACE_WEB_PROCESS_CONFINE names, where it is set; by linux/wpe_root.patch (wpe_root.patch beside this file)"

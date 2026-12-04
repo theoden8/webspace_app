@@ -22,13 +22,27 @@ export GST_PLUGIN_SYSTEM_PATH_1_0="$lib/gstreamer-1.0"
 export GST_PLUGIN_SCANNER_1_0="$lib/gstreamer1.0/gstreamer-1.0/gst-plugin-scanner"
 unset GST_PLUGIN_PATH GST_PLUGIN_PATH_1_0
 
+# A page's process (PLATFORM-015): in WebKit's bubblewrap sandbox where this
+# machine lets bwrap make its namespaces, bwrap and xdg-dbus-proxy from the
+# bundle; where it does not (an AppArmor rule for programs without a profile,
+# as Ubuntu 24.04 has; a container), under webspace-confine's Landlock rules
+# and seccomp filter instead. The app logs which (WebProcessConfinement).
+confine="$here/opt/webspace/lib/webspace-confine"
+if ! "$here/usr/bin/bwrap" --ro-bind / / --ro-bind "$here" "$here" --proc /proc --dev /dev \
+    --unshare-all -- "$confine" --probe > /dev/null 2>&1; then
+  export WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1
+  export WEBSPACE_WEB_PROCESS_CONFINE="$confine"
+fi
+
 # The app's own cache directory (PLATFORM-010) keeps the GStreamer registry
 # apart from the machine's, and the gdk-pixbuf loader cache, which names each
 # loader by absolute path, written for this mount.
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/@APPLICATION_ID@/appimage"
 if mkdir -p "$cache" 2>/dev/null; then
   GST_REGISTRY_1_0="$cache/gstreamer-registry-$(uname -m).bin"
-  export GST_REGISTRY_1_0
+  # Under both names: WebKit's sandbox binds the directory GST_REGISTRY names.
+  GST_REGISTRY="$GST_REGISTRY_1_0"
+  export GST_REGISTRY_1_0 GST_REGISTRY
   loaders="$lib/gdk-pixbuf-2.0/2.10.0/loaders.cache.in"
   if tmp="$(mktemp "$cache/loaders.cache.XXXXXX" 2>/dev/null)"; then
     WEBSPACE_APPDIR="$here" awk '

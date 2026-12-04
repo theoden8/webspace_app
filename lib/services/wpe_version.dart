@@ -15,6 +15,8 @@ class WpeVersion {
 
   static Future<void> probe() async {
     if (!hostIsLinux) return;
+    LogTag.webView.info(
+        'Web processes: ${WebProcessConfinement.of(hostEnvironment).label}');
     try {
       _reported = await inapp.WebViewEnvironment.getAvailableVersion();
     } on PlatformException catch (e) {
@@ -22,6 +24,36 @@ class WpeVersion {
     } on MissingPluginException catch (e) {
       LogTag.webView.warning('WPE version unknown: $e');
     }
+  }
+}
+
+/// What holds WPE's web processes on this Linux (PLATFORM-015), as the
+/// environment the AppImage's AppRun or the snap sets tells WebKit.
+enum WebProcessConfinement {
+  /// webspace-confine's Landlock rules and seccomp filter, which
+  /// linux/wpe_root.patch runs each one under.
+  landlock('Landlock and seccomp (webspace-confine)'),
+
+  /// WebKit's own bubblewrap sandbox, where its build has one.
+  bubblewrap('bubblewrap, where WebKit was built with it'),
+
+  /// Nothing: the sandbox is off and nothing stands in for it.
+  none('unconfined');
+
+  const WebProcessConfinement(this.label);
+
+  final String label;
+
+  static WebProcessConfinement of(Map<String, String> environment) {
+    if ((environment['WEBSPACE_WEB_PROCESS_CONFINE'] ?? '').isNotEmpty) {
+      return landlock;
+    }
+    final off = environment['WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS'];
+    // WebKit itself never starts bubblewrap inside a snap.
+    if ((off != null && off != '0') || environment.containsKey('SNAP')) {
+      return none;
+    }
+    return bubblewrap;
   }
 }
 

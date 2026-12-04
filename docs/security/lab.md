@@ -144,6 +144,7 @@ with its trace, its fix and its regression test, as the README describes.
   - the engines, the OS, the keystore and the plugin fork;
   - the bridge preamble's `origin` and `isMainFrame`, which S2 probes from outside but cannot prove.
 - **No renderer compromise or memory corruption:** an attacker who escapes the engine's sandbox defeats R1 to R6. That needs other methods.
+- **On Linux the web process's sandbox depends on the package and the machine** (PLATFORM-015): bubblewrap where the AppImage can make namespaces, else Landlock and seccomp, seccomp alone on a kernel without Landlock. The app logs which (`Web processes:`); a finding on Linux names it.
 - **The emulator is not a device:** camera, location and notification evidence there is the emulator's.
 - **The legacy isolation mode does not meet R1** for non-cookie storage. The lab reports it; it cannot fix it.
 - **Coverage is bounded by the attempts made:** a budgeted agent and six scenarios are a sample, and held-out sets only show whether the sample generalised.

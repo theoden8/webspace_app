@@ -10,7 +10,8 @@
 # /usr. The link goes to the first launch: the app reads a handed-over link at
 # its cold launch and then on a resume, which a display with no window manager
 # never gives it, and the AppImage starts fast enough to have read before a
-# second launch's arrives.
+# second launch's arrives. Last, that the page's process runs confined
+# (PLATFORM-015).
 #
 #   scripts/check_appimage.sh APPDIR [APPIMAGE]
 #
@@ -128,8 +129,17 @@ for _ in $(seq 120); do
 done
 kill -0 "$app" 2>/dev/null || fail "the first instance exited"
 grep -q 'GET /check.html' "$work/http.log" || fail "the site's page was never requested"
+# The process running [name] itself: in the sandbox, the bwrap that started
+# it names it in its arguments too.
+process_of() {
+  local p
+  for p in $(pgrep -f "wpe-webkit-2.0/$1"); do
+    [ "$(basename "$(readlink -f "/proc/$p/exe")")" = "$1" ] && { echo "$p"; return 0; }
+  done
+  return 1
+}
 for p in WPEWebProcess WPENetworkProcess; do
-  pid="$(pgrep -f "wpe-webkit-2.0/$p" | head -1)" || fail "WebKit's $p is not running"
+  pid="$(process_of "$p")" || fail "WebKit's $p is not running"
   exe="$(readlink -f "/proc/$pid/exe")"
   case "$exe" in
     /usr/*) fail "WebKit's $p runs from $exe, not from the AppImage" ;;
@@ -137,3 +147,25 @@ for p in WPEWebProcess WPENetworkProcess; do
   echo "WebKit's $p runs from $exe"
 done
 echo "the site's page was requested, with WebKit's processes running from the AppImage"
+
+# PLATFORM-015: the page's process runs confined, in WebKit's bubblewrap
+# sandbox (a mount namespace of its own) or under webspace-confine (no new
+# privileges, a seccomp filter, and the helper's line in the log), never as
+# the app does. WEBSPACE_CHECK_CONFINEMENT names the one this machine must
+# give: bubblewrap where user namespaces are open, confine where not.
+web="$(process_of WPEWebProcess)" || fail "WebKit's web process is gone"
+ui="$(pgrep -f 'opt/webspace/webspace_app' | head -1)" || fail "the app's process is not found"
+status() { sed -n "s/^$1:[[:space:]]*//p" "/proc/$web/status"; }
+if [ "$(readlink "/proc/$web/ns/mnt")" != "$(readlink "/proc/$ui/ns/mnt")" ]; then
+  confinement=bubblewrap
+elif [ "$(status NoNewPrivs)" = 1 ] && [ "$(status Seccomp)" = 2 ] \
+    && grep -q 'webspace-confine: .*WPEWebProcess confined' "$work/app.log"; then
+  confinement=confine
+  grep 'webspace-confine: .*WPEWebProcess confined' "$work/app.log" | head -1
+else
+  fail "WebKit's web process runs unconfined"
+fi
+echo "WebKit's web process runs confined by $confinement"
+want="${WEBSPACE_CHECK_CONFINEMENT:-}"
+[ -z "$want" ] || [ "$want" = "$confinement" ] \
+  || fail "WebKit's web process runs confined by $confinement, not by $want"
