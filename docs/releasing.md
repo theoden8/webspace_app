@@ -38,7 +38,7 @@ checks out a commit, not the working tree, so commit the bump first:
 ```bash
 git commit -m "Release X.Y.Z+N with changelog and backup compat fixtures" \
   pubspec.yaml fastlane/metadata/android/en-US/changelogs/N.txt
-tool/backup_compat/generate.sh HEAD     # FLUTTER=... overrides `fvm flutter`
+tool/backup_compat/generate.sh HEAD     # FLUTTER=..., DART=... override `fvm flutter`, `fvm dart`
 git add test/fixtures/backup_compat/vX.Y.Z && git commit --amend --no-edit
 ```
 

@@ -9,14 +9,15 @@
 #                                               pubspec.yaml's version (release day)
 #
 # Needs network for `pub get` in each old tree, and node for prefs_keys.js.
-# FLUTTER overrides the `fvm flutter` default; WORK_DIR keeps the worktrees
-# somewhere specific.
+# FLUTTER and DART override the `fvm flutter` and `fvm dart` defaults; WORK_DIR
+# keeps the worktrees somewhere specific.
 set -euo pipefail
 
 repo="$(git rev-parse --show-toplevel)"
 here="$repo/tool/backup_compat"
 out_root="$repo/test/fixtures/backup_compat"
 read -r -a flutter <<< "${FLUTTER:-fvm flutter}"
+read -r -a dart <<< "${DART:-fvm dart}"
 work="${WORK_DIR:-$(mktemp -d)}"
 
 if [ "$#" -eq 0 ]; then
@@ -71,6 +72,8 @@ for ref in "${refs[@]}"; do
   (
     cd "$wt"
     "${flutter[@]}" pub get >/dev/null
+    # lib/l10n/gen/ is gitignored and `flutter test` does not write it.
+    [ ! -f tool/gen_l10n.dart ] || "${dart[@]}" tool/gen_l10n.dart >/dev/null
     "${flutter[@]}" test test/backup_compat_gen/generator_test.dart \
       --dart-define=BACKUP_COMPAT_OUT="$staging" \
       --dart-define=BACKUP_COMPAT_SUPERSET="$here/superset.json"
