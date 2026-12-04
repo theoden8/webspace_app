@@ -5,7 +5,9 @@
 # client build without tor's GPL-only modules (LICENSE-001), and the one
 # pluggable transport the build makes, lyrebird, held by
 # `go/iptproxy/build.sh check-lyrebird` to what that script checks it built
-# (LICENSE-001, TOR-016). With WEBSPACE_LYREBIRD=none, the variable
+# (LICENSE-001, TOR-016); and an OpenSSL linked in from 3.5 on, its notice
+# beside it, which tor's relay links ask the hybrid X25519MLKEM768 group of
+# (TOR-028), as tor says once it runs. With WEBSPACE_LYREBIRD=none, the variable
 # linux/tor.cmake builds without it by, no transport at all. The real-tor tier
 # then drives them (test/managed_tor_real_test.dart with WS_TOR_BESIDE).
 set -euo pipefail
@@ -75,6 +77,45 @@ if grep -qx 'pow: yes' <<<"$modules"; then
   exit 1
 fi
 
+# TOR-028: OpenSSL is linux/tor.cmake's, linked in, at 3.5 or later; the
+# machine's would be whatever the machine has.
+linked=$(readelf -d "$dir/tor" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p')
+if grep -qE '^lib(ssl|crypto)\.so' <<<"$linked"; then
+  echo "::error::$dir/tor links the machine's OpenSSL, not the static one linux/tor.cmake builds (TOR-028):" >&2
+  printf '%s\n' "$linked" >&2
+  exit 1
+fi
+[ -f "$dir/docs/openssl.txt" ] || { echo "::error::$dir/docs/openssl.txt is missing (TOR-028)" >&2; exit 1; }
+openssl=$(LD_LIBRARY_PATH="$dir" "$dir/tor" --library-versions | awk '$1 == "OpenSSL" { print $2 }')
+if ! printf '3.5.0\n%s\n' "$openssl" | sort -C -V; then
+  echo "::error::$dir/tor is built on OpenSSL '${openssl}', which has no ML-KEM; 3.5 or later (TOR-028)" >&2
+  exit 1
+fi
+# What tor asks of its links, from its own log, with its network off so
+# nothing leaves the machine.
+probe=$(mktemp -d)
+trap 'kill "${tor_pid:-}" 2>/dev/null || true; rm -rf "$probe"' EXIT
+mkdir -m 700 "$probe/data"
+: > "$probe/torrc"
+LD_LIBRARY_PATH="$dir" "$dir/tor" -f "$probe/torrc" --defaults-torrc "$probe/torrc" \
+  --DataDirectory "$probe/data" --SocksPort 0 --DisableNetwork 1 --ClientOnly 1 \
+  --Log 'notice stdout' > "$probe/log" 2>&1 &
+tor_pid=$!
+groups=""
+for _ in $(seq 60); do
+  groups=$(sed -n 's/.*Set list of supported TLS groups to: //p' "$probe/log")
+  [ -n "$groups" ] && break
+  kill -0 "$tor_pid" 2>/dev/null || break
+  sleep 0.5
+done
+kill "$tor_pid" 2>/dev/null || true
+wait "$tor_pid" 2>/dev/null || true
+if ! grep -q 'X25519MLKEM768' <<<"$groups"; then
+  echo "::error::$dir/tor does not offer X25519MLKEM768 on its links (TOR-028); it set '${groups}':" >&2
+  cat "$probe/log" >&2
+  exit 1
+fi
+
 version=$(LD_LIBRARY_PATH="$dir" "$dir/tor" --version | head -1)
-echo "OK: $version at $dir"
+echo "OK: $version at $dir, on OpenSSL $openssl, TLS groups $groups"
 printf '%s\n' "$modules"

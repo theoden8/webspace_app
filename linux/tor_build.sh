@@ -2,12 +2,16 @@
 # Builds tor from its source tree as a client alone and lays it out in
 # <out dir> as the app runs it (lib/services/managed_tor_io.dart): tor, each
 # shared library it links that a base system may lack, and a notice for each
-# (TOR-027). linux/tor.cmake runs it. Configure is never given --enable-gpl,
-# so the program is under tor's own BSD licence (LICENSE-001).
+# (TOR-027), with the static OpenSSL linux/openssl_build.sh laid out in
+# <openssl prefix> linked in, and its licence (TOR-028). linux/tor.cmake runs
+# it. Configure is never given --enable-gpl, so the program is under tor's own
+# BSD licence (LICENSE-001).
 set -euo pipefail
 
-src="${1:?usage: tor_build.sh <tor source tree> <out dir>}"
-out="${2:?usage: tor_build.sh <tor source tree> <out dir>}"
+usage='usage: tor_build.sh <tor source tree> <out dir> <openssl prefix>'
+src="${1:?$usage}"
+out="${2:?$usage}"
+openssl="${3:?$usage}"
 
 # A build inside a snap or flatpak SDK carries that SDK's tool and library
 # paths; tor links the build machine's own libraries, the ones copied below.
@@ -19,6 +23,8 @@ cd "$src"
 # No optional library configure would otherwise take from the build machine:
 # libcap has no switch, so its probe is answered for it.
 ./configure \
+  --enable-static-openssl \
+  --with-openssl-dir="$openssl" \
   --disable-module-relay \
   --disable-asciidoc \
   --disable-manpage \
@@ -36,6 +42,7 @@ rm -rf "$out"
 mkdir -p "$out/docs"
 install -m 755 src/app/tor "$out/tor"
 install -m 644 LICENSE "$out/docs/tor.txt"
+install -m 644 "$openssl/LICENSE.txt" "$out/docs/openssl.txt"
 
 # What every Linux the app runs on has: glibc's own libraries and zlib.
 base() {

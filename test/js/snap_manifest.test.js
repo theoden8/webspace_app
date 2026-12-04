@@ -129,10 +129,15 @@ test("the snap's tor and lyrebird are the ones the app's build makes (TOR-027)",
   // go/iptproxy/build.sh), so the channel is not a second statement of it.
   assert.match(app, /^ {4}build-snaps:\n {6}- go\/latest\/stable$/m,
     `${MANIFEST}: the app part has no go command for lyrebird`);
-  for (const pkg of ['libevent-dev', 'libssl-dev', 'zlib1g-dev']) {
+  for (const pkg of ['libevent-dev', 'zlib1g-dev']) {
     assert.match(manifest, new RegExp(`^ {6}- ${pkg}$`, 'm'),
       `${MANIFEST}: the app part lacks ${pkg}, which tor's build links`);
   }
+  // OpenSSL is built beside tor from its pinned source (TOR-028), by a
+  // configure script in Perl; the machine's headers would be the wrong ones.
+  assert.match(manifest, /^ {6}- perl$/m, `${MANIFEST}: the app part has no perl for OpenSSL's build`);
+  assert.doesNotMatch(manifest, /^ {6}- libssl-dev$/m,
+    `${MANIFEST}: the app part installs libssl-dev, which nothing builds against since tor links its own OpenSSL`);
   assert.match(manifest, /^ {6}bash scripts\/verify_tor_shipped\.sh "\$bundle"$/m,
     `${MANIFEST}: the app part does not check the tor it built`);
 });

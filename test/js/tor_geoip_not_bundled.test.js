@@ -39,14 +39,16 @@ test('the plugin never reads a bundled table', () => {
 
 // The Linux build installs what linux/tor_build.sh lays out, and the script
 // takes only tor's program and licence from the source tree, which carries
-// tables under src/config. scripts/verify_tor_shipped.sh looks for one in the
+// tables under src/config; OpenSSL's licence comes from the prefix
+// linux/openssl_build.sh installed (TOR-028), not from tor's tree. scripts/verify_tor_shipped.sh looks for one in the
 // built bundle on CI.
 test("the Linux build takes nothing of tor's source tree but the program and its licence", () => {
   const rel = 'linux/tor_build.sh';
   const takes = read(rel)
     .split('\n')
     .filter((l) => /^\s*(install|cp)\s/.test(l));
-  assert.deepEqual(takes.filter((l) => /\bsrc\/|LICENSE/.test(l)).map((l) => l.trim()), [
+  const fromTree = takes.filter((l) => !/^\s*install -m \d+ "\$openssl\//.test(l));
+  assert.deepEqual(fromTree.filter((l) => /\bsrc\/|LICENSE/.test(l)).map((l) => l.trim()), [
     'install -m 755 src/app/tor "$out/tor"',
     'install -m 644 LICENSE "$out/docs/tor.txt"',
   ], `${rel} takes something else from tor's source tree`);

@@ -8,6 +8,8 @@ const assert = require('node:assert/strict');
 const { read } = require('./helpers/source');
 
 const ARCHIVE = 'https://archive.torproject.org/tor-package-archive/';
+// GitHub keeps every OpenSSL release; openssl-library.org moves old ones.
+const OPENSSL_RELEASES = 'https://github.com/openssl/openssl/releases/download/';
 
 test("the Linux build's tor source is in the Tor Project's archive, at a SHA-256 (TOR-027)", () => {
   const rel = 'linux/tor.cmake';
@@ -17,8 +19,73 @@ test("the Linux build's tor source is in the Tor Project's archive, at a SHA-256
   assert.match(src, /^ {4}URL_HASH SHA256=\$\{TOR_SOURCE_SHA256\}$/m,
     `${rel} does not hold the source to its SHA-256`);
   const urls = [...src.matchAll(/"(https:\/\/[^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(urls, [`${ARCHIVE}tor-\${TOR_VERSION}.tar.gz`],
-    `${rel} downloads from somewhere other than ${ARCHIVE}, which keeps every release`);
+  assert.deepEqual(urls, [
+    `${ARCHIVE}tor-\${TOR_VERSION}.tar.gz`,
+    `${OPENSSL_RELEASES}openssl-\${OPENSSL_VERSION}/openssl-\${OPENSSL_VERSION}.tar.gz`,
+  ], `${rel} downloads from somewhere other than ${ARCHIVE} and ${OPENSSL_RELEASES}, which keep every release`);
+});
+
+/**
+ * What keeps the Linux tor on the OpenSSL linux/tor.cmake pins, linked in,
+ * one line each: the build machine's would be Ubuntu 22.04's 3.0 under the
+ * snap and the AppImage, which has no ML-KEM.
+ */
+function opensslProblems({ cmake, build, verify }) {
+  const out = [];
+  const version = cmake.match(/^set\(OPENSSL_VERSION "(\d+)\.(\d+)\.(\d+)"\)$/m);
+  if (!version) out.push('tor.cmake pins no OpenSSL version');
+  else if (Number(version[1]) < 3 || (Number(version[1]) === 3 && Number(version[2]) < 5)) {
+    out.push(`OpenSSL ${version.slice(1).join('.')} has no ML-KEM; 3.5 or later`);
+  }
+  if (!/^set\(OPENSSL_SOURCE_SHA256\n {2}"[0-9a-f]{64}"\)$/m.test(cmake)) out.push('OpenSSL has no SHA-256 pin');
+  if (!/^ {4}URL_HASH SHA256=\$\{OPENSSL_SOURCE_SHA256\}$/m.test(cmake)) out.push('OpenSSL is not held to its SHA-256');
+  if (!/^ {4}DEPENDS webspace_openssl$/m.test(cmake)) out.push('tor builds before its OpenSSL');
+  if (!/BUILD_COMMAND bash "\$\{_WEBSPACE_TOR_BUILD\}" <SOURCE_DIR> "\$\{out\}" "\$\{openssl\}"\n/.test(cmake)) {
+    out.push('tor_build.sh is not given the OpenSSL tor.cmake built');
+  }
+  const configure = code(build);
+  if (!/^ {2}--enable-static-openssl \\$/m.test(configure)) out.push('tor links OpenSSL as a shared library');
+  if (!/^ {2}--with-openssl-dir="\$openssl" \\$/m.test(configure)) out.push("tor is configured on the machine's OpenSSL");
+  if (!/^install -m 644 "\$openssl\/LICENSE\.txt" "\$out\/docs\/openssl\.txt"$/m.test(configure)) {
+    out.push('OpenSSL ships with no notice');
+  }
+  const held = code(verify);
+  if (!/grep -qE '\^lib\(ssl\|crypto\)\\\.so' <<<"\$linked"/.test(held)) {
+    out.push("verify_tor_shipped.sh lets a tor on the machine's OpenSSL ship");
+  }
+  if (!/grep -q 'X25519MLKEM768' <<<"\$groups"/.test(held)) {
+    out.push('verify_tor_shipped.sh does not ask tor which groups it offers');
+  }
+  return out;
+}
+
+const built = {
+  cmake: read('linux/tor.cmake'),
+  build: read('linux/tor_build.sh'),
+  verify: read('scripts/verify_tor_shipped.sh'),
+};
+
+// tor 0.4.9 asks its links for X25519MLKEM768 whenever its OpenSSL is 3.5 or
+// later (src/lib/tls/tortls_openssl.c), so the build is what decides.
+test("the Linux build's tor links a pinned OpenSSL from 3.5, for a post-quantum link handshake (TOR-028)", () => {
+  assert.deepEqual(opensslProblems(built), []);
+});
+
+test('each OpenSSL rule catches the mistake it is for', () => {
+  const caught = (part, from, to, what) => {
+    assert.ok(built[part].includes(from), `the planted mistake no longer applies: ${from}`);
+    assert.ok(opensslProblems({ ...built, [part]: built[part].replace(from, to) }).length > 0, `${what} went uncaught`);
+  };
+  const pin = built.cmake.match(/^set\(OPENSSL_VERSION "[^"]+"\)$/m)[0];
+  caught('cmake', pin, 'set(OPENSSL_VERSION "3.0.13")', 'an OpenSSL without ML-KEM');
+  caught('cmake', '    URL_HASH SHA256=${OPENSSL_SOURCE_SHA256}\n', '', 'an unchecked OpenSSL');
+  caught('cmake', '    DEPENDS webspace_openssl\n', '', 'tor before OpenSSL');
+  caught('cmake', '<SOURCE_DIR> "${out}" "${openssl}"', '<SOURCE_DIR> "${out}" "/usr"', "the machine's OpenSSL");
+  caught('build', '  --enable-static-openssl \\\n', '', 'a shared OpenSSL');
+  caught('build', '  --with-openssl-dir="$openssl" \\\n', '', "configure's own OpenSSL");
+  caught('build', 'install -m 644 "$openssl/LICENSE.txt" "$out/docs/openssl.txt"\n', '', 'no notice');
+  caught('verify', "grep -qE '^lib(ssl|crypto)\\.so' <<<\"$linked\"", 'false', 'an unchecked link');
+  caught('verify', "grep -q 'X25519MLKEM768' <<<\"$groups\"", 'true', 'unasked groups');
 });
 
 // tor's configure builds its proof-of-work module, and with it a GPL

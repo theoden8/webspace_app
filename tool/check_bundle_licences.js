@@ -25,11 +25,13 @@ const { read } = require('../test/js/helpers/source');
 const NAMES = 'openspec/specs/legal/debian_licences.tsv';
 const READINGS = 'openspec/specs/legal/debian_readings.tsv';
 
-// The notices in lib/tor/docs of the programs there rather than of a library
-// tor links: tor's LICENSE (linux/tor_build.sh), and lyrebird's, the licence
-// files of each Go module it compiled in, which `go/iptproxy/build.sh
-// check-lyrebird` holds to go/iptproxy/licences.tsv.
-const PROGRAMS = new Set(['tor.txt', 'lyrebird.txt']);
+// The notices in lib/tor/docs of what the build compiled from source rather
+// than of a library tor links from the machine: tor's LICENSE
+// (linux/tor_build.sh), OpenSSL's, linked in static and held by its
+// components.tsv row (TOR-028), and lyrebird's, the licence files of each Go
+// module it compiled in, which `go/iptproxy/build.sh check-lyrebird` holds to
+// go/iptproxy/licences.tsv.
+const PROGRAMS = new Set(['tor.txt', 'openssl.txt', 'lyrebird.txt']);
 
 /** The rows of debian_licences.tsv: { name, spdx, pkg, files }. */
 function names(text = read(NAMES)) {
