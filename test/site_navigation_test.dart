@@ -155,9 +155,9 @@ void main() {
     expect(prefs[AppPref.siteNavigation.key], 'sidebar');
   });
 
-  test('the open sidebar shows squares by default, in an open state', () {
+  test('the sidebar shows squares by default and starts hidden (TAB-030)', () {
     expect(currentSidebarStyle, SidebarStyle.squares);
-    expect(currentSidebarState, SidebarState.open);
+    expect(currentSidebarState, SidebarState.hidden);
   });
 
   test('a stored value no build wrote reads as the default', () async {
@@ -165,7 +165,7 @@ void main() {
         {'siteNavigation': 'carousel', 'sidebarState': 'folded'});
     AppPref.loadAll(await SharedPreferences.getInstance());
     expect(currentSiteNavigation, SiteNavigation.sidebar);
-    expect(currentSidebarState, SidebarState.open);
+    expect(currentSidebarState, SidebarState.hidden);
   });
 
   test('TAB-038 switching to the strip or the sidebar sets where it rests',

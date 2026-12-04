@@ -54,7 +54,12 @@ Future<void> start(
       withTabs('Docs', titles: ['Q3 plan', 'Budget 2027']),
       withTabs('Mail', titles: ['Inbox', 'Re: Q3 plan']),
     ],
-    prefs: {'legacyDesign': false, 'siteNavigation': 'sidebar', ...prefs},
+    prefs: {
+      'legacyDesign': false,
+      'siteNavigation': 'sidebar',
+      'sidebarState': 'open',
+      ...prefs,
+    },
   );
   await openWebspace(tester, name: 'All');
   await openSiteFromDrawer(tester, name: 'Docs');

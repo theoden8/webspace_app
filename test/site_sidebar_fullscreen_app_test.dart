@@ -33,6 +33,7 @@ Future<void> start(
     prefs: {
       'legacyDesign': false,
       'siteNavigation': 'sidebar',
+      'sidebarState': 'open',
       'fullscreenNavigation': inFullscreen,
     },
   );

@@ -35,7 +35,7 @@ enum SidebarState {
   hidden;
 
   /// The value [raw] names; anything else, the default.
-  static SidebarState parse(String raw) => values.asNameMap()[raw] ?? open;
+  static SidebarState parse(String raw) => values.asNameMap()[raw] ?? hidden;
 }
 
 /// What the open sidebar shows: the sites as squares, their tabs opening

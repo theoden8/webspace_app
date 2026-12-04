@@ -27,7 +27,12 @@ Future<void> start(
       WebViewModel(initUrl: 'https://docs.test', name: 'Docs'),
       WebViewModel(initUrl: 'https://mail.test', name: 'Mail'),
     ],
-    prefs: {'legacyDesign': true, 'siteNavigation': 'sidebar', ...prefs},
+    prefs: {
+      'legacyDesign': true,
+      'siteNavigation': 'sidebar',
+      'sidebarState': 'open',
+      ...prefs,
+    },
   );
   await openWebspace(tester, name: 'All');
 }
