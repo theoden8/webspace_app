@@ -53,7 +53,7 @@ enum AppPref<T extends Object> {
   // SidebarState), what it shows open ('squares' or 'tree'; SidebarStyle),
   // its width, whether hovering the rail shows the names, and the height of
   // its arrow tab along the left edge, in percent of the page's.
-  sidebarState('sidebarState', section: PrefSection.appearance, fallback: 'open'),
+  sidebarState('sidebarState', section: PrefSection.appearance, fallback: 'hidden'),
   sidebarStyle('sidebarStyle', section: PrefSection.appearance, fallback: 'squares'),
   sidebarWidth('sidebarWidth', section: PrefSection.appearance, fallback: 260),
   sidebarExpandOnHover('sidebarExpandOnHover', section: PrefSection.appearance, fallback: false),

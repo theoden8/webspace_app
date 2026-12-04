@@ -18,8 +18,8 @@ void main() {
     sidebar = SidebarController();
   });
 
-  test('starts open', () {
-    expect(sidebar.state, SidebarState.open);
+  test('starts hidden, as a new install does (TAB-030)', () {
+    expect(sidebar.state, SidebarState.hidden);
   });
 
   test('restore returns to the rail it was hidden from', () {
@@ -59,6 +59,7 @@ void main() {
   });
 
   test('cycle goes open, collapsed, hidden, open (TAB-032)', () {
+    sidebar.openFully(wide: true);
     final seen = [
       for (var i = 0; i < 3; i++) (sidebar..cycle()).state,
     ];
