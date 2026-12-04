@@ -15,18 +15,9 @@ abstract interface class Pairing implements Enum {}
 /// fails on a site that names none, and on a value no site or two sites
 /// name.
 enum HandPaired implements Pairing {
-  /// An archive open with none of its sites gone
-  /// (`Archive # {} /\ Archive \cap gone = {}`).
-  archiveOpen,
-
   /// The bytes' label (`fl[f].label`), the model's alone: the code holds
   /// the bytes.
   tabLabel,
-
-  /// The notification sites a wake checks headless
-  /// (`IF Containers THEN (Notified \cap Listed) \ loaded ELSE {}`): a site
-  /// off the list has no candidate to check.
-  offlineNotified,
 
   /// An unload whose reason keeps the back stack, which the model knows by
   /// its flow's kind (PAUSE-007).

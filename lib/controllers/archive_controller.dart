@@ -949,12 +949,35 @@ final _closeSealPort = Port<CloseSeal, CloseFlow>(
   ),
 );
 
-final _closeOpen = Expr.op<bool, CloseFlow>(
-  HandPaired.archiveOpen,
-  tla: r'Archive # {} /\ Archive \cap gone = {}',
-  run: (c) => _closeAsk.from(c).open(),
-  reads: const Reads(vars: {ModelVar.gone}),
-  needs: const {(of: ModelConst.archive, set: true)},
+/// The archive's sites (`Archive`) and the sites on the list (`Listed`):
+/// an archive is open while every one of its sites is listed.
+final _closeArchive = Constant<Iterable<SiteId>, CloseFlow>(
+  ModelConst.archive,
+  read: (w) => w.slice.siteIds,
+).value;
+final _closeListedSites = Port<List<SiteId>, CloseFlow>(
+  'listed',
+  reads: const {},
+  changes: const {},
+  of: (w) => [for (final m in w._sites.models) m.siteId],
+);
+final _closeListed = Expr.base<Iterable<SiteId>, CloseFlow>(
+  BaseOp.listed,
+  args: const [],
+  run: _closeListedSites.from,
+);
+final _closeOpenRule =
+    _closeArchive.isNotEmpty & _closeArchive.less(_closeListed).isEmpty;
+final _closeOpen = Expr.chosen<bool, CloseFlow>(
+  among: _closeOpenRule,
+  run: (c) {
+    final open = _closeAsk.from(c).open();
+    assert(
+      open == _closeOpenRule.run(c),
+      'an archive is open while its sites are listed',
+    );
+    return open;
+  },
 );
 final _closeRunning = Expr.inFlight<CloseFlow>(
   FlowKind.close,

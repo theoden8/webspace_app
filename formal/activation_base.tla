@@ -144,6 +144,10 @@ Boxed == Archive \cup Deletable \cup
 \* (WebViewModel.persistsNavState).
 Incognito == Archive
 NoNavState == Incognito
+\* The sites a wake passes over that it would otherwise check headless
+\* (WakeSkip): an incognito site keeps nothing a check could read; a local
+\* page, a Tor route not up and an unbindable proxy are none in the pages.
+Unwakeable == Incognito
 \* The sites on the list, the only ones an input can name.
 Listed == Sites \ gone
 

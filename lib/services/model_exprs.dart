@@ -425,6 +425,15 @@ extension SetExpr<E, W> on Expr<Iterable<E>, W> {
     needs: needs,
   );
 
+  /// `IF cond THEN S ELSE {}`: S while [cond] holds, else none. Only the
+  /// first branch has members, so it needs what both need.
+  Expr<List<E>, W> onlyWhile(Expr<bool, W> cond) => Expr._(
+    run: (c) => cond.run(c) ? run(c).toList() : <E>[],
+    tla: 'IF ${cond.tla} THEN $tla ELSE {}',
+    reads: cond.reads + reads,
+    needs: {...cond.needs, ...needs},
+  );
+
   /// S itself, in the order the code keeps it.
   Expr<List<E>, W> get inOrder => Expr._(
     run: (c) => run(c).toList(),

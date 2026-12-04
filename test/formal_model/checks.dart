@@ -881,7 +881,9 @@ enum ActivationWorld {
   ),
   wakeArchiveContainers(
     cookies: Cookies.containers,
-    coldStart: false,
+    // From launch, so the wake checks the two sites outside the archive: an
+    // archive-tier site is incognito, which a wake passes over.
+    coldStart: true,
     inputs: 3,
     env: {Env.archiveOne, Env.notifyAll, Env.wakesUp, Env.headlessCloseRefuses},
     allowed: {'Background', 'CloseArchive', 'Foreground', 'Wake'},
