@@ -133,3 +133,9 @@ for p in WPEWebProcess WPENetworkProcess; do
   pgrep -f "wpe-webkit-2.0/$p" > /dev/null || fail "WebKit's $p is not running"
 done
 echo "the site's page was requested, with WebKit's processes running from the snap"
+
+# PLATFORM-015: WebKit starts no bubblewrap in a snap, so each web process
+# runs under webspace-confine, whose line is the evidence.
+confined="$(grep -m1 'webspace-confine: .*WPEWebProcess confined' "$work/app.log")" \
+  || fail "WebKit's web process does not run under webspace-confine"
+echo "$confined"

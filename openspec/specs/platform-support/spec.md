@@ -532,6 +532,12 @@ make namespaces
 **Then** the web process runs with no new privileges and a seccomp filter
 **And** the log has `webspace-confine`'s line for it
 
+#### Scenario: The snap
+
+**Given** the snap installed and one site saved
+**When** a site's page is requested
+**Then** the log has `webspace-confine`'s line for the web process
+
 #### Scenario: What the helper lets a program reach
 
 **Given** `webspace-confine` built on a kernel with Landlock
