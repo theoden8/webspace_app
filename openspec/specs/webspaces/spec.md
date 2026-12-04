@@ -574,6 +574,27 @@ Automatic (WEBSPACE-015). Turning it on SHALL leave the layouts as they are.
 **When** the app opens after the upgrade
 **Then** the library is shown and Legacy design reads off, with developer mode on or off
 
+### Requirement: WEBSPACE-020 - Webspace List Reorders by Hold on a Touch Screen
+
+The legacy design's webspace list SHALL reorder its webspaces, all but All,
+as each platform's own lists do: on a touch screen (Android, iOS) a card
+SHALL show no drag handle, and a hold on it SHALL lift it to be moved, a tap
+still picking it; on a desktop (Linux, macOS, Windows) each card SHALL keep
+its drag handle, which drags it at once. All SHALL stay first either way.
+
+#### Scenario: A hold moves a webspace on a phone
+
+**Given** the legacy design's webspace list on a phone, with two webspaces besides All
+**When** the user drags the first without holding
+**Then** nothing moves, and no card shows a drag handle
+**When** the user holds the first and drags it down past the second
+**Then** it takes the second one's place
+
+#### Scenario: A desktop keeps the drag handle
+
+**Given** the legacy design's webspace list on a desktop
+**Then** each webspace but All shows a drag handle, and dragging it moves the webspace
+
 ---
 
 ## Data Model
