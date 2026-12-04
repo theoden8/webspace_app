@@ -69,6 +69,7 @@ final class ManagedTorPlaces {
     required this.dataDirectory,
     required this.controlSocket,
     required this.torrc,
+    required this.geoIpTables,
   });
 
   /// tor's DataDirectory: its consensus, its guards and its cookie.
@@ -82,6 +83,10 @@ final class ManagedTorPlaces {
   /// machine's own tor service keeps (`/etc/tor/torrc`) never reaches this
   /// one.
   final String torrc;
+
+  /// The directory the app keeps GeoIP tables in, the only place outside
+  /// the system's that tor reads a pin's table from.
+  final String geoIpTables;
 }
 
 /// A program the runtime started.
@@ -102,12 +107,17 @@ final class ManagedLaunch {
     required this.executable,
     required this.arguments,
     required this.environment,
+    required this.reads,
     required this.writes,
   });
 
   final String executable;
   final List<String> arguments;
   final Map<String, String> environment;
+
+  /// The directories the program reads beyond the system's, each made before
+  /// it starts: all else it may read when it runs confined.
+  final List<String> reads;
 
   /// The directories the program writes, each made before it starts: all it
   /// may write when it runs confined.
@@ -116,12 +126,14 @@ final class ManagedLaunch {
 
 /// [launch] run under webspace-confine at [helper] (TOR-029): it writes only
 /// [ManagedLaunch.writes], runs programs only from its own directory and the
-/// system's, reads nothing else of a home directory, and makes no
+/// system's, reads nothing else of a home directory but
+/// [ManagedLaunch.reads], and makes no
 /// namespace. It keeps TCP: tor and a transport are the network.
 ManagedLaunch confinedLaunch(ManagedLaunch launch, {required String helper}) =>
     ManagedLaunch(
       executable: helper,
       arguments: [
+        for (final place in launch.reads) ...['--read', place],
         for (final place in launch.writes) ...['--write', place],
         '--exec',
         _directoryOf(launch.executable),
@@ -130,6 +142,7 @@ ManagedLaunch confinedLaunch(ManagedLaunch launch, {required String helper}) =>
         ...launch.arguments,
       ],
       environment: launch.environment,
+      reads: launch.reads,
       writes: launch.writes,
     );
 
@@ -355,6 +368,7 @@ class ManagedTorRuntime implements TorRuntime {
                 ownerPid: _host.ownPid,
                 options: _torrcOptions),
             environment: _install.environment,
+            reads: [places.geoIpTables],
             writes: [places.dataDirectory, _directoryOf(places.controlSocket)],
           ));
         } on TorRuntimeFailure {
@@ -792,6 +806,7 @@ class ManagedTorRuntime implements TorRuntime {
           ...managedTransportEnvironment(
               transport: transport, stateDirectory: stateDirectory),
         },
+        reads: const [],
         writes: [stateDirectory],
       ));
     } on TorRuntimeFailure catch (e) {

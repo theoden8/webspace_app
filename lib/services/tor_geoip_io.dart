@@ -15,6 +15,11 @@ import 'package:webspace/utils/concurrency.dart';
 
 TorGeoIpStore? createTorGeoIpStore() => IoTorGeoIpStore();
 
+/// Where the tables live under the app's cache [root]: the store keeps them
+/// there, and the Linux tor is let read them there (TOR-029).
+Directory torGeoIpDirectory(Directory root) =>
+    Directory('${root.path}/tor_geoip');
+
 /// [TorGeoIpStore] over `<app cache>/tor_geoip/`.
 ///
 /// The cache directory rather than documents: the table is re-downloadable,
@@ -31,8 +36,8 @@ class IoTorGeoIpStore implements TorGeoIpStore {
   var _circuits = 0;
 
   Future<Directory> _directory() async {
-    final root = _overrideRoot ?? await getApplicationCacheDirectory();
-    return Directory('${root.path}/tor_geoip');
+    return torGeoIpDirectory(
+        _overrideRoot ?? await getApplicationCacheDirectory());
   }
 
   @override

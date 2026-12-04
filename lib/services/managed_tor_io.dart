@@ -12,6 +12,7 @@ import 'package:webspace/services/tor_bridges.dart' show TorTransport;
 import 'package:webspace/services/tor_control_io.dart';
 import 'package:webspace/services/tor_control_link.dart';
 import 'package:webspace/services/tor_engine.dart' show TorRuntimeFailure;
+import 'package:webspace/services/tor_geoip_io.dart' show torGeoIpDirectory;
 
 /// The built-in Tor runtime on this machine, or null when no tor is here
 /// to run (TOR-027).
@@ -148,10 +149,13 @@ class IoManagedTorHost implements ManagedTorHost {
       // inside it, so cannot make it itself (TOR-029).
       final data = '${cache.path}/tor';
       _privateDirectoryAt(data);
+      final tables = torGeoIpDirectory(cache);
+      await tables.create(recursive: true);
       return ManagedTorPlaces(
         dataDirectory: data,
         controlSocket: socket,
         torrc: torrc.path,
+        geoIpTables: tables.path,
       );
     } on IOException catch (e) {
       throw TorRuntimeFailure('Could not prepare a directory for tor: $e');

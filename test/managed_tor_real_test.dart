@@ -32,6 +32,7 @@ import 'package:webspace/services/tor_bridges.dart';
 import 'package:webspace/services/tor_control.dart';
 import 'package:webspace/services/tor_control_io.dart';
 import 'package:webspace/services/tor_engine.dart';
+import 'package:webspace/services/tor_geoip_io.dart';
 import 'package:webspace/services/tor_socks_probe_io.dart';
 
 final bool _required = Platform.environment['WS_REAL_TOR'] == '1';
@@ -303,7 +304,9 @@ void main() {
 
     // A one-row table in tor's format: enough for tor to report GeoIP
     // loaded, which is all a pin waits for before its SETCONF.
-    final geoip = File('${cache.path}/geoip-test')
+    // Kept where the app keeps its tables: the only place outside the
+    // system's a confined tor reads (TOR-029).
+    final geoip = File('${torGeoIpDirectory(cache).path}/geoip-test')
       ..writeAsStringSync('16777216,16777471,DE\n');
     await runtime.applyExitCountry('{de}', geoipFile: geoip.path);
     await runtime.applyExitCountry(null);

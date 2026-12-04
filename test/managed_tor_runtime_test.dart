@@ -655,7 +655,8 @@ void main() {
 
     setUp(() => runtime = ManagedTorRuntime(install: confined, host: host));
 
-    test('tor writes only its data directory and its control socket\'s',
+    test('tor reads only the GeoIP tables and writes only its data directory '
+        'and its control socket\'s',
         () async {
       await runtime.start();
       final launch = host.torProcess!.launch;
@@ -663,6 +664,7 @@ void main() {
       expect(launch.executable, '/app/lib/webspace-confine');
       final split = launch.arguments.indexOf('--');
       expect(launch.arguments.sublist(0, split), [
+        '--read', places.geoIpTables,
         '--write', places.dataDirectory,
         '--write', '/tmp/wstor0',
         '--exec', '/app/lib/tor',
