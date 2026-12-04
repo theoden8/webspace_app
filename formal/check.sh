@@ -86,6 +86,24 @@ PROGRESS="${FORMAL_PROGRESS_SECONDS:-60}"
 CHECKPOINT="${FORMAL_CHECKPOINT_MINUTES:-0}"
 [ "$CHECKPOINT" -ge 0 ] 2>/dev/null || { echo "FORMAL_CHECKPOINT_MINUTES is not a count of minutes: $CHECKPOINT" >&2; exit 2; }
 [ "$PROGRESS" -ge 1 ] 2>/dev/null || { echo "FORMAL_PROGRESS_SECONDS is not a positive interval: $PROGRESS" >&2; exit 2; }
+# The memory the runs share: the machine's, or less where a cgroup caps it.
+memory_mb() {
+  local least="" path lim
+  least="$(awk '/^MemTotal:/{print int($2 / 1024)}' /proc/meminfo 2>/dev/null || true)"
+  path="$(sed -n 's/^[0-9]*:memory:\(.*\)/\1/p' /proc/self/cgroup 2>/dev/null | head -1 || true)"
+  for lim in "/sys/fs/cgroup/memory$path/memory.limit_in_bytes" "/sys/fs/cgroup$path/memory.max"; do
+    lim="$(cat "$lim" 2>/dev/null || true)"
+    case "$lim" in ''|*[!0-9]*) continue ;; esac
+    lim=$((lim / 1048576))
+    if [ -z "$least" ] || [ "$lim" -lt "$least" ]; then least="$lim"; fi
+  done
+  echo "$least"
+}
+# Each run's heap is its workers' share of seven tenths of that: the JVM's
+# default, a quarter of the memory each, put four runs past it and the kernel
+# killed one, losing its checkpoint. Unknown, the JVM picks.
+MEMORY="${FORMAL_MEMORY_MB:-$(memory_mb)}"
+[ -z "$MEMORY" ] || [ "$MEMORY" -ge 1 ] 2>/dev/null || { echo "FORMAL_MEMORY_MB is not a count of megabytes: $MEMORY" >&2; exit 2; }
 CACHE="${FORMAL_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/webspace-formal}"
 TIMES="$CACHE/times" MEMO="$CACHE/memo" CHECKPOINTS="$CACHE/checkpoints"
 mkdir -p "$TIMES" "$MEMO" "$CHECKPOINTS"
@@ -221,7 +239,7 @@ plan() {
 # left behind, the runs fill the disk.
 pool() {
   trap 'kill $(jobs -p) 2>/dev/null; wait; exit 1' TERM
-  local free="$SLOTS" running="" name w cfg spec lib cover meta recover workers d
+  local free="$SLOTS" running="" name w cfg spec lib cover meta recover workers d out every heap
   while IFS=$'\t' read -r -u 4 name w cfg spec lib cover; do
     meta="$(metadir "$name")"
     read -r recover workers <<<"$(checkpoint "$meta" "$(basename "$spec" .tla)")"
@@ -236,15 +254,36 @@ pool() {
       continue
     fi
     [ "$lib" != - ] || lib=""
+    # A recovered run counts only the actions it takes after its checkpoint:
+    # the segment a restart cut short hands on its coverage, or, where it
+    # printed none after its checkpoint, the run starts afresh
+    # (coverage_carry.py). A checkpoint with neither predates the handing on.
+    if [ -n "$recover" ] && [ "$cover" != - ]; then
+      { [ -f "$meta/segment.out" ] || [ -f "$meta/carried" ]; } &&
+        python3 -I coverage_carry.py carry "$meta/segment.out" "$meta/carried" || recover=""
+    fi
+    [ -n "$recover" ] || rm -f "$meta/carried"
+    rm -f "$meta/segment.out"
     [ "$cover" != - ] || cover=""
     mkdir -p "$RUNS/$name.tmp"
     echo "$SECONDS $w" >"$RUNS/$name.started"
     # A checkpoint TLC did not finish writing is never recovered from, and
     # one older than the newest is not either: each only takes disk.
     for d in "$meta"/*/; do [ "${d%/}" = "$recover" ] || rm -rf "${d%/}"; done
-    java "-Djava.io.tmpdir=$RUNS/$name.tmp" ${lib:+"-DTLA-Library=$lib"} -cp "$JAR" \
-      tlc2.TLC -workers "$w" -checkpoint "$CHECKPOINT" ${cover:+-coverage 100000} \
-      ${recover:+-recover "$recover"} -metadir "$meta" -config "$cfg" "$spec" >"$RUNS/$name.out" 2>&1 &
+    # With checkpoints on, a run writes its log beside them, which a restart
+    # leaves for the next suite to hand on, and reports coverage each minute
+    # or two, so one follows each checkpoint.
+    out="$RUNS/$name.out" every=100000
+    if [ "$CHECKPOINT" -gt 0 ]; then
+      mkdir -p "$meta" && out="$meta/segment.out" every=1
+      ln -sf "$out" "$RUNS/$name.out"
+    fi
+    # The parallel collector: the default G1 cost a world 10% of its states a
+    # minute (formal/tlc-performance.md).
+    heap=""; [ -z "$MEMORY" ] || heap="-Xmx$((MEMORY * 7 / 10 * w / SLOTS))m"
+    java -XX:+UseParallelGC ${heap:+"$heap"} "-Djava.io.tmpdir=$RUNS/$name.tmp" ${lib:+"-DTLA-Library=$lib"} -cp "$JAR" \
+      tlc2.TLC -workers "$w" -checkpoint "$CHECKPOINT" ${cover:+-coverage "$every"} \
+      ${recover:+-recover "$recover"} -metadir "$meta" -config "$cfg" "$spec" >"$out" 2>&1 &
     running="$running $!:$name:$w:$SECONDS"
     free=$((free - w))
   done 4< <(plan)
@@ -295,6 +334,12 @@ reap() {
   for entry in $running; do
     IFS=: read -r pid name w t0 <<<"$entry"
     case "$alive" in *" $pid "*) still="$still $entry"; continue ;; esac
+    # The run's log: its last coverage report and those its cut-short
+    # segments handed on, read from beside the checkpoints before they go.
+    if [ -L "$RUNS/$name.out" ]; then
+      python3 -I coverage_carry.py assemble "$(metadir "$name")/segment.out" \
+        "$(metadir "$name")/carried" "$RUNS/$name.out"
+    fi
     # A checkpoint is for a run a restart cut short; one that ended, or a
     # recovery that failed, leaves none for the next suite to trust.
     rm -rf "$(metadir "$name")" "$RUNS/$name.tmp"
@@ -359,6 +404,13 @@ expect() {
     local k; k="$(key "$1" "$2" "${5:-}" "$3" "$covered")"
     echo "$k" >"$RUNS/$name.key"
     printf '%s\n' "$3" >"$RUNS/$name.expect"
+    # A kept run TLC recovered before its coverage was handed on counts only
+    # what it took after its checkpoint (coverage_carry.py), so it runs again.
+    if [ "$covered" = on ] && [ -f "$MEMO/$k" ] &&
+      grep -q '^Starting recovery from checkpoint' "$MEMO/$k" &&
+      ! grep -q "^$(python3 -I coverage_carry.py --marker)" "$MEMO/$k"; then
+      rm -f "$MEMO/$k"
+    fi
     if [ -z "${FORMAL_RERUN:-}" ] && [ -f "$MEMO/$k" ]; then
       cp "$MEMO/$k" "$RUNS/$name.out"
       touch "$MEMO/$k" "$RUNS/$name.remembered" "$RUNS/$name.done"
@@ -860,14 +912,16 @@ if reporting; then
     echo "FAIL: the world key's self-test" >&2
     exit 1
   fi
-  for plant in cut whole; do
+  for plant in cut whole hand comments; do
     if activation_runs | cut -f1,4 |
         python3 world_key.py --spec activation.tla --self-test --plant "$plant" >/dev/null; then
       echo "FAIL: the world key's self-test passed a key planted with $plant" >&2
       exit 1
     fi
   done
-  echo "  OK   planted: a key that cuts a world's action, and one that keeps every module whole, are caught by its self-test"
+  echo "  OK   planted: a key that cuts a world's action, one that keeps every module whole, one that keeps the hand-written modules whole and one that keys the comments are caught by its self-test"
+  python3 -I coverage_carry.py --self-test | sed 's/^/  /' ||
+    { echo "FAIL: coverage_carry.py's self-test" >&2; exit 1; }
 fi
 
 section "TRACE CONFORMANCE" "code stayed inside the model"

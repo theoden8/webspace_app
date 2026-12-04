@@ -1,10 +1,11 @@
 """What a TLC run of activation.tla reads in its world, for check.sh's memo
 ("Remembered runs" in README.md). A run's verdict is a function of the
 definitions its states can evaluate, so its key holds only those: the
-hand-written modules (the spec's directory) whole, and of each printed
-module (a library directory) the text outside its definitions and every
-definition reached from the config, from the whole modules and from that
-text, except the actions the world cannot take. An action a world cannot
+text of each module, its comments blanked, outside its definitions and
+every definition reached
+from the config and from that text, except the actions the world cannot
+take; a hand-written module (the spec's directory) whose definitions are not
+each a column-0 head is kept whole. An action a world cannot
 take is one whose needs (activation_footprints.tsv, printed beside the
 tables that define it, a mutant's beside its own) the world's constants
 (activation_worlds.tsv) do not give: the printer computes a need from the
@@ -27,10 +28,12 @@ usage: world_key.py --spec <activation.tla> --out <dir>      < runs
 runs: one line per check, its config and its library (colon-separated),
 tab-separated. --out writes each run's key lines to <dir>/<config name>.
 --self-test changes one action a world can take and another cannot, as
-printed, and holds the keys to it: every run that can take it changes key
+printed, then a hand-written definition only printed actions name, and
+holds the keys to each: every run that can take such an action changes key
 and none other does. --plant checks the self-test with a mistake in the
 key, and must fail: cut drops the changed action in every world, whole
-keeps every printed module whole.
+keeps every module whole, hand keeps the hand-written modules whole,
+comments keys the comments too.
 """
 import argparse
 import hashlib
@@ -59,13 +62,22 @@ def idents(text):
     return set(IDENT.findall(code(text)))
 
 
-def chunks(text):
-    """The module as (name or None, text) chunks: a chunk starts at every
-    line that starts at column 0, and is a definition when that line is a
-    head. A top-level definition indented inside another's chunk would be
-    cut with it, so a printed module with one has no key."""
+def squeeze(text):
+    """The text with its comments blanked and the lines left empty dropped:
+    what TLC reads of it, the indentation of a bullet list kept."""
+    return "".join(l.rstrip() + "\n"
+                   for l in tla_text.code(text, keep_strings=True).splitlines()
+                   if l.strip())
+
+
+def chunks(text, raw=False):
+    """The module as (name or None, text) chunks of its squeezed text: a
+    chunk starts at every line that starts at column 0, and is a definition
+    when that line is a head. A top-level definition indented inside
+    another's chunk would be cut with it, so a printed module with one has
+    no key. raw keeps the comments, as a planted mistake."""
     out, cur = [], []
-    for line in text.splitlines(keepends=True):
+    for line in (text if raw else squeeze(text)).splitlines(keepends=True):
         if line[:1] not in ("", " ", "\t", "\n", "\r") and cur:
             out.append(cur)
             cur = []
@@ -167,13 +179,20 @@ class Keys:
         defs, parts, roots = {}, [], set(idents(self.read(cfg)))
         cut = set(cut_also)
         for i, mod, path in mods:
-            if i == 0 or self.plant == "whole":
+            pieces = None
+            if self.plant != "whole" and not (i == 0 and self.plant == "hand"):
+                try:
+                    pieces = self.once("chunks", path, lambda p: [
+                        (d, t, idents(t)) for d, t in chunks(
+                            self.read(p), raw=self.plant == "comments")])
+                except Unkeyed:
+                    if i != 0:
+                        raise
+            if pieces is None:
                 roots |= self.once("idents", path, lambda p: idents(self.read(p)))
                 parts.append((i, mod, path, None))
                 continue
-            needs = self.needs(os.path.dirname(path))
-            pieces = self.once("chunks", path, lambda p: [
-                (d, t, idents(t)) for d, t in chunks(self.read(p))])
+            needs = self.needs(os.path.dirname(path)) if i else {}
             parts.append((i, mod, path, pieces))
             for d, text, ids in pieces:
                 if d is None:
@@ -195,7 +214,9 @@ class Keys:
                  "cut %s" % " ".join(sorted(cut & set(defs)))]
         for i, mod, path, pieces in parts:
             if pieces is None:
-                lines.append("%d/%s.tla whole %s" % (i, mod, sha(self.read(path))))
+                lines.append("%d/%s.tla whole %s" % (i, mod, self.once(
+                    "whole", path, lambda p: sha(self.read(p) if self.plant ==
+                                                 "comments" else squeeze(self.read(p))))))
             else:
                 kept = "".join(t for d, t, _ in pieces if d is None or d in reached)
                 lines.append("%d/%s.tla part %s" % (i, mod, sha(kept)))
@@ -275,6 +296,91 @@ def self_test(spec, rs, plant):
     print("OK   world key: a change to %s reruns %d of %d keyed runs, the"
           " ones that can take it; %d of %d runs are keyed"
           % (action, moved, len(keyed), len(keyed), len(rs)))
+    hand_written(spec, keyed, before, plant)
+    comments(spec, keyed, before, plant)
+
+
+def comments(spec, keyed, before, plant):
+    """Add a comment line at column 0 before every definition of every
+    module the runs read, and see that no key moves: TLC reads none of it."""
+    base, overlay = Keys(spec), {}
+    for cfg, library in keyed:
+        dirs = [os.path.dirname(base.spec)] + [os.path.abspath(d) for d in library]
+        for _, _, path in base.modules(dirs):
+            if path not in overlay:
+                overlay[path] = re.sub(r"^(?=%s)" % HEAD.pattern,
+                                       tla_text.line_comment("a comment"),
+                                       base.read(path), flags=re.M)
+    after = keys(Keys(spec, overlay=overlay,
+                      plant=plant if plant == "comments" else None), keyed)
+    moved = [c for c, _ in keyed if before[c] != after[c]]
+    for cfg in moved:
+        print("FAIL: a comment changes the key of %s" % os.path.basename(cfg))
+    if moved:
+        sys.exit(1)
+    print("OK   world key: a comment before every definition reruns none of"
+          " %d keyed runs" % len(keyed))
+
+
+def hand_written(spec, keyed, before, plant):
+    """Change a hand-written definition that only printed actions name, and
+    see which keys move: every run in which one of those actions can be
+    taken, and no other."""
+    base = Keys(spec)
+    users, defs, seen = {}, {}, set()
+    for cfg, library in keyed:
+        dirs = [os.path.dirname(base.spec)] + [os.path.abspath(d) for d in library]
+        for i, mod, path in base.modules(dirs):
+            if (i, path) in seen:
+                continue
+            seen.add((i, path))
+            try:
+                pieces = chunks(base.read(path))
+            except Unkeyed:
+                continue
+            for d, t in pieces:
+                if i == 0 and d:
+                    defs.setdefault(d, path)
+                for n in idents(t):
+                    users.setdefault(n, set()).add((path, d))
+        for n in idents(base.read(cfg)):
+            users.setdefault(n, set()).add((cfg, None))
+    actions = {a for _, library in keyed for d in library
+               for a in base.needs(os.path.abspath(d))}
+    def actions_only(d):
+        named = users.get(d, set()) - {(defs[d], d)}
+        return named and all(u in actions for _, u in named)
+    target = next((d for d in sorted(defs) if actions_only(d)), None)
+    if target is None:
+        sys.exit("world key: no hand-written definition that only printed"
+                 " actions name")
+    path = defs[target]
+    text = base.read(path)
+    head = re.search(r"^%s\b[^\n]*==[^\n]*\n" % target, text, re.M)
+    changed = text[:head.end()] + "    /\\ TRUE\n" + text[head.end():]
+    after = keys(Keys(spec, overlay={path: changed},
+                      plant=plant if plant in ("whole", "hand") else None), keyed)
+    wrong, moved = [], 0
+    for cfg, library in keyed:
+        world = worlds_of(library).get(os.path.basename(cfg)[:-4], set())
+        dirs = [os.path.dirname(base.spec)] + [os.path.abspath(d) for d in library]
+        loaded = {p for _, _, p in base.modules(dirs)}
+        should = any(
+            all((c in world) == want
+                for c, want in base.needs(os.path.dirname(p)).get(u, ()))
+            for p, u in users[target] - {(path, target)} if p in loaded)
+        did = before[cfg] != after[cfg]
+        moved += did
+        if did != should:
+            wrong.append((cfg, should))
+    for cfg, should in wrong:
+        print("FAIL: a change to the hand-written %s %s the key of %s" % (
+            target, "leaves" if should else "changes", os.path.basename(cfg)))
+    if wrong:
+        sys.exit(1)
+    print("OK   world key: a change to the hand-written %s reruns %d of %d"
+          " keyed runs, the ones that can take an action naming it"
+          % (target, moved, len(keyed)))
 
 
 def main():
@@ -282,7 +388,7 @@ def main():
     ap.add_argument("--spec", required=True)
     ap.add_argument("--out")
     ap.add_argument("--self-test", action="store_true")
-    ap.add_argument("--plant", choices=["cut", "whole"])
+    ap.add_argument("--plant", choices=["cut", "whole", "hand", "comments"])
     args = ap.parse_args()
     rs = runs()
     if args.self_test:

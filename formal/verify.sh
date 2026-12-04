@@ -23,8 +23,9 @@
 #            in about four minutes on four cores
 #   --resume the whole run, keeping build/formal: the printed model and each
 #            schedule shard are kept while input_key.py's key (the files, the
-#            schedule and walk variables, the Flutter version) is the one they
-#            were made under, and MODELS, STEPS and PROOFS take what their
+#            schedule and walk variables, the Flutter version; for a shard,
+#            only the files its Dart test can read) is the one they were
+#            made under, and MODELS, STEPS and PROOFS take what their
 #            memos hold. The memos live in FORMAL_CACHE and TLAPM_CACHE_DIR;
 #            point both at a path that outlives the machine to resume there.
 #
@@ -60,18 +61,22 @@ if [ "$FAST" -eq 0 ] && { [ "$STAGE" = all ] || [ "$STAGE" = proofs ]; }; then
 fi
 cd "$ROOT"
 mkdir -p "$OUT"
-KEY=""
+KEY="" SCHEDULES_KEY=""
+SCHEDULES_TEST=test/activation_schedules_test.dart
 if [ "$RESUME" -eq 1 ]; then
-  KEY="$(python3 -I "$ROOT/formal/input_key.py" "$ROOT" --tool "$($FLUTTER --version --machine 2>&1)")"
+  TOOL="$($FLUTTER --version --machine 2>&1)"
+  KEY="$(python3 -I "$ROOT/formal/input_key.py" "$ROOT" --tool "$TOOL")"
+  # A shard runs one Dart test, so it is kept while what that test reads is.
+  SCHEDULES_KEY="$(python3 -I "$ROOT/formal/input_key.py" "$ROOT" --tool "$TOOL" --dart "$SCHEDULES_TEST")"
 fi
 
-# kept <stamp> <what>: the stamp names this run's key, so the stage it marks
-# is reused.
-kept() { [ "$RESUME" -eq 1 ] && [ -f "$1" ] && [ "$(cat "$1")" = "$KEY${2:+ $2}" ]; }
+# kept <stamp> <key> <what>: the stamp names <key>, so the stage it marks is
+# reused.
+kept() { [ "$RESUME" -eq 1 ] && [ -f "$1" ] && [ "$(cat "$1")" = "$2${3:+ $3}" ]; }
 
 prepare() {
   echo "══ PRINT: the modules the code defines ══"
-  if kept "$OUT/model/.key"; then
+  if kept "$OUT/model/.key" "$KEY"; then
     echo "  KEPT the printed model, made under this key"
     return 0
   fi
@@ -105,7 +110,7 @@ reap_shard() {
     status=$rc
   elif [ "$RESUME" -eq 1 ]; then
     mkdir -p "$OUT/steps/$i"
-    echo "$KEY $i/$shards" >"$OUT/steps/$i/.key"
+    echo "$SCHEDULES_KEY $i/$shards" >"$OUT/steps/$i/.key"
   fi
 }
 
@@ -135,7 +140,7 @@ schedules() {
     [ "$i" -lt "$shards" ] || rm -rf "$dir"
   done
   for i in $(seq 0 $((shards - 1))); do
-    if kept "$OUT/steps/$i/.key" "$i/$shards"; then
+    if kept "$OUT/steps/$i/.key" "$SCHEDULES_KEY" "$i/$shards"; then
       printf '  KEPT schedule shard %s/%s, recorded under this key\n' "$((i + 1))" "$shards"
       continue
     fi
@@ -145,7 +150,7 @@ schedules() {
     # GitHub's default reporter has no timestamped loading line for the
     # startup handshake below, so it would serialize the entire shards.
     MODEL_STEPS_DIR="$OUT/steps/$i" SCHEDULE_SHARD="$i/$shards" \
-      $FLUTTER test --reporter expanded test/activation_schedules_test.dart >"$OUT/steps.$i.log" 2>&1 &
+      $FLUTTER test --reporter expanded "$SCHEDULES_TEST" >"$OUT/steps.$i.log" 2>&1 &
     pid=$!
     shard_of[$pid]=$i
     # Each flutter test copies the test assets under build/ as it starts,
@@ -233,6 +238,14 @@ finish() {
   echo "Every formal check passed."
 }
 
+# timed <stage>: runs it and says how long it took, so a slow verify names
+# the stage to look at.
+timed() {
+  local start=$SECONDS
+  "$1"
+  printf '  TIME %s took %dm%02ds\n' "$1" $(((SECONDS - start) / 60)) $(((SECONDS - start) % 60))
+}
+
 case "$STAGE" in
   prepare) rm -rf "$OUT"; mkdir -p "$OUT"; prepare; lean ;;
   schedules) schedules ;;
@@ -243,16 +256,16 @@ case "$STAGE" in
   all)
     if [ "$RESUME" -eq 0 ]; then rm -rf "$OUT"; fi
     mkdir -p "$OUT"
-    prepare
-    if [ "$FAST" -eq 0 ]; then schedules; fi
-    lean
+    timed prepare
+    if [ "$FAST" -eq 0 ]; then timed schedules; fi
+    timed lean
     if [ "$FAST" -eq 1 ]; then
       FORMAL_MODEL="$OUT/model" FORMAL_ONLY=ACTIVATION "$ROOT/formal/check.sh"
     else
-      models
-      steps
-      proofs
-      finish
+      timed models
+      timed steps
+      timed proofs
+      timed finish
     fi
     ;;
 esac

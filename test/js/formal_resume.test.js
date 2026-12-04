@@ -27,6 +27,11 @@ function repository(t, { plant = null } = {}) {
     : `import sys\nsys.argv += ['--plant', ${JSON.stringify(plant)}]\n` + key);
   fs.writeFileSync(path.join(root, '.gitignore'), '/build/\n');
   fs.writeFileSync(path.join(root, 'lib/site.dart'), 'void main() {}\n');
+  fs.mkdirSync(path.join(root, 'test'));
+  fs.writeFileSync(path.join(root, 'test/activation_schedules_test.dart'),
+    "import 'package:webspace/site.dart';\nfinal bounds = File('formal/bounds.tsv');\n");
+  fs.writeFileSync(path.join(formal, 'bounds.tsv'), 'length\t3\n');
+  fs.writeFileSync(path.join(formal, 'notes.md'), 'about the model\n');
   const node = `#!${process.execPath}\n`;
   fs.writeFileSync(path.join(formal, 'check.sh'), node + scriptOf(() => {
     if (process.argv[2] === '--jar') {
@@ -104,7 +109,20 @@ test('--resume redoes the stages once any input changes', (t) => {
   assert.deepEqual(repo.verify(['--resume']), everything);
   fs.writeFileSync(path.join(repo.root, 'lib/site.dart'), 'void main() { print(1); }\n');
   assert.deepEqual(repo.verify(['--resume']), everything);
+  fs.writeFileSync(path.join(repo.root, 'formal/bounds.tsv'), 'length\t4\n');
+  assert.deepEqual(repo.verify(['--resume']), everything);
+});
+
+test('--resume keeps the schedule shards when only a file their test cannot read changes', (t) => {
+  const repo = repository(t);
+  assert.deepEqual(repo.verify(['--resume']), everything);
+  fs.writeFileSync(path.join(repo.root, 'formal/notes.md'), 'more about the model\n');
+  assert.deepEqual(repo.verify(['--resume']), ['print']);
   fs.writeFileSync(path.join(repo.root, 'lib/new.dart'), '\n');
+  assert.deepEqual(repo.verify(['--resume']), ['print']);
+  fs.writeFileSync(path.join(repo.root, 'lib/site.dart'), "import 'new.dart';\n");
+  assert.deepEqual(repo.verify(['--resume']), everything);
+  fs.writeFileSync(path.join(repo.root, 'lib/new.dart'), 'void f() {}\n');
   assert.deepEqual(repo.verify(['--resume']), everything);
 });
 
@@ -166,6 +184,22 @@ test('planted: a key that leaves out lib/ keeps a stale model and is caught', (t
   fs.writeFileSync(path.join(repo.root, 'lib/site.dart'), 'void main() { print(1); }\n');
   assert.notDeepEqual(repo.verify(['--resume']), everything,
     'the gate above would pass a key that does not read lib/');
+});
+
+test('planted: a shard key that leaves out the files its test names by path keeps a stale shard and is caught', (t) => {
+  const repo = repository(t, { plant: 'literals' });
+  assert.deepEqual(repo.verify(['--resume']), everything);
+  fs.writeFileSync(path.join(repo.root, 'formal/bounds.tsv'), 'length\t4\n');
+  assert.notDeepEqual(repo.verify(['--resume']), everything,
+    'the gate above would pass a shard key that does not read formal/bounds.tsv');
+});
+
+test('planted: a shard key that leaves out what its test imports keeps a stale shard and is caught', (t) => {
+  const repo = repository(t, { plant: 'imports' });
+  assert.deepEqual(repo.verify(['--resume']), everything);
+  fs.writeFileSync(path.join(repo.root, 'lib/site.dart'), 'void main() { print(1); }\n');
+  assert.notDeepEqual(repo.verify(['--resume']), everything,
+    'the gate above would pass a shard key that does not follow the test\'s imports');
 });
 
 test('planted: a key that leaves out the schedule bounds keeps a stale shard and is caught', (t) => {

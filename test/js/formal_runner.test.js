@@ -15,7 +15,7 @@ function runner(t, { script = (text) => text } = {}) {
   const model = path.join(dir, 'model');
   for (const folder of [formal, bin, model]) fs.mkdirSync(folder);
   for (const name of fs.readdirSync(path.join(root, 'formal'))) {
-    if (/\.(tla|cfg)$/.test(name) || name === 'fetch_tla2tools.sh') {
+    if (/\.(tla|cfg)$/.test(name) || name === 'fetch_tla2tools.sh' || name === 'coverage_carry.py') {
       fs.copyFileSync(path.join(root, 'formal', name), path.join(formal, name));
     }
     if (name === 'check.sh') {
@@ -42,7 +42,9 @@ function runner(t, { script = (text) => text } = {}) {
       JSON.stringify({
         event, config, workers, pid: process.pid,
         checkpoint: flag('-checkpoint'), metadir, recover: flag('-recover'),
-        kept: metadir && fs.existsSync(metadir) ? fs.readdirSync(metadir).sort() : [],
+        kept: metadir && fs.existsSync(metadir)
+          ? fs.readdirSync(metadir).filter((f) => fs.statSync(path.join(metadir, f)).isDirectory()).sort()
+          : [],
       }) + '\n');
     record('start');
     // TLC writes a checkpoint as a dated directory under its metadir, a
@@ -81,6 +83,13 @@ function runner(t, { script = (text) => text } = {}) {
         'kernel_conflict_contaminate.cfg': 'Inv_JarMatchesVisible is violated',
       };
       console.log(verdicts[config]);
+      // A recovered run counts only what it took after its checkpoint.
+      if (args.includes('-coverage')) {
+        console.log('The coverage statistics at 2026-01-01 00:00:00');
+        console.log(`<${recovering ? 'Late' : 'Early'} line 1, col 1 to line 1, col 1 of module kernel>: 1:1`);
+        console.log('End of statistics (please note that for performance reasons large models');
+        console.log('are best checked with coverage and cost statistics disabled).');
+      }
     }, Number(process.env.TLC_TEST_DELAY));
   }), { mode: 0o755 });
   const calls = path.join(dir, 'calls.jsonl');
@@ -405,4 +414,65 @@ test('a run directory a restart left behind is pruned, one in use is not', (t) =
   assert.equal(check.run().status, 0);
   assert.equal(fs.existsSync(left), false, 'a directory from another boot stayed');
   assert.equal(fs.existsSync(live), true, 'a directory a live suite holds was pruned');
+});
+
+// A recovered run's coverage counts only what it took after its checkpoint:
+// the segment a restart cut short hands on its report (coverage_carry.py).
+const covering = (text) => text.replace(
+  'local covered=-; [ -z "${COVERAGE:-}" ] || covered=on', 'local covered=on');
+const report = (action) => [
+  'The coverage statistics at 2026-01-01 00:00:00',
+  `<${action} line 1, col 1 to line 1, col 1 of module kernel>: 1:1`,
+  'End of statistics (please note that for performance reasons large models',
+  'are best checked with coverage and cost statistics disabled).'];
+
+/** A checkpoint a restart left for a coverage run, and the log its segment wrote. */
+function cutShort(check, segment) {
+  const at = leftCheckpoint(check);
+  if (segment) fs.writeFileSync(path.join(path.dirname(at), 'segment.out'), segment.join('\n') + '\n');
+  return at;
+}
+const kept = (check) => fs.readdirSync(check.memo).map((f) => fs.readFileSync(path.join(check.memo, f), 'utf8'));
+
+test('a recovered coverage run counts what its cut-short segment took before the checkpoint', (t) => {
+  const check = runner(t, { script: covering });
+  const at = cutShort(check, ['Checkpointing completed at (x)', ...report('Early')]);
+  const result = check.run({ checkpoint: 30, rerun: true });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(starts(check)[1].recover, at);
+  const [log] = kept(check);
+  assert.match(log, /<Late /);
+  assert.match(log, /Coverage carried from a run a restart cut short\n.*\n<Early /);
+});
+
+test('a coverage run whose segment printed no report after its checkpoint starts afresh', (t) => {
+  for (const segment of [[...report('Early'), 'Checkpointing completed at (x)'], null]) {
+    const check = runner(t, { script: covering });
+    cutShort(check, segment);
+    const result = check.run({ checkpoint: 30, rerun: true });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(starts(check)[1].recover, null, segment ? 'a report before the checkpoint' : 'no segment');
+    assert.doesNotMatch(kept(check)[0], /Coverage carried/);
+  }
+});
+
+test('a kept coverage run recovered with nothing carried runs again', (t) => {
+  const check = runner(t, { script: covering });
+  assert.equal(check.run().status, 0);
+  const [file] = fs.readdirSync(check.memo);
+  fs.appendFileSync(path.join(check.memo, file), 'Starting recovery from checkpoint x\n');
+  assert.equal(check.run().status, 0);
+  assert.equal(starts(check).length, 2, 'the stale run was remembered');
+  assert.equal(check.run().status, 0);
+  assert.equal(starts(check).length, 2, 'the rerun was not remembered');
+});
+
+test('planted: a runner that does not hand on a segment\'s coverage is caught', (t) => {
+  const check = runner(t, {
+    script: (text) => covering(text).replace(
+      'python3 -I coverage_carry.py carry "$meta/segment.out" "$meta/carried"', 'true'),
+  });
+  cutShort(check, ['Checkpointing completed at (x)', ...report('Early')]);
+  assert.equal(check.run({ checkpoint: 30, rerun: true }).status, 0);
+  assert.doesNotMatch(kept(check)[0], /<Early /, 'the plant changed nothing');
 });
