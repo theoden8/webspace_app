@@ -14,6 +14,11 @@
 # Needs a C++ compiler, python3 and a kernel with Landlock. Skips (0) when any
 # is missing, and fails instead with CI=true, so in CI it is a gate and not a
 # skip.
+#
+# A planted mistake that lets namespaces through is caught only where this
+# machine opens them itself: a container's own seccomp profile (Docker's)
+# refuses them with the same EPERM. There it is reported as not reachable,
+# unless WEBSPACE_CONFINE_PLANTS=all, which a VM runner sets so that it fails.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 src="$root/linux/webspace_confine.cc"
@@ -165,10 +170,30 @@ EOF
   echo "caught: $name"
 }
 
+# Planted where the machine itself lets an unconfined program make a
+# namespace, the only place the helper's refusal is the one that holds.
+unreached=0
+plant_where_namespaces_open() {
+  if [ "$(python3 -c "$probe_src" unshare)" != yes ]; then
+    if [ "${WEBSPACE_CONFINE_PLANTS:-}" = all ]; then
+      echo "confine check: this machine refuses namespaces itself, so '$1' cannot be caught here" >&2
+      exit 1
+    fi
+    echo "not reachable here (this machine refuses namespaces itself): $1"
+    unreached=$((unreached + 1))
+    return
+  fi
+  plant "$@"
+}
+
 plant "the system set takes in the whole tree" '{"/usr", "/lib",' '{"/", "/usr", "/lib",'
 plant "--no-tcp is not applied" 'if (policy.noTcp) attr' 'if (false && policy.noTcp) attr'
-plant "unshare is let through" '{__NR_unshare, EPERM},' ''
+plant_where_namespaces_open "unshare is let through" '{__NR_unshare, EPERM},' ''
 plant "TIOCSTI is let through" 'jump(BPF_JMP | BPF_JEQ | BPF_K, TIOCSTI, 2, 0);' 'jump(BPF_JMP | BPF_JEQ | BPF_K, 0xffff, 2, 0);'
 plant "a write place loses its writes" 'add(p, registry ? parentOf(registry) : cache + "/gstreamer-1.0", kWrite);' 'add(p, registry ? parentOf(registry) : cache + "/gstreamer-1.0", kRead);'
 plant "the web process keeps TCP" 'p.noTcp = !env("WEBKIT_INSPECTOR_SERVER")' 'p.noTcp = false && !env("WEBKIT_INSPECTOR_SERVER")'
-echo "every planted mistake was caught"
+if [ "$unreached" -eq 0 ]; then
+  echo "every planted mistake was caught"
+else
+  echo "every planted mistake this machine reaches was caught; $unreached not reachable here"
+fi

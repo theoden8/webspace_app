@@ -237,6 +237,16 @@ jobs:
             --key "$RUNNER_TEMP/throwaway.asc" --update-info "$info"
           ls -l WebSpace-ci-*
 
+      # webspace-confine on a VM runner, which opens namespaces itself, so
+      # every planted mistake is reachable, the one that lets a namespace
+      # through among them; Build and Test's runs it in a container, whose
+      # seccomp profile refuses namespaces first (PLATFORM-015).
+      - name: Landlock confinement on a VM
+        env:
+          CI: 'true'
+          WEBSPACE_CONFINE_PLANTS: all
+        run: test/linux/confine/check.sh
+
       # A VM runner opens user namespaces, so WebKit's bubblewrap sandbox
       # holds the page's process; the container below opens none, so
       # webspace-confine does (PLATFORM-015).
