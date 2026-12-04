@@ -35,7 +35,6 @@ class SettingsBackup {
   final WebspaceId? selectedWebspaceId;
   final int? currentIndex;
   final DateTime exportedAt;
-  final List<Map<String, dynamic>>? suggestedSites;
   final List<Map<String, dynamic>>? globalUserScripts;
 
   /// Optional opaque encrypted sections the user chose to bundle into
@@ -74,7 +73,6 @@ class SettingsBackup {
     this.selectedWebspaceId,
     this.currentIndex,
     required this.exportedAt,
-    this.suggestedSites,
     this.globalUserScripts,
     this.dnsBlockLevel,
     this.contentBlockerLists,
@@ -98,7 +96,6 @@ class SettingsBackup {
     'selectedWebspaceId': selectedWebspaceId,
     'currentIndex': currentIndex,
     'exportedAt': exportedAt.toIso8601String(),
-    if (suggestedSites != null) 'suggestedSites': suggestedSites,
     if (globalUserScripts != null) 'globalUserScripts': globalUserScripts,
     if (dnsBlockLevel != null) 'dnsBlockLevel': dnsBlockLevel,
     if (contentBlockerLists != null) 'contentBlockerLists': contentBlockerLists,
@@ -149,7 +146,6 @@ class SettingsBackup {
       exportedAt:
           (exportedAt is String ? DateTime.tryParse(exportedAt) : null) ??
           DateTime.now(),
-      suggestedSites: optionalMaps(json['suggestedSites']),
       globalUserScripts: optionalMaps(json['globalUserScripts']),
       dnsBlockLevel: json['dnsBlockLevel'] is int
           ? json['dnsBlockLevel'] as int
@@ -230,7 +226,6 @@ class SettingsBackupService {
     bool? showStatsBanner,
     WebspaceId? selectedWebspaceId,
     int? currentIndex,
-    List<Map<String, dynamic>>? suggestedSites,
     List<Map<String, dynamic>>? globalUserScripts,
     int? dnsBlockLevel,
     List<Map<String, dynamic>>? contentBlockerLists,
@@ -286,7 +281,6 @@ class SettingsBackupService {
       selectedWebspaceId: selectedWebspaceId,
       currentIndex: currentIndex,
       exportedAt: DateTime.now(),
-      suggestedSites: suggestedSites,
       globalUserScripts: globalUserScripts,
       dnsBlockLevel: dnsBlockLevel,
       contentBlockerLists: contentBlockerLists,

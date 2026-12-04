@@ -28,7 +28,6 @@ import 'package:webspace/settings_import_engine.dart' show promoteLegacySiteIndi
 import 'package:webspace/services/icon_image_store.dart';
 import 'package:webspace/services/site_icon_store.dart';
 import 'package:webspace/services/startup_restore_engine.dart';
-import 'package:webspace/services/suggested_sites_service.dart' as suggested_sites;
 import 'package:webspace/services/timezone_location_service.dart';
 import 'package:webspace/services/webview_proxy.dart' show ProxyManager;
 import 'package:webspace/settings/app_design.dart';
@@ -151,7 +150,6 @@ class StartupController implements DeferredStartupHost {
       );
       if (onPage == null) return;
       LaunchTimeline.reached(LaunchMark.sitesOnPage);
-      final suggested = _loadSuggestedSites(after: await prefs);
       final launching = _shortcuts
           .pruneAgainst(_sites.siteIds, after: onPage)
           .then((_) {
@@ -180,7 +178,6 @@ class StartupController implements DeferredStartupHost {
       // for the sweep on its own (CONT-004).
       await Future.wait([
         icons,
-        suggested,
         pins,
         swept,
         _afterLaunch(launched, loaded: await loaded),
@@ -299,12 +296,6 @@ class StartupController implements DeferredStartupHost {
       await _host.commitSites(const SitesEdited());
     }
     return _host.mounted ? const Reached._() : null;
-  }
-
-  Future<void> _loadSuggestedSites({
-    required Reached<PrefsLoaded> after,
-  }) async {
-    _shell.suggestedSites = await suggested_sites.loadSuggestedSites();
   }
 
   /// Every launch starts on the webspace list unless a shortcut or the

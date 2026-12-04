@@ -12,7 +12,6 @@ openspec/
 └── specs/                                # Feature specifications
     ├── captcha-support/spec.md           # CAPTCHA detection and handling
     ├── clearurls/spec.md                 # ClearURLs tracking parameter removal
-    ├── configurable-suggested-sites/spec.md # Configurable suggested sites list
     ├── content-blocker/spec.md           # ABP filter list content blocking
     ├── cookie-secure-storage/spec.md     # Encrypted cookie storage
     ├── developer-tools/spec.md           # In-app dev tools (JS console, cookie inspector)
@@ -29,6 +28,7 @@ openspec/
     ├── nested-url-blocking/spec.md       # Block tracking and popup URLs
     ├── per-site-cookie-isolation/spec.md # Cookie isolation via domain conflict detection
     ├── platform-support/spec.md          # Platform abstraction layer
+    ├── popular-sites/spec.md             # Downloaded popular sites complete a typed address
     ├── proxy/spec.md                     # HTTP/HTTPS/SOCKS5 proxy configuration
     ├── proxy-password-secure-storage/spec.md # Encrypted proxy passwords; stripped from exports
     ├── screenshots/spec.md               # Automated screenshot generation
@@ -56,7 +56,6 @@ Each spec file follows the OpenSpec format:
 |---------|--------|-------------|
 | Captcha Support | Completed | CAPTCHA detection and handling |
 | ClearURLs | Completed | Tracking parameter removal with per-site toggle |
-| Configurable Suggested Sites | Completed | Configurable suggested sites list with empty default for fdroid |
 | Content Blocker | Completed | ABP filter list content blocking (domain, CSS, text-based) |
 | Cookie Secure Storage | Completed | Encrypted cookie persistence with flutter_secure_storage |
 | Developer Tools | Completed | JS console, cookie inspector, HTML export, app logs |
@@ -71,6 +70,7 @@ Each spec file follows the OpenSpec format:
 | Nested URL Blocking | Completed | Cross-domain navigation control and auto-redirect blocking |
 | Per-Site Cookie Isolation | Completed | Cookie isolation via domain conflict detection |
 | Platform Support | Completed | iOS, Android, macOS supported |
+| Popular Sites | Completed | A downloaded, filtered CrUX top list completes a typed address on the device |
 | Proxy | Completed | Per-site HTTP/HTTPS/SOCKS5 proxy (Android only) |
 | Screenshots | Completed | Automated screenshot generation via integration tests |
 | Settings Backup | Completed | JSON import/export of all settings |

@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:webspace/controllers/shell_store.dart';
-import 'package:webspace/controllers/site_runtime.dart';
 import 'package:webspace/widgets/site_editing_prompts.dart';
 
 import 'helpers/localized.dart';
@@ -19,10 +17,7 @@ void main() {
             body: TextButton(
               onPressed: () async {
                 result.complete(
-                  await DialogSiteEditingPrompts(
-                    context,
-                    shell: ShellStore(SiteRuntime()),
-                  ).updateRedirectHome('https://www.theguardian.com/uk'),
+                  await DialogSiteEditingPrompts(context).updateRedirectHome('https://www.theguardian.com/uk'),
                 );
               },
               child: const Text('Open suggestion'),

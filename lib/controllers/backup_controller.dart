@@ -21,8 +21,6 @@ import 'package:webspace/services/log_service.dart';
 import 'package:webspace/services/proxy_library.dart';
 import 'package:webspace/services/settings_backup.dart';
 import 'package:webspace/settings_import_engine.dart';
-import 'package:webspace/services/suggested_sites_service.dart'
-    as suggested_sites;
 import 'package:webspace/services/tor_service.dart';
 import 'package:webspace/services/ubo_backup_import.dart'
     show UboTrustedSite, hostTrustedBy;
@@ -32,7 +30,6 @@ import 'package:webspace/services/web_extension_library.dart';
 import 'package:webspace/services/web_extension_package_engine.dart';
 import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/settings/site_ids.dart';
-import 'package:webspace/settings/site_suggestion.dart';
 import 'package:webspace/settings/web_extension_backup.dart';
 import 'package:webspace/theme/app_theme.dart';
 import 'package:webspace/web_view_model.dart';
@@ -252,13 +249,6 @@ class BackupController {
             selected.indexOfObject(shown),
           _ => null,
         },
-        suggestedSites: choices.appSettings
-            ? _shell.suggestedSites
-                  .map(
-                    (s) => {'name': s.name, 'url': s.url, 'domain': s.domain},
-                  )
-                  .toList()
-            : null,
         globalUserScripts: choices.globalScripts
             ? _shell.globalUserScripts.map((s) => s.toJson()).toList()
             : null,
@@ -562,14 +552,6 @@ class BackupController {
       _shell.globalUserScripts = remintedGlobals.scripts;
     }
     await _shell.saveGlobalUserScripts();
-
-    if (restoreChoices.restoreAppSettings && plan.suggestedSites != null) {
-      _shell.suggestedSites = [
-        for (final s in plan.suggestedSites!)
-          SiteSuggestion(name: s.name, url: s.url, domain: s.domain),
-      ];
-      await suggested_sites.saveSuggestedSites(_shell.suggestedSites);
-    }
 
     for (final webViewModel in _sites.models) {
       await webViewModel.reapplyTheme();
