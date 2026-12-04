@@ -438,9 +438,12 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
                 ),
               ),
             // Kept mounted while it is lifted or pulled: the gesture that
-            // ends either is the tab's own, and ends with it.
+            // ends either is the tab's own, and ends with it. Keyed, so the
+            // pull's panel joining the stack before it does not rebuild it
+            // and drop the gesture in hand (BUG-048).
             if (surfaces.arrowTab)
               Positioned(
+                key: const ValueKey(SidebarArrowTab),
                 left: 0,
                 top: handleTop.clamp(
                   0,
