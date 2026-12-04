@@ -309,8 +309,8 @@ parts:
       - liblzma-dev
       - libpipewire-0.3-dev
       - libsecret-1-dev
-      - libssl-dev
       - ninja-build
+      - perl
       - pkg-config
       - unzip
       - xz-utils

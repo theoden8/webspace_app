@@ -1985,8 +1985,9 @@ meek_lite, webtunnel and snowflake: built for the machine by
 Apple builds, at its pins and after its `check`, so with `go/hiddenkey` and
 `go/meekutls` in place of lyrebird's GPL files (LICENSE-001, TOR-016), and its
 notice, each Go module's licence files, in `docs/`. A build with no
-network names the source tarball in `WEBSPACE_TOR_SOURCE`, whose checksum
-SHALL match the pin or fail the build; `none` builds without tor or lyrebird,
+network names the source tarball in `WEBSPACE_TOR_SOURCE` (and OpenSSL's in
+`WEBSPACE_OPENSSL_SOURCE`, TOR-028), whose checksum SHALL match the pin or
+fail the build; `none` builds without tor or lyrebird,
 and so does a build for another architecture than the machine's.
 `WEBSPACE_LYREBIRD=none` builds tor without lyrebird, as a build with no `go`
 command does, and says so. Where the build bundles no tor, the app SHALL run
@@ -2096,3 +2097,43 @@ asked only under `WEBSPACE_TOR_NETWORK=1`, as in TOR-021.
 - **GIVEN** Tor is up
 - **WHEN** the app's process ends without a stop
 - **THEN** tor exits too, and the next launch's tor takes the DataDirectory
+
+### Requirement: TOR-028 - The Linux tor's links offer a post-quantum key exchange
+
+The Linux build's tor SHALL link a static OpenSSL, 3.5 or later, that the
+build makes from OpenSSL's signed source release at a pinned version and
+SHA-256 ([linux/tor.cmake](../../../../../linux/tor.cmake),
+[linux/openssl_build.sh](../../../../../linux/openssl_build.sh)), never the
+build machine's. From 3.5 on, tor asks each TLS link to a relay for the
+hybrid `X25519MLKEM768` group first (tor 0.4.8.17 and later), so traffic
+recorded on the link to the guard stays sealed if X25519 alone falls; the
+machines the snap and the AppImage build on carry Ubuntu 22.04's OpenSSL
+3.0, with no ML-KEM, and a tor linked to it offers `P-256:X25519:P-224`. A
+relay without ML-KEM still answers on the classical groups, so nothing
+stops connecting. OpenSSL's licence SHALL ship beside tor as
+`docs/openssl.txt`, and its libraries are only `libssl` and `libcrypto`: no
+program, engine or module.
+
+This covers tor's links only. Its circuit handshake (ntor v3) and obfs4 stay
+X25519 alone until tor ships a post-quantum one (SEC-058). The Apple `Tor`
+pod links OpenSSL 3.6 already.
+
+`scripts/verify_tor_shipped.sh` SHALL refuse a bundle whose tor links a
+shared `libssl` or `libcrypto`, reports an OpenSSL older than 3.5, lacks the
+notice, or, run with its network off, does not name `X25519MLKEM768` among
+the TLS groups it sets.
+
+#### Scenario: The bundled tor offers ML-KEM on its links
+
+- **GIVEN** the Linux bundle built on Ubuntu 22.04, whose own OpenSSL is 3.0
+- **WHEN** its tor starts
+- **THEN** `tor --library-versions` reports OpenSSL 3.5 or later
+- **AND** tor logs `Set list of supported TLS groups to:` naming
+  `X25519MLKEM768`
+
+#### Scenario: A build on the machine's OpenSSL
+
+- **GIVEN** a tor configured without `--with-openssl-dir`, linking the build
+  machine's `libssl.so.3`
+- **WHEN** `scripts/verify_tor_shipped.sh` checks the bundle
+- **THEN** it fails naming TOR-028
