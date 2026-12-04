@@ -516,6 +516,36 @@ void main() {
       );
     });
 
+    test('a proxy edit of a site off screen unloads that site, never the '
+        'one on screen (LAZY-007, PROXY-008)', () {
+      final models = _sites([_http('p1:8080'), null]);
+      final page = _ContainerPage(models)
+        ..proxyTopology = _processGlobal
+        ..shown = models[1];
+      expect(
+        unloads(
+          SiteUnloadEngine.plan(page, event: const SlotIdentityChanged(0)),
+        ),
+        [(models[0], UnloadReason.proxyMismatch)],
+        reason: 'site 0 now runs on p1 beside the direct site on screen',
+      );
+    });
+
+    test('a Tor exit edit of a site off screen unloads that site, never the '
+        'one on screen (LAZY-007, TOR-014)', () {
+      final models = _sites([_tor('nl'), _tor('de')]);
+      final page = _ContainerPage(models)
+        ..torAvailable = true
+        ..shown = models[1];
+      expect(
+        unloads(
+          SiteUnloadEngine.plan(page, event: const SlotIdentityChanged(0)),
+        ),
+        [(models[0], UnloadReason.torExitMismatch)],
+        reason: 'site 0 now wants nl while the site on screen exits from de',
+      );
+    });
+
     test("a Tor sync's order leaves out a site on screen that is not "
         'loaded: its activation moves the exit (BUG-037)', () {
       final models = _sites([_tor('de'), _tor('de'), _tor('fr')]);

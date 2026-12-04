@@ -202,9 +202,10 @@ final class NestedOpening extends ResidencyEvent {
   final int target;
 }
 
-/// The slot on screen at [slot] now runs as another site, or its own proxy
-/// or Tor exit changed in its settings, so its route may have moved under
-/// the sites it shares a rule with (LIR-024, PROXY-008, TOR-014).
+/// The slot at [slot] now runs as another site, or its own proxy or Tor
+/// exit changed in its settings, so its route may have moved under the
+/// sites it shares a rule with (LIR-024, PROXY-008, TOR-014). Off screen,
+/// the slot gives way itself where its route would take the site on screen.
 final class SlotIdentityChanged extends ResidencyEvent {
   const SlotIdentityChanged(this.slot);
 
@@ -437,14 +438,25 @@ class SiteUnloadEngine {
           reason: UnloadReason.torExitMismatch,
         );
       case SlotIdentityChanged(:final slot):
-        unload(
-          proxyContenders(runsAs: identityOf(slot)),
-          reason: UnloadReason.proxyMismatch,
-        );
-        unload(
-          torDissenters(runsAs: identityOf(slot)),
-          reason: UnloadReason.torExitMismatch,
-        );
+        final contenders = proxyContenders(runsAs: identityOf(slot));
+        final dissenters = torDissenters(runsAs: identityOf(slot));
+        bool held(int i) => !host.vars.isEvictable(models[i].siteId);
+        // A slot off screen whose route would take the site on screen, or the
+        // activation's target, gives way itself instead: its webview is built
+        // again under the new route when it next comes on screen (LAZY-007).
+        if (!held(slot) && {...contenders, ...dissenters}.any(held)) {
+          unload(
+            [if (contenders.isNotEmpty) slot],
+            reason: UnloadReason.proxyMismatch,
+          );
+          unload(
+            [if (dissenters.isNotEmpty) slot],
+            reason: UnloadReason.torExitMismatch,
+          );
+        } else {
+          unload(contenders, reason: UnloadReason.proxyMismatch);
+          unload(dissenters, reason: UnloadReason.torExitMismatch);
+        }
     }
     return ResidencyPlan(unloads: unloads);
   }
