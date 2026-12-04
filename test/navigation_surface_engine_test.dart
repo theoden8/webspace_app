@@ -269,6 +269,46 @@ void main() {
         nothing);
   });
 
+  test('TAB-036 on a phone the legacy design\'s webspace list shows no arrow '
+      'tab: picking a webspace opens the sidebar there, as it did the drawer',
+      () {
+    for (final sidebar in [SidebarState.open, SidebarState.collapsed]) {
+      final listed = surfaces(
+        sidebar: sidebar,
+        wide: false,
+        narrowRail: false,
+        siteOnScreen: false,
+        legacyWebspace: true,
+        legacyDesign: true,
+      );
+      expect(listed.arrowTab, isFalse, reason: sidebar.name);
+      expect(
+        surfaces(
+          sidebar: sidebar,
+          wide: false,
+          narrowRail: false,
+          drawerShown: true,
+          siteOnScreen: false,
+          legacyWebspace: true,
+          legacyDesign: true,
+        ).float,
+        SidebarFloat.drawer,
+        reason: 'a picked webspace still opens it',
+      );
+      expect(
+        surfaces(
+          sidebar: sidebar,
+          wide: false,
+          narrowRail: false,
+          legacyWebspace: true,
+          legacyDesign: true,
+        ).arrowTab,
+        isTrue,
+        reason: 'over a site the tab brings it back',
+      );
+    }
+  });
+
   test('NAV-009: the back gesture opens a drawer it may escalate from only in '
       'the legacy design, and with the sidebar only on a phone', () {
     for (final navigation in SiteNavigation.values) {

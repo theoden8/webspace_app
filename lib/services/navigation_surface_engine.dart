@@ -145,7 +145,8 @@ NavigationSurfaces _sidebar(NavigationQuery q) {
       strip: false,
       dock: SidebarDock.none,
       float: q.drawerShown ? SidebarFloat.drawer : SidebarFloat.none,
-      arrowTab: !q.drawerShown,
+      // The legacy design's webspace list opens it by a picked webspace.
+      arrowTab: !q.drawerShown && q.siteOnScreen,
       tabCountButton: true,
       stripButton: false,
     );
