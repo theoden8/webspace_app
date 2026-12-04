@@ -65,3 +65,23 @@ config, jar, worker count and heap for both, and alternate fresh JVMs.
 Retain the TLC outputs and compare verdicts, state totals and the action
 sets read by `footprint.taken`. Measure process CPU time separately from
 wall time and keep the rest of the machine's load consistent.
+
+## Collector and coverage
+
+Measured on `activation_gen_jar_cold_tabs_reset_one`, the world printed for
+HomeLand meeting Preload, which took the longest of any world
+(`tlc_times.tsv`: 30,188 s). The runs of each comparison ran side by side
+for the same four minutes on one worker each, beside other model checks,
+so each compares only against its neighbour.
+
+| Comparison | States generated in 4 minutes |
+| --- | ---: |
+| G1 (the JVM's default), coverage on | 950,331 |
+| `-XX:+UseParallelGC`, coverage on | 1,044,359 |
+| `-XX:+UseParallelGC -Xms3g -Xmx3g`, coverage on | 1,032,362 |
+
+The parallel collector gave about 10%; a larger fixed heap gave nothing
+more, so `check.sh` caps each run's heap only so the runs beside it fit in
+memory. Coverage, which the footprint gate reads every holding check's
+actions from, cost about 45% (410,368 against 754,351 states a minute,
+another pair of runs): TLC counts every expression or none, so it stays.
