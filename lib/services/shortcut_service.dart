@@ -175,9 +175,8 @@ class ShortcutService {
   static final _pending = StreamController<void>.broadcast();
 
   /// The app's own cover is up, or no launch needs one: once the next frame
-  /// is drawn, iOS lifts the native cover it raised for a pending launch
-  /// (HS-006). A frame waits while the app is in the background, so a call
-  /// made there lifts nothing before the app paints again.
+  /// is drawn, iOS lifts the native cover it raised while the app was away
+  /// (HS-006). iOS ignores a lift while the app is still in the background.
   static Future<void> launchCovered() async {
     if (!hostIsIOS) return;
     await SchedulerBinding.instance.endOfFrame;

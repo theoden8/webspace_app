@@ -23,7 +23,7 @@ class EntryCover {
   }
 
   /// Once the frame with the cover is on screen, the native one iOS raised
-  /// for a pending launch is no longer needed.
+  /// while the app was away is no longer needed.
   void _drawn() => unawaited(ShortcutService.launchCovered());
 
   /// The library's card a site's entry runs under; null in the legacy design.

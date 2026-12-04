@@ -36,12 +36,6 @@ open class UIApplication: NSObject {
 
   // @property(nonatomic, readonly) UIApplicationState applicationState;
   open var applicationState: UIApplication.State { .active }
-
-  // @property(nonatomic, readonly) NSSet<UIScene *> *connectedScenes;
-  open var connectedScenes: Set<UIScene> { [] }
-
-  // - (void)requestSceneSessionRefresh:(UISceneSession *)sceneSession;
-  open func requestSceneSessionRefresh(_ sceneSession: UISceneSession) {}
 }
 
 // MARK: - UIResponder.h, UIScene.h, UISceneSession.h, UISceneOptions.h, UIOpenURLContext.h
@@ -56,8 +50,9 @@ open class UIScene: UIResponder {
     open var urlContexts: Set<UIOpenURLContext> { [] }
   }
 
-  // @property (nonatomic, readonly) UISceneSession *session;
-  open var session: UISceneSession { UISceneSession() }
+  // UIKIT_EXTERN NSNotificationName const UISceneDidEnterBackgroundNotification;
+  public static let didEnterBackgroundNotification =
+    Notification.Name("UISceneDidEnterBackgroundNotification")
 
   // UIKIT_EXTERN NSNotificationName const UISceneWillEnterForegroundNotification;
   public static let willEnterForegroundNotification =

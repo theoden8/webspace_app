@@ -212,9 +212,10 @@ Available on iOS 16+ / macOS 13+. On older OS versions the intent type is compil
 **Given** WebSpace is in the background on iOS with site B on screen
 **When** the user taps site A's Shortcut
 **Then** `OpenSiteIntent` runs without opening the app (`openAppWhenRun` false), stores A's launch in the App Group, and then opens the app (`ShowWebSpaceIntent`)
-**And** as the launch is stored, while the app is still in the background, a native view covers the window and iOS is asked to retake its snapshot (`requestSceneSessionRefresh`), so the picture iOS animates the app in with is not B
-**And** a scene that enters the foreground with a launch pending and no cover up raises one then
-**And** the native view is lifted once a frame is drawn after the app's own cover is up (`launchCovered`), or 1.5 s after the scene comes forward
+**And** a native view has covered the window since the app went to the background, raised as the scene entered it, so the snapshot iOS animates the app in with is blank, not B
+**And** a cold launch with a launch pending is covered as its scene comes forward
+**And** the native view is lifted once Dart draws a frame in the foreground after its own cover is up, or the resume found no launch (`launchCovered`), or 1.5 s after the scene comes forward
+**And** so the app switcher shows a blank preview of WebSpace on iOS, and every return shows the plain surface until that frame
 **And** on macOS the intent runs the same way, with no native cover
 
 ---

@@ -15,28 +15,32 @@ import AppIntents
 #endif
 
 #if !canImport(FlutterMacOS)
-  /// A plain view over the window while a shortcut's launch is pending, so
-  /// the site the app was left on is not seen before Flutter's own cover
-  /// (HS-006): raised as `OpenSiteIntent` stores the launch while the app is
-  /// away, else as a scene comes to the front with one stored. Lifted when
-  /// Dart says its cover is drawn, or `cap` after the scene comes forward.
-  /// Main thread only (BUG-007: none-shared).
-  final class LaunchCover {
+  /// A plain view over the window from the moment a scene goes to the
+  /// background until Dart has drawn a frame after it comes back, so the
+  /// snapshot iOS animates the app in with is blank, never the site the app
+  /// was left on when a shortcut opens another (HS-006). A cold launch with
+  /// a shortcut pending is covered as its scene comes forward. Lifted when
+  /// Dart says a frame is drawn in the foreground, or `cap` after the scene
+  /// comes forward. Main thread only (BUG-007: none-shared).
+  final class AwayCover {
     private static let cap: TimeInterval = 1.5
     private var view: UIView?
     private var raised = 0
     private var observers: [NSObjectProtocol] = []
 
     init() {
+      // No queue: iOS takes the snapshot once the background notification
+      // returns, so the cover goes up within it.
       let center = NotificationCenter.default
       observers = [
         center.addObserver(
-          forName: ShortcutsPlugin.launchPending, object: nil, queue: .main
-        ) { [weak self] _ in
-          self?.raiseWhileAway()
+          forName: UIScene.didEnterBackgroundNotification, object: nil, queue: nil
+        ) { [weak self] note in
+          guard let scene = note.object as? UIWindowScene else { return }
+          self?.raise(over: scene)
         },
         center.addObserver(
-          forName: UIScene.willEnterForegroundNotification, object: nil, queue: .main
+          forName: UIScene.willEnterForegroundNotification, object: nil, queue: nil
         ) { [weak self] note in
           guard let scene = note.object as? UIWindowScene else { return }
           self?.enter(scene)
@@ -48,44 +52,37 @@ import AppIntents
       for observer in observers { NotificationCenter.default.removeObserver(observer) }
     }
 
-    /// The intent stores a launch before it brings the app forward. iOS
-    /// animates the app in from its snapshot of the last screen, so the
-    /// cover goes up while the app is still away and the snapshot is taken
-    /// again with it.
-    private func raiseWhileAway() {
-      let app = UIApplication.shared
-      guard app.applicationState != .active,
-        let scene = app.connectedScenes.lazy.compactMap({ $0 as? UIWindowScene }).first,
-        raise(over: scene)
-      else { return }
-      app.requestSceneSessionRefresh(scene.session)
-    }
-
     private func enter(_ scene: UIWindowScene) {
       if view == nil {
-        guard AppGroup.defaults?.string(forKey: AppGroup.pendingShortcutSiteIdKey) != nil,
-          raise(over: scene)
+        guard AppGroup.defaults?.string(forKey: AppGroup.pendingShortcutSiteIdKey) != nil
         else { return }
+        raise(over: scene)
       }
       raised += 1
       let mine = raised
       DispatchQueue.main.asyncAfter(deadline: .now() + Self.cap) { [weak self] in
         guard let self, self.raised == mine else { return }
-        self.lift()
+        self.remove()
       }
     }
 
-    private func raise(over scene: UIWindowScene) -> Bool {
-      guard view == nil, let window = scene.windows.first else { return false }
+    private func raise(over scene: UIWindowScene) {
+      guard view == nil, let window = scene.windows.first else { return }
       let cover = UIView(frame: window.bounds)
       cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
       cover.backgroundColor = .systemBackground
       window.addSubview(cover)
       view = cover
-      return true
     }
 
+    /// Dart drew a frame. One drawn while the app is still in the background
+    /// is not on screen, so the cover stays for the resume's own.
     func lift() {
+      guard UIApplication.shared.applicationState != .background else { return }
+      remove()
+    }
+
+    private func remove() {
       view?.removeFromSuperview()
       view = nil
     }
@@ -117,7 +114,7 @@ class ShortcutsPlugin: NSObject {
   static let launchPending = Notification.Name("org.codeberg.theoden8.webspace.shortcutLaunchPending")
   private var pendingObserver: NSObjectProtocol?
   #if !canImport(FlutterMacOS)
-    private let cover = LaunchCover()
+    private let cover = AwayCover()
   #endif
 
   init(messenger: FlutterBinaryMessenger) {
