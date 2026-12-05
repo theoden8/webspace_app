@@ -20,8 +20,6 @@ typedef NavigationQuery = ({
   bool narrowRail,
   // The site strip is hidden behind its button (TAB-038).
   bool stripHidden,
-  // The legacy design, whose hidden sidebar is its drawer (TAB-036).
-  bool legacyDesign,
 });
 
 /// Whether full screen shows a floating control (the strip's button or the
@@ -30,16 +28,11 @@ typedef NavigationQuery = ({
 bool floatsInFullscreen({required FullscreenNavigation inFullscreen}) =>
     inFullscreen == FullscreenNavigation.button;
 
-/// Whether the sidebar takes the legacy design's drawer's place: in use and
-/// not hidden, for in the legacy design a hidden sidebar is its drawer
-/// (TAB-036). The library design has no drawer.
-bool sidebarReplacesDrawer({
-  required bool libraryDesign,
-  required SiteNavigation navigation,
-  required SidebarState sidebar,
-}) =>
-    navigation == SiteNavigation.sidebar &&
-    (libraryDesign || sidebar != SidebarState.hidden);
+/// Whether the sidebar takes the legacy design's drawer's place: whenever
+/// it is in use, hidden behind its arrow tab too (TAB-036). The library
+/// design has no drawer.
+bool sidebarReplacesDrawer({required SiteNavigation navigation}) =>
+    navigation == SiteNavigation.sidebar;
 
 /// Whether a narrow window docks the rail beside the page: not where the
 /// webview's back swipe answers only at the screen's edge ([screenEdgeBack],
@@ -130,16 +123,6 @@ NavigationSurfaces _sidebar(NavigationQuery q) {
         ),
     };
   }
-  if (q.legacyDesign && q.sidebar == SidebarState.hidden) {
-    return (
-      strip: false,
-      dock: SidebarDock.none,
-      float: SidebarFloat.none,
-      arrowTab: false,
-      tabCountButton: true,
-      stripButton: false,
-    );
-  }
   if (!q.wide && !q.narrowRail) {
     return (
       strip: false,
@@ -160,12 +143,11 @@ NavigationSurfaces _sidebar(NavigationQuery q) {
       ),
     (SidebarState.hidden, _) => (SidebarDock.none, SidebarFloat.none),
   };
-  final hidden = q.sidebar == SidebarState.hidden;
   return (
     strip: false,
     dock: dock,
     float: float,
-    arrowTab: hidden,
+    arrowTab: q.sidebar == SidebarState.hidden && q.siteOnScreen,
     tabCountButton: true,
     stripButton: false,
   );

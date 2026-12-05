@@ -1254,12 +1254,10 @@ motion the change SHALL be immediate.
 
 ### Requirement: TAB-036 - The legacy design's sidebar is its drawer
 
-In the legacy design a hidden sidebar SHALL be the drawer, its button in the
-app bar and its edge swipe as before the sidebar existed, with no arrow tab;
-the tab button an earlier build saved, which becomes the hidden sidebar
-(TAB-030), so keeps the drawer. With the sidebar in use and not hidden, the
-sidebar SHALL replace the drawer:
-it SHALL keep the drawer's header (the logo, the webspace's name, Back to
+In the legacy design, with the sidebar in use, hidden or not, the sidebar
+SHALL replace the drawer; a hidden sidebar SHALL keep its arrow tab over a
+site, as in the library, and never give the old drawer back, which would
+leave no way to the sidebar. The sidebar SHALL keep the drawer's header (the logo, the webspace's name, Back to
 Webspaces) and its Add Site, show the sites as squares unless the tree is
 chosen, and show whenever a webspace is picked, with a site on screen or not.
 The app bar SHALL carry no drawer button and no webspaces button. Picking a
@@ -1281,15 +1279,18 @@ app where the platform lets it, so the gesture never stops answering.
 
 #### Scenario: The webspace list has no arrow tab on a phone
 
-- **GIVEN** the legacy design on an iPhone, Sidebar chosen and not hidden
+- **GIVEN** the legacy design on an iPhone, Sidebar chosen
 - **WHEN** the app starts on the webspace list, no site on screen
 - **THEN** no arrow tab shows, and picking a webspace opens the sidebar
 - **AND** `test/navigation_surface_engine_test.dart` holds it
 
-#### Scenario: A hidden sidebar is the drawer
+#### Scenario: A hidden sidebar keeps its arrow tab
 
-- **GIVEN** the legacy design with the sidebar hidden
-- **THEN** the app bar has the drawer's button and no arrow tab shows
+- **GIVEN** the legacy design with a site on screen
+- **WHEN** the user hides the sidebar, or lets a short pull of its arrow tab go
+- **THEN** the arrow tab shows and the app bar has no drawer button
+- **WHEN** the user taps the arrow tab
+- **THEN** the sidebar is back as it was before it was hidden
 
 #### Scenario: The header and Add Site stay
 
