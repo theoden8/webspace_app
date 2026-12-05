@@ -14,6 +14,20 @@ Future<void> pumpFor(WidgetTester tester, {required Duration total}) async {
   }
 }
 
+/// Pumps 100ms slices until [finder] finds a widget, for at most [timeout].
+/// A boot waits on this rather than a fixed time: a macOS runner can hold
+/// the app's first build for 30 seconds.
+Future<void> pumpUntilFound(
+  WidgetTester tester, {
+  required Finder finder,
+  Duration timeout = const Duration(seconds: 60),
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (finder.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 /// Polls on the real clock, inside `runAsync`, where sockets, platform
 /// channels and the webview make progress while the test waits. Pumps no
 /// frames.
