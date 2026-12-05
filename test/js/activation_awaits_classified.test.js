@@ -31,7 +31,7 @@ const steps = blockAfter(stepsSource, 'enum ActivationStep {', null, stepsRel);
 // `member('Interface.method')`: the label of each PlatformCall.
 const LABELS = new Map(
   [...blockAfter(stepsSource, 'enum PlatformCall {', null, stepsRel)
-    .matchAll(/^\s+(\w+)\('([^']+)'\)/gm)].map((m) => [m[1], m[2]]));
+    .matchAll(/^\s+(\w+)\(\s*'([^']+)'/gm)].map((m) => [m[1], m[2]]));
 const engineRel = 'lib/services/tor_engine.dart';
 const engine = read(engineRel);
 
