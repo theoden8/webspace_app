@@ -130,4 +130,74 @@ void main() {
       expect(m.barTint, isNull, reason: 'a page that asks none');
     });
   });
+
+  group('the site\'s manifest', () {
+    final blue = SiteThemeColor.parse('#1a73e8');
+    final white = SiteThemeColor.parse('#ffffff');
+
+    test('is kept with the site, but not for an incognito site (PWA-005)', () {
+      final m = WebViewModel(
+          initUrl: 'https://example.com',
+          manifest: (theme: blue, background: white));
+      expect(m.toJson()['manifest'], {'theme': '#1a73e8', 'background': '#ffffff'});
+      expect(_roundTrip(m).manifest, (theme: blue, background: white));
+      final incognito = WebViewModel(
+          initUrl: 'https://example.com',
+          incognito: true,
+          manifest: (theme: blue, background: white));
+      expect(incognito.toJson().containsKey('manifest'), isFalse);
+      expect(m.offerManifest((theme: blue, background: white)), isFalse,
+          reason: 'nothing changed');
+      expect(m.offerManifest(null), isTrue);
+    });
+
+    test("the bar takes the page's colour, else the manifest's (PWA-006)", () {
+      final m = WebViewModel(
+          initUrl: 'https://example.com',
+          manifest: (theme: blue, background: white));
+      expect(m.barTint, blue, reason: 'no page colour yet');
+      m.offerThemeColor(white);
+      expect(m.barTint, white, reason: "the page's own wins");
+      m.offerThemeColor(null);
+      expect(m.barTint, blue);
+      m.installedApp = false;
+      expect(m.barTint, isNull);
+    });
+
+    test('its background covers the webview until a page shows (PWA-007)', () {
+      var rebuilt = 0;
+      final m = WebViewModel(
+          initUrl: 'https://example.com',
+          manifest: (theme: null, background: white),
+          stateSetterF: () => rebuilt++);
+      expect(m.launchColor, white);
+      m.notePageShown();
+      expect(m.launchColor, isNull);
+      expect(rebuilt, 1);
+      m.notePageShown();
+      expect(rebuilt, 1, reason: 'only the first page repaints');
+      m.pageShown = false;
+      m.installedApp = false;
+      expect(m.launchColor, isNull, reason: 'not run as an installed app');
+      m.installedApp = true;
+      m.manifest = (theme: blue, background: null);
+      expect(m.launchColor, isNull, reason: 'a manifest with no background');
+    });
+
+    test('the theme target reports into the slot and saves what changed', () {
+      var saves = 0;
+      final slot = WebViewModel(initUrl: 'https://example.com');
+      Future<void> save() async => saves++;
+      final target = slot.themeTarget(runsAs: slot, save: save)!;
+      expect(target.siteUrl, 'https://example.com');
+      target.onManifest((theme: blue, background: null));
+      target.onManifest((theme: blue, background: null));
+      target.onColor(white);
+      expect(slot.manifest, (theme: blue, background: null));
+      expect(slot.themeColor, white);
+      expect(saves, 2, reason: 'an unchanged report saves nothing');
+      slot.installedApp = false;
+      expect(slot.themeTarget(runsAs: slot, save: save), isNull);
+    });
+  });
 }

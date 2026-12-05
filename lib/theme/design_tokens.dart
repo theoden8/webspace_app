@@ -269,6 +269,10 @@ abstract final class Motion {
   /// it before it moves on regardless.
   static const Duration launchHold = Duration(milliseconds: 800);
 
+  /// The longest a site's launch colour covers its webview when no page
+  /// shows (PWA-007): a load that fails or stalls still reveals what came.
+  static const Duration launchCover = Duration(seconds: 3);
+
   /// An icon held down rising under the finger.
   static const Duration lift = Duration(milliseconds: 180);
 

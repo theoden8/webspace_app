@@ -110,6 +110,7 @@
       "fingerprintResetNonce": "compat-nonce-1",
       "customIconPng": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==",
       "themeColor": "#1a73e8",
+      "manifest": {"theme": "#202124", "background": "#ffffff"},
       "domainClaims": [
         {"kind": "exactHost", "value": "mail.example.com"},
         {"kind": "wildcardSubdomain", "value": "example.com"}

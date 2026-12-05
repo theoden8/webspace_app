@@ -35,6 +35,7 @@ enum PageJs {
   language('language'),
   linkNewTabClick('link_new_tab_click'),
   locationSpoof('location_spoof'),
+  manifestLinkWatcher('manifest_link_watcher'),
   mediaPause('media_pause'),
   mediaSession('media_session'),
   microphoneStream('microphone_stream'),

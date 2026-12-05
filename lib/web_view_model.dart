@@ -38,7 +38,6 @@ import 'package:webspace/services/site_lifecycle_promotion_engine.dart';
 import 'package:webspace/services/site_overrides.dart';
 import 'package:webspace/services/site_origins.dart';
 import 'package:webspace/services/site_posture.dart';
-import 'package:webspace/services/theme_color_watcher_shim.dart';
 import 'package:webspace/services/site_tab.dart';
 import 'package:webspace/services/tab_lifecycle_engine.dart';
 import 'package:webspace/services/tab_bar_corner.dart';
@@ -82,6 +81,7 @@ import 'package:webspace/web_view_model_zone.dart';
 import 'package:webspace/services/anti_fingerprinting_shim.dart';
 import 'package:webspace/services/page_zoom_shim.dart';
 import 'package:webspace/settings/site_ids.dart';
+import 'package:webspace/settings/site_manifest.dart';
 import 'package:webspace/settings/site_theme_color.dart';
 import 'package:webspace/services/url_host.dart';
 import 'package:webspace/settings/blocked_cookie.dart';
@@ -307,6 +307,13 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
   /// The colour the site's pages last asked the bar to take (PWA-002),
   /// learned while [installedApp]; null when the page on screen asks none.
   SiteThemeColor? themeColor;
+
+  /// The colours the site's manifest names (PWA-005), learned while
+  /// [installedApp].
+  SiteManifest? manifest;
+
+  /// Whether this slot's webview has shown its first page (PWA-007).
+  bool pageShown = false;
   String? language; // Language code (e.g., 'en', 'es'), null = system default
   /// Browser-style page zoom for this site, as a percent (100 = unscaled).
   /// Scales the whole page (text and images) via CSS `zoom`, independent of
@@ -682,12 +689,6 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
       choice: Scoped.fromStored(lockdownModeEnabled),
       trackingProtection: trackingProtectionEnabled);
 
-  /// Whether its pages are told it runs installed (PWA-001, PWA-004).
-  bool get effectiveStandalone => resolveStandalone(
-      installedApp: installedApp,
-      trackingProtection: trackingProtectionEnabled,
-      presentedUserAgent: effectiveUserAgentOrNull);
-
   bool _forcedByTrackingProtection(TrackingProtectionForce force,
           {required bool stored}) =>
       force.resolve(
@@ -957,6 +958,7 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
     this.kioskMode = false,
     this.installedApp = true,
     this.themeColor,
+    this.manifest,
     this.tabsEnabled,
     this.signInPopups,
     this.containerColor,
@@ -1478,6 +1480,7 @@ bool dispatch(NavigationDecision decision,
             // surface; the host repaints there rather than at reload-issue
             // time, when there is nothing yet to paint (PAUSE-021).
             if (!loading) {
+              notePageShown();
               if (!_firstLoadSettled.isCompleted) {
                 _firstLoadSettled.complete();
                 // The page-settled phase of this activation's timeline, for
@@ -1608,7 +1611,11 @@ bool dispatch(NavigationDecision decision,
           initialHtml: initialHtml,
           onRendererGone: ({required didCrash}) =>
               hooks.rendererGone(this, didCrash: didCrash),
-          onPageCommitVisible: () => shownNow() ? onPageCommitVisible?.call() : null,
+          onPageCommitVisible: () {
+            if (!shownNow()) return;
+            notePageShown();
+            onPageCommitVisible?.call();
+          },
           passkeys: PasskeyAccess.forHost(
             enabled: posture.container.passkeys,
             isOnScreen: isActive,
@@ -1631,13 +1638,7 @@ bool dispatch(NavigationDecision decision,
                   },
                 )
               : null,
-          siteTheme: id.installedApp
-              ? SiteThemeTarget(onColor: (color) {
-                  if (!offerThemeColor(color)) return;
-                  stateSetterF?.call();
-                  unawaited(hooks.host.save());
-                })
-              : null,
+          siteTheme: themeTarget(runsAs: id, save: hooks.host.save),
           onConsoleMessage: console.append,
         ),
         onControllerCreated: (ctrl) {
@@ -1654,6 +1655,7 @@ bool dispatch(NavigationDecision decision,
             return;
           }
           own = ctrl;
+          pageShown = false;
           LogTag.webView.debug(
               'onControllerCreated for "$name" (siteId: $siteId)',
               sensitive: true);

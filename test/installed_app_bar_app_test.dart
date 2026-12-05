@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webspace/settings/site_theme_color.dart';
+import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
+import 'package:webspace/web_view_model_theme.dart';
+import 'package:webspace/widgets/launch_cover.dart';
 
 import 'helpers/real_app.dart';
 
@@ -46,5 +49,43 @@ void main() {
     await openSiteFromDrawer(tester, name: 'Plain');
     expect(_bar(tester).backgroundColor, isNull,
         reason: 'a site whose pages asked for no colour keeps the app\'s bar');
+  });
+
+  testWidgets("with no page colour the bar takes the manifest's (PWA-006), "
+      "and the manifest's background covers the webview until a page shows "
+      "or the cover's time is up (PWA-007)", (tester) async {
+    const white = Color(0xFFFFFFFF);
+    final stored = WebViewModel(
+      initUrl: 'https://pwa.test',
+      name: 'Pwa',
+      manifest: (
+        theme: SiteThemeColor.parse('#1b5e20'),
+        background: SiteThemeColor.parse('#ffffff'),
+      ),
+    );
+    await pumpRealApp(tester, sites: [
+      stored,
+      WebViewModel(initUrl: 'https://plain.test', name: 'Plain'),
+    ]);
+    await openWebspace(tester, name: 'All');
+    await openSiteFromDrawer(tester, name: 'Pwa');
+    expect(_bar(tester).backgroundColor, const Color(0xFF1B5E20));
+    expect(_bar(tester).foregroundColor, Colors.white);
+
+    Finder cover() => find.byType(LaunchCover);
+    expect(cover(), findsOneWidget, reason: 'no page has shown yet');
+    expect(tester.widget<LaunchCover>(cover()).color, white);
+    await tester.pump(Motion.launchCover);
+    await tester.pump();
+    expect(find.descendant(of: cover(), matching: find.byType(ColoredBox)),
+        findsNothing,
+        reason: 'a page that never shows is not hidden for good');
+
+    appSite('Pwa').notePageShown();
+    await tester.pump();
+    expect(cover(), findsNothing, reason: 'the first page shown takes it away');
+
+    await openSiteFromDrawer(tester, name: 'Plain');
+    expect(cover(), findsNothing, reason: 'a site without a manifest');
   });
 }

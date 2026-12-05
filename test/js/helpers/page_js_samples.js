@@ -39,6 +39,7 @@ const SAMPLES = {
   language: pageJs('language', { language: 'fr-FR' }),
   link_new_tab_click: pageJs('link_new_tab_click', { handler: 'wsLinkNewTab', modifier: 'ctrlKey' }),
   location_spoof: LOC.FULL_COMBO,
+  manifest_link_watcher: pageJs('manifest_link_watcher', { handler: 'wsManifestLink' }),
   media_pause: pageJs('media_pause'),
   media_session: pageJs('media_session'),
   microphone_stream: CAPTURE.MICROPHONE,

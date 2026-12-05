@@ -40,7 +40,8 @@ WebViewConfig _config({
       cacheFirst: false,
       siteIcon: SiteIconTarget(siteUrl: _home, onIcon: (_) {}),
       siteSearch: SiteSearchTarget(siteUrl: _home, onSearch: (_) {}),
-      siteTheme: SiteThemeTarget(onColor: (_) {}),
+      siteTheme: SiteThemeTarget(
+          siteUrl: _home, onColor: (_) {}, onManifest: (_) {}),
       onLinkNewTab: onLinkNewTab,
     );
 
@@ -112,18 +113,24 @@ void main() {
     expect(groups(null), isNot(contains(ShimGroup.iconLinkWatcher)));
     expect(groups(null), isNot(contains(ShimGroup.searchLinkWatcher)));
     expect(groups(null), isNot(contains(ShimGroup.themeColorWatcher)));
+    expect(groups(null), isNot(contains(ShimGroup.manifestLinkWatcher)));
   });
 
   test('a site that runs as an installed app tells every view so (PWA-001) '
-      'and its own view reports its colour (PWA-002)', () {
+      'and its own view reports its colour (PWA-002) and its manifest (PWA-005)', () {
     Set<ShimGroup> groups({required bool installedApp, OwnView? own}) =>
         _groups(PageScripts.buildPageScripts(
                     _config(installedApp: installedApp),
                     own: own)
                 .userScripts)
             .toSet();
-    expect(groups(installedApp: true, own: (keys: null)),
-        containsAll([ShimGroup.displayMode, ShimGroup.themeColorWatcher]));
+    expect(
+        groups(installedApp: true, own: (keys: null)),
+        containsAll([
+          ShimGroup.displayMode,
+          ShimGroup.themeColorWatcher,
+          ShimGroup.manifestLinkWatcher,
+        ]));
     expect(groups(installedApp: true, own: null),
         contains(ShimGroup.displayMode),
         reason: 'a popup runs as the site');
@@ -156,6 +163,7 @@ void main() {
           ShimGroup.iconLinkWatcher,
           ShimGroup.searchLinkWatcher,
           ShimGroup.themeColorWatcher,
+          ShimGroup.manifestLinkWatcher,
         });
     expect(shared, containsAll([
       ShimGroup.doNotTrack,

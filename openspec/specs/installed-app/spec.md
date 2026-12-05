@@ -117,6 +117,65 @@ Protection the switch alone decides.
 
 ---
 
+### Requirement: PWA-005 - The Site's Manifest Is Read For Its Colours
+
+While a site's `installedApp` is on, its own webview SHALL read the web app
+manifest its top document links (`<link rel="manifest">`): only when the
+document and the manifest are both on the site's domain and over http(s),
+at most once per manifest per webview, at most 64 KiB, fetched through the
+site's proxy and blockers as its icons are. Of the manifest, only
+`theme_color` and `background_color` SHALL be taken, opaque; a manifest that
+names neither clears what the site held, and a fetch that brings nothing
+leaves it. The colours SHALL be kept with the site and carried by a backup
+but not a QR share, and an incognito site SHALL keep them in memory only. A
+frame's manifest is not read, and a popup or nested screen reads none.
+
+#### Scenario: A page links its site's manifest
+
+**Given** a site with `installedApp` on
+**When** its page links `/app.webmanifest` naming `"theme_color": "#1a73e8"`
+**Then** the site keeps `#1a73e8` as its manifest's theme colour
+
+#### Scenario: A manifest off the site
+
+**Given** a site at `mail.example.com`
+**When** its page links a manifest on `cdn.other.net`
+**Then** nothing is fetched
+
+---
+
+### Requirement: PWA-006 - The Bar Falls Back To The Manifest's Colour
+
+While no page has asked for a colour (PWA-002), an installed-app site's bar
+SHALL take its manifest's `theme_color`, as an installed web app's does; a
+page's own colour wins whenever it asks for one.
+
+#### Scenario: A page without a theme-color meta
+
+**Given** a site whose manifest names `#1b5e20` and whose page asks no colour
+**When** it is on screen
+**Then** the app bar is `#1b5e20`
+
+---
+
+### Requirement: PWA-007 - The Manifest's Background Until A Page Shows
+
+When a site whose manifest names a `background_color` runs as an installed
+app, that colour SHALL cover its webview from the moment a new webview is
+made until its first page shows (a page committed or a load ended), as an
+installed web app opens on its launch screen. The cover SHALL go by itself
+after three seconds, so a load that fails or stalls is never hidden, and
+neither touch nor a screen reader SHALL meet it.
+
+#### Scenario: A site opens
+
+**Given** a site whose manifest names `background_color` `#ffffff`
+**When** its webview is made and no page has shown
+**Then** `#ffffff` covers the webview
+**And** the cover goes once a page shows, or after three seconds
+
+---
+
 ### Requirement: PWA-003 - One Switch, On By Default
 
 `installedApp` SHALL be one switch on the site's Behaviour screen, on for a
