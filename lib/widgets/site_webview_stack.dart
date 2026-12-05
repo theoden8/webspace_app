@@ -4,6 +4,8 @@ import 'package:webspace/services/html_import_storage.dart';
 import 'package:webspace/services/html_source.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/web_view_model_hooks.dart';
+import 'package:webspace/web_view_model_theme.dart';
+import 'package:webspace/widgets/launch_cover.dart';
 import 'package:webspace/widgets/stats_banner.dart';
 import 'package:webspace/widgets/tor_bootstrap.dart';
 import 'package:webspace/widgets/unproxied_block.dart';
@@ -157,6 +159,8 @@ class _SiteWebViewState extends State<_SiteWebView> {
       fit: StackFit.expand,
       children: [
         webView,
+        if (site.launchColor case final launch?)
+          Positioned.fill(child: LaunchCover(color: launch.color)),
         if (blocked != null)
           Positioned.fill(
             child: UnproxiedNavigationBlock(

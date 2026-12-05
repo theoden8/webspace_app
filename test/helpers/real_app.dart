@@ -111,6 +111,7 @@ Future<void> prepareRealApp(
   webViewTitle = null;
   webViewUserScripts.clear();
   webViewLoads.clear();
+  webViewJsHandlers.clear();
   _freshDocuments();
   useFakePathProvider(_documents);
   PackageInfo.setMockInitialValues(
@@ -337,6 +338,31 @@ final Map<inapp.InAppWebView, _FakeWebViewController> _attached =
 /// was pumped, in order: `#reload` for a reload.
 final List<Symbol> webViewCalls = [];
 
+/// The JavaScript handlers each webview was given, by the address it was
+/// built to open, then by handler name.
+final Map<String, Map<String, inapp.JavaScriptHandlerFunction>>
+    webViewJsHandlers = {};
+
+/// The top document of the webview built to open [opens], at [url], calling
+/// its [handler] with [args], as a page script's `callHandler` does.
+Object? pageCallsHandler({
+  required String opens,
+  required String handler,
+  required String url,
+  List<Object?> args = const [],
+}) {
+  final callback = webViewJsHandlers[opens]?[handler];
+  if (callback == null) {
+    throw StateError('no "$handler" handler on the webview for $opens');
+  }
+  return callback(inapp.JavaScriptHandlerFunctionData(
+    args: args,
+    isMainFrame: true,
+    origin: inapp.WebUri(url),
+    requestUrl: inapp.WebUri(url),
+  ));
+}
+
 /// Each `loadUrl` the app has sent a webview since the app was pumped.
 final List<inapp.URLRequest> webViewLoads = [];
 
@@ -413,6 +439,16 @@ class _FakeWebViewController implements inapp.InAppWebViewController {
         case final inapp.UserScript script
         when invocation.memberName == #addUserScript) {
       (webViewUserScripts[opens] ??= []).add(script);
+    }
+    if ((
+          invocation.namedArguments[#handlerName],
+          invocation.namedArguments[#callback],
+        )
+        case (
+          final String name,
+          final inapp.JavaScriptHandlerFunction callback,
+        ) when invocation.memberName == #addJavaScriptHandler) {
+      (webViewJsHandlers[opens] ??= {})[name] = callback;
     }
     if (invocation.namedArguments[#urlRequest]
         case final inapp.URLRequest request

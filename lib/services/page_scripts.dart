@@ -293,6 +293,10 @@ final class _PageShims {
             if (own != null && config.siteTheme != null)
               buildThemeColorWatcherShim(),
           ],
+        ShimGroup.manifestLinkWatcher => [
+            if (own != null && config.siteTheme != null)
+              buildManifestLinkWatcherShim(),
+          ],
       };
 
   /// The content blocker, where the site asks for cosmetic filtering.

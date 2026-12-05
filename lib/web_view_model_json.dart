@@ -14,6 +14,7 @@ import 'package:webspace/settings/external_links.dart';
 import 'package:webspace/settings/location.dart';
 import 'package:webspace/settings/proxy.dart';
 import 'package:webspace/settings/site_field.dart';
+import 'package:webspace/settings/site_manifest.dart';
 import 'package:webspace/settings/site_theme_color.dart';
 import 'package:webspace/settings/user_script.dart';
 import 'package:webspace/settings/web_view_theme.dart';
@@ -174,6 +175,9 @@ extension WebViewModelJson on WebViewModel {
       // Learned from the site's pages, so incognito keeps it in memory.
       SiteField.themeColor => {
           if (!incognito && themeColor != null) key: themeColor!.stored,
+        },
+      SiteField.manifest => {
+          if (!incognito && manifest != null) key: storedManifest(manifest!),
         },
       SiteField.domainClaims => {
           if (domainClaims != null && domainClaims!.isNotEmpty)
@@ -475,6 +479,8 @@ class _SiteJson {
         model.fingerprintResetNonce = value<String>(field);
       case SiteField.customIconPng:
         model.customIconPng = _decodeCustomIconPng(raw);
+      case SiteField.manifest:
+        model.manifest = readStoredManifest(raw);
       case SiteField.themeColor:
         model.themeColor = switch (value<String>(field)) {
           final stored? => SiteThemeColor.parse(stored),

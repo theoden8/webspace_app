@@ -116,6 +116,8 @@ enum SiteField {
   // Learned from the site's own pages; the receiver's copy learns it the
   // same way.
   themeColor('themeColor', qr: QrShare.withheld),
+  // Learned from the site's own manifest, as themeColor is.
+  manifest('manifest', qr: QrShare.withheld),
   // A scanned code must not make a site claim domains: claims decide where
   // other sites' links and shared URLs go.
   domainClaims('domainClaims', qr: QrShare.withheld),

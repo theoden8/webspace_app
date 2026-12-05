@@ -69,6 +69,8 @@ enum ShimGroup {
   iconLinkWatcher('icon_link_watcher', frames: ShimFrames.top),
   searchLinkWatcher('search_link_watcher', frames: ShimFrames.top),
   themeColorWatcher('theme_color_watcher',
+      frames: ShimFrames.top, at: ShimTime.end),
+  manifestLinkWatcher('manifest_link_watcher',
       frames: ShimFrames.top, at: ShimTime.end);
 
   const ShimGroup(this.groupName, {required this.frames, this.at = ShimTime.start});
