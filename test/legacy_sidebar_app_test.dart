@@ -146,4 +146,17 @@ void main() {
     expect(find.byType(SidebarRail), findsOneWidget,
         reason: 'back as it was before it was hidden');
   });
+
+  testWidgets('TAB-036 on a phone the sidebar spans the height over the app '
+      'bar, its header centred across it', (tester) async {
+    await start(tester, size: const Size(390, 844));
+    final sidebar = tester.getRect(find.byType(SiteSidebar).first);
+    final appBar = tester.getRect(find.byType(AppBar));
+    expect(sidebar.top, 0, reason: 'the drawer covers the app bar');
+    expect(sidebar.overlaps(appBar), isTrue);
+    expect(tester.getCenter(inSidebar(find.byType(SiteDrawerHeader))).dx,
+        closeTo(sidebar.center.dx, 1),
+        reason: 'the logo and Back to Webspaces are centred, not pushed '
+            'aside by the buttons');
+  });
 }

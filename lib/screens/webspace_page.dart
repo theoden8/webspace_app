@@ -983,6 +983,16 @@ class _WebSpacePageState extends State<WebSpacePage>
     setState(() {});
   }
 
+  /// Where the app bar shows: above everything, or with the sidebar in use
+  /// in the page beside it, so the sidebar spans the window's height and its
+  /// drawer covers the bar (TAB-036).
+  _AppBarAt get _appBar => _fullscreen.active ||
+          (_libraryDesign && _sites.shown == null)
+      ? _AppBarAt.none
+      : currentSiteNavigation == SiteNavigation.sidebar
+          ? _AppBarAt.page
+          : _AppBarAt.scaffold;
+
   PreferredSizeWidget _buildAppBar() {
     final loc = AppLocalizations.of(context);
     final currentModel = _sites.shown;
@@ -1314,6 +1324,16 @@ class _WebSpacePageState extends State<WebSpacePage>
       // always there for the same reason.
       child: _navigationFrame(Column(
         children: [
+          if (_appBar == _AppBarAt.page)
+            Builder(builder: (context) {
+              // The height Scaffold gives its own app bar.
+              final bar = _buildAppBar();
+              return SizedBox(
+                height: bar.preferredSize.height +
+                    MediaQuery.paddingOf(context).top,
+                child: bar,
+              );
+            }),
           ?topStrip,
           // Keyed: the strip above and the input bar below come and go in
           // one frame (leaving full screen), and an unkeyed child between
@@ -1497,8 +1517,7 @@ class _WebSpacePageState extends State<WebSpacePage>
       // gesture never opens the drawer. The drawer is reached via the AppBar
       // menu button instead.
       drawerEdgeDragWidth: _libraryDesign || webviewIsVisible ? 0 : null,
-      appBar: _fullscreen.active || (_libraryDesign && !webviewIsVisible)
-          ? null : _buildAppBar(),
+      appBar: _appBar == _AppBarAt.scaffold ? _buildAppBar() : null,
       // KIOSK-002: a locked shell exposes neither navigation surface.
       drawer: _kioskLocked || _libraryDesign || _sidebarChosen ? null : SiteDrawer(
         accentColor: _shell.theme.accentColor,
@@ -1528,6 +1547,8 @@ class _WebSpacePageState extends State<WebSpacePage>
     );
   }
 }
+
+enum _AppBarAt { none, scaffold, page }
 
 /// What the page answers for its controllers.
 class _PageHost

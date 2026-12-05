@@ -66,7 +66,11 @@ class SidebarRail extends StatelessWidget {
             ),
           ),
         ),
-        child: Column(
+        // Beside the app bar it reaches the status bar, which its colour
+        // fills.
+        child: SafeArea(
+          bottom: false,
+          child: Column(
           children: [
             IconButton(
               tooltip: loc.sidebarExpand,
@@ -98,6 +102,7 @@ class SidebarRail extends StatelessWidget {
               onPressed: onHide,
             ),
           ],
+        ),
         ),
       ),
     );

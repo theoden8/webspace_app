@@ -6,26 +6,36 @@ import 'package:webspace/widgets/site_sidebar.dart';
 import 'helpers/localized.dart';
 
 void main() {
-  testWidgets('TAB-034 a short title sits level with the collapse button',
-      (tester) async {
-    await tester.pumpWidget(localizedApp(Scaffold(
-      body: Align(
-        alignment: Alignment.topLeft,
-        child: SizedBox(
-          height: 400,
-          child: SiteSidebar(
-            width: 260,
-            title: const Text('Dev'),
-            body: const SizedBox.shrink(),
-            onCollapse: () {},
-            collapseTooltip: 'Collapse to the rail',
+  testWidgets('TAB-036 the header is centred across the sidebar, under the '
+      'buttons where the middle cannot hold it', (tester) async {
+    Future<Rect> header(double width) async {
+      await tester.pumpWidget(localizedApp(Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            height: 400,
+            child: SiteSidebar(
+              width: width,
+              header: const SizedBox(width: 72, height: 72, child: Text('Dev')),
+              body: const SizedBox.shrink(),
+              view: (style: SidebarStyle.squares, onChanged: (_) {}),
+              onCollapse: () {},
+              collapseTooltip: 'Collapse to the rail',
+            ),
           ),
         ),
-      ),
-    )));
-    final title = tester.getCenter(find.text('Dev')).dy;
-    final button = tester.getCenter(find.byTooltip('Collapse to the rail')).dy;
-    expect(title, closeTo(button, 1));
+      )));
+      return tester.getRect(find.text('Dev'));
+    }
+
+    final wide = await header(320);
+    expect(wide.center.dx, closeTo(160, 1));
+    expect(wide.top, lessThan(kMinInteractiveDimension),
+        reason: 'beside the buttons, not under them');
+    final narrow = await header(240);
+    expect(narrow.center.dx, closeTo(120, 1));
+    expect(narrow.top, greaterThanOrEqualTo(kMinInteractiveDimension),
+        reason: 'the buttons\' corner would cover it');
   });
 
   testWidgets('TAB-034 the sidebar\'s own toggle switches squares and the tab '
@@ -37,7 +47,7 @@ void main() {
               height: 400,
               child: SiteSidebar(
                 width: 260,
-                title: const Text('Dev'),
+                header: const Text('Dev'),
                 body: const SizedBox.shrink(),
                 view: (style: style, onChanged: picked.add),
                 onCollapse: () {},

@@ -1228,8 +1228,8 @@ The open sidebar SHALL show **Squares** (the default) or the **Tab tree**
 collapse button, named for the view it switches to; App Settings SHALL not
 offer the choice. Squares SHALL be the webspace's sites in a
 grid three wide, each square's icon and name centred in it, an open site's
-tabs as chips in a panel under its row,
-pointing at its square, opening as the strip's do (TAB-031). The tree SHALL be
+tabs as chips in a panel under its row, one to a line and as wide as the
+panel, then a + that adds one, the panel pointing at its square, opening as the strip's do (TAB-031). The tree SHALL be
 the Tabs sheet's tree of every site in view (TAB-005), each subtree folding with
 a count of what it holds, each site folding shut, a site with tabs off one row
 that opens it; a pick SHALL leave the sidebar where it is.
@@ -1257,7 +1257,10 @@ motion the change SHALL be immediate.
 In the legacy design, with the sidebar in use, hidden or not, the sidebar
 SHALL replace the drawer; a hidden sidebar SHALL keep its arrow tab over a
 site, as in the library, and never give the old drawer back, which would
-leave no way to the sidebar. The sidebar SHALL keep the drawer's header (the logo, the webspace's name, Back to
+leave no way to the sidebar. As the old drawer did, the sidebar SHALL span
+the window's height, its drawer over the app bar, which is the page's, beside
+the sidebar, in either design. In either design the sidebar SHALL keep the
+drawer's header, centred across it (the logo, the webspace's name, Back to
 Webspaces) and its Add Site, show the sites as squares unless the tree is
 chosen, and show whenever a webspace is picked, with a site on screen or not.
 The app bar SHALL carry no drawer button and no webspaces button. Picking a
@@ -1292,9 +1295,15 @@ app where the platform lets it, so the gesture never stops answering.
 - **WHEN** the user taps the arrow tab
 - **THEN** the sidebar is back as it was before it was hidden
 
+#### Scenario: The sidebar covers the app bar on a phone
+
+- **GIVEN** the legacy design on a phone, Sidebar chosen
+- **WHEN** the sidebar opens over the page
+- **THEN** it reaches the top of the window over the app bar, its logo and Back to Webspaces centred across it
+
 #### Scenario: The header and Add Site stay
 
-- **GIVEN** the legacy design with Sidebar chosen
+- **GIVEN** either design with Sidebar chosen
 - **WHEN** the user picks a webspace
 - **THEN** the sidebar shows its header, its sites as squares and Add Site
 

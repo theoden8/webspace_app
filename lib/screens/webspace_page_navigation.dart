@@ -362,30 +362,20 @@ extension _PageNavigation on _WebSpacePageState {
         ),
       SidebarStyle.tree => _sidebarTree(floating: floating, picked: picked),
     };
-    // The legacy design's sidebar is its drawer: its header and Add Site.
-    final legacy = !_libraryDesign;
+    // The legacy drawer's header and Add Site, in either design (TAB-036).
     return SiteSidebar(
       width: width,
-      title: legacy
-          ? SiteDrawerHeader(
-              accentColor: _shell.theme.accentColor,
-              webspace: _selectedWebspace,
-              onBackToWebspaces: () => unawaited(_toLibrary()),
-            )
-          : Text(
-              _selectedWebspace?.name ?? '',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
+      header: SiteDrawerHeader(
+        accentColor: _shell.theme.accentColor,
+        webspace: _selectedWebspace,
+        onBackToWebspaces: () => unawaited(_toLibrary()),
+      ),
       body: body,
       view: (
         style: currentSidebarStyle,
         onChanged: (style) => unawaited(AppPref.sidebarStyle.set(style.name)),
       ),
-      footer: legacy
-          ? AddSiteButton(onAddSite: () => unawaited(_editing.addSite()))
-          : null,
+      footer: AddSiteButton(onAddSite: () => unawaited(_editing.addSite())),
       onCollapse: floating ? _putFloatAway : _sidebar.collapse,
       collapseTooltip: floating ? loc.sidebarPutAway : loc.sidebarCollapse,
       onResize: floating ? null : (dx) => _frame.currentState?.resizeBy(dx),
