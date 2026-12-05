@@ -9,6 +9,7 @@ import 'checks.dart';
 import '../helpers/walk/page_leaves.dart';
 import '../helpers/walk/page_sign_in.dart';
 import 'lean_footprints.dart';
+import 'platform_contract.dart';
 import 'types_proof.dart';
 import 'worlds.dart';
 import 'package:webspace/settings/site_ids.dart';
@@ -216,6 +217,12 @@ StepTable<Object?, Enum> _table(Tables t, {required ModelTable of}) =>
       ModelTable.pageGone => t.pageGone,
     };
 
+/// Every step of the code's tables.
+List<Step<Object?, Enum>> get tableSteps => [
+  for (final t in _all(tables))
+    for (final (:step, place: _) in t.steps) step,
+];
+
 List<StepTable<Object?, Enum>> _all(Tables t) => [
   for (final m in ModelTable.values) _table(t, of: m),
 ];
@@ -355,6 +362,14 @@ List<PrintedFile> printedModels({required List<String> handWritten}) => [
     ),
   ),
   (path: 'activation_base_ops.tsv', text: activationBaseOps()),
+  (
+    path: 'platform_contract.tsv',
+    text: platformContract(
+      forks: declaredForks,
+      awaiting: ActivationStep.values,
+      steps: tableSteps,
+    ),
+  ),
   (
     path: 'lean/Footprints.lean',
     text: footprintsLean(

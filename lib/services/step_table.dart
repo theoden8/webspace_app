@@ -1251,6 +1251,9 @@ final class Refused<W, P extends Enum> extends Arm<W, P> {
 final class Refusal<E extends Object> {
   const Refusal();
 
+  /// The failure's type, as the platform contract names it.
+  Type get failure => E;
+
   /// Whether [call] was refused.
   Future<bool> _refuses(Future<void> call) async {
     try {
