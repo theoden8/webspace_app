@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '../..');
 
 function proofRun(t, {
   outcome, shortModule = '', solvers = '', hang = false, cache = null, rerun = false,
-  script = 'formal/proofs/check_proofs.sh', shard = '',
+  script = 'formal/proofs/check_proofs.sh', shard = '', z3 = '4.8.9',
 }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-exit-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -43,6 +43,10 @@ function proofRun(t, {
     '  echo "All $PROOF_OBLIGATIONS obligations proved."',
     'fi',
   ].join('\n'), { mode: 0o755 });
+  // tlapm's z3, where the tarball keeps it beside the binary.
+  const backends = path.join(dir, 'lib/tlapm/backends/bin');
+  fs.mkdirSync(backends, { recursive: true });
+  fs.writeFileSync(path.join(backends, 'z3'), `#!/bin/sh\necho "Z3 version ${z3} - 64 bit"\n`, { mode: 0o755 });
   // The stub modules print nothing, so the printed assumptions are no row of theirs.
   const assumptions = path.join(dir, 'assumptions.tsv');
   fs.writeFileSync(assumptions, fs.readFileSync(path.join(root, 'formal/proofs/assumptions.tsv'), 'utf8')
@@ -134,6 +138,14 @@ test('a successful proof run exits zero and removes its temporary directory', (t
   assert.match(result.stdout, /All TLAPS proofs checked\./);
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.deepEqual(fs.readdirSync(tmp), []);
+});
+
+test('a tlapm whose z3 is not 4.8.9 is refused before any module is proved', (t) => {
+  const run = proofRun(t, { outcome: 'success', z3: '5.4.1' });
+  const result = prove(run);
+  assert.equal(result.status, 2, result.stdout + result.stderr);
+  assert.match(result.stderr, /z3 is not 4\.8\.9 \(Z3 version 5\.4\.1 - 64 bit\); run formal\/proofs\/install_tlapm\.sh/);
+  assert.deepEqual(run.asked(), []);
 });
 
 test('failed proof obligations still exit nonzero and remove their temporary directory', (t) => {

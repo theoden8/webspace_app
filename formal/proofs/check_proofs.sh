@@ -1,18 +1,11 @@
 #!/usr/bin/env bash
 # Machine-check the TLAPS proofs (unbounded-N, deductive).
 #
-# Requires tlapm (the TLA+ Proof Manager). Install the prebuilt tarball:
+# Requires tlapm (the TLA+ Proof Manager) with z3 4.8.9 as its z3:
 #
-#   curl -fsSL -o /tmp/tlapm.tar.gz \
-#     https://github.com/tlaplus/tlapm/releases/download/1.6.0-pre/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz
-#   tar -xzf /tmp/tlapm.tar.gz -C "$HOME"   # -> $HOME/tlapm/bin/tlapm
+#   formal/proofs/install_tlapm.sh          # -> $HOME/tlapm/bin/tlapm
 #   export PATH="$HOME/tlapm/bin:$PATH"
 #
-# Use the tarball, not the 1.5.0 `-inst.bin` installer: that installer compiles
-# Isabelle/Pure with its bundled Poly/ML 5.4.0, which aborts on current Linux
-# ("scanaddrs.cpp:107: Assertion `val.IsDataPtr()' failed", tlaplus/tlapm#88).
-# The tarball ships prebuilt Isabelle heaps, so nothing is compiled on install.
-# On macOS swap in tlapm-1.6.0-pre-arm64-darwin.tar.gz.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -41,6 +34,17 @@ if [ -z "${FORMAL_MODEL:-}" ] || [ ! -f "$FORMAL_MODEL/activation_tables.tla" ];
   echo "FORMAL_MODEL names no printed modules; run formal/verify.sh" >&2
   exit 2
 fi
+# The proofs are checked under z3 4.8.9; the rolling tarball's 5.x times out
+# on obligations it proves in seconds, which reads as a broken proof.
+BACKENDS="$(cd "$(dirname "$(command -v tlapm)")/.." && pwd)/lib/tlapm/backends/bin"
+Z3_VERSION="$("$BACKENDS/z3" --version 2>&1 | head -1 || true)"
+case "$Z3_VERSION" in
+  "Z3 version 4.8.9 "*) ;;
+  *)
+    echo "tlapm's z3 is not 4.8.9 (${Z3_VERSION:-none at $BACKENDS/z3}); run formal/proofs/install_tlapm.sh" >&2
+    exit 2
+    ;;
+esac
 # Timeouts include preparing the SMT input, before the solver runs. With two
 # cold preparations sharing a CPU, Plan_Ind hits the 50 s internal limit at
 # stretch 10 and falls back to slower methods; at stretch 30 it prepares in
@@ -91,6 +95,7 @@ JOBS="${TLAPM_JOBS:-$(( cores < by_memory ? cores : by_memory ))}"
 THREADS=$(( cores / JOBS ))
 [ "$THREADS" -ge 1 ] || THREADS=1
 printf 'TLAPS: jobs=%s threads=%s timeout stretch=%s\n' "$JOBS" "$THREADS" "$STRETCH"
+printf 'TLAPS: %s\n' "$Z3_VERSION"
 # A backend that times out has its shell killed, not the solver that shell
 # started, which goes on proving beside the next modules until it ends on its
 # own. So tlapm runs as a process group of its own (python3, as setsid is not
