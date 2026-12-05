@@ -188,23 +188,24 @@ world, on demand: it is no CI stage. A pass is evidence only; the procedure is t
 FORMAL_MODEL=<dir> ./check_proofs.sh   # with modules printed already
 ```
 
-Requires **tlapm** (the TLA+ Proof Manager), installed from the prebuilt tarball:
+Requires **tlapm** (the TLA+ Proof Manager) with **z3 4.8.9** as its z3:
 
 ```bash
-curl -fsSL -o /tmp/tlapm.tar.gz \
-  https://github.com/tlaplus/tlapm/releases/download/1.6.0-pre/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz
-tar -xzf /tmp/tlapm.tar.gz -C "$HOME"     # -> $HOME/tlapm/bin/tlapm
+./install_tlapm.sh                        # -> $HOME/tlapm/bin/tlapm
 export PATH="$HOME/tlapm/bin:$PATH"
 ```
 
-Use the tarball, **not** the 1.5.0 `-inst.bin` installer: that installer compiles
-Isabelle/Pure with its bundled Poly/ML 5.4.0, which aborts on current Linux
+Upstream's one prebuilt release, `1.6.0-pre`, is a rolling tag reattached on every
+upstream `main` commit, so its URL pins nothing; it is also what `tlaplus/Examples`' own CI
+installs. Its bundled z3 moved from 4.8.9 to a 5.x build that times out on obligations
+4.8.9 proves in seconds (`proxy_coherent`, the activation11 and tabFlow types proofs), so
+[install_tlapm.sh](install_tlapm.sh) replaces it with z3 4.8.9 from z3's own release,
+checked by its sha256, and `check_proofs.sh` refuses any other z3. It installs the
+tarball, **not** the 1.5.0 `-inst.bin` installer: that installer compiles Isabelle/Pure
+with its bundled Poly/ML 5.4.0, which aborts on current Linux
 (`scanaddrs.cpp:107: Assertion 'val.IsDataPtr()' failed`,
-[tlaplus/tlapm#88](https://github.com/tlaplus/tlapm/issues/88)). The tarball ships
-prebuilt Isabelle heaps, so nothing is compiled on install. `1.6.0-pre` is a rolling tag
-reattached on every upstream `main` commit; it is the only prebuilt release upstream
-publishes, and it is what `tlaplus/Examples`' own CI installs. On macOS swap in
-`tlapm-1.6.0-pre-arm64-darwin.tar.gz`.
+[tlaplus/tlapm#88](https://github.com/tlaplus/tlapm/issues/88)); the tarball ships
+prebuilt Isabelle heaps, so nothing is compiled on install.
 
 The obligation count listed per module above is **asserted** by `check_proofs.sh`, not just
 documentation: matching "all obligations proved" alone is not a gate, because
