@@ -1228,8 +1228,8 @@ The open sidebar SHALL show **Squares** (the default) or the **Tab tree**
 collapse button, named for the view it switches to; App Settings SHALL not
 offer the choice. Squares SHALL be the webspace's sites in a
 grid three wide, each square's icon and name centred in it, an open site's
-tabs as chips in a panel under its row,
-pointing at its square, opening as the strip's do (TAB-031). The tree SHALL be
+tabs as chips in a panel under its row, one to a line and as wide as the
+panel, then a + that adds one, the panel pointing at its square, opening as the strip's do (TAB-031). The tree SHALL be
 the Tabs sheet's tree of every site in view (TAB-005), each subtree folding with
 a count of what it holds, each site folding shut, a site with tabs off one row
 that opens it; a pick SHALL leave the sidebar where it is.

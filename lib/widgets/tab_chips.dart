@@ -17,15 +17,16 @@ typedef TabChipActions = ({
 });
 
 /// A site's tabs as a row of chips, in the order they were opened, then a +
-/// that adds one: the site strip's and the sidebar squares' tabs. One row
-/// cannot nest, so a tab opened from another carries a mark.
+/// that adds one: the site strip's tabs, or stacked one to a line, the
+/// sidebar squares'. Neither can nest, so a tab opened from another carries a
+/// mark.
 class TabChips extends StatelessWidget {
   const TabChips({
     super.key,
     required this.site,
     required this.isCurrent,
     required this.actions,
-    this.wrap = false,
+    this.stacked = false,
   });
 
   final WebViewModel site;
@@ -34,8 +35,8 @@ class TabChips extends StatelessWidget {
   final bool isCurrent;
   final TabChipActions actions;
 
-  /// Lays the chips out in lines rather than one row (the squares' panel).
-  final bool wrap;
+  /// One chip to a line, each as wide as the column (the squares' panel).
+  final bool stacked;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +49,7 @@ class TabChips extends StatelessWidget {
               : addressOf(row.tab.url, loc: loc),
           active: isCurrent && row.tab.id == site.activeTabId,
           openedFrom: row.depth > 0,
+          fill: stacked,
           onOpen: () => actions.open(site, tabId: row.tab.id),
           onClose: site.tabs.length < 2
               ? null
@@ -60,12 +62,13 @@ class TabChips extends StatelessWidget {
         onPressed: () => actions.add(site),
       ),
     ];
-    if (wrap) {
-      return Wrap(
-        spacing: Spacing.xs,
-        runSpacing: Spacing.xs,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: chips,
+    if (stacked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ...chips.take(chips.length - 1),
+          Align(alignment: AlignmentDirectional.centerStart, child: chips.last),
+        ],
       );
     }
     return Row(
@@ -88,6 +91,7 @@ class TabChip extends StatelessWidget {
     required this.label,
     required this.active,
     required this.openedFrom,
+    this.fill = false,
     required this.onOpen,
     required this.onClose,
   });
@@ -98,6 +102,10 @@ class TabChip extends StatelessWidget {
   final String label;
   final bool active;
   final bool openedFrom;
+
+  /// As wide as it is given, its label taking the room, and drawn nearly as
+  /// tall as its tap target, so chips stacked a line each sit close.
+  final bool fill;
   final VoidCallback onOpen;
 
   /// Null for a site's only tab, which nothing replaces.
@@ -105,6 +113,7 @@ class TabChip extends StatelessWidget {
 
   /// How tall the chip is drawn, centred in its taller tap target.
   static const double _drawn = 32;
+  static const double _drawnFilled = 40;
 
   @override
   Widget build(BuildContext context) {
@@ -119,7 +128,7 @@ class TabChip extends StatelessWidget {
           width: active ? 1.5 : Chrome.hairlineWidth,
         ),
       ),
-      by: (TapTargets.compact - _drawn) / 2,
+      by: (TapTargets.compact - (fill ? _drawnFilled : _drawn)) / 2,
     );
     return Semantics(
       container: true,
@@ -132,13 +141,14 @@ class TabChip extends StatelessWidget {
           onTap: onOpen,
           customBorder: shape,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-                maxWidth: 180, minHeight: TapTargets.compact),
+            constraints: BoxConstraints(
+                maxWidth: fill ? double.infinity : 180,
+                minHeight: TapTargets.compact),
             child: Padding(
               padding: EdgeInsetsDirectional.only(
                   start: Spacing.sm, end: onClose == null ? Spacing.sm : 0),
               child: Row(
-                mainAxisSize: MainAxisSize.min,
+                mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
                 children: [
                   if (openedFrom) ...[
                     Container(
@@ -153,6 +163,7 @@ class TabChip extends StatelessWidget {
                     const SizedBox(width: Spacing.xs),
                   ],
                   Flexible(
+                    fit: fill ? FlexFit.tight : FlexFit.loose,
                     child: Text(
                       label,
                       maxLines: 1,

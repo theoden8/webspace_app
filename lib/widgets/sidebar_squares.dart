@@ -92,7 +92,7 @@ class SidebarSquares extends StatelessWidget {
                 site: row[c],
                 isCurrent: identical(row[c], current),
                 actions: actions,
-                wrap: true,
+                stacked: true,
               ),
             ),
           );

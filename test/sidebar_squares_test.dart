@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webspace/screens/add_site.dart' show UnifiedFaviconImage;
 import 'package:webspace/services/open_sites.dart';
+import 'package:webspace/services/site_tab.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/widgets/sidebar_squares.dart';
+import 'package:webspace/widgets/tab_chips.dart';
 
 import 'helpers/localized.dart';
+import 'helpers/model_fixture.dart';
 import 'helpers/semantics_actions.dart';
 
 void main() {
@@ -79,5 +82,49 @@ void main() {
     performCustomAction(square('Beta'), label: 'Menu');
     expect(menus, ['Beta']);
     semantics.dispose();
+  });
+
+  testWidgets('TAB-034 the open panel lists a site\'s tabs one to a line, '
+      'each as wide as the panel, close together', (tester) async {
+    final site = WebViewModel(initUrl: 'https://a.test', name: 'A');
+    site.setTabs([
+      SiteTab(id: site.activeTabId, url: site.initUrl, title: 'One'),
+      SiteTab(id: TabId('At1'), url: 'https://a.test/1', title: 'Two'),
+      SiteTab(id: TabId('At2'), url: 'https://a.test/2', title: 'Three'),
+    ]);
+    await tester.pumpWidget(localizedApp(Scaffold(
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 290,
+          height: 600,
+          child: SidebarSquares(
+            sites: [site],
+            current: site,
+            open: const OpenSites(),
+            onSquare: (_) {},
+            onToggleOpen: (_) {},
+            actions: (
+              open: (_, {required tabId}) {},
+              close: (_, {required tabId}) {},
+              add: (_) {},
+            ),
+            onMenu: (_, {required site, required position}) {},
+          ),
+        ),
+      ),
+    )));
+    final chips = [
+      for (final t in ['One', 'Two', 'Three'])
+        tester.getRect(find.widgetWithText(TabChip, t)),
+    ];
+    for (final chip in chips) {
+      expect(chip.width, greaterThan(240), reason: 'as wide as the panel');
+      expect(chip.left, chips.first.left);
+    }
+    for (var i = 1; i < chips.length; i++) {
+      expect(chips[i].top - chips[i - 1].bottom, lessThanOrEqualTo(0),
+          reason: 'the tap targets meet, so the drawn chips sit close');
+    }
   });
 }
