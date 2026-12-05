@@ -1638,7 +1638,7 @@ bool dispatch(NavigationDecision decision,
                   },
                 )
               : null,
-          siteTheme: themeTarget(runsAs: id, save: hooks.host.save),
+          siteTheme: id.themeTarget(save: hooks.host.save),
           onConsoleMessage: console.append,
         ),
         onControllerCreated: (ctrl) {

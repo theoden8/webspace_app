@@ -128,7 +128,9 @@ site's proxy and blockers as its icons are. Of the manifest, only
 names neither clears what the site held, and a fetch that brings nothing
 leaves it. The colours SHALL be kept with the site and carried by a backup
 but not a QR share, and an incognito site SHALL keep them in memory only. A
-frame's manifest is not read, and a popup or nested screen reads none.
+frame's manifest is not read; a popup, a nested screen, a background check
+and a tab of the site that runs as another site read none, so one site's
+manifest never colours another.
 
 #### Scenario: A page links its site's manifest
 

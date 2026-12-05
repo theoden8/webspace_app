@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:webspace/services/theme_color_watcher_shim.dart';
+import 'package:webspace/settings/external_links.dart';
 import 'package:webspace/settings/site_theme_color.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
@@ -87,5 +89,39 @@ void main() {
 
     await openSiteFromDrawer(tester, name: 'Plain');
     expect(cover(), findsNothing, reason: 'a site without a manifest');
+  });
+
+  testWidgets("a slot showing a tab hosted as another site colours that "
+      "site, never its own (PWA-005)", (tester) async {
+    final github = WebViewModel(initUrl: 'https://github.com', name: 'GitHub')
+      ..externalLinkMode = ExternalLinkMode.inApp
+      ..routeOutboundLinks = true;
+    final ddg =
+        WebViewModel(initUrl: 'https://duckduckgo.com', name: 'DuckDuckGo');
+    await pumpRealApp(tester, sites: [github, ddg]);
+    await openWebspace(tester, name: 'All');
+    await openSiteFromDrawer(tester, name: 'GitHub');
+    await attachWebViews(tester);
+    pageCallsHandler(
+        opens: 'https://github.com',
+        handler: kThemeColorHandler,
+        url: 'https://github.com/',
+        args: ['#24292e']);
+    expect(appSite('GitHub').themeColor, SiteThemeColor.parse('#24292e'),
+        reason: "the site's own page colours it");
+
+    const search = 'https://duckduckgo.com/?q=webspace';
+    await tapLink(tester, url: search);
+    await attachWebViews(tester);
+    expect(appSite('GitHub').runningIdentity.siteId, ddg.siteId,
+        reason: 'the slot shows the hosted tab');
+    pageCallsHandler(
+        opens: search,
+        handler: kThemeColorHandler,
+        url: search,
+        args: ['#de5833']);
+    expect(appSite('DuckDuckGo').themeColor, SiteThemeColor.parse('#de5833'));
+    expect(appSite('GitHub').themeColor, SiteThemeColor.parse('#24292e'),
+        reason: "another site's page leaves GitHub's colour alone");
   });
 }

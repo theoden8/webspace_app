@@ -188,7 +188,7 @@ void main() {
       var saves = 0;
       final slot = WebViewModel(initUrl: 'https://example.com');
       Future<void> save() async => saves++;
-      final target = slot.themeTarget(runsAs: slot, save: save)!;
+      final target = slot.themeTarget(save: save)!;
       expect(target.siteUrl, 'https://example.com');
       target.onManifest((theme: blue, background: null));
       target.onManifest((theme: blue, background: null));
@@ -197,7 +197,7 @@ void main() {
       expect(slot.themeColor, white);
       expect(saves, 2, reason: 'an unchanged report saves nothing');
       slot.installedApp = false;
-      expect(slot.themeTarget(runsAs: slot, save: save), isNull);
+      expect(slot.themeTarget(save: save), isNull);
     });
   });
 }

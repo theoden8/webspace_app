@@ -49,14 +49,14 @@ extension WebViewModelTheme on WebViewModel {
     stateSetterF?.call();
   }
 
-  /// Where the slot's webview, running as [runsAs], reports what it learns
-  /// of the site's colours; null where [runsAs] does not run as an
-  /// installed app. [save] persists what changed.
-  SiteThemeTarget? themeTarget({
-    required WebViewModel runsAs,
-    required Future<void> Function() save,
-  }) {
-    if (!runsAs.installedApp) return null;
+  /// Where a webview running as this site reports what it learns of this
+  /// site's colours: checked against this site's domain and kept on this
+  /// site, one receiver for both, so a page of one site cannot colour
+  /// another (PWA-005). A slot that runs a hosted tab asks the hosted site
+  /// (LIR-018). Null where the site does not run as an installed app.
+  /// [save] persists what changed.
+  SiteThemeTarget? themeTarget({required Future<void> Function() save}) {
+    if (!installedApp) return null;
     void learned({required bool changed}) {
       if (!changed) return;
       stateSetterF?.call();
@@ -64,7 +64,7 @@ extension WebViewModelTheme on WebViewModel {
     }
 
     return SiteThemeTarget(
-      siteUrl: runsAs.initUrl,
+      siteUrl: initUrl,
       onColor: (color) => learned(changed: offerThemeColor(color)),
       onManifest: (found) => learned(changed: offerManifest(found)),
     );
