@@ -259,6 +259,7 @@ final Set<String> _keysRead = {
     'lib/settings/proxy.dart',
     'lib/settings/user_script.dart',
     'lib/settings/capture.dart',
+    'lib/settings/site_manifest.dart',
   ])
     ..._readKeys(File(f).readAsStringSync()),
   ..._captureKeysRead,
