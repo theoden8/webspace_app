@@ -158,6 +158,7 @@ void main() {
     // says the surface is painted, and only the trace says which repaint path
     // painted it — which is what a silently-dropped funnel would change.
     SharedPreferences.setMockInitialValues({
+      ...siteDrawerPrefs,
       AppPref.developerMode.key: true,
       'webViewModels': [
         jsonEncode(dark.toJson()),

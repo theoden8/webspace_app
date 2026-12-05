@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:webspace/settings/app_prefs.dart';
+import 'package:webspace/settings/navigation_choices.dart';
 import 'package:webspace/web_view_model.dart';
 
 /// Pumps frames in 100ms slices for [total]. pumpAndSettle deadlocks once a
@@ -50,6 +52,16 @@ class RealWait {
     return ok;
   }
 }
+
+/// The prefs a suite seeds to keep the site drawer [openSiteDrawer] opens:
+/// the legacy design with the strip, hidden, since wherever the sidebar is
+/// the navigation it takes the drawer's place (TAB-036). The widget tests'
+/// `pumpRealApp` seeds the same layout.
+Map<String, Object> get siteDrawerPrefs => {
+      AppPref.legacyDesign.key: true,
+      AppPref.siteNavigation.key: SiteNavigation.strip.name,
+      AppPref.siteStripHidden.key: true,
+    };
 
 /// Opens the site drawer through the app bar's menu button, or through the
 /// first Scaffold that has a drawer when the bar shows none, retrying while a

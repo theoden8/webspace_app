@@ -267,6 +267,7 @@ void main() {
     );
 
     SharedPreferences.setMockInitialValues({
+      ...siteDrawerPrefs,
       'webViewModels': [
         jsonEncode(virtual.toJson()),
         jsonEncode(video.toJson()),
