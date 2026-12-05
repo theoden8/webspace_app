@@ -85,6 +85,16 @@ class WebspacesListScreen extends StatelessWidget {
                   final isSelected = selectedWebspaceId == webspace.id;
                   final isAll = webspace.id == WebspaceId.all;
                   final siteCount = isAll ? totalSitesCount : webspace.siteIndices.length;
+                  // A hold lifts a card on a touch screen, a handle drags
+                  // it with a mouse, as Flutter's own lists do (WEBSPACE-020).
+                  final holdToMove = switch (Theme.of(context).platform) {
+                    TargetPlatform.android ||
+                    TargetPlatform.iOS ||
+                    TargetPlatform.fuchsia => true,
+                    TargetPlatform.linux ||
+                    TargetPlatform.macOS ||
+                    TargetPlatform.windows => false,
+                  };
 Widget action(IconData icon, {required String tooltip, required VoidCallback onPressed}) => IconButton(
       tooltip: tooltip,
       icon: Icon(icon, size: 20),
@@ -93,7 +103,7 @@ Widget action(IconData icon, {required String tooltip, required VoidCallback onP
       onPressed: onPressed,
     );
 
-                  return Semantics(
+                  final card = Semantics(
                     key: Key(webspace.id),
                     label: webspace.name,
                     button: true,
@@ -133,6 +143,7 @@ Widget action(IconData icon, {required String tooltip, required VoidCallback onP
                               action(Icons.delete,
                                   tooltip: loc.commonDelete,
                                   onPressed: () => onDeleteWebspace(webspace)),
+                              if (!holdToMove)
                               ReorderableDragStartListener(
                                 index: index,
                                 child: Padding(
@@ -160,6 +171,13 @@ Widget action(IconData icon, {required String tooltip, required VoidCallback onP
                       ),
                     ),
                   );
+                  return holdToMove && !isAll
+                      ? ReorderableDelayedDragStartListener(
+                          key: Key(webspace.id),
+                          index: index,
+                          child: card,
+                        )
+                      : card;
                 },
                 itemCount: webspaces.length,
                 onReorder: (oldIndex, newIndex) {

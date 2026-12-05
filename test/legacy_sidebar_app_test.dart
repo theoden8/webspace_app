@@ -9,6 +9,7 @@ import 'package:webspace/screens/webspaces_list.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/widgets/sidebar_squares.dart';
 import 'package:webspace/widgets/sidebar_arrow_tab.dart';
+import 'package:webspace/widgets/sidebar_rail.dart';
 import 'package:webspace/widgets/site_drawer.dart';
 import 'package:webspace/widgets/site_sidebar.dart';
 
@@ -124,16 +125,25 @@ void main() {
     expect(drawer, findsNothing);
   });
 
-  testWidgets('TAB-036 a hidden sidebar is the legacy drawer, with no arrow '
-      'tab', (tester) async {
-    await start(tester, prefs: {'sidebarState': 'hidden'});
-    expect(find.byType(SiteDrawer), findsOneWidget,
-        reason: 'picking a webspace opens the drawer, as it always did');
-    await tester.tap(find.descendant(
-        of: find.byType(SiteDrawer), matching: find.text('Mail')));
+  testWidgets('TAB-036 a hidden sidebar keeps its arrow tab, never the old '
+      'drawer, and the tab brings it back', (tester) async {
+    await start(tester);
+    await tester.tap(inSidebar(find.text('Mail')));
+    await settleRealApp(tester);
+    await attachWebViews(tester);
+    await tester.tap(find.byTooltip('Collapse to the rail'));
+    await settleRealApp(tester);
+    await tester.tap(find.byTooltip('Hide the sidebar'));
+    await settleRealApp(tester);
+    expect(find.byType(SidebarArrowTab), findsOneWidget);
+    expect(find.byType(SiteDrawer), findsNothing);
+    expect(find.byTooltip('Open navigation menu'), findsNothing,
+        reason: 'no drawer button stands in for it');
+
+    await tester.tap(find.byType(SidebarArrowTab));
     await settleRealApp(tester);
     expect(find.byType(SidebarArrowTab), findsNothing);
-    expect(find.byType(SiteSidebar), findsNothing);
-    expect(find.byTooltip('Open navigation menu'), findsOneWidget);
+    expect(find.byType(SidebarRail), findsOneWidget,
+        reason: 'back as it was before it was hidden');
   });
 }

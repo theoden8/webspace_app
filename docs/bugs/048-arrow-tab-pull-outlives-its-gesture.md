@@ -44,6 +44,15 @@ tab ends no later than the tab does.
    panel already in the stack, ended. #1169's test passed because it checked
    only that a tab was found, not that it showed or that the panel had gone;
    it now checks both.
+4. **2026-12-05.** In the legacy design a hidden sidebar keeps its arrow
+   tab, as in the library, instead of becoming the old drawer (TAB-036);
+   `sidebarReplacesDrawer` reads only whether the sidebar is in use, and the
+   surfaces' `legacyDesign` field is gone. Why: once #1189 let a short pull
+   end, a short pull on an iPhone settled hidden, and in the legacy design
+   hidden swapped the arrow for the drawer button, with nothing in the app to
+   bring the sidebar back. Partial: covers every path to hidden in the legacy
+   design (a short pull, the rail's cross, the shortcut); the gesture state of
+   attempts 1 to 3 is untouched.
 
 ## Known open gaps
 

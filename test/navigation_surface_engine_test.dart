@@ -19,7 +19,6 @@ NavigationSurfaces surfaces({
   bool revealed = false,
   bool narrowRail = true,
   bool stripHidden = false,
-  bool legacyDesign = false,
 }) =>
     navigationSurfaces((
       navigation: navigation,
@@ -33,7 +32,6 @@ NavigationSurfaces surfaces({
       legacyWebspace: legacyWebspace,
       narrowRail: narrowRail,
       stripHidden: stripHidden,
-      legacyDesign: legacyDesign,
       revealed: revealed,
     ));
 
@@ -129,42 +127,32 @@ void main() {
   });
 
   group('legacy design', () {
-    test('TAB-036 a hidden sidebar is the drawer: no arrow tab, the drawer '
-        'stays', () {
-      for (final wide in [true, false]) {
+    test('TAB-036 a hidden sidebar keeps its arrow tab over a site, as in '
+        'the library, so it never turns back into the drawer', () {
+      for (final (wide, narrowRail) in [(true, true), (false, true), (false, false)]) {
         final s = surfaces(
-            legacyDesign: true, sidebar: SidebarState.hidden, wide: wide);
-        expect((s.dock, s.float, s.arrowTab), (SidebarDock.none, SidebarFloat.none, false),
-            reason: 'wide: $wide');
+            sidebar: SidebarState.hidden,
+            wide: wide,
+            narrowRail: narrowRail,
+            legacyWebspace: true);
+        expect((s.dock, s.float, s.arrowTab),
+            (SidebarDock.none, SidebarFloat.none, true),
+            reason: 'wide: $wide, rail: $narrowRail');
         expect(
             surfaces(
-                    legacyDesign: true,
                     sidebar: SidebarState.hidden,
                     wide: wide,
-                    narrowRail: false)
+                    narrowRail: narrowRail,
+                    siteOnScreen: false,
+                    legacyWebspace: true)
                 .arrowTab,
             isFalse,
-            reason: 'on an iPhone too');
+            reason: 'the webspace list opens it by a picked webspace');
       }
-      expect(surfaces(sidebar: SidebarState.hidden).arrowTab, isTrue,
-          reason: 'the library design keeps its arrow tab');
+      expect(sidebarReplacesDrawer(navigation: SiteNavigation.sidebar), isTrue,
+          reason: 'hidden too');
       expect(
-          sidebarReplacesDrawer(
-              libraryDesign: false,
-              navigation: SiteNavigation.sidebar,
-              sidebar: SidebarState.hidden),
-          isFalse);
-      expect(
-          sidebarReplacesDrawer(
-              libraryDesign: false,
-              navigation: SiteNavigation.sidebar,
-              sidebar: SidebarState.collapsed),
-          isTrue);
-      expect(
-          sidebarReplacesDrawer(
-              libraryDesign: false,
-              navigation: SiteNavigation.strip,
-              sidebar: SidebarState.open),
+          sidebarReplacesDrawer(navigation: SiteNavigation.strip),
           isFalse);
     });
   });
@@ -279,7 +267,6 @@ void main() {
         narrowRail: false,
         siteOnScreen: false,
         legacyWebspace: true,
-        legacyDesign: true,
       );
       expect(listed.arrowTab, isFalse, reason: sidebar.name);
       expect(
@@ -290,7 +277,6 @@ void main() {
           drawerShown: true,
           siteOnScreen: false,
           legacyWebspace: true,
-          legacyDesign: true,
         ).float,
         SidebarFloat.drawer,
         reason: 'a picked webspace still opens it',
@@ -301,7 +287,6 @@ void main() {
           wide: false,
           narrowRail: false,
           legacyWebspace: true,
-          legacyDesign: true,
         ).arrowTab,
         isTrue,
         reason: 'over a site the tab brings it back',
