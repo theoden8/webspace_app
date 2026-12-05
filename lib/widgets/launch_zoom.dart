@@ -276,15 +276,18 @@ class LaunchZoomState extends State<LaunchZoom> with TickerProviderStateMixin {
   }
 
   /// The card stays over the screen until [until] holds, as a splash does
-  /// until an app's first frame, but no longer than [Motion.launchHold]: a
-  /// switch whose platform call is slow, or never answers, shows as it is.
+  /// until an app's first frame, but no longer than [Motion.launchHold] after
+  /// it is first drawn: a switch whose platform call is slow, or never
+  /// answers, shows as it is. A card raised while the app is in the
+  /// background, which draws no frame, is not spent before it is seen.
   Future<void> _hold({required bool Function() until}) async {
     var waiting = true;
-    final cap = Timer(Motion.launchHold, () => waiting = false);
+    Timer? cap;
     while (mounted && waiting && !until()) {
       await WidgetsBinding.instance.endOfFrame;
+      cap ??= Timer(Motion.launchHold, () => waiting = false);
     }
-    cap.cancel();
+    cap?.cancel();
   }
 
   bool _sharesAnIcon(WebViewModel site) =>

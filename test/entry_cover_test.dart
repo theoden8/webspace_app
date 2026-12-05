@@ -50,9 +50,29 @@ void main() {
 
     final (cover: capped, launched: _) = await pump(tester);
     capped.decided(WebViewModel(initUrl: 'https://ddg.example.test'));
+    await tester.pump();
     await tester.pump(Motion.launchHold);
     await tester.pump();
     expect(_cover, findsNothing, reason: 'a slow launch shows as it is');
+  });
+
+  testWidgets('the cap counts from the first frame drawn: an entry handled '
+      'while the app is away, drawing nothing, is still covered when it '
+      'comes back (HS-006)', (tester) async {
+    final (:cover, :launched) = await pump(tester);
+    launched.complete();
+    await tester.pump();
+    unawaited(cover.over(
+      WebViewModel(initUrl: 'https://ddg.example.test'),
+      show: () => Completer<void>().future,
+    ));
+    await tester.binding.delayed(Motion.launchHold * 3);
+    await tester.pump();
+    expect(_cover, findsOneWidget,
+        reason: 'no frame was drawn while the app was away');
+    await tester.pump(Motion.launchHold);
+    await tester.pump();
+    expect(_cover, findsNothing, reason: 'a slow switch shows as it is');
   });
 
   testWidgets('a warm entry covers the page until its switch has finished',
