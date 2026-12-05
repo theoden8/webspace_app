@@ -210,10 +210,16 @@ PerInstanceLifecycleCall perInstanceLifecycleCallFor({
   required bool isAndroid,
   required bool isIOS,
 }) {
+  if (debugPerInstanceLifecycleCall case final pinned?) return pinned;
   if (isAndroid) return PerInstanceLifecycleCall.none;
   if (isIOS) return PerInstanceLifecycleCall.timers;
   return PerInstanceLifecycleCall.none;
 }
+
+/// The call [perInstanceLifecycleCallFor] answers on every host, so a test
+/// on one host can run another's path.
+@visibleForTesting
+PerInstanceLifecycleCall? debugPerInstanceLifecycleCall;
 
 /// Whether `pauseTimers()` on this platform is the plugin's messageless
 /// `alert()` hack rather than a real timer pause. Android has the real API

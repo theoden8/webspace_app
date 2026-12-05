@@ -24,40 +24,64 @@ enum FlowKind {
 enum PlatformCall {
   webViewClearCache(
     'WebViewController.clearCache',
-    fork: [(channel: _webView, methods: ['clearCache'], on: _everywhere)],
+    fork: Fork(
+      [(channel: _webView, methods: ['clearCache'], on: _everywhere)],
+      onError: ForkError.absorbed,
+    ),
   ),
   webViewSaveState(
     'WebViewController.saveState',
-    fork: [(channel: _webView, methods: ['saveState'], on: _everywhere)],
+    fork: Fork(
+      [(channel: _webView, methods: ['saveState'], on: _everywhere)],
+      onError: ForkError.absorbed,
+    ),
   ),
   webViewPause(
     'WebViewController.pause',
-    fork: [(channel: _webView, methods: ['pauseTimers'], on: {ForkPlatform.ios})],
+    fork: Fork(
+      [(channel: _webView, methods: ['pauseTimers'], on: {ForkPlatform.ios})],
+      onError: ForkError.absorbed,
+    ),
   ),
   webViewResume(
     'WebViewController.resume',
-    fork: [(channel: _webView, methods: ['resumeTimers'], on: {ForkPlatform.ios})],
+    fork: Fork(
+      [(channel: _webView, methods: ['resumeTimers'], on: {ForkPlatform.ios})],
+      onError: ForkError.absorbed,
+    ),
   ),
   webViewEvaluateJavascript(
     'WebViewController.evaluateJavascript',
-    fork: [(channel: _webView, methods: ['evaluateJavascript'], on: _everywhere)],
+    fork: Fork(
+      [(channel: _webView, methods: ['evaluateJavascript'], on: _everywhere)],
+      onError: ForkError.absorbed,
+    ),
   ),
   cookiesGet('CookieManager.getCookies'),
   cookiesGetAll(
     'CookieManager.getAllCookies',
-    fork: [
-      (channel: _cookies, methods: ['getAllCookies'], on: _apple),
-      (channel: _cookies, methods: ['getCookies'], on: _notApple),
-    ],
+    fork: Fork(
+      [
+        (channel: _cookies, methods: ['getAllCookies'], on: _apple),
+        (channel: _cookies, methods: ['getCookies'], on: _notApple),
+      ],
+      onError: ForkError.refused,
+    ),
   ),
   cookieSet(
     'CookieManager.setCookie',
-    fork: [(channel: _cookies, methods: ['setCookie'], on: _everywhere)],
+    fork: Fork(
+      [(channel: _cookies, methods: ['setCookie'], on: _everywhere)],
+      onError: ForkError.refused,
+    ),
   ),
   cookieDelete('CookieManager.deleteCookie'),
   cookiesDeleteAll(
     'CookieManager.deleteAllCookies',
-    fork: [(channel: _cookies, methods: ['deleteAllCookies'], on: _everywhere)],
+    fork: Fork(
+      [(channel: _cookies, methods: ['deleteAllCookies'], on: _everywhere)],
+      onError: ForkError.refused,
+    ),
   ),
   cookiesDeleteAllForUrl('CookieManager.deleteAllCookiesForUrl'),
   cookieStoreLoad('CookieSecureStorage.loadCookiesForSite'),
@@ -67,7 +91,10 @@ enum PlatformCall {
   containerGetOrCreate('ContainerNative.getOrCreateContainer'),
   containerDelete(
     'ContainerNative.deleteContainer',
-    fork: [(channel: _containers, methods: ['deleteContainer'], on: _everywhere)],
+    fork: Fork(
+      [(channel: _containers, methods: ['deleteContainer'], on: _everywhere)],
+      onError: ForkError.absorbed,
+    ),
   ),
   containerClearData('ContainerNative.clearContainerData'),
   containerList('ContainerNative.listContainers'),
@@ -83,16 +110,25 @@ enum PlatformCall {
   routerSetRoutes('ProxyRouter.refreshRoutes'),
   proxyOverride(
     'ProxyController.setProxyOverride',
-    fork: [(channel: _proxy, methods: ['setProxyOverride'], on: {ForkPlatform.android})],
+    fork: Fork(
+      [(channel: _proxy, methods: ['setProxyOverride'], on: {ForkPlatform.android})],
+      onError: ForkError.reported,
+    ),
   ),
   nestedScreen('Navigator.push'),
   headlessOpen(
     'HeadlessInAppWebView.run',
-    fork: [(channel: _headless, methods: ['run'], on: _everywhere)],
+    fork: Fork(
+      [(channel: _headless, methods: ['run'], on: _everywhere)],
+      onError: ForkError.reported,
+    ),
   ),
   headlessClose(
     'HeadlessInAppWebView.dispose',
-    fork: [(channel: _headlessView, methods: ['dispose'], on: _everywhere)],
+    fork: Fork(
+      [(channel: _headlessView, methods: ['dispose'], on: _everywhere)],
+      onError: ForkError.refused,
+    ),
   ),
   wakeSettle('BackgroundWake.settle'),
   dnsFetch('DnsBlockService.fetchLevel'),
@@ -102,17 +138,39 @@ enum PlatformCall {
   siteSetCommit('PageHost.commitSites'),
   frame('SchedulerBinding.endOfFrame');
 
-  const PlatformCall(this.label, {this.fork = const []});
+  const PlatformCall(this.label, {this.fork});
 
   /// `Interface.method`, as a log line names it.
   final String label;
 
-  /// The flutter_inappwebview fork's channels the call crosses, one per
-  /// set of platforms that sends the same methods; none for a call answered
-  /// above the fork (the app's stores, its own plugins). Printed as
-  /// `platform_contract.tsv`, which the fork's `verify/` holds to its
-  /// handlers.
-  final List<ForkCall> fork;
+  /// The flutter_inappwebview fork's channels the call crosses and what the
+  /// app makes of their failure; null for a call answered above the fork
+  /// (the app's stores, its own plugins). Printed as `platform_contract.tsv`,
+  /// which the fork's `verify/` holds to its handlers.
+  final Fork? fork;
+}
+
+/// A call into the fork: the channels it crosses, one per set of platforms
+/// that sends the same methods, and how their failure reaches the model.
+final class Fork {
+  const Fork(this.crossings, {required this.onError});
+
+  final List<ForkCall> crossings;
+  final ForkError onError;
+}
+
+/// What the app makes of the fork's failure of a call (a `PlatformException`
+/// or no handler): the printer holds [refused] to the tables' `Refused` arms,
+/// and `test/fork_errors_test.dart` drives each call's wrapper with one.
+enum ForkError {
+  /// The wrapper reads it as nothing done, which the model's reply covers.
+  absorbed,
+
+  /// The wrapper throws a failure a step's `Refused` arm takes.
+  refused,
+
+  /// The wrapper turns it into a value a step's branch reads.
+  reported,
 }
 
 /// A platform the fork answers on, as its packages are named.
