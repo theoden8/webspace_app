@@ -16,29 +16,11 @@ typedef SidebarView = ({
 /// The open sidebar: a title row with its view toggle and its collapse
 /// button at the top right (the sidebar icon, not a cross), then what it
 /// shows, the tab tree or the squares; a grip on its right edge resizes it.
-/// What heads the sidebar.
-sealed class SidebarHeading {
-  const SidebarHeading(this.child);
-
-  final Widget child;
-}
-
-/// One line beside the buttons: the webspace's name.
-final class SidebarTitle extends SidebarHeading {
-  const SidebarTitle(super.child);
-}
-
-/// Taller, centred across the sidebar under the buttons' corner: the legacy
-/// drawer's header.
-final class SidebarBanner extends SidebarHeading {
-  const SidebarBanner(super.child);
-}
-
 class SiteSidebar extends StatelessWidget {
   const SiteSidebar({
     super.key,
     required this.width,
-    required this.heading,
+    required this.header,
     required this.body,
     this.view,
     required this.onCollapse,
@@ -50,7 +32,9 @@ class SiteSidebar extends StatelessWidget {
 
   final double width;
 
-  final SidebarHeading heading;
+  /// What heads it: the logo, the webspace's name and Back to Webspaces,
+  /// centred across it under the buttons' corner.
+  final Widget header;
   final Widget body;
 
   /// The squares or the tab tree; null shows no toggle.
@@ -61,7 +45,7 @@ class SiteSidebar extends StatelessWidget {
   /// full-screen sidebar.
   final String collapseTooltip;
 
-  /// Under what it shows: the legacy design's Add Site.
+  /// Under what it shows: Add Site.
   final Widget? footer;
 
   /// The grip's drag, by how far it moved; null shows no grip.
@@ -136,55 +120,31 @@ class SiteSidebar extends StatelessWidget {
   }
 
   Widget _header(BuildContext context, {required List<Widget> buttons}) =>
-      switch (heading) {
-        SidebarTitle(:final child) => Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(start: Spacing.md),
-                // At least the buttons' height and centred in it, so the
-                // title sits level with them.
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: kMinInteractiveDimension,
-                  ),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: child,
-                  ),
+      LayoutBuilder(
+        builder: (context, box) {
+          final corner = buttons.length * kMinInteractiveDimension;
+          // Centred across the whole width while the middle, between the
+          // buttons and their mirror, holds it; on a narrower sidebar it
+          // starts under them.
+          final under =
+              box.maxWidth - 2 * corner < 2 * kMinInteractiveDimension;
+          return Stack(
+            children: [
+              Padding(
+                padding: EdgeInsets.only(
+                  top: under ? kMinInteractiveDimension : 0,
                 ),
+                child: Center(child: header),
               ),
-            ),
-            ...buttons,
-          ],
-        ),
-        SidebarBanner(:final child) => LayoutBuilder(
-          builder: (context, box) {
-            final corner = buttons.length * kMinInteractiveDimension;
-            // Centred across the whole width while the middle, between the
-            // buttons and their mirror, holds it; on a narrower sidebar it
-            // starts under them.
-            final under =
-                box.maxWidth - 2 * corner < 2 * kMinInteractiveDimension;
-            return Stack(
-              children: [
-                Padding(
-                  padding: EdgeInsets.only(
-                    top: under ? kMinInteractiveDimension : 0,
-                  ),
-                  child: Center(child: child),
-                ),
-                PositionedDirectional(
-                  top: 0,
-                  end: 0,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: buttons),
-                ),
-              ],
-            );
-          },
-        ),
-      };
+              PositionedDirectional(
+                top: 0,
+                end: 0,
+                child: Row(mainAxisSize: MainAxisSize.min, children: buttons),
+              ),
+            ],
+          );
+        },
+      );
 
   static SidebarStyle _other(SidebarStyle style) => switch (style) {
     SidebarStyle.squares => SidebarStyle.tree,

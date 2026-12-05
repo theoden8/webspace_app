@@ -13,6 +13,7 @@ import 'package:webspace/web_view_model.dart';
 import 'package:webspace/widgets/sidebar_arrow_tab.dart';
 import 'package:webspace/widgets/sidebar_rail.dart';
 import 'package:webspace/widgets/sidebar_squares.dart';
+import 'package:webspace/widgets/site_drawer.dart';
 import 'package:webspace/widgets/site_navigation_frame.dart';
 import 'package:webspace/widgets/site_sidebar.dart';
 import 'package:webspace/widgets/site_strip.dart';
@@ -521,5 +522,15 @@ void main() {
     await tester.pumpWidget(frame(SidebarDock.rail));
     await tester.pump();
     expect(tester.getTopLeft(find.byKey(const ValueKey('page'))).dx, 60);
+  });
+
+  testWidgets('TAB-036 the library design\'s sidebar is the legacy one: the '
+      'logo, Back to Webspaces and Add Site', (tester) async {
+    await start(tester);
+    Finder inSidebar(Finder matching) => find.descendant(
+        of: docked(SiteSidebar).first, matching: matching);
+    expect(inSidebar(find.byType(SiteDrawerHeader)), findsOneWidget);
+    expect(inSidebar(find.text('Back to Webspaces')), findsOneWidget);
+    expect(inSidebar(find.text('Add Site')), findsOneWidget);
   });
 }

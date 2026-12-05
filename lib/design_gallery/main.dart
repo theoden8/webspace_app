@@ -1603,7 +1603,7 @@ Widget _sidebarFrame({
   final github = sites.first;
   Widget panel(double width, {required bool floating}) => SiteSidebar(
         width: width,
-        heading: const SidebarTitle(Text('Work')),
+        header: const Text('Work'),
         body: switch (style) {
           SidebarStyle.squares => SidebarSquares(
               sites: sites,
