@@ -366,18 +366,18 @@ extension _PageNavigation on _WebSpacePageState {
     final legacy = !_libraryDesign;
     return SiteSidebar(
       width: width,
-      title: legacy
-          ? SiteDrawerHeader(
+      heading: legacy
+          ? SidebarBanner(SiteDrawerHeader(
               accentColor: _shell.theme.accentColor,
               webspace: _selectedWebspace,
               onBackToWebspaces: () => unawaited(_toLibrary()),
-            )
-          : Text(
+            ))
+          : SidebarTitle(Text(
               _selectedWebspace?.name ?? '',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleSmall,
-            ),
+            )),
       body: body,
       view: (
         style: currentSidebarStyle,

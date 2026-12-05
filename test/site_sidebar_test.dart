@@ -15,7 +15,7 @@ void main() {
           height: 400,
           child: SiteSidebar(
             width: 260,
-            title: const Text('Dev'),
+            heading: const SidebarTitle(Text('Dev')),
             body: const SizedBox.shrink(),
             onCollapse: () {},
             collapseTooltip: 'Collapse to the rail',
@@ -37,7 +37,7 @@ void main() {
               height: 400,
               child: SiteSidebar(
                 width: 260,
-                title: const Text('Dev'),
+                heading: const SidebarTitle(Text('Dev')),
                 body: const SizedBox.shrink(),
                 view: (style: style, onChanged: picked.add),
                 onCollapse: () {},
