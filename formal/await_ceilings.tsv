@@ -5,6 +5,7 @@ GoHome	4	-
 Pressure	24	nav:12 rSave:1 rSetO:1
 Preload	11	rSave:1 rSetO:1
 UnloadSite	24	nav:12 rSave:1 rSetO:1
+SettleRoutes	24	nav:12 rSave:1 rSetO:1
 SpaceSwitch	25	nav:12 rSave:1 rSetO:1
 NestedOpen	25	nav:12 rSave:1 rSetO:1
 OpenTab	4	tRemove:1

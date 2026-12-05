@@ -15,6 +15,7 @@ enum FlowKind {
   delete,
   import,
   unload,
+  settle,
 }
 
 /// Every platform call a step may wait on, which a fake reports as it is
@@ -137,6 +138,10 @@ enum ActivationStep {
   /// A site off screen unloaded at a home reset (`unload(site)`): a plan of
   /// that one site.
   unloadSite(),
+
+  /// A settings edit's unloads (`settle(plan)`): the loaded sites another
+  /// site's new proxy or Tor exit contends with, or that site itself.
+  settleRoutes(),
   move(),
 
   /// A site joining the list at its end: an add, an archive's open.

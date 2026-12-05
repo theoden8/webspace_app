@@ -163,6 +163,11 @@ class _ContainerPage implements ResidencyHost {
       noted.add((siteOf(site), reason));
 }
 
+/// The flow an unload for [reason] runs in: the unload input's for a reset
+/// or a revoke, which keep no back stack (PAUSE-007), a settle's otherwise.
+FlowKind _kindOf(UnloadReason reason) =>
+    reason.keepsNavState ? FlowKind.settle : FlowKind.unload;
+
 void main() {
   setUp(() {
     GlobalOutboundProxy.resetForTest();
@@ -233,6 +238,7 @@ void main() {
           page,
           plan: ResidencyPlan(unloads: [(site: page.models[0], reason: reason)]),
           isStale: () => false,
+          kind: _kindOf(reason),
         );
 
         expect(page.loadedIndices, {1});
@@ -256,6 +262,7 @@ void main() {
           unloads: [(site: b, reason: UnloadReason.loadedSiteCap)],
         ),
         isStale: () => false,
+        kind: FlowKind.tap,
       );
 
       expect(page.noted.single.$1, b);
@@ -267,9 +274,11 @@ void main() {
     });
 
     for (final reason in UnloadReason.values.where((r) => r.keepsNavState)) {
-      test('${reason.name} '
-          '${reason.chosen ? 'spares' : 'still unloads'} a site that '
-          'starts activating during its capture', () async {
+      // An activation's own conflicts are unloaded under a plan it makes
+      // stale by starting again; outside it, a choice or a settings edit's
+      // settle backs off (BUG-033).
+      test('${reason.name} spares a site that starts activating during its '
+          'capture', () async {
         final a = _site('https://a.example.com')
           ..setTier(SiteLifecycleState.cacheCleared);
         final page = _ContainerPage([a, _site('https://b.example.com')]);
@@ -279,16 +288,14 @@ void main() {
           page,
           plan: ResidencyPlan(unloads: [(site: page.models[0], reason: reason)]),
           isStale: () => false,
+          kind: _kindOf(reason),
         );
 
-        final spared = reason.chosen;
-        expect(page.loadedIndices, spared ? {0, 1} : {1});
-        expect(page.noted, spared ? isEmpty : [(a, reason)]);
+        expect(page.loadedIndices, {0, 1});
+        expect(page.noted, isEmpty);
         expect(
           a.lifecycleState,
-          spared
-              ? SiteLifecycleState.cacheCleared
-              : SiteLifecycleState.savedForRestore,
+          SiteLifecycleState.cacheCleared,
           reason: 'only a dispose makes a site savedForRestore',
         );
       });
@@ -306,6 +313,7 @@ void main() {
           page,
           plan: ResidencyPlan(unloads: [(site: page.models[0], reason: reason)]),
           isStale: () => stale,
+          kind: _kindOf(reason),
         );
 
         expect(page.loadedIndices, {0, 1});
@@ -334,6 +342,7 @@ void main() {
           unloads: [(site: a, reason: UnloadReason.memoryPressure)],
         ),
         isStale: () => false,
+        kind: FlowKind.pressure,
       );
 
       expect(page.loadedIndices, {0, 1});
@@ -613,7 +622,12 @@ void main() {
         };
         page.unloadRow(2);
         expect(
-          await SiteUnloadEngine.apply(page, plan: plan, isStale: () => false),
+          await SiteUnloadEngine.apply(
+            page,
+            plan: plan,
+            isStale: () => false,
+            kind: FlowKind.tap,
+          ),
           isTrue,
         );
         expect(page.noted.map((n) => n.$1), [models[1], models[2]]);
@@ -634,6 +648,7 @@ void main() {
           page,
           plan: plan,
           isStale: () => page.noted.isNotEmpty,
+          kind: FlowKind.settle,
         ),
         isFalse,
       );
@@ -649,7 +664,12 @@ void main() {
         ],
       );
       expect(
-        await SiteUnloadEngine.apply(page, plan: plan, isStale: () => true),
+        await SiteUnloadEngine.apply(
+          page,
+          plan: plan,
+          isStale: () => true,
+          kind: FlowKind.settle,
+        ),
         isFalse,
       );
       expect(page.noted, isEmpty);
@@ -663,6 +683,7 @@ void main() {
         page,
         plan: ResidencyPlan(cacheClears: models),
         isStale: () => false,
+        kind: FlowKind.pressure,
       );
       expect(models[0].lifecycleState, SiteLifecycleState.cacheCleared);
       expect(models[1].lifecycleState, SiteLifecycleState.resident);

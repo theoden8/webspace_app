@@ -5,6 +5,8 @@
 // TLC's coverage of every world, written or printed, is what the footprint
 // gate holds the pairs to.
 
+import 'dart:math';
+
 import 'checks.dart';
 import 'package:webspace/services/activation_step.dart';
 import 'package:webspace/services/model_names.dart';
@@ -131,6 +133,7 @@ Set<Env> _with(Env e) => switch (e) {
   Env.archiveOne ||
   Env.deleteOne ||
   Env.resetOne ||
+  Env.settleAny ||
   Env.rebuildOne ||
   Env.pageGoes ||
   Env.joinOne ||
@@ -171,6 +174,7 @@ Env? _setting(ModelConst c, {required Set<Need> needs}) => switch (c) {
   ModelConst.deletable => Env.deleteOne,
   ModelConst.importing || ModelConst.imports => Env.importOne,
   ModelConst.resettable => Env.resetOne,
+  ModelConst.settleable => Env.settleAny,
   ModelConst.rebuilt => Env.rebuildOne,
   ModelConst.pageGoes => Env.pageGoes,
   ModelConst.joining => Env.joinOne,
@@ -219,12 +223,23 @@ WorldSpec _worldFor(
   // A reset's landing takes a tabbed site among the reset's (`ResetOne`,
   // site 3), so a world needing both tabs site 3 beside site 1.
   final resets = needs.contains((of: ModelConst.resettable, set: true));
+  // A settle unloads a site loaded off screen. Where the sites start apart
+  // (an import's site 3 off the list, a route split) a tap must first
+  // leave the one the world opened with loaded beside another, which the
+  // shared jar refuses on one base domain and a route split on two
+  // routes: such a settle takes containers unless its pair needs the jar,
+  // and there four inputs, since an import's landing on the jar unloads
+  // all.
+  final apart =
+      own.contains('SettleRoutes') &&
+      (env.contains(Env.importOne) || env.contains(Env.routeSplit));
+  final containers =
+      needs.contains((of: ModelConst.containers, set: true)) ||
+      (apart && !needs.contains((of: ModelConst.containers, set: false)));
   return (
-    cookies: needs.contains((of: ModelConst.containers, set: true))
-        ? Cookies.containers
-        : Cookies.sharedJar,
+    cookies: containers ? Cookies.containers : Cookies.sharedJar,
     coldStart: coldStart,
-    inputs: 3,
+    inputs: apart && !containers ? 4 : 3,
     tabbed: tabbed ? (resets ? const {1, 3} : const {1}) : const {},
     maxTabs: tabbed ? 3 : 1,
     env: env,
@@ -232,6 +247,7 @@ WorldSpec _worldFor(
       ...own,
       for (final k in kinds) ...?inputsOf[k],
       if (waking) ...{'Background', 'Foreground'},
+      if (apart) 'Tap',
     },
   );
 }
@@ -296,7 +312,7 @@ WorldSpec _worldFor(
         spec: (
           cookies: best.cookies,
           coldStart: best.coldStart,
-          inputs: best.inputs,
+          inputs: max(was?.spec.inputs ?? 0, best.inputs),
           tabbed: best.tabbed,
           maxTabs: best.maxTabs,
           env: best.env,

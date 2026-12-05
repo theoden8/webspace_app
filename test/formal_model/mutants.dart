@@ -1348,6 +1348,17 @@ Tables mutated(Mutant m) => switch (m) {
       ),
     ),
   ),
+  // A settings edit whose unloads are not choices: one disposes a site a
+  // tap began opening while its capture waited (BUG-033).
+  Mutant.settlenotpicked => _with(
+    activation: _withArms(
+      tables.activation,
+      step: ActivationStep.settleRoutes,
+      arms: (s) => s.withArms(
+        otherwise: ActivationTable.settleInputOf(picks: false),
+      ),
+    ),
+  ),
   // A webspace switch whose input supersedes no activation in flight, as
   // before BUG-033 attempt 5: a tap begun on the list before it opens a
   // site the switch stopped showing.

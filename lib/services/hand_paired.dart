@@ -18,8 +18,4 @@ enum HandPaired implements Pairing {
   /// The bytes' label (`fl[f].label`), the model's alone: the code holds
   /// the bytes.
   tabLabel,
-
-  /// An unload whose reason keeps the back stack, which the model knows by
-  /// its flow's kind (PAUSE-007).
-  unloadKeeps,
 }

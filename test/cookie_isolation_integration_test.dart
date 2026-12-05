@@ -95,6 +95,7 @@ class CookieIsolationTestHarness with SiteListState implements ResidencyHost {
         this,
         plan: ResidencyPlan(unloads: [(site: sites[index], reason: reason)]),
         isStale: () => false,
+        kind: reason.keepsNavState ? FlowKind.settle : FlowKind.unload,
       );
 
   /// Monotonic counter mirroring `SiteRuntime.activationVersion`. Every `switchToSite` call bumps it; the engine
@@ -119,7 +120,7 @@ class CookieIsolationTestHarness with SiteListState implements ResidencyHost {
 
     final plan = SiteUnloadEngine.plan(this, event: Activating(index));
     if (!await SiteUnloadEngine.apply(this, plan: plan,
-        isStale: () => v != version)) {
+        isStale: () => v != version, kind: FlowKind.tap)) {
       return;
     }
 
@@ -1504,6 +1505,8 @@ void main() {
         Cookie(name: 'session', value: 'saved', domain: 'github.com'),
       ]);
 
+      // An unload outside the activation's own plan spares the screen.
+      harness.goHome();
       harness.cookieManager.failing.add(JarCall.read);
       await harness.unload(0, reason: UnloadReason.domainConflict);
 

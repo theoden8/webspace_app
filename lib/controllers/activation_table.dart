@@ -179,6 +179,34 @@ abstract final class ActivationTable {
     ),
   );
 
+  /// The sites a settings edit unloads: any loaded site a world lets it
+  /// name (`Settleable`) but the one on screen, in the model; the code's
+  /// plan, asserted to be one of them.
+  static final _eachSettled = Pick<List<SiteId>, ActivationFlow>(
+    _loaded.value
+        .cap([settleableOf()])
+        .where(_u, holds: _current.value.neq(_u.it))
+        .anyNonEmptySubset(
+          taken: (c) => [for (final u in _planOf(c).unloads) u.site.siteId],
+        ),
+  );
+
+  /// The settle's input: the plan's sites, each a choice that backs off
+  /// from a site come on screen or opening meanwhile where it [picks]
+  /// them (BUG-033).
+  static Otherwise<ActivationFlow, ActivationPlace> settleInputOf({
+    required bool picks,
+  }) => Otherwise(
+    StepOutcome.none,
+    then: [
+      kind.becomes(Expr.constant(FlowKind.settle)),
+      _victims.becomes(_eachSettled.it),
+      _clears.becomes(Expr.none()),
+      _picked.becomes(picks ? _eachSettled.it : Expr.none()),
+    ],
+    next: to(ActivationPlace.next),
+  );
+
   /// The site a switch spawns the load of: `k`, beside the switch's own
   /// pick of what it stops showing.
   static final _eachKept = Pick<SiteId, ActivationFlow>(
@@ -816,6 +844,7 @@ abstract final class ActivationTable {
       FlowKind.home => Activating(_rowOf(c, page: page)),
       FlowKind.pressure => throw StateError('made by the pressure plan step'),
       FlowKind.unload => throw StateError('made by the unload\'s caller'),
+      FlowKind.settle => throw StateError('made by the settle\'s caller'),
       FlowKind.nested => NestedOpening(_rowOf(c, page: page)),
       FlowKind.space => WebspaceSwitched(
         leaving: {
@@ -1194,6 +1223,13 @@ abstract final class ActivationTable {
           next: to(ActivationPlace.next),
         ),
       ),
+      // settle(plan) after a settings edit. It bumps no version, so it
+      // supersedes nothing.
+      ActivationPlace.settle => Step.input(
+        ActivationStep.settleRoutes,
+        pick: _eachSettled,
+        otherwise: settleInputOf(picks: true),
+      ),
       // The target's saved back stack read, handed to the model so the
       // build's onControllerCreated applies restoreState.
       ActivationPlace.nav => Step(
@@ -1280,7 +1316,11 @@ abstract final class ActivationTable {
           ),
           Branch(
             StepOutcome.none,
-            when: _pressure | _is(FlowKind.space) | _is(FlowKind.unload),
+            when:
+                _pressure |
+                _is(FlowKind.space) |
+                _is(FlowKind.unload) |
+                _is(FlowKind.settle),
             then: [],
             next: to(ActivationPlace.done),
           ),

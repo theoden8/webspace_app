@@ -34,6 +34,7 @@ enum Env {
   importOne(op: ModelConst.importing, by: 'ImportOne'),
   importKeep(op: ModelConst.importing, by: 'ImportKeep'),
   resetOne(op: ModelConst.resettable, by: 'ResetOne'),
+  settleAny(op: ModelConst.settleable, by: 'SettleAny'),
   rebuildOne(op: ModelConst.rebuilt, by: 'RebuildOne'),
   pageGoes(op: ModelConst.pageGoes, by: 'PageCanGo'),
   joinOne(op: ModelConst.joining, by: 'JoinOne'),
@@ -987,6 +988,17 @@ enum ActivationWorld {
         'shared jar, a site off screen unloaded at a home reset beside taps '
         "and the jar's turns: every session stays (ISO-002)",
   ),
+  settle(
+    cookies: Cookies.sharedJar,
+    coldStart: false,
+    inputs: 3,
+    env: {Env.settleAny},
+    invariants: [..._core, ..._jar],
+    holds:
+        "shared jar, a settings edit's unloads off screen beside taps and the "
+        "jar's turns: the screen keeps its site and every session stays "
+        '(LAZY-007, PROXY-008, TOR-014)',
+  ),
   deleteContainers(
     cookies: Cookies.containers,
     coldStart: false,
@@ -1327,6 +1339,14 @@ enum Mutant {
     doc:
         'a restore that sets back only the sites it saves signs a loaded '
         'incognito site out (INC-001, caught)',
+  ),
+  settlenotpicked(
+    world: ActivationWorld.settle,
+    slice: (allowed: {'SettleRoutes', 'Tap'}),
+    caught: Breaks(Inv.noShownEvicted),
+    doc:
+        "a settings edit whose unloads do not back off disposes a site a tap "
+        'began opening meanwhile (BUG-033, caught)',
   ),
   recapture(
     world: ActivationWorld.reset,

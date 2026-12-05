@@ -10,6 +10,7 @@ enum ActivationPlace {
   pplan,
   preload,
   unload,
+  settle,
   nav,
   plan,
   next,

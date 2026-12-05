@@ -316,11 +316,17 @@ class SiteActivationController {
   ResidencyPlan residencyPlan(ResidencyEvent event) =>
       SiteUnloadEngine.plan(_residency, event: event);
 
-  /// False when [isStale] turned true partway; see [SiteUnloadEngine.apply].
-  Future<bool> applyResidency(
-    ResidencyPlan plan, {
-    required bool Function() isStale,
-  }) => SiteUnloadEngine.apply(_residency, plan: plan, isStale: isStale);
+  /// Unloads the sites a settings edit's [plan] names (PROXY-008, TOR-014):
+  /// the settle input, so the model takes these unloads beside every other
+  /// flow's. Each is a choice, so a site that comes on screen or starts
+  /// opening meanwhile is spared (BUG-033).
+  Future<void> settle(ResidencyPlan plan) async {
+    assert(plan.cacheClears.isEmpty, 'an edit clears no cache');
+    if (plan.unloads.isEmpty) return;
+    final flow = _flow(target: null);
+    flow.world.plan = plan;
+    await _runFlow(flow, from: ActivationPlace.settle);
+  }
 
   /// Capture [model]'s navigation state to encrypted on-disk storage.
   /// Returns true if bytes were captured and the store took them. No-op for

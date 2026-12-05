@@ -338,6 +338,7 @@ enum ModelConst {
   importing(ConstKind.set, range: r'SUBSET Sites'),
   imports(ConstKind.off, range: r'BOOLEAN', follows: {importing}),
   resettable(ConstKind.set, range: r'SUBSET Sites'),
+  settleable(ConstKind.set, range: r'SUBSET Sites'),
   rebuilt(ConstKind.set, range: r'SUBSET Sites'),
   pageGoes(ConstKind.off, range: r'BOOLEAN'),
   joining(ConstKind.set, range: r'SUBSET Sites'),

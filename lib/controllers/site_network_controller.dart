@@ -247,8 +247,7 @@ class SiteNetworkController {
     );
     final rows = [for (final m in order) _sites.models.indexOfObject(m)];
     final plan = SiteUnloadEngine.plan(residency, event: TorExitSettled(rows));
-    await SiteUnloadEngine.apply(residency, plan: plan,
-        isStale: () => !_host.mounted);
+    await _activation.settle(plan);
     if (plan.unloads.isNotEmpty && _host.mounted) _host.rebuild();
     syncTorExitPin(order);
   }
