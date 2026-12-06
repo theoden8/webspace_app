@@ -10,6 +10,7 @@ import 'package:webspace/services/site_tab.dart';
 import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/settings/navigation_choices.dart';
 import 'package:webspace/web_view_model.dart';
+import 'package:webspace/webspace_model.dart';
 import 'package:webspace/widgets/sidebar_arrow_tab.dart';
 import 'package:webspace/widgets/sidebar_rail.dart';
 import 'package:webspace/widgets/sidebar_squares.dart';
@@ -310,6 +311,35 @@ void main() {
     expect(find.byType(SidebarSquares), findsNothing,
         reason: 'the drawer went with the page it was over');
     expect(find.byType(SidebarRail), findsOneWidget);
+  });
+
+  testWidgets('EDIT-012 Add Site in the sidebar starts in the webspace it '
+      'lists', (tester) async {
+    final docs = withTabs('Docs', titles: ['Q3 plan']);
+    final work = Webspace(name: 'Work', siteIds: [docs.siteId]);
+    final personal = Webspace(name: 'Personal', siteIds: []);
+    setViewSize(tester, size: wide);
+    await pumpRealApp(
+      tester,
+      sites: [docs],
+      webspaces: [work, personal],
+      prefs: {
+        'legacyDesign': false,
+        'siteNavigation': 'sidebar',
+        'sidebarState': 'open',
+      },
+    );
+    await openWebspace(tester, name: 'Work');
+    await openSiteFromDrawer(tester, name: 'Docs');
+    await tester.tap(find.descendant(
+      of: find.byType(SiteSidebar),
+      matching: find.text('Add Site'),
+    ));
+    await settleRealApp(tester);
+    Finder chip(String name) => find.widgetWithText(FilterChip, name);
+    expect(tester.widget<FilterChip>(chip('Work')).selected, isTrue,
+        reason: 'the site joins the webspace it was added from');
+    expect(tester.widget<FilterChip>(chip('Personal')).selected, isFalse);
   });
 
   testWidgets('TAB-033: a narrow window shows the rail and keeps the state; '

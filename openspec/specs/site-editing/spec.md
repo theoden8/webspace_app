@@ -346,6 +346,12 @@ webspace, as before.
 **When** the user taps its Add Site button
 **Then** the Add Site screen starts with Work marked
 
+#### Scenario: Add a site from the sidebar
+
+**Given** Alternative design is on, with the sidebar listing the Work webspace
+**When** the user taps the sidebar's Add Site button
+**Then** the Add Site screen starts with Work marked
+
 ---
 
 ## Data Model
