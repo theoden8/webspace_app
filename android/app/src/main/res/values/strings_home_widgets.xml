@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home screen widgets (HSW-*). English only so far: the app's own
+     strings are ARB, which the native widgets cannot read. -->
+<resources>
+    <string name="home_widget_search_hint">Search or open a site</string>
+    <string name="home_widget_search_in">Search in %1$s</string>
+    <string name="home_widget_paste">Paste</string>
+    <string name="home_widget_back">Back</string>
+    <string name="home_widget_layout">Switch layout</string>
+    <string name="home_widget_open_app">Open Webspace</string>
+    <string name="home_widget_library_title">Webspaces</string>
+    <string name="home_widget_empty">Open Webspace once to fill this widget with your sites.</string>
+    <string name="home_widget_running">%1$s · running</string>
+    <plurals name="home_widget_sites">
+        <item quantity="one">%d site</item>
+        <item quantity="other">%d sites</item>
+    </plurals>
+
+    <string name="home_widget_your_sites">Your sites</string>
+    <string name="home_widget_matching_sites">Your sites</string>
+    <string name="home_widget_search_section">Search</string>
+    <string name="home_widget_address_section">Address</string>
+    <string name="home_widget_search_row">Search “%1$s”</string>
+    <string name="home_widget_in_site">in %1$s, in its own container</string>
+    <string name="home_widget_open_address">Open %1$s</string>
+    <string name="home_widget_open_address_sub">in the site that claims it, or add it as a site</string>
+    <string name="home_widget_no_search">None of your sites can search yet. Add a search engine as a site in Webspace.</string>
+    <string name="home_widget_enter">Enter</string>
+
+    <string name="home_widget_configure_title">Widget</string>
+    <string name="home_widget_config_space">Webspace</string>
+    <string name="home_widget_follow_app_space">The one on screen in the app</string>
+    <string name="home_widget_config_search">Searches in</string>
+    <string name="home_widget_follow_app_search">Follow the app\'s default</string>
+    <string name="home_widget_config_layout">Layout</string>
+    <string name="home_widget_layout_grid">Grid</string>
+    <string name="home_widget_layout_rows">Rows</string>
+    <string name="home_widget_config_style">Colours</string>
+    <string name="home_widget_style_app">Follow the app</string>
+    <string name="home_widget_style_light">Light</string>
+    <string name="home_widget_style_dark">Dark</string>
+    <string name="home_widget_style_wallpaper">Wallpaper colours</string>
+    <string name="home_widget_config_done">Done</string>
+
+    <string name="home_widget_search_bar_label">Webspace search</string>
+    <string name="home_widget_search_bar_description">Search in one of your sites, or open a site by typing its name</string>
+    <string name="home_widget_search_sites_label">Webspace search and sites</string>
+    <string name="home_widget_search_sites_description">A search bar over a row of your sites</string>
+    <string name="home_widget_search_icon_label">Webspace search button</string>
+    <string name="home_widget_search_icon_description">One tap to search or open a site</string>
+    <string name="home_widget_library_label">Webspaces</string>
+    <string name="home_widget_library_description">Every webspace, opened in place, as the library shows them</string>
+    <string name="home_widget_webspace_label">Webspace folder</string>
+    <string name="home_widget_webspace_description">One webspace\'s sites, like a folder</string>
+    <string name="home_widget_folder_tile_label">Webspace tile</string>
+    <string name="home_widget_folder_tile_description">A webspace\'s tile that opens its sites over the home screen</string>
+</resources>

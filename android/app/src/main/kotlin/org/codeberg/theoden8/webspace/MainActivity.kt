@@ -19,6 +19,8 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterShellArgs
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import org.codeberg.theoden8.webspace.homewidget.HomeWidgetChannel
+import org.codeberg.theoden8.webspace.homewidget.WidgetIntents
 
 class MainActivity: FlutterActivity() {
     private var locationPlugin: LocationPlugin? = null
@@ -104,6 +106,7 @@ class MainActivity: FlutterActivity() {
             launch,
             ::shortcutAction,
         )
+        HomeWidgetChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
     }
 
     /** What this activity was launched with: the tile tapped, the adb
@@ -117,11 +120,14 @@ class MainActivity: FlutterActivity() {
             // A tile pinned before shortcut ids carries no shortcutId
             // and was never rewritten, so its id is still the one it
             // was pinned under (HS-017).
+            // A home screen widget is no tile: nothing to point elsewhere.
+            val fromWidget = intent?.getBooleanExtra(WidgetIntents.EXTRA_WIDGET, false) == true
             val shortcutId = intent?.getStringExtra("shortcutId")
-                ?: siteId?.let { "site_$it" }
+                ?: siteId?.takeUnless { fromWidget }?.let { "site_$it" }
             // Drained, or every resume would re-navigate to the pinned site.
             intent?.removeExtra("siteId")
             intent?.removeExtra("shortcutId")
+            intent?.removeExtra(WidgetIntents.EXTRA_WIDGET)
             return siteId?.let { mapOf("siteId" to it, "shortcutId" to shortcutId) }
         }
 
