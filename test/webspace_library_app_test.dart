@@ -536,6 +536,54 @@ void main() {
     },
   );
 
+  testWidgets(
+    'in the legacy design a site\'s top bar held and pulled down goes back to '
+    'the webspace list, and let go short shows the site again (WEBSPACE-008)',
+    (tester) async {
+      final alpha = WebViewModel(
+        initUrl: 'https://alpha.example.test',
+        name: 'Alpha',
+      );
+      await pumpRealApp(
+        tester,
+        sites: [alpha],
+        prefs: {AppPref.legacyDesign.key: true},
+      );
+      await openWebspace(tester, name: 'All');
+      await openSiteFromDrawer(tester, name: 'Alpha');
+      final title = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Alpha'),
+      );
+      final card = find.descendant(
+        of: find.byType(LaunchZoom),
+        matching: find.byType(Material),
+      );
+
+      var finger = await tester.startGesture(tester.getCenter(title));
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await settleRealApp(tester);
+      expect(card, findsOneWidget, reason: 'the hold lifts the site\'s card');
+      await finger.moveBy(const Offset(0, 20));
+      await finger.up();
+      await settleRealApp(tester);
+      expect(card, findsNothing);
+      expect(title, findsOneWidget, reason: 'let go short, the site is back');
+
+      finger = await tester.startGesture(tester.getCenter(title));
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await settleRealApp(tester);
+      await finger.moveBy(const Offset(0, 400));
+      await tester.pump();
+      await finger.up();
+      await settleRealApp(tester);
+      expect(card, findsNothing);
+      expect(find.byType(WebspacesListScreen), findsOneWidget);
+      expect(title, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('the library tab tree opens a nested tab on its site (WEBSPACE-004)', (
     tester,
   ) async {

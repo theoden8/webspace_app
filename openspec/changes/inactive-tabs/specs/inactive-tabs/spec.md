@@ -1307,6 +1307,12 @@ app where the platform lets it, so the gesture never stops answering.
 - **WHEN** the user picks a webspace
 - **THEN** the sidebar shows its header, its sites as squares and Add Site
 
+#### Scenario: Back to Webspaces puts the phone's drawer away
+
+- **GIVEN** a phone with Sidebar chosen, its drawer open over a site
+- **WHEN** the user taps Back to Webspaces in its header
+- **THEN** the webspaces show, with no drawer over them, and the next site opens at the rail
+
 ### Requirement: TAB-037 - The rail opens on hover
 
 With **Expand rail on hover** on (`sidebarExpandOnHover`, off by default), a
