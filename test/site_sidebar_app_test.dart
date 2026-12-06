@@ -278,6 +278,25 @@ void main() {
     expect(tree.host, TabsSheetHost.sidebar);
   });
 
+  testWidgets('TAB-034 the tree lists the site on screen first, the rest in '
+      'their order', (tester) async {
+    await start(tester, prefs: {'sidebarStyle': 'tree'});
+    List<String> listed() => [
+          for (final s
+              in tester.widget<TabsSheet>(find.byType(TabsSheet).first).sites)
+            s.model.name,
+        ];
+    expect(listed(), ['Docs', 'Mail']);
+    await tester.tap(find.descendant(
+      of: find.byType(TabsSheet).first,
+      matching: find.text('Inbox'),
+    ));
+    await settleRealApp(tester);
+    expect(listed(), ['Mail', 'Docs']);
+    expect(tester.widget<TabsSheet>(find.byType(TabsSheet).first).currentIndex,
+        0);
+  });
+
   testWidgets('TAB-033 phone: the rail stays, expand opens the drawer, a pick drops '
       'back to the rail', (tester) async {
     await start(tester, size: phone);

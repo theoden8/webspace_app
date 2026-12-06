@@ -191,17 +191,26 @@ class TabsController {
     return sheetListing(scope: scope);
   }
 
-  /// What the sidebar lists: every site the current webspace shows, one
-  /// with tabs off as a single row that opens it, then the other sites with
+  /// What the sidebar lists: every site the current webspace shows, the
+  /// one on screen first and the rest in their order (TAB-034), one with
+  /// tabs off as a single row that opens it, then the other sites with
   /// tabs, as the sheet lists them (TAB-017), and the way back from the
   /// site on screen.
-  TabsSheetListing sidebarListing() => (
-        sites: _sheetSitesOver(_sites.filteredIndices(), everyInView: true),
-        wayBack: switch (_sites.shown) {
-          final shown? => wayBackFrom(shown),
-          null => null,
-        },
-      );
+  TabsSheetListing sidebarListing() {
+    final current = _sites.current;
+    final view = _sites.filteredIndices();
+    return (
+      sites: _sheetSitesOver([
+        if (view.contains(current)) current!,
+        for (final i in view)
+          if (i != current) i,
+      ], everyInView: true),
+      wayBack: switch (_sites.shown) {
+        final shown? => wayBackFrom(shown),
+        null => null,
+      },
+    );
+  }
 
   List<TabsSheetSite> _sheetSitesOver(List<int> view, {bool everyInView = false}) {
     final shown = view.toSet();
