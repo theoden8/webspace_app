@@ -28,6 +28,7 @@ import 'package:webspace/controllers/site_set_commit.dart';
 import 'package:webspace/controllers/backup_controller.dart';
 import 'package:webspace/widgets/backup_prompts.dart';
 import 'package:webspace/controllers/fullscreen_controller.dart';
+import 'package:webspace/controllers/home_widget_publisher.dart';
 import 'package:webspace/controllers/keyboard_shortcut_controller.dart';
 import 'package:webspace/services/keyboard_shortcuts.dart' show LeavePage;
 import 'package:webspace/controllers/link_controller.dart';
@@ -279,6 +280,8 @@ class _WebSpacePageState extends State<WebSpacePage>
     archive: Archive(),
   );
   late final ShellStore _shell = ShellStore(_sites);
+  late final HomeWidgetPublisher _homeWidgets =
+      HomeWidgetPublisher(sites: _sites, theme: () => _shell.theme);
   final CookieManager _cookieManager = CookieManager();
   late final CookieCommits _cookieCommits = CookieCommits(
     flush: _cookieManager.flush,
@@ -349,6 +352,7 @@ class _WebSpacePageState extends State<WebSpacePage>
     debugWebViewModels = _sites.models;
     WebViewModel.siteLookup = _sites.byId;
     WidgetsBinding.instance.addObserver(this);
+    _shell.onSaved = _homeWidgets.changed;
     AppPref.anyChange.addListener(_onAppPrefChanged);
     debugStartupRestore = _startup.restore();
     _shortcuts.start();
@@ -456,6 +460,7 @@ class _WebSpacePageState extends State<WebSpacePage>
 
   @override
   void dispose() {
+    _homeWidgets.dispose();
     _startup.dispose();
     _entry.dispose();
     _lifecycle.dispose();
@@ -626,6 +631,7 @@ class _WebSpacePageState extends State<WebSpacePage>
     if (isDemoMode) return;
     await _siteStore.save(_sites.models);
     _shortcuts.syncSites();
+    _homeWidgets.changed();
     // Compile the per-site filter-list mask into the engine. Fire-and-forget:
     // it no-ops unless the mask actually moved, and a save must not wait on
     // an engine reparse.
