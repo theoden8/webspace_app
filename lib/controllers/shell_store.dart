@@ -20,6 +20,10 @@ class ShellStore {
 
   final SiteRuntime _sites;
 
+  /// Told after each save, for what reads the saved values outside the app
+  /// (the home screen widgets).
+  void Function()? onSaved;
+
   AppThemeSettings _theme = const AppThemeSettings();
 
   /// The app's theme; every site's webview follows it unless the site sets
@@ -77,6 +81,7 @@ class ShellStore {
     if (isDemoMode) return;
     SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setInt('themeSettings', theme.toStorageIndex());
+    onSaved?.call();
   }
 
   Future<void> saveGlobalUserScripts() async {
@@ -145,6 +150,7 @@ class ShellStore {
       archivedSiteIds: archivedSiteIds,
     ).map((webspace) => jsonEncode(webspace.toJson())).toList();
     await prefs.setStringList('webspaces', webspacesJson);
+    onSaved?.call();
   }
 
   Future<void> saveSelectedWebspaceId() async {
@@ -155,6 +161,7 @@ class ShellStore {
     } else {
       await prefs.remove('selectedWebspaceId');
     }
+    onSaved?.call();
   }
 
   /// Reads the webspaces into the runtime, "All" first.
