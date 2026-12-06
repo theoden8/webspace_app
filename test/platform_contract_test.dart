@@ -12,7 +12,7 @@ List<List<String>> _rows(String tsv) => [
 ];
 
 String _printed({
-  Map<PlatformCall, List<ForkCall>>? forks,
+  Map<PlatformCall, Fork>? forks,
   Iterable<ActivationStep> awaiting = ActivationStep.values,
 }) => platformContract(
   forks: forks ?? declaredForks,
@@ -21,7 +21,7 @@ String _printed({
 );
 
 void main() {
-  test('every fork call the model awaits is a row, with the refusals its steps take', () {
+  test('every fork call the model awaits is a row, with what the app makes of its failure', () {
     final rows = _rows(_printed());
     expect({for (final r in rows) r.first}, {for (final c in declaredForks.keys) c.name});
     expect(rows.where((r) => r.first == 'cookieSet'), [
@@ -29,7 +29,7 @@ void main() {
         'cookieSet',
         'com.pichillilorenzo/flutter_inappwebview_cookiemanager',
         'setCookie',
-        'CookieJarFailure',
+        'refused:CookieJarFailure',
         'android,ios,macos,linux',
       ],
     ]);
@@ -37,7 +37,9 @@ void main() {
       ('getAllCookies', 'ios,macos'),
       ('getCookies', 'android,linux'),
     ]);
-    expect(rows.singleWhere((r) => r.first == 'headlessClose')[3], 'HeadlessCloseFailure');
+    expect(rows.singleWhere((r) => r.first == 'headlessClose')[3], 'refused:HeadlessCloseFailure');
+    expect(rows.singleWhere((r) => r.first == 'headlessOpen')[3], 'reported');
+    expect(rows.singleWhere((r) => r.first == 'webViewClearCache')[3], 'absorbed');
     expect(rows.singleWhere((r) => r.first == 'webViewPause')[4], 'ios');
   });
 
@@ -60,9 +62,31 @@ void main() {
     expect(
       () => _printed(forks: {
         ...declaredForks,
-        PlatformCall.cookiesGetAll: [...PlatformCall.cookiesGetAll.fork, twice],
+        PlatformCall.cookiesGetAll: Fork(
+          [...PlatformCall.cookiesGetAll.fork!.crossings, twice],
+          onError: ForkError.refused,
+        ),
       }),
       throwsA(isA<StateError>().having((e) => e.message, 'message', contains('twice'))),
+    );
+  });
+
+  test('a failure declared otherwise than the tables take it is refused', () {
+    Fork declaring(PlatformCall call, {required ForkError onError}) =>
+        Fork(call.fork!.crossings, onError: onError);
+    expect(
+      () => _printed(forks: {
+        ...declaredForks,
+        PlatformCall.cookieSet: declaring(PlatformCall.cookieSet, onError: ForkError.absorbed),
+      }),
+      throwsA(isA<StateError>().having((e) => e.message, 'message', contains('CookieJarFailure'))),
+    );
+    expect(
+      () => _printed(forks: {
+        ...declaredForks,
+        PlatformCall.headlessOpen: declaring(PlatformCall.headlessOpen, onError: ForkError.refused),
+      }),
+      throwsA(isA<StateError>().having((e) => e.message, 'message', contains('no step has a Refused arm'))),
     );
   });
 }
