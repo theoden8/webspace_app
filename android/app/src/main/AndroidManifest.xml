@@ -102,6 +102,104 @@
             android:name=".ScreenShareService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
+        <!-- HSW-*: the home screen widgets. Each provider draws from the
+             snapshot the app writes; a tap opens MainActivity as a pinned
+             shortcut does, or one of the light screens below. -->
+        <receiver
+            android:name=".homewidget.SearchBarWidget"
+            android:exported="false"
+            android:label="@string/home_widget_search_bar_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_search_bar" />
+        </receiver>
+        <receiver
+            android:name=".homewidget.SearchSitesWidget"
+            android:exported="false"
+            android:label="@string/home_widget_search_sites_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_search_sites" />
+        </receiver>
+        <receiver
+            android:name=".homewidget.SearchIconWidget"
+            android:exported="false"
+            android:label="@string/home_widget_search_icon_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_search_icon" />
+        </receiver>
+        <receiver
+            android:name=".homewidget.LibraryWidget"
+            android:exported="false"
+            android:label="@string/home_widget_library_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_library" />
+        </receiver>
+        <receiver
+            android:name=".homewidget.WebspaceWidget"
+            android:exported="false"
+            android:label="@string/home_widget_webspace_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_webspace" />
+        </receiver>
+        <receiver
+            android:name=".homewidget.FolderTileWidget"
+            android:exported="false"
+            android:label="@string/home_widget_folder_tile_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_folder_tile" />
+        </receiver>
+        <service
+            android:name=".homewidget.HomeWidgetListService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+        <activity
+            android:name=".homewidget.WidgetSearchActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="singleTask"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
+        <activity
+            android:name=".homewidget.WidgetFolderActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="singleTask"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity
+            android:name=".homewidget.WidgetConfigureActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
