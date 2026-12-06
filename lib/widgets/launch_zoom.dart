@@ -3,6 +3,8 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:webspace/screens/add_site.dart' show UnifiedFaviconImage;
+import 'package:webspace/services/background_log.dart';
+import 'package:webspace/services/log_service.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/widgets/container_mark.dart';
@@ -145,13 +147,21 @@ class LaunchZoomState extends State<LaunchZoom> with TickerProviderStateMixin {
       _over = null;
       _fadeScales = false;
     });
+    void note(String step) =>
+        BackgroundLog.instance.record(LogTag.shortcut, message: 'Card: $step');
+    note('up');
     var finished = false;
     final showing = to.show().whenComplete(() => finished = true);
     await _hold(until: () => finished && to.shown());
+    note(finished && to.shown()
+        ? 'the site is on screen, fading'
+        : 'cap ran out (switch ${finished ? 'finished' : 'running'}, '
+            'site ${to.shown() ? '' : 'not '}on screen), fading');
     if (mounted && !ReducedMotion.of(context)) {
       await _play(_fade.reverse());
     }
     _done();
+    note('gone');
     await showing;
   }
 

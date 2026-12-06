@@ -27,6 +27,10 @@ import AppIntents
     private var raised = 0
     private var observers: [NSObjectProtocol] = []
 
+    /// Each step, for the background log; set by the plugin once its channel
+    /// is up.
+    var trace: (String) -> Void = { _ in }
+
     init() {
       let center = NotificationCenter.default
       observers = [
@@ -41,7 +45,22 @@ import AppIntents
           guard let scene = note.object as? UIWindowScene else { return }
           self?.enter(scene)
         },
+        center.addObserver(
+          forName: UIScene.didActivateNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+          guard let self else { return }
+          self.trace("scene active, native cover \(self.view == nil ? "down" : "up")")
+        },
       ]
+    }
+
+    private var state: String {
+      switch UIApplication.shared.applicationState {
+      case .active: return "active"
+      case .inactive: return "inactive"
+      case .background: return "background"
+      @unknown default: return "unknown"
+      }
     }
 
     deinit {
@@ -57,20 +76,28 @@ import AppIntents
       guard app.applicationState != .active,
         let scene = app.connectedScenes.lazy.compactMap({ $0 as? UIWindowScene }).first,
         raise(over: scene)
-      else { return }
+      else {
+        trace("launch stored, app \(state), native cover \(view == nil ? "not raised" : "already up")")
+        return
+      }
+      trace("launch stored, app \(state), native cover raised")
       app.requestSceneSessionRefresh(scene.session)
     }
 
     private func enter(_ scene: UIWindowScene) {
+      let pending = AppGroup.defaults?.string(forKey: AppGroup.pendingShortcutSiteIdKey) != nil
+      trace(
+        "scene entering foreground, launch \(pending ? "pending" : "not pending"), "
+          + "native cover \(view == nil ? "down" : "up")")
       if view == nil {
-        guard AppGroup.defaults?.string(forKey: AppGroup.pendingShortcutSiteIdKey) != nil,
-          raise(over: scene)
-        else { return }
+        guard pending, raise(over: scene) else { return }
+        trace("native cover raised on entry")
       }
       raised += 1
       let mine = raised
       DispatchQueue.main.asyncAfter(deadline: .now() + Self.cap) { [weak self] in
-        guard let self, self.raised == mine else { return }
+        guard let self, self.raised == mine, self.view != nil else { return }
+        self.trace("native cover's cap ran out")
         self.lift()
       }
     }
@@ -86,6 +113,7 @@ import AppIntents
     }
 
     func lift() {
+      if view != nil { trace("native cover lifted, app \(state)") }
       view?.removeFromSuperview()
       view = nil
     }
@@ -129,6 +157,9 @@ class ShortcutsPlugin: NSObject {
     self.channel.setMethodCallHandler { [weak self] call, result in
       self?.handle(call: call, result: result)
     }
+    #if !canImport(FlutterMacOS)
+      cover.trace = { [weak self] step in self?.channel.invokeMethod("trace", arguments: step) }
+    #endif
     pendingObserver = NotificationCenter.default.addObserver(
       forName: Self.launchPending, object: nil, queue: .main
     ) { [weak self] _ in
