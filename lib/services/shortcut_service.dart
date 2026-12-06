@@ -6,7 +6,9 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show compute, visibleForTesting;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/services.dart';
+import 'package:webspace/services/background_log.dart';
 import 'package:webspace/services/channel_reply.dart';
+import 'package:webspace/services/log_service.dart';
 import 'package:webspace/services/launcher_tile_engine.dart';
 import 'package:webspace/services/startup_restore_engine.dart'
     show TileUpdate;
@@ -166,7 +168,13 @@ class ShortcutService {
   static Stream<void> followLaunches() {
     if (appIntents) {
       _channel.setMethodCallHandler((call) async {
-        if (call.method == 'launchPending') _pending.add(null);
+        switch (call) {
+          case MethodCall(method: 'launchPending'):
+            _pending.add(null);
+          case MethodCall(method: 'trace', arguments: final String step):
+            BackgroundLog.instance
+                .record(LogTag.shortcut, message: 'iOS: $step');
+        }
       });
     }
     return _pending.stream;
@@ -181,6 +189,8 @@ class ShortcutService {
   static Future<void> launchCovered() async {
     if (!hostIsIOS) return;
     await SchedulerBinding.instance.endOfFrame;
+    BackgroundLog.instance.record(LogTag.shortcut,
+        message: 'Frame drawn, iOS asked to lift its cover');
     switch (await _channel.ask<void>('launchCovered')) {
       case Answered() || PlatformRefused() || NoPlugin():
         return;

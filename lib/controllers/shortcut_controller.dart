@@ -343,10 +343,16 @@ class ShortcutController implements HomeShortcutsHost {
     if (!_sites.models.contains(site)) return;
     // KIOSK-001: a kiosk site locks the shell; any other clears the lock.
     _host.kioskLocked = site.effectiveKioskMode;
+    BackgroundLog.instance.record(LogTag.shortcut,
+        message: 'Switching to the shortcut\'s site, '
+            '${site == _sites.shown ? 'already' : 'not yet'} on screen');
     await _host.enter(site, show: () async {
       await _host.resetHomeOnLaunch(site);
       if (!_host.mounted || site == _sites.shown) return;
       await _host.activate(site);
+      BackgroundLog.instance.record(LogTag.shortcut,
+          message: 'Switch to the shortcut\'s site done, '
+              '${site == _sites.shown ? 'on screen' : 'not on screen'}');
     });
     if (!_host.mounted) return;
     // FS-008, after the activation exited full screen for a non-full-screen
