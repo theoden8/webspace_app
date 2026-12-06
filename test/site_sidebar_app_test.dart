@@ -294,6 +294,24 @@ void main() {
     expect(appSite('Docs').activeTabId, TabId('Docst1'));
   });
 
+  testWidgets('TAB-036 phone: Back to Webspaces puts the drawer away, so '
+      'the next site opens at the rail', (tester) async {
+    await start(tester, size: phone);
+    await tester.tap(find.byTooltip('Expand the sidebar'));
+    await settleRealApp(tester);
+    await tester.tap(find.descendant(
+      of: find.byType(SiteSidebar),
+      matching: find.text('Back to Webspaces'),
+    ));
+    await settleRealApp(tester);
+    expect(find.byType(SiteSidebar), findsNothing);
+
+    await openSiteFromDrawer(tester, name: 'Mail');
+    expect(find.byType(SidebarSquares), findsNothing,
+        reason: 'the drawer went with the page it was over');
+    expect(find.byType(SidebarRail), findsOneWidget);
+  });
+
   testWidgets('TAB-033: a narrow window shows the rail and keeps the state; '
       'widening opens it again', (tester) async {
     await start(tester);

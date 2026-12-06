@@ -998,7 +998,7 @@ class _WebSpacePageState extends State<WebSpacePage>
     final currentModel = _sites.shown;
     final tint = currentModel?.barTint?.color;
     return CardHandle(
-      onHold: currentModel == null || _kioskLocked || !_libraryDesign
+      onHold: currentModel == null || _kioskLocked
           ? null
           : (at) => _launchZoom.currentState?.hold(currentModel,
               at: at, to: _library(currentModel), back: _siteOnScreen(currentModel)),
@@ -1226,6 +1226,7 @@ class _WebSpacePageState extends State<WebSpacePage>
 
   /// Back to the webspaces: from the drawer, the grid button or a held card.
   Future<void> _toLibrary() async {
+    _sidebar.closeDrawer();
     await _activation.activate(null);
     if (!mounted) return;
     _rebuild();
@@ -1234,7 +1235,8 @@ class _WebSpacePageState extends State<WebSpacePage>
     if (mounted) _scaffoldKey.currentState?.closeDrawer();
   }
 
-  /// The library [site]'s card returns to, landing in its icon there.
+  /// The library [site]'s card returns to, landing in its icon there; the
+  /// legacy design's webspace list has none, so the card fades there.
   CardLanding _library(WebViewModel site) => (
         show: _toLibrary,
         shown: () => _sites.shown == null,
@@ -1466,8 +1468,9 @@ class _WebSpacePageState extends State<WebSpacePage>
       children: [
         _buildMainTree(context, webviewIsVisible: webviewIsVisible),
         _entry.view(),
-        if (_libraryDesign)
-          LaunchZoom(key: _launchZoom, sites: _sites.models, area: _siteArea),
+        // The legacy design lifts a held top bar's card too, over its
+        // webspace list (WEBSPACE-008).
+        LaunchZoom(key: _launchZoom, sites: _sites.models, area: _siteArea),
         // Snapshot-time mask: an opaque surface overlays everything so the
         // task-switcher / recents preview never captures archive content
         // (ARCH-009). Only the painted output is replaced.
