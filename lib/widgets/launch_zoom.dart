@@ -535,6 +535,9 @@ class _CardHandleState extends State<CardHandle> {
     return Listener(
       onPointerDown: (event) => _pointer = event.pointer,
       child: GestureDetector(
+        // A pull carried by the finger, which no assistive action can
+        // make; the site menu's Back to Webspaces is its equivalent.
+        excludeFromSemantics: true,
         onLongPressStart: (details) {
           final pointer = _pointer;
           final hold = onHold(details.globalPosition);
