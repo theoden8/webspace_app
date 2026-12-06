@@ -125,6 +125,24 @@ void main() {
     expect(drawer, findsNothing);
   });
 
+  testWidgets('TAB-036 on a phone Back to Webspaces closes the sidebar over '
+      'the page, as it closed the drawer', (tester) async {
+    await start(tester, size: const Size(390, 844));
+    final drawer = find.byType(SidebarSquares);
+    await tester.tap(inSidebar(find.text('Docs')));
+    await settleRealApp(tester);
+    await attachWebViews(tester);
+    await tester.tap(find.byTooltip('Expand the sidebar'));
+    await settleRealApp(tester);
+    expect(drawer, findsOneWidget);
+
+    await tester.tap(inSidebar(find.text('Back to Webspaces')));
+    await settleRealApp(tester);
+    expect(find.byType(WebspacesListScreen), findsOneWidget);
+    expect(drawer, findsNothing,
+        reason: 'the webspace list shows, not the sidebar over it');
+  });
+
   testWidgets('TAB-036 a hidden sidebar keeps its arrow tab, never the old '
       'drawer, and the tab brings it back', (tester) async {
     await start(tester);

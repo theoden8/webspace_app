@@ -1226,6 +1226,7 @@ class _WebSpacePageState extends State<WebSpacePage>
 
   /// Back to the webspaces: from the drawer, the grid button or a held card.
   Future<void> _toLibrary() async {
+    _sidebar.closeDrawer();
     await _activation.activate(null);
     if (!mounted) return;
     _rebuild();
