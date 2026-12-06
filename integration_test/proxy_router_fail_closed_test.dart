@@ -34,6 +34,7 @@ import 'package:webspace/web_view_model.dart';
 import 'package:webspace/widgets/unproxied_block.dart';
 
 import 'helpers/proxy_upstreams.dart';
+import 'helpers/ui.dart';
 import 'secure_storage_fake.dart';
 
 String timeline({required RecordingUpstream a, required RecordingUpstream b}) =>
@@ -89,6 +90,7 @@ void main() {
       name: 'Direct C',
     );
     SharedPreferences.setMockInitialValues({
+      ...siteDrawerPrefs,
       'webViewModels': [
         for (final site in [siteA, siteB, siteC]) jsonEncode(site.toJson()),
       ],

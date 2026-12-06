@@ -188,11 +188,13 @@ void main() {
       }
     }
 
+    final webspaces = find.byKey(const ValueKey(WebspaceId.all));
+
     Future<void> activateSite() async {
       // Drawer opens over the lazy IndexedStack placeholder (no live webview
       // yet), so pumping to animate it is safe.
       log('activate: open drawer');
-      await tester.tap(find.byKey(const ValueKey(WebspaceId.all)));
+      await tester.tap(webspaces);
       await pumpFor(tester, total: const Duration(seconds: 2));
       final tile = find.text(_siteName);
       expect(tile, findsOneWidget,
@@ -220,6 +222,7 @@ void main() {
     app.main();
     // No webview is live until the site is activated, so pumping the boot
     // UI is safe.
+    await pumpUntilFound(tester, finder: webspaces);
     await pumpFor(tester, total: const Duration(seconds: 5));
     log('run1: booted');
 
@@ -269,6 +272,7 @@ void main() {
     // so disposing the run-1 platform view inside pumpWidget doesn't block.
     log('run2: pumpWidget(WebSpaceApp) restart');
     await tester.pumpWidget(const WebSpaceApp(launch: ProcessLaunch.user));
+    await pumpUntilFound(tester, finder: webspaces);
     await pumpFor(tester, total: const Duration(seconds: 5));
     log('run2: restarted');
 

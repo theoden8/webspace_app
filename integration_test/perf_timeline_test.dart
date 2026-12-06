@@ -80,7 +80,7 @@ void main() {
       WebViewModel(initUrl: '$base/gamma', name: 'Gamma'),
     ];
     SharedPreferences.setMockInitialValues(<String, Object>{
-      'legacyDesign': true,
+      ...siteDrawerPrefs,
       'webViewModels': [for (final s in sites) jsonEncode(s.toJson())],
       'webspaces': [jsonEncode(Webspace.all().toJson())],
     });

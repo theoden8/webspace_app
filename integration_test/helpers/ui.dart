@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:webspace/settings/app_prefs.dart';
+import 'package:webspace/settings/navigation_choices.dart';
 import 'package:webspace/web_view_model.dart';
 
 /// Pumps frames in 100ms slices for [total]. pumpAndSettle deadlocks once a
@@ -8,6 +10,20 @@ import 'package:webspace/web_view_model.dart';
 Future<void> pumpFor(WidgetTester tester, {required Duration total}) async {
   final deadline = DateTime.now().add(total);
   while (DateTime.now().isBefore(deadline)) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Pumps 100ms slices until [finder] finds a widget, for at most [timeout].
+/// A boot waits on this rather than a fixed time: a macOS runner can hold
+/// the app's first build for 30 seconds.
+Future<void> pumpUntilFound(
+  WidgetTester tester, {
+  required Finder finder,
+  Duration timeout = const Duration(seconds: 60),
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (finder.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {
     await tester.pump(const Duration(milliseconds: 100));
   }
 }
@@ -50,6 +66,16 @@ class RealWait {
     return ok;
   }
 }
+
+/// The prefs a suite seeds to keep the site drawer [openSiteDrawer] opens:
+/// the legacy design with the strip, hidden, since wherever the sidebar is
+/// the navigation it takes the drawer's place (TAB-036). The widget tests'
+/// `pumpRealApp` seeds the same layout.
+Map<String, Object> get siteDrawerPrefs => {
+      AppPref.legacyDesign.key: true,
+      AppPref.siteNavigation.key: SiteNavigation.strip.name,
+      AppPref.siteStripHidden.key: true,
+    };
 
 /// Opens the site drawer through the app bar's menu button, or through the
 /// first Scaffold that has a drawer when the bar shows none, retrying while a

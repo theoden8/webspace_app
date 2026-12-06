@@ -43,6 +43,7 @@ import 'package:webspace/settings/proxy.dart';
 import 'package:webspace/web_view_model.dart';
 
 import 'helpers/proxy_upstreams.dart';
+import 'helpers/ui.dart';
 import 'secure_storage_fake.dart';
 
 void main() {
@@ -81,6 +82,7 @@ void main() {
       ),
     );
     SharedPreferences.setMockInitialValues({
+      ...siteDrawerPrefs,
       'webViewModels': [
         jsonEncode(siteA.toJson()),
         jsonEncode(siteB.toJson()),

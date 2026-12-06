@@ -201,6 +201,7 @@ void main() {
     _Launch? launch,
   }) {
     SharedPreferences.setMockInitialValues({
+      ...siteDrawerPrefs,
       'webViewModels': [for (final s in sites) jsonEncode(s.toJson())],
       // A shortcut launch enters fullscreen by default (FS-008), which hides
       // the app bar the menu assertions need.

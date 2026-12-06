@@ -27,6 +27,7 @@ import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/web_view_model.dart';
 
 import 'helpers/proxy_upstreams.dart';
+import 'helpers/ui.dart';
 import 'secure_storage_fake.dart';
 
 void main() {
@@ -41,6 +42,7 @@ void main() {
     upstreamA = await RecordingUpstream.start('A');
     upstreamB = await RecordingUpstream.start('B');
     SharedPreferences.setMockInitialValues({
+      ...siteDrawerPrefs,
       'webViewModels': [
         for (final (id, upstream) in [('one-rule-a', upstreamA), ('one-rule-b', upstreamB)])
           jsonEncode(WebViewModel(
