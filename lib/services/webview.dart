@@ -633,6 +633,7 @@ class WebViewFactory {
       desktopMode: desktopMode,
     )
       ..transparentBackground = backdrop.transparent
+      ..navigationGestureBackdropColor = backdrop.swipePane
       // The app's link sheet includes the tab action. On iOS the fork hides
       // WebKit's own link menu for this (-webkit-touch-callout: none on the
       // top document's links), so the long-press hit test reaches us.
