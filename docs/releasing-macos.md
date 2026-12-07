@@ -67,7 +67,25 @@ WEBSPACE_CODE_SIGN_IDENTITY = Apple Development
 ```
 
 That is only for running a properly entitled build during development. The
-release artifacts are signed after the build:
+release artifacts are signed after the build. Keep their paths beside it in
+`macos/Runner/Configs/Signing.local.env` (gitignored), which the script reads:
+
+```bash
+DEVID_APP_PROFILE=~/profiles/devid-app.provisionprofile
+DEVID_EXT_PROFILE=~/profiles/devid-ext.provisionprofile
+MAS_APP_PROFILE=~/profiles/appstore-app.provisionprofile
+MAS_EXT_PROFILE=~/profiles/appstore-ext.provisionprofile
+NOTARY_PROFILE=webspace-notary
+```
+
+Then one command builds and signs each channel:
+
+```bash
+./scripts/sign_macos.sh devid --build   # -> build/macos/*.zip, *.dmg
+./scripts/sign_macos.sh mas --build     # -> build/macos/*.pkg
+```
+
+Without the file, or to override it, pass the same values as variables:
 
 ```bash
 # Developer ID: hardened runtime, notarized, stapled -> build/macos/*.zip, *.dmg
