@@ -321,36 +321,37 @@ membership to the webspace editor.
 
 ---
 
-### Requirement: EDIT-012 - Choose a New Site's Webspaces As It Is Added
+### Requirement: EDIT-012 - Add a Site Where It Belongs
 
 With Alternative design enabled, a site SHALL be addable from the library's
-home screen as well as from inside a folder: the home's add button SHALL offer
-adding a site and creating a webspace. The Add Site screen SHALL list every
-named webspace, marked when the site will join it, starting with the folder
-it was opened from marked, or none from the home screen or "All". The new site
-SHALL join exactly the webspaces marked when it is added, at the end of each,
-and not the selected webspace unless it is marked. In Legacy design,
-the screen SHALL list no webspaces and the new site SHALL join the selected
-webspace, as before.
+home screen as well as from inside a folder, on one address line that opens in
+place, not on a screen of its own: the home's add button SHALL offer adding a
+site and creating a webspace, and Add Site SHALL turn the home's search field
+into the line; a folder's add button SHALL open the line under the folder's
+title. The new site SHALL join the named webspace whose folder it was added
+from, at its end, or none from the home screen or "All", and not the selected
+webspace otherwise. In Legacy design, the line SHALL open on the Add Site
+screen and the new site SHALL join the selected webspace, as before.
 
-#### Scenario: Add a site from the home screen into a webspace
+#### Scenario: Add a site from the home screen
 
 **Given** Alternative design is on, with webspaces Work and Personal
-**When** the user taps the home's add button, chooses Add Site, marks Personal and adds a site
-**Then** the new site is in Personal and in no other named webspace
-**And** the membership survives a restart
+**When** the user taps the home's add button, chooses Add Site, types an address and presses Enter
+**Then** the new site is in no named webspace
+**And** the line closes and the search field is back
 
 #### Scenario: Add a site from inside a folder
 
 **Given** the Work folder is open
-**When** the user taps its Add Site button
-**Then** the Add Site screen starts with Work marked
+**When** the user taps its Add Site button and adds a site on the line under its title
+**Then** the new site is in Work and in no other named webspace
+**And** the membership survives a restart
 
 #### Scenario: Add a site from the sidebar
 
 **Given** Alternative design is on, with the sidebar listing the Work webspace
-**When** the user taps the sidebar's Add Site button
-**Then** the Add Site screen starts with Work marked
+**When** the user taps the sidebar's Add Site button and adds a site on its line
+**Then** the new site is in Work and in no other named webspace
 
 ---
 

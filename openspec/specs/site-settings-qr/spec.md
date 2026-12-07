@@ -243,7 +243,7 @@ returning intrinsic dimensions").
 
 ### Requirement: QR-006 - Receiver UI (Add Site)
 
-The Add Site screen SHALL offer a QR-scan / QR-paste path that creates
+The add-site line SHALL offer a QR-scan / QR-paste path that creates
 a new site from a decoded payload.
 
 #### Scenario: QR icon on the URL field

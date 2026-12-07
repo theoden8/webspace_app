@@ -72,19 +72,19 @@ class _Prompts implements SiteEditingPrompts, ShortcutPrompts {
 
   List<Webspace>? offered;
 
-  /// What the add-site screen answers, and what it was offered.
+  /// What the add-site screen answers, and the webspaces it was told the
+  /// site joins.
   SiteAddition? addition;
-  ({List<Webspace> spaces, Set<WebspaceId> picked})? addOffer;
+  Set<WebspaceId>? addPicked;
   List<String>? existingUrls;
 
   @override
   Future<SiteAddition?> addSite({
     String? initialUrl,
-    required List<Webspace> spaces,
     required Set<WebspaceId> picked,
     required List<String> existingUrls,
   }) async {
-    addOffer = (spaces: spaces, picked: picked);
+    addPicked = picked;
     this.existingUrls = existingUrls;
     return addition;
   }
@@ -354,16 +354,15 @@ void main() {
     Map<String, dynamic> added() =>
         {'url': 'https://new.example/', 'name': 'New', 'incognito': false};
 
-    test('the screen is offered every named webspace, starting in the one '
-        'it is added from', () async {
+    test('the screen is told the site joins the webspace it is added from',
+        () async {
       final prompts = _Prompts(null);
       await controller(prompts).addSite(into: home.id);
-      expect(prompts.addOffer?.spaces, [work, home]);
-      expect(prompts.addOffer?.picked, {home.id});
+      expect(prompts.addPicked, {home.id});
       await controller(prompts).addSite(into: WebspaceId.all);
-      expect(prompts.addOffer?.picked, isEmpty, reason: 'All holds it anyway');
+      expect(prompts.addPicked, isEmpty, reason: 'All holds it anyway');
       await controller(prompts).addSite();
-      expect(prompts.addOffer?.picked, isEmpty, reason: 'from the home');
+      expect(prompts.addPicked, isEmpty, reason: 'from the home');
       expect(host.commits, isEmpty, reason: 'closed, nothing is added');
     });
 
@@ -376,7 +375,7 @@ void main() {
       expect(prompts.existingUrls, hasLength(sites.models.length));
     });
 
-    test('the site joins the webspaces picked on the screen', () async {
+    test('the site joins the webspaces its answer names', () async {
       final prompts = _Prompts(null)
         ..addition = (site: added(), spaces: {home.id});
       await controller(prompts).addSite(into: work.id);

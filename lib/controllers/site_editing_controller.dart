@@ -18,18 +18,17 @@ import 'package:webspace/webspace_model.dart';
 import 'package:webspace/widgets/edit_site_dialog.dart' show SiteEdit;
 
 /// What the site editing flows ask the user.
-/// The add-site screen's answer, a map with `url`, `name`, `incognito` and
+/// The add-site line's answer, a map with `url`, `name`, `incognito` and
 /// `htmlContent`, or with `qrSettings` from the scanner; and the named
-/// webspaces picked there for the new site, null where none were offered.
+/// webspaces the new site joins, null for the selected one (legacy design).
 typedef SiteAddition = ({Map<String, dynamic> site, Set<WebspaceId>? spaces});
 
 abstract interface class SiteEditingPrompts {
-  /// [spaces] are the named webspaces the new site may join and [picked]
-  /// those it starts in; [existingUrls] the homes of the sites already
-  /// added; null when closed.
+  /// [picked] are the named webspaces the new site joins where the design
+  /// lets it choose; [existingUrls] the homes of the sites already added;
+  /// null when closed.
   Future<SiteAddition?> addSite({
     String? initialUrl,
-    required List<Webspace> spaces,
     required Set<WebspaceId> picked,
     required List<String> existingUrls,
   });
@@ -140,12 +139,18 @@ class SiteEditingController {
     } else {
       addition = await _prompts.addSite(
         initialUrl: initialUrl,
-        spaces: [for (final ws in _sites.webspaces) if (!ws.isAll) ws],
         picked: {if (into != null && into != WebspaceId.all) into},
         existingUrls: [for (final site in _sites.models) site.initUrl],
       );
     }
     if (addition == null || !_host.mounted) return;
+    await add(addition, unattended: deepLinkQrSettings != null);
+  }
+
+  /// Creates the site [addition] answers for, as the library's inline form
+  /// gives it; [unattended] where the app, not the user, asked for it, so it
+  /// does not go on screen.
+  Future<void> add(SiteAddition addition, {bool unattended = false}) async {
     final result = addition.site;
 
     final stateSetter = _host.rebuild;
@@ -194,8 +199,7 @@ class SiteEditingController {
       }
     }
 
-    await registerSite(model,
-        activate: deepLinkQrSettings == null, joins: addition.spaces);
+    await registerSite(model, activate: !unattended, joins: addition.spaces);
   }
 
   Future<void> editSite(WebViewModel model) async {

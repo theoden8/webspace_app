@@ -5,6 +5,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:webspace/controllers/site_editing_controller.dart'
+    show SiteAddition;
 import 'package:image/image.dart' as image;
 import 'package:webspace/screens/webspace_library.dart';
 import 'package:webspace/theme/app_theme.dart';
@@ -63,7 +65,7 @@ class _LibraryHarnessState extends State<_LibraryHarness> {
   var settingsOpened = 0;
   final tabsScopes = <WebspaceId>[];
   final siteMoves = <(int, int)>[];
-  final addedInto = <WebspaceId?>[];
+  final added = <SiteAddition>[];
   var webspacesAdded = 0;
   WebViewModel? menuFor;
 
@@ -121,7 +123,7 @@ class _LibraryHarnessState extends State<_LibraryHarness> {
             );
           },
           onReorderSite: (from, {required to}) => siteMoves.add((from, to)),
-          onAddSite: ({required into}) => addedInto.add(into),
+          onSiteAdded: added.add,
           onShowTabs: tabsScopes.add,
           onOpenSettings: () async => settingsOpened++,
           accentColor: AccentColor.blue,

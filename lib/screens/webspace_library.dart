@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:webspace/theme/accent_theme.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
+import 'package:webspace/controllers/site_editing_controller.dart'
+    show SiteAddition;
+import 'package:webspace/screens/add_site.dart' show AddSiteLine;
 import 'package:webspace/services/reentry_guard.dart';
 import 'package:webspace/services/webspace_selection_engine.dart';
 import 'package:webspace/settings/app_prefs.dart';
@@ -70,7 +73,7 @@ class WebspaceLibrary extends StatefulWidget {
     required this.onOpenSite,
     required this.onSiteMenu,
     required this.onReorderSite,
-    required this.onAddSite,
+    required this.onSiteAdded,
     required this.onShowTabs,
     required this.onOpenSettings,
     required this.accentColor,
@@ -100,9 +103,9 @@ class WebspaceLibrary extends StatefulWidget {
   onSiteMenu;
   final void Function(int from, {required int to})? onReorderSite;
 
-  /// A new site, started in the webspace [into] it is added from; null from
-  /// the home screen, where it starts in none but All (EDIT-012).
-  final void Function({required WebspaceId? into}) onAddSite;
+  /// A new site, answered on the add-site line, in the webspace it is added
+  /// from; from the home screen, in none but All (EDIT-012).
+  final ValueChanged<SiteAddition> onSiteAdded;
 
   /// The tab tree of every site [scope] holds: all sites from the home
   /// header, the open folder's from its panel.
@@ -120,6 +123,10 @@ class WebspaceLibrary extends StatefulWidget {
 class WebspaceLibraryState extends State<WebspaceLibrary>
     with TickerProviderStateMixin {
   final _search = TextEditingController();
+
+  /// The add-site line, and the webspace it adds into (null: the home's);
+  /// null while none is open.
+  _Adding? _adding;
   final _settings = ReentryGuard();
   late final AnimationController _panel;
   late final CurvedAnimation _growth;
@@ -438,12 +445,22 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
                 horizontal: Spacing.lg,
                 vertical: Spacing.sm,
               ),
-              child: Row(
-                children: [
-                  Expanded(child: _searchField(context)),
-                  const SizedBox(width: Spacing.sm),
-                  _LayoutSwitch(layout: _homeLayout),
-                ],
+              child: AnimatedSize(
+                duration: Motion.settle,
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: switch (_adding) {
+                  final adding? when adding.into == null => _addLine(
+                    adding: adding,
+                  ),
+                  _ => Row(
+                    children: [
+                      Expanded(child: _searchField(context)),
+                      const SizedBox(width: Spacing.sm),
+                      _LayoutSwitch(layout: _homeLayout),
+                    ],
+                  ),
+                },
               ),
             ),
             Expanded(
@@ -676,6 +693,12 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
       math.min(size.width - Spacing.lg * 2, LibraryStyle.panelMaxWidth);
 
   /// An open folder's top bar's height.
+  /// The add-site line open under a folder's title, with its padding.
+  double _addLineExtent(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(16) * 1.5 +
+      2 * Spacing.lg +
+      2 * Spacing.sm;
+
   double _panelHeader(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
     return Spacing.lg +
@@ -729,11 +752,13 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
     double tall(LibraryPlacement placement) =>
         level.height(placement, count: math.max(1, count), width: width);
     final dots = widget.webspaces.length > 1 ? LibraryStyle.pageDots : 0;
+    final room = _panelRoom(context, size: size);
     final height = math.min(
       _panelHeader(context) +
+          (_adding?.into != null ? _addLineExtent(context) : 0) +
           lerpDouble(tall(placing.from), tall(placing.to), placing.at)! +
           dots,
-      _panelRoom(context, size: size),
+      room,
     );
     return Rect.fromLTWH(
       (size.width - width) / 2,
@@ -935,7 +960,7 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
                 _LayoutSwitch(layout: _folderLayout),
                 IconButton(
                   tooltip: loc.homeAddSite,
-                  onPressed: () => widget.onAddSite(into: webspace.id),
+                  onPressed: () => _startAdding(into: webspace.id),
                   icon: const Icon(Icons.add),
                   color: theme.colorScheme.primary,
                 ),
@@ -948,6 +973,16 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
             ),
           ),
         ),
+        if (_adding case final adding? when adding.into == webspace.id)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Spacing.lg,
+              Spacing.sm,
+              Spacing.lg,
+              Spacing.sm,
+            ),
+            child: _addLine(adding: adding),
+          ),
         Expanded(
           child: order.isEmpty
               ? _empty(context, message: loc.homeNoSitesInWebspace)
@@ -1298,6 +1333,30 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
     ),
   );
 
+  void _startAdding({required WebspaceId? into}) =>
+      setState(() => _adding = _Adding(into: into));
+
+  void _stopAdding() => setState(() => _adding = null);
+
+  /// The add-site line in place: on the home in the search field's row, in
+  /// an open folder under its title; the grid stays in sight under it. A site
+  /// added in a named webspace's folder joins it (EDIT-012).
+  Widget _addLine({required _Adding adding}) {
+    final into = adding.into;
+    return AddSiteLine(
+      key: ValueKey(('add-site', into)),
+      existingUrls: [for (final site in widget.sites) site.initUrl],
+      onCancel: _stopAdding,
+      onDone: (site) {
+        _stopAdding();
+        widget.onSiteAdded((
+          site: site,
+          spaces: {if (into != null && into != WebspaceId.all) into},
+        ));
+      },
+    );
+  }
+
   /// The home's add button: a site, or a webspace, under [button].
   Future<void> _add(BuildContext button) async {
     final loc = AppLocalizations.of(context);
@@ -1323,7 +1382,7 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
     if (!mounted) return;
     switch (action) {
       case _AddAction.site:
-        widget.onAddSite(into: null);
+        _startAdding(into: null);
       case _AddAction.webspace:
         widget.onAddWebspace();
       case null:
@@ -1389,6 +1448,13 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
 }
 
 /// A level's items [at] of the way [from] one placement [to] another.
+/// The add-site line open, in the webspace it adds into (null: the home's).
+final class _Adding {
+  const _Adding({required this.into});
+
+  final WebspaceId? into;
+}
+
 final class _Placing {
   const _Placing({required this.from, required this.to, required this.at});
 

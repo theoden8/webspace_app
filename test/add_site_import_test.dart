@@ -34,23 +34,15 @@ Future<List<Object?>> _open(WidgetTester tester) async {
   return popped;
 }
 
-Finder get _import => find.widgetWithText(OutlinedButton, 'Import File');
+Finder get _import => find.byTooltip('Import File');
 
 void main() {
-  testWidgets('IMPORT-001: the import button sits beside Add Site',
-      (tester) async {
+  testWidgets('IMPORT-001: the import button sits at the end of the address '
+      'line', (tester) async {
     await _open(tester);
-    expect(_import, findsOneWidget);
-    final add = find.widgetWithText(ElevatedButton, 'Add Site');
-    expect(add, findsOneWidget);
     expect(
-      find.ancestor(of: _import, matching: find.byType(Row)).evaluate().toSet()
-          .intersection(find
-              .ancestor(of: add, matching: find.byType(Row))
-              .evaluate()
-              .toSet()),
-      isNotEmpty,
-      reason: 'one row holds both buttons',
+      find.descendant(of: find.byType(TextField), matching: _import),
+      findsOneWidget,
     );
   });
 
