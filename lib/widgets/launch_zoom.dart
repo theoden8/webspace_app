@@ -149,7 +149,8 @@ class LaunchZoomState extends State<LaunchZoom> with TickerProviderStateMixin {
     });
     void note(String step) =>
         BackgroundLog.instance.record(LogTag.shortcut, message: 'Card: $step');
-    note('up');
+    BackgroundLog.instance.record(LogTag.shortcut,
+        message: 'Card: up', sensitive: 'Card up for "${site.name}"');
     var finished = false;
     final showing = to.show().whenComplete(() => finished = true);
     await _hold(until: () => finished && to.shown());

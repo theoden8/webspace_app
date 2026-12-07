@@ -102,14 +102,21 @@ class AppLifecycleController {
   /// When the app last went to `paused`, for the background log's resume line.
   DateTime? _backgroundedAt;
 
+  String _onScreen() => switch (_sites.shown) {
+        final site? => 'on screen: "${site.name}"',
+        null => 'no site on screen',
+      };
+
   void changed(AppLifecycleState state) {
     BackgroundLog.instance.record(LogTag.lifecycle,
         message: 'Lifecycle ${state.name}, frames '
-            '${WidgetsBinding.instance.framesEnabled ? 'on' : 'off'}');
+            '${WidgetsBinding.instance.framesEnabled ? 'on' : 'off'}',
+        sensitive: 'Lifecycle ${state.name}, ${_onScreen()}');
     if (state == AppLifecycleState.resumed) {
       unawaited(WidgetsBinding.instance.endOfFrame.then((_) =>
           BackgroundLog.instance.record(LogTag.lifecycle,
-              message: 'First frame after the resume drawn')));
+              message: 'First frame after the resume drawn',
+              sensitive: 'First frame after the resume, ${_onScreen()}')));
     }
     // Persist the protection-report counters on every step away from the
     // foreground, not only on `paused` (STATS-002): desktop never delivers

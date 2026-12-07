@@ -73,8 +73,12 @@ class EntryCover {
     WebViewModel site, {
     required Future<void> Function() show,
   }) async {
-    _note('up, frames ${WidgetsBinding.instance.framesEnabled ? 'on' : 'off'}, '
-        '${card() == null ? 'no card' : 'under the card'}');
+    BackgroundLog.instance.record(LogTag.shortcut,
+        message: 'Entry cover: up, frames '
+            '${WidgetsBinding.instance.framesEnabled ? 'on' : 'off'}, '
+            '${card() == null ? 'no card' : 'under the card'}',
+        sensitive: 'Entry cover up for "${site.name}", on screen: '
+            '"${shown()?.name}"');
     _covering.value = true;
     _drawn();
     decided(site);
