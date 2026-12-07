@@ -530,6 +530,11 @@ class PlatformWebViewController implements WebViewController {
   @override
   Future<void> setThemePreference(Brightness told) async {
     _backdrop?.tell(told);
+    if (_backdrop?.swipePane case final pane
+        when hostIsIOS && pane != _settings.navigationGestureBackdropColor) {
+      _settings.navigationGestureBackdropColor = pane;
+      await _native(() => _c.setSettings(settings: _settings));
+    }
     // Rotate the DOCUMENT_START user script so future page loads
     // (including controller.reload()) re-run the shim. Without this,
     // a refresh drops the matchMedia override and `<meta name=
