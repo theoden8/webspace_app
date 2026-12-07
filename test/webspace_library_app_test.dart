@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webspace/platform/host_platform.dart';
+import 'package:webspace/screens/add_site.dart' show AddSiteLine;
 import 'package:webspace/screens/webspace_library.dart';
 import 'package:webspace/screens/webspaces_list.dart';
 import 'package:webspace/services/connectivity_service.dart';
@@ -745,7 +746,7 @@ void main() {
   );
 
   testWidgets(
-    'a site added from the home joins the webspaces picked for it, and one added in a folder starts in it (EDIT-012)',
+    'a site added from the home joins no webspace, and one added in a folder joins it (EDIT-012)',
     (tester) async {
       final portal = WebViewModel(
         initUrl: 'https://portal.example.test',
@@ -761,45 +762,49 @@ void main() {
           AppPref.legacyDesign.key: false,
         },
       );
-      Finder chip(String name) => find.widgetWithText(FilterChip, name);
+      Future<void> addOnLine(String address) async {
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(AddSiteLine),
+            matching: find.byType(TextField),
+          ),
+          address,
+        );
+        await tester.testTextInput.receiveAction(TextInputAction.go);
+        await settleRealApp(tester);
+        // The preview's DNS probe is real I/O raced against a three-second
+        // timeout on the test's clock; a slow resolver (macOS on CI) leaves the
+        // timeout pending unless the clock reaches it.
+        await tester.pump(const Duration(seconds: 3));
+      }
+
       await openWebspace(tester, name: 'Work');
       await tester.tap(find.byTooltip('Add Site'));
       await settleRealApp(tester);
-      expect(tester.widget<FilterChip>(chip('Work')).selected, isTrue);
-      expect(tester.widget<FilterChip>(chip('Personal')).selected, isFalse);
-      await tester.pageBack();
+      await addOnLine('https://new.example.test');
+      await tester.tap(find.byTooltip('Back to Webspaces'));
       await settleRealApp(tester);
-      await pressBack(tester);
+      if (find.byKey(const ValueKey('library-folder')).evaluate().isNotEmpty) {
+        await pressBack(tester);
+      }
       await tester.tap(find.byTooltip('Add'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Add Site'));
       await settleRealApp(tester);
-      expect(tester.widget<FilterChip>(chip('Work')).selected, isFalse);
-      expect(chip('All'), findsNothing);
-      await tester.tap(chip('Personal'));
-      await tester.pump();
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Enter URL'),
-        'https://new.example.test',
-      );
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Add Site'));
-      await settleRealApp(tester);
-      // The preview's DNS probe is real I/O raced against a three-second
-      // timeout on the test's clock; a slow resolver (macOS on CI) leaves the
-      // timeout pending unless the clock reaches it.
-      await tester.pump(const Duration(seconds: 3));
+      await addOnLine('https://home.example.test');
       final prefs = await SharedPreferences.getInstance();
-      final added = [
-        for (final raw in prefs.getStringList('webViewModels')!)
-          jsonDecode(raw) as Map<String, dynamic>,
-      ].singleWhere((site) => site['initUrl'] == 'https://new.example.test');
+      String idOf(String url) => [
+            for (final raw in prefs.getStringList('webViewModels')!)
+              jsonDecode(raw) as Map<String, dynamic>,
+          ].singleWhere((site) => site['initUrl'] == url)['siteId'] as String;
       final saved = {
         for (final raw in prefs.getStringList('webspaces')!)
           (jsonDecode(raw) as Map<String, dynamic>)['name']:
               (jsonDecode(raw) as Map<String, dynamic>)['siteIds'],
       };
-      expect(saved['Personal'], [added['siteId']]);
-      expect(saved['Work'], [portal.siteId]);
+      expect(saved['Work'], [portal.siteId, idOf('https://new.example.test')]);
+      expect(saved['Personal'], isEmpty);
+      expect(idOf('https://home.example.test'), isNotEmpty);
     },
   );
 
