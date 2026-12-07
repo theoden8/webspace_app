@@ -531,7 +531,7 @@ class PlatformWebViewController implements WebViewController {
   Future<void> setThemePreference(Brightness told) async {
     _backdrop?.tell(told);
     if (_backdrop?.swipePane case final pane
-        when hostIsIOS && pane != _settings.navigationGestureBackdropColor) {
+        when pane != _settings.navigationGestureBackdropColor) {
       _settings.navigationGestureBackdropColor = pane;
       await _native(() => _c.setSettings(settings: _settings));
     }
