@@ -259,7 +259,8 @@ class BackgroundLog extends ChangeNotifier {
 
   /// The background log spans days, so its lines carry the date.
   static String formatTimestamp(DateTime t) =>
-      '${t.year}-${formatShortTimestamp(t)}';
+      '${t.year}-${formatShortTimestamp(t)}.'
+      '${t.millisecond.toString().padLeft(3, '0')}';
 
   /// On screen the year is width a phone line cannot spare.
   static String formatShortTimestamp(DateTime t) {

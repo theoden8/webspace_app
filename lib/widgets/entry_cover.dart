@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:webspace/services/background_log.dart';
+import 'package:webspace/services/log_service.dart';
 import 'package:webspace/services/shortcut_service.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
@@ -18,9 +20,12 @@ class EntryCover {
     required this.shown,
     required Future<Object?> until,
   }) {
-    unawaited(until.then((_) => lift()));
+    unawaited(until.then((_) => _lift(why: 'the launch ended')));
     _drawn();
   }
+
+  static void _note(String step) =>
+      BackgroundLog.instance.record(LogTag.shortcut, message: 'Entry cover: $step');
 
   /// Once the frame with the cover is on screen, the native one iOS raised
   /// for a pending launch is no longer needed.
@@ -43,19 +48,24 @@ class EntryCover {
   /// as it is. iOS hands a warm shortcut over while the app is still in the
   /// background, where timers run and frames do not.
   void decided(WebViewModel? site) {
-    if (site == null) return lift();
+    if (site == null) return _lift(why: 'the launch opens no site');
     _cap?.cancel();
     final decision = ++_decision;
     unawaited(WidgetsBinding.instance.endOfFrame.then((_) {
       if (decision != _decision || _disposed) return;
-      _cap = Timer(Motion.launchHold, lift);
+      _note('first frame drawn, cap starts');
+      _cap = Timer(Motion.launchHold, () => _lift(why: 'its cap ran out'));
     }));
   }
 
-  void lift() {
+  void lift() => _lift(why: 'asked');
+
+  void _lift({required String why}) {
     _decision++;
     _cap?.cancel();
-    if (!_disposed) _covering.value = false;
+    if (_disposed) return;
+    if (_covering.value) _note('lifted, $why');
+    _covering.value = false;
   }
 
   /// Runs [show], which puts [site] on screen, covered until it ends.
@@ -63,10 +73,17 @@ class EntryCover {
     WebViewModel site, {
     required Future<void> Function() show,
   }) async {
+    BackgroundLog.instance.record(LogTag.shortcut,
+        message: 'Entry cover: up, frames '
+            '${WidgetsBinding.instance.framesEnabled ? 'on' : 'off'}, '
+            '${card() == null ? 'no card' : 'under the card'}',
+        sensitive: 'Entry cover up for "${site.name}", on screen: '
+            '"${shown()?.name}"');
     _covering.value = true;
     _drawn();
     decided(site);
-    Future<void> uncover() => show().whenComplete(lift);
+    Future<void> uncover() =>
+        show().whenComplete(() => _lift(why: 'the switch finished'));
     final zoom = card();
     if (zoom == null) return uncover();
     await zoom.cover(site,

@@ -59,6 +59,10 @@ open class UIScene: UIResponder {
   // @property (nonatomic, readonly) UISceneSession *session;
   open var session: UISceneSession { UISceneSession() }
 
+  // UIKIT_EXTERN NSNotificationName const UISceneDidActivateNotification;
+  public static let didActivateNotification =
+    Notification.Name("UISceneDidActivateNotification")
+
   // UIKIT_EXTERN NSNotificationName const UISceneWillEnterForegroundNotification;
   public static let willEnterForegroundNotification =
     Notification.Name("UISceneWillEnterForegroundNotification")
