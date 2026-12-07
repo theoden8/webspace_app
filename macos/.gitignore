@@ -8,3 +8,6 @@
 
 # Signing identity for local release builds (see Configs/Signing.xcconfig)
 **/Configs/Signing.local.xcconfig
+
+# Signing paths for scripts/sign_macos.sh on a release machine
+**/Configs/Signing.local.env

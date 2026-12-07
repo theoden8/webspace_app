@@ -17,7 +17,15 @@
 # serve all three paths, and keeps the release identity out of the project
 # file.
 #
-# Usage: scripts/sign_macos.sh <adhoc|devid|mas> [path-to-.app]
+# Usage: scripts/sign_macos.sh <adhoc|devid|mas> [--build] [path-to-.app]
+#
+#   --build  run the mode's flutter build first
+#
+# A release machine keeps its paths in macos/Runner/Configs/Signing.local.env
+# (gitignored), read when present; a variable set in the environment wins:
+#   DEVID_APP_PROFILE, DEVID_EXT_PROFILE  devid's two .provisionprofile files
+#   MAS_APP_PROFILE, MAS_EXT_PROFILE      mas's two .provisionprofile files
+#   NOTARY_PROFILE                        as below
 #
 # Environment:
 #   WEBSPACE_TEAM_ID            team the entitlements are prefixed with
@@ -35,6 +43,15 @@
 set -euo pipefail
 
 MODE="${1:-}"
+[[ $# -gt 0 ]] && shift
+BUILD_FIRST=0
+APP_ARG=""
+for arg in ${1+"$@"}; do
+  case "$arg" in
+    --build) BUILD_FIRST=1 ;;
+    *) APP_ARG="$arg" ;;
+  esac
+done
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # A Developer ID download is the direct flavor (WEBEXT-019); the others are
 # the flavorless build an App Store one is.
@@ -42,8 +59,24 @@ case "$MODE" in
   devid) PRODUCTS=Release-direct BUILD="fvm flutter build macos --release --flavor direct" ;;
   *) PRODUCTS=Release BUILD="fvm flutter build macos --release" ;;
 esac
-DEFAULT_APP=$(ls -d "$REPO_ROOT"/build/macos/Build/Products/"$PRODUCTS"/*.app 2>/dev/null | head -1 || true)
-APP="${2:-$DEFAULT_APP}"
+
+LOCAL_ENV="$REPO_ROOT/macos/Runner/Configs/Signing.local.env"
+if [[ -f "$LOCAL_ENV" ]]; then
+  ENV_NOTARY_PROFILE="${NOTARY_PROFILE:-}"
+  # shellcheck source=/dev/null
+  source "$LOCAL_ENV"
+  NOTARY_PROFILE="${ENV_NOTARY_PROFILE:-${NOTARY_PROFILE:-}}"
+fi
+case "$MODE" in
+  devid)
+    MACOS_PROVISION_PROFILE="${MACOS_PROVISION_PROFILE:-${DEVID_APP_PROFILE:-}}"
+    MACOS_EXT_PROVISION_PROFILE="${MACOS_EXT_PROVISION_PROFILE:-${DEVID_EXT_PROFILE:-}}"
+    ;;
+  mas)
+    MACOS_PROVISION_PROFILE="${MACOS_PROVISION_PROFILE:-${MAS_APP_PROFILE:-}}"
+    MACOS_EXT_PROVISION_PROFILE="${MACOS_EXT_PROVISION_PROFILE:-${MAS_EXT_PROFILE:-}}"
+    ;;
+esac
 
 TEAM_ID="${WEBSPACE_TEAM_ID:-7NGC2P87LM}"
 APP_ENTITLEMENTS="$REPO_ROOT/macos/Runner/Release.entitlements"
@@ -60,6 +93,11 @@ case "$MODE" in
 esac
 
 [[ "$(uname -s)" == "Darwin" ]] || { echo "ERROR: macOS only." >&2; exit 2; }
+if [[ "$BUILD_FIRST" == 1 ]]; then
+  (cd "$REPO_ROOT" && $BUILD)
+fi
+DEFAULT_APP=$(ls -d "$REPO_ROOT"/build/macos/Build/Products/"$PRODUCTS"/*.app 2>/dev/null | head -1 || true)
+APP="${APP_ARG:-$DEFAULT_APP}"
 [[ -n "$APP" && -d "$APP" ]] || {
   echo "ERROR: no .app at '${APP:-<none>}'. Run: $BUILD" >&2
   exit 2
@@ -164,8 +202,9 @@ esac
 # signing certificate, and the development profile the build embedded names
 # only the Apple Development one ("Launchd job spawn failed").
 if [[ "$MODE" != "adhoc" ]]; then
-  : "${MACOS_PROVISION_PROFILE:?set MACOS_PROVISION_PROFILE to the .provisionprofile for the app}"
-  : "${MACOS_EXT_PROVISION_PROFILE:?set MACOS_EXT_PROVISION_PROFILE to the .provisionprofile for the share extension}"
+  KEY="$(printf %s "$MODE" | tr '[:lower:]' '[:upper:]')"
+  : "${MACOS_PROVISION_PROFILE:?set ${KEY}_APP_PROFILE in $LOCAL_ENV, or MACOS_PROVISION_PROFILE, to the app .provisionprofile}"
+  : "${MACOS_EXT_PROVISION_PROFILE:?set ${KEY}_EXT_PROFILE in $LOCAL_ENV, or MACOS_EXT_PROVISION_PROFILE, to the share extension .provisionprofile}"
   for profile in "$MACOS_PROVISION_PROFILE" "$MACOS_EXT_PROVISION_PROFILE"; do
     security cms -D -i "$profile" > "$WORK/profile.plist"
     if /usr/libexec/PlistBuddy -c 'Print :ProvisionedDevices' "$WORK/profile.plist" >/dev/null 2>&1; then
