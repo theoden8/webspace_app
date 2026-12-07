@@ -1,14 +1,14 @@
 import 'dart:async';
 import 'package:webspace/platform/host_platform.dart';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/widgets/toast.dart';
+import 'package:webspace/theme/accent_theme.dart';
 import 'package:webspace/theme/design_tokens.dart';
-import 'package:webspace/widgets/webspace_chips.dart';
 import 'favicon_image.dart';
 import '../services/icon_service.dart' show cachedSvgContent, getFaviconUrlStream, getSvgContent, onSvgContentCached, invalidateFaviconFor, faviconInvalidations, faviconsFound, iconImagesFetched, iconRetries, IconUpdate, iconReloads, reloadAllIcons;
 import '../services/file_dialog.dart';
@@ -468,27 +468,90 @@ class _UnifiedFaviconImageState extends State<UnifiedFaviconImage> {
   }
 }
 
-class AddSiteScreen extends StatefulWidget {
+/// The add-site screen, for the legacy list and drawer: the address line on a
+/// route of its own, whose answer pops it.
+class AddSiteScreen extends StatelessWidget {
   final String? initialUrl;
 
-  /// The homes of the sites already added, which the field does not offer.
+  /// The homes of the sites already added, which the line does not offer.
   final List<String> existingUrls;
 
-  /// The named webspaces offered to the new site, and those picked for it;
-  /// null where none are offered.
-  final WebspacePick? webspaces;
-
-  AddSiteScreen({
+  const AddSiteScreen({
+    super.key,
     required this.existingUrls,
     this.initialUrl,
-    this.webspaces,
   });
 
   @override
-  _AddSiteScreenState createState() => _AddSiteScreenState();
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(loc.addSiteScreenTitle)),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          Spacing.lg,
+          Spacing.lg,
+          Spacing.lg,
+          Spacing.lg + MediaQuery.paddingOf(context).bottom,
+        ),
+        child: AddSiteLine(
+          existingUrls: existingUrls,
+          initialUrl: initialUrl,
+          onDone: (site) => Navigator.pop(context, site),
+          onCancel: null,
+        ),
+      ),
+    );
+  }
 }
 
-class _AddSiteScreenState extends State<AddSiteScreen> {
+/// What the address line's dropdown offers: the address as typed, or a
+/// popular site that completes it.
+sealed class _Hint {
+  const _Hint();
+}
+
+final class _AddTyped extends _Hint {
+  const _AddTyped(this.typed, {required this.host});
+
+  final String typed;
+  final String host;
+}
+
+final class _Popular extends _Hint {
+  const _Popular(this.address);
+
+  final String address;
+}
+
+/// A new site's address on one line: typed, or completed from the popular
+/// sites in the dropdown under it, with a QR code and an HTML file at its end
+/// as the other ways in. Its answer is the map `SiteAddition.site` carries;
+/// [onCancel] null leaves out the close button, for a host that closes the
+/// line itself.
+class AddSiteLine extends StatefulWidget {
+  const AddSiteLine({
+    super.key,
+    required this.existingUrls,
+    required this.onDone,
+    required this.onCancel,
+    this.initialUrl,
+    this.hint,
+  });
+
+  final String? initialUrl;
+  final List<String> existingUrls;
+  final ValueChanged<Map<String, dynamic>> onDone;
+  final VoidCallback? onCancel;
+
+  /// The field's hint; [AppLocalizations.addSiteEnterUrlLabel] when null.
+  final String? hint;
+
+  @override
+  State<AddSiteLine> createState() => _AddSiteLineState();
+}
+
+class _AddSiteLineState extends State<AddSiteLine> {
   final TextEditingController _urlController = TextEditingController();
   final FocusNode _urlFocus = FocusNode();
   late final Set<String> _added = {
@@ -503,6 +566,7 @@ class _AddSiteScreenState extends State<AddSiteScreen> {
   bool _topSitesRead = false;
   bool _downloadingTopSites = false;
   Timer? _debounceTimer;
+  late final Timer _refocus;
   String? _previewUrl;
 
   @override
@@ -513,8 +577,13 @@ class _AddSiteScreenState extends State<AddSiteScreen> {
       if (mounted) setState(() => _topSitesRead = true);
     }));
     _urlController.addListener(_onUrlChanged);
-    if (widget.initialUrl != null && widget.initialUrl!.isNotEmpty) {
-      _urlController.text = widget.initialUrl!;
+    // A menu that opened the line hands focus back to its button as its
+    // route goes, after this line's autofocus; the field takes it again.
+    _refocus = Timer(Motion.settle, () {
+      if (!_urlFocus.hasFocus) _urlFocus.requestFocus();
+    });
+    if (widget.initialUrl case final url? when url.isNotEmpty) {
+      _urlController.text = url;
       WidgetsBinding.instance.addPostFrameCallback((_) => _updatePreview());
     }
   }
@@ -522,6 +591,7 @@ class _AddSiteScreenState extends State<AddSiteScreen> {
   @override
   void dispose() {
     _debounceTimer?.cancel();
+    _refocus.cancel();
     _urlController.removeListener(_onUrlChanged);
     _urlController.dispose();
     _urlFocus.dispose();
@@ -589,7 +659,10 @@ class _AddSiteScreenState extends State<AddSiteScreen> {
       ),
     ];
     return Padding(
-      padding: const EdgeInsets.only(top: Spacing.sm),
+      padding: const EdgeInsetsDirectional.only(
+        top: Spacing.xs,
+        start: Spacing.md,
+      ),
       child: TextSizes.crowded(context)
           ? Column(
               children: [
@@ -612,11 +685,16 @@ class _AddSiteScreenState extends State<AddSiteScreen> {
       host.contains(':') || // IPv6
       RegExp(r'^(\d{1,3}\.){3}\d{1,3}$').hasMatch(host); // IPv4
 
+  /// Whether [host] names a site the line can add: a dotted name, an
+  /// address, or localhost.
+  static bool _addressable(String host) =>
+      host.contains('.') || host.contains(':') || host == 'localhost';
+
   Future<void> _updatePreview() async {
     final uri = Uri.tryParse(ensureUrlScheme(_urlController.text.trim()));
     final host = uri?.host ?? '';
     String? preview;
-    if (host.contains('.') || host.contains(':') || host == 'localhost') {
+    if (_addressable(host)) {
       // Skip DNS check for IP addresses, localhost, and whenever an outbound
       // proxy is configured: the probe runs on the device's own resolver, so
       // under Tor it would hand the local resolver and the ISP every site the
@@ -632,10 +710,31 @@ class _AddSiteScreenState extends State<AddSiteScreen> {
     }
   }
 
+  /// The dropdown under the line: the address as typed, when it names a site
+  /// not added yet, then the popular sites that complete it (SUGGEST-007).
+  List<_Hint> _hints(String text) {
+    final typed = text.trim();
+    if (typed.isEmpty) return const [];
+    final url = ensureUrlScheme(typed);
+    final host = Uri.tryParse(url)?.host ?? '';
+    return [
+      if (_addressable(host) && !_added.contains(siteAddress(url)))
+        _AddTyped(typed, host: host),
+      for (final address in TopSitesService.instance.match(text, added: _added))
+        _Popular(address),
+    ];
+  }
+
+  void _submit() {
+    final typed = _urlController.text.trim();
+    if (typed.isEmpty) return;
+    widget.onDone({'url': ensureUrlScheme(typed), 'name': ''});
+  }
+
   Future<void> _addByQr() async {
     final decoded = await showSiteSettingsQrApplyDialog(context);
     if (decoded == null || !mounted) return;
-    Navigator.pop(context, {'qrSettings': decoded});
+    widget.onDone({'qrSettings': decoded});
   }
 
   Future<void> _importHtmlFile() async {
@@ -647,7 +746,7 @@ class _AddSiteScreenState extends State<AddSiteScreen> {
       if (!mounted) return;
 
       final site = importedFileSite(file.name);
-      Navigator.pop(context, {
+      widget.onDone({
         'url': site.url,
         'name': site.name,
         'htmlContent': htmlContent,
@@ -665,113 +764,199 @@ class _AddSiteScreenState extends State<AddSiteScreen> {
     }
   }
 
-  /// Add and Import side by side, or one above the other once the system
-  /// text size is too large for both labels to fit half the width (A11Y-006).
-  Widget _addButtons(AppLocalizations loc) {
-    final add = ElevatedButton(
-      onPressed: () => Navigator.pop(context, {
-        'url': ensureUrlScheme(_urlController.text.trim()),
-        'name': '',
-      }),
-      child: Text(loc.addSiteAddSiteButton),
+  Widget _hintRow(
+    BuildContext context, {
+    required _Hint hint,
+    required bool highlighted,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+    final (Widget lead, String label) = switch (hint) {
+      _AddTyped(:final host) => (
+        Icon(Icons.add, color: theme.colorScheme.primary),
+        host,
+      ),
+      _Popular(:final address) => (
+        Icon(Icons.public, color: theme.colorScheme.onSurfaceVariant),
+        address,
+      ),
+    };
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(Radii.lg),
+      child: Container(
+        constraints: const BoxConstraints(
+          minHeight: kMinInteractiveDimension,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
+        decoration: BoxDecoration(
+          color: highlighted ? theme.focusColor : null,
+          borderRadius: BorderRadius.circular(Radii.lg),
+        ),
+        child: Row(
+          children: [
+            lead,
+            const SizedBox(width: Spacing.md),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: hint is _AddTyped
+                    ? const TextStyle(fontWeight: FontWeight.w600)
+                    : null,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
-    final import = OutlinedButton.icon(
-      onPressed: _importHtmlFile,
-      icon: Icon(Icons.file_open),
-      label: Text(loc.addSiteImportFileButton),
+  }
+
+  Widget _dropdown(
+    BuildContext context, {
+    required AutocompleteOnSelected<_Hint> onSelected,
+    required Iterable<_Hint> hints,
+  }) {
+    final highlighted = AutocompleteHighlightedOption.of(context);
+    final list = hints.toList();
+    return Padding(
+      padding: const EdgeInsets.only(top: Spacing.xs),
+      child: Material(
+        elevation: 4,
+        borderRadius: BorderRadius.circular(Radii.xl),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 280),
+          child: ListView.builder(
+            padding: const EdgeInsets.all(Spacing.xs),
+            shrinkWrap: true,
+            itemCount: list.length,
+            itemBuilder: (context, at) => _hintRow(
+              context,
+              hint: list[at],
+              highlighted: at == highlighted,
+              onTap: () => onSelected(list[at]),
+            ),
+          ),
+        ),
+      ),
     );
-    if (TextSizes.crowded(context)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [add, SizedBox(height: 8), import],
-      );
+  }
+
+  void _picked(_Hint hint) {
+    switch (hint) {
+      case _AddTyped():
+        _submit();
+      case _Popular():
+        // The pick fills the line; the next Enter, or its own row, adds it.
+        unawaited(_updatePreview());
     }
-    return Row(
-      children: [
-        Expanded(child: add),
-        SizedBox(width: 8),
-        Expanded(child: import),
-      ],
+  }
+
+  Widget _field(BuildContext context) {
+    final theme = Theme.of(context);
+    final loc = AppLocalizations.of(context);
+    final preview = _previewUrl;
+    final cancel = widget.onCancel;
+    // Popular sites complete the address on this device only: no option's
+    // icon is fetched (SUGGEST-007).
+    return RawAutocomplete<_Hint>(
+      textEditingController: _urlController,
+      focusNode: _urlFocus,
+      optionsBuilder: (value) => _hints(value.text),
+      displayStringForOption: (hint) => switch (hint) {
+        _AddTyped(:final typed) => typed,
+        _Popular(:final address) => address,
+      },
+      onSelected: _picked,
+      optionsViewBuilder: (context, onSelected, hints) =>
+          _dropdown(context, onSelected: onSelected, hints: hints),
+      fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
+          TextField(
+        controller: controller,
+        focusNode: focusNode,
+        autofocus: true,
+        autocorrect: false,
+        enableSuggestions: false,
+        keyboardType: TextInputType.url,
+        textInputAction: TextInputAction.go,
+        // A highlighted row answers Enter; with none showing, the line adds
+        // what it holds.
+        onSubmitted: (text) =>
+            _hints(text).isEmpty ? _submit() : onSubmitted(),
+        decoration: InputDecoration(
+          hintText: widget.hint ?? loc.addSiteEnterUrlLabel,
+          prefixIcon: Padding(
+            padding: const EdgeInsets.all(Spacing.md),
+            child: SizedBox.square(
+              dimension: LibraryStyle.previewIcon,
+              child: preview != null
+                  ? UnifiedFaviconImage(
+                      url: preview,
+                      size: LibraryStyle.previewIcon,
+                      proxy: OutboundProxy.app,
+                    )
+                  : Icon(Icons.public,
+                      color: theme.colorScheme.onSurfaceVariant),
+            ),
+          ),
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.qr_code_scanner),
+                tooltip: loc.addSiteAddFromQr,
+                onPressed: () => unawaited(_addByQr()),
+              ),
+              IconButton(
+                icon: const Icon(Icons.file_open_outlined),
+                tooltip: loc.addSiteImportFileButton,
+                onPressed: () => unawaited(_importHtmlFile()),
+              ),
+              if (cancel != null)
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  tooltip: loc.commonCancel,
+                  onPressed: cancel,
+                ),
+            ],
+          ),
+          filled: true,
+          fillColor: LibraryStyle.field(theme.brightness),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(Radii.xl),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(Radii.xl),
+            borderSide: BorderSide(
+              color: theme.colorScheme.accentIndicator,
+              width: 2,
+            ),
+          ),
+          contentPadding: const EdgeInsets.all(Spacing.lg),
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(loc.addSiteScreenTitle)),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Popular sites complete the address on this device
-                  // only: no option's icon is fetched (SUGGEST-007).
-                  Autocomplete<String>(
-                    textEditingController: _urlController,
-                    focusNode: _urlFocus,
-                    optionsBuilder: (value) => TopSitesService.instance
-                        .match(value.text, added: _added),
-                    fieldViewBuilder:
-                        (context, controller, focusNode, onSubmitted) =>
-                            TextField(
-                      controller: controller,
-                      focusNode: focusNode,
-                      autofocus: true,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      keyboardType: TextInputType.url,
-                      onSubmitted: (_) => onSubmitted(),
-                      decoration: InputDecoration(
-                        labelText: loc.addSiteEnterUrlLabel,
-                        prefixIcon: _previewUrl != null
-                            ? Padding(
-                                padding: const EdgeInsets.all(12.0),
-                                child: SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: UnifiedFaviconImage(
-                                    url: _previewUrl!,
-                                    size: 24,
-                                    proxy: OutboundProxy.app,
-                                  ),
-                                ),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          icon: const Icon(Icons.qr_code_scanner),
-                          tooltip: loc.addSiteAddFromQr,
-                          onPressed: _addByQr,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (_offerTopSites) _topSitesOffer(loc),
-                  if (widget.webspaces case final pick?) ...[
-                    const SizedBox(height: Spacing.md),
-                    WebspaceChips(pick: pick),
-                  ],
-                  SizedBox(height: 8),
-                  _addButtons(loc),
-                  SizedBox(height: 8),
-                  Text(
-                    loc.addSiteSchemeTip,
-                    style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-            SliverPadding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).padding.bottom,
-              ),
-            ),
-          ],
-        ),
+    final cancel = widget.onCancel;
+    return CallbackShortcuts(
+      bindings: {
+        if (cancel != null)
+          const SingleActivator(LogicalKeyboardKey.escape): cancel,
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _field(context),
+          if (_offerTopSites) _topSitesOffer(loc),
+        ],
       ),
     );
   }

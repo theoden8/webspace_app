@@ -53,7 +53,7 @@ While a popular sites list is downloaded, the address field of the "Add new site
 
 ### Requirement: SUGGEST-008 - Popular Sites List Download
 
-The popular sites list SHALL be fetched only when the user taps Download, on its App Settings row (Behaviour, "Adding sites") or on the add-site screen's offer (SUGGEST-012), through the app-wide proxy, and only its top rows, and SHALL be kept on the device until cleared.
+The popular sites list SHALL be fetched only when the user taps Download, on its App Settings row (Behaviour, "Adding sites") or on the add-site line's offer (SUGGEST-012), through the app-wide proxy, and only its top rows, and SHALL be kept on the device until cleared.
 
 #### Scenario: Nothing until the user downloads
 
@@ -71,7 +71,7 @@ The popular sites list SHALL be fetched only when the user taps Download, on its
 
 **Given** the list was downloaded
 **When** the app restarts
-**Then** the stored list is read where it is used (the add-site screen and its settings row), never at launch
+**Then** the stored list is read where it is used (the add-site line and its settings row), never at launch
 **And** clearing it from the row removes the file and every match
 
 #### Scenario: A failed download keeps the list
@@ -177,12 +177,12 @@ The Popular sites row SHALL offer a "Keep filter lists" switch, off by default, 
 
 ### Requirement: SUGGEST-012 - Offer the List Where It Is Used
 
-While the popular sites list is not downloaded, the add-site screen SHALL offer it under the address field ("Suggest popular sites as you type", with the Popular sites row's explanation behind a hint button and a Download button), until it is downloaded or the user dismisses the offer. Dismissing it SHALL hide it for good (`AppPref.topSitesOffer`) and say where the list can still be downloaded.
+While the popular sites list is not downloaded, the add-site line SHALL offer it under the address field ("Suggest popular sites as you type", with the Popular sites row's explanation behind a hint button and a Download button), until it is downloaded or the user dismisses the offer. Dismissing it SHALL hide it for good (`AppPref.topSitesOffer`) and say where the list can still be downloaded.
 
 #### Scenario: A new user is offered the list
 
 **Given** the popular sites list was never downloaded
-**When** the user opens the add-site screen
+**When** the user opens the add-site line
 **Then** the offer shows under the address field
 
 #### Scenario: Download from the offer
@@ -196,12 +196,12 @@ While the popular sites list is not downloaded, the add-site screen SHALL offer 
 **Given** the offer shows
 **When** the user taps its close button
 **Then** the offer goes and a message names App Settings > Behaviour
-**And** the add-site screen does not offer it again
+**And** the add-site line does not offer it again
 
 #### Scenario: No offer once there is a list
 
 **Given** the popular sites list is downloaded
-**When** the user opens the add-site screen
+**When** the user opens the add-site line
 **Then** no offer shows
 
 ---
@@ -215,7 +215,7 @@ While the popular sites list is not downloaded, the add-site screen SHALL offer 
 | `top_sites_last_updated` | String (ISO 8601) | When the popular sites list was downloaded. |
 | `top_sites_filters_kept` | String (ISO 8601) | When the kept filter lists were fetched (SUGGEST-011). |
 | `topSitesKeepFilters` | bool | The Keep filter lists switch, an `AppPref` that rides backups. |
-| `topSitesOffer` | bool | Whether the add-site screen still offers the list (SUGGEST-012), an `AppPref`. |
+| `topSitesOffer` | bool | Whether the add-site line still offers the list (SUGGEST-012), an `AppPref`. |
 
 The popular sites rows are `rows.csv` in the app cache's `top_sites` directory, as CrUX wrote them less the filtered rows; kept filter lists sit beside them as `<filter>.gz`.
 

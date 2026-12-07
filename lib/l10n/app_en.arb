@@ -805,17 +805,9 @@
   "@addSiteAddFromQr": {
     "description": "Tooltip for the button that adds a site by scanning a QR code"
   },
-  "addSiteAddSiteButton": "Add Site",
-  "@addSiteAddSiteButton": {
-    "description": "Button that adds the entered URL as a new site"
-  },
   "addSiteImportFileButton": "Import File",
   "@addSiteImportFileButton": {
     "description": "Button that imports a local HTML file as a site"
-  },
-  "addSiteSchemeTip": "Tip: enter a full URL with scheme (e.g. https://) or just a domain",
-  "@addSiteSchemeTip": {
-    "description": "Hint text below the add-site input explaining URL entry"
   },
   "appSettingsTitle": "App Settings",
   "@appSettingsTitle": {

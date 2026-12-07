@@ -1366,7 +1366,7 @@ class _WebSpacePageState extends State<WebSpacePage>
                         ? (from, {required to}) => unawaited(
                               _webspaces.reorderSite(from, newListIndex: to))
                         : null,
-                    onAddSite: ({required into}) => unawaited(_editing.addSite(into: into)),
+                    onSiteAdded: (addition) => unawaited(_editing.add(addition)),
                     onShowTabs: (scope) => unawaited(_showLibraryTabs(scope)),
                     onOpenSettings: _openAppSettings,
                     accentColor: _shell.theme.accentColor,

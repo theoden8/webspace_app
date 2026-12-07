@@ -13,15 +13,16 @@ Allow users to add a site by importing a local HTML file (.html/.htm) from their
 
 ## Requirements
 
-### Requirement: IMPORT-001 - Import Button on Add Site Screen
+### Requirement: IMPORT-001 - Import Button on the Add-Site Line
 
-An "Import File" button SHALL be shown on the "Add new site" screen.
+An "Import File" button SHALL sit at the end of the add-site address line,
+beside the QR code button.
 
 #### Scenario: Button visibility
 
-**Given** the user opens the "Add new site" screen
-**When** the screen is displayed
-**Then** an "Import File" button is visible beside the "Add Site" button
+**Given** the user opens the add-site line
+**When** it is displayed
+**Then** an "Import File" button is visible at the end of the address field
 **And** `test/add_site_import_test.dart` holds it
 
 ---

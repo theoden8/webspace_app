@@ -877,7 +877,7 @@ class _SiteGroupsCardState extends State<_SiteGroupsCard> {
     onOpenSite: (_) {},
     onSiteMenu: (context, {required site, required position}) {},
     onReorderSite: null,
-    onAddSite: ({required into}) {},
+    onSiteAdded: (_) {},
     onShowTabs: (_) {},
     onOpenSettings: () async {},
     accentColor: AccentColor.blue,

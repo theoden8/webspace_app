@@ -1,10 +1,14 @@
 // The tab sidebar in the running app: its three states on a wide window and
 // on a phone, each control the design gives it, and the page beside it.
 
+import 'dart:convert';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:webspace/screens/add_site.dart' show AddSiteLine;
 import 'package:webspace/services/navigation_surface_engine.dart';
 import 'package:webspace/services/site_tab.dart';
 import 'package:webspace/settings/app_prefs.dart';
@@ -355,10 +359,25 @@ void main() {
       matching: find.text('Add Site'),
     ));
     await settleRealApp(tester);
-    Finder chip(String name) => find.widgetWithText(FilterChip, name);
-    expect(tester.widget<FilterChip>(chip('Work')).selected, isTrue,
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AddSiteLine),
+        matching: find.byType(TextField),
+      ),
+      'notes.test',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.go);
+    await settleRealApp(tester);
+    final saved = {
+      for (final raw in (await SharedPreferences.getInstance())
+          .getStringList('webspaces')!)
+        Webspace.fromJson(jsonDecode(raw) as Map<String, dynamic>),
+    };
+    final added = saved.singleWhere((w) => w.id == work.id).siteIds
+      ..remove(docs.siteId);
+    expect(added, hasLength(1),
         reason: 'the site joins the webspace it was added from');
-    expect(tester.widget<FilterChip>(chip('Personal')).selected, isFalse);
+    expect(saved.singleWhere((w) => w.id == personal.id).siteIds, isEmpty);
   });
 
   testWidgets('TAB-033: a narrow window shows the rail and keeps the state; '

@@ -15,7 +15,6 @@ import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
 import 'package:webspace/widgets/edit_site_dialog.dart';
 import 'package:webspace/widgets/confirm_dialog.dart';
-import 'package:webspace/widgets/webspace_chips.dart';
 
 /// The review's label for each protection toggle it names (QR-008). The keys
 /// are exactly the [SiteField]s carrying a [QrReview]; `qr_review_prompt_test`
@@ -56,30 +55,25 @@ class DialogSiteEditingPrompts implements SiteEditingPrompts {
   List<Webspace> _offered(List<Webspace> spaces) =>
       AppPref.legacyDesign.value ? const [] : spaces;
 
+  /// In the library a new site joins the webspace it was added from; in the
+  /// legacy design, the selected one.
   @override
   Future<SiteAddition?> addSite({
     String? initialUrl,
-    required List<Webspace> spaces,
     required Set<WebspaceId> picked,
     required List<String> existingUrls,
   }) async {
-    final offered = _offered(spaces);
-    // Not disposed: the screen still listens while its route animates out.
-    final pick = offered.isEmpty
-        ? null
-        : WebspacePick(offered: offered, picked: picked);
     final result = await Navigator.push<Object?>(
       context,
       MaterialPageRoute(
         builder: (context) => AddSiteScreen(
           existingUrls: existingUrls,
           initialUrl: initialUrl,
-          webspaces: pick,
         ),
       ),
     );
     if (result is! Map<String, dynamic>) return null;
-    return (site: result, spaces: pick?.value);
+    return (site: result, spaces: AppPref.legacyDesign.value ? null : picked);
   }
 
   /// The payload is authored by whoever printed the code, reaches us from any

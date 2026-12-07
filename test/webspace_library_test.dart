@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:webspace/controllers/site_editing_controller.dart'
+    show SiteAddition;
 import 'package:image/image.dart' as image;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:webspace/screens/add_site.dart' show UnifiedFaviconImage;
+import 'package:webspace/screens/add_site.dart' show AddSiteLine, UnifiedFaviconImage;
 import 'package:webspace/screens/webspace_library.dart';
 import 'package:webspace/theme/app_theme.dart';
 import 'package:webspace/services/webspace_selection_engine.dart';
@@ -64,7 +66,7 @@ class _LibraryHarnessState extends State<_LibraryHarness> {
   var settingsOpened = 0;
   final tabsScopes = <WebspaceId>[];
   final siteMoves = <(int, int)>[];
-  final addedInto = <WebspaceId?>[];
+  final added = <SiteAddition>[];
   var webspacesAdded = 0;
   WebViewModel? menuFor;
 
@@ -146,7 +148,7 @@ class _LibraryHarnessState extends State<_LibraryHarness> {
           onSiteMenu: (context, {required site, required position}) =>
               menuFor = site,
           onReorderSite: (from, {required to}) => siteMoves.add((from, to)),
-          onAddSite: ({required into}) => addedInto.add(into),
+          onSiteAdded: added.add,
           onShowTabs: tabsScopes.add,
           onOpenSettings: () async => settingsOpened++,
           accentColor: AccentColor.blue,
@@ -654,19 +656,49 @@ void main() {
       expect(find.text('Create Webspace'), findsOneWidget);
       await tester.tap(find.text('Add Site'));
       await tester.pumpAndSettle();
-      expect(state.addedInto, [null], reason: 'from the home, into no folder');
+      expect(find.byType(AddSiteLine), findsOneWidget,
+          reason: 'the line opens in place, not on a route of its own');
+      expect(find.byType(TextField), findsOneWidget,
+          reason: 'the line takes the search field\'s place');
+      await tester.enterText(find.byType(TextField), 'example.org');
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.go);
+      await tester.pumpAndSettle();
+      expect(state.added.single.site['url'], 'https://example.org');
+      expect(state.added.single.spaces, isEmpty,
+          reason: 'from the home, into no folder');
+      expect(find.byType(AddSiteLine), findsNothing);
       expect(state.webspacesAdded, 0);
+
+      await tester.tap(find.byTooltip('Add'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add Site'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AddSiteLine), findsNothing);
+      expect(state.added, hasLength(1), reason: 'a cancel adds nothing');
+
       await tester.tap(find.byTooltip('Add'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Create Webspace'));
       await tester.pumpAndSettle();
       expect(state.webspacesAdded, 1);
-      expect(state.addedInto, [null]);
       await tester.tap(_group('Work'));
       await tester.pumpAndSettle();
       await tester.tap(_inPanel(find.byTooltip('Add Site')));
+      await tester.pumpAndSettle();
+      final line = _inPanel(find.descendant(
+          of: find.byType(AddSiteLine), matching: find.byType(TextField)));
+      await tester.enterText(line, 'example.net');
       await tester.pump();
-      expect(state.addedInto, [null, state.webspaces[1].id]);
+      await tester.tap(find
+          .descendant(of: find.byType(ListView), matching: find.text('example.net'))
+          .last);
+      await tester.pumpAndSettle();
+      expect(state.added.last.site['url'], 'https://example.net');
+      expect(state.added.last.spaces, {state.webspaces[1].id},
+          reason: 'from a folder, into it');
     },
   );
 
