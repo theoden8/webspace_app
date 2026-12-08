@@ -2,7 +2,7 @@
 
 ### Requirement: HSW-001 - The Widgets Read One Snapshot
 
-The Android home screen widgets SHALL draw only from a snapshot the app writes to its own files: its sites, its webspaces with their sites in order, the sites a search can run in with the app's default first, the webspace on screen, and its theme and accent. A site in an archive or an incognito site SHALL never be in it, and a webspace from an archive SHALL never be in it. The app SHALL write it after a save of the sites, the webspaces or the theme, after the default search site changes, and whenever the app leaves the screen.
+The home screen widgets on Android and iOS SHALL draw only from a snapshot the app writes: its sites with what a widget draws of each, its webspaces, the search sites with the default first, the webspace on screen, and its palettes. No archived or incognito site, and no archived webspace, SHALL be in it. The app SHALL write it after a save of the sites, the webspaces or the theme, after the default search site changes, and whenever the app leaves the screen.
 
 #### Scenario: An incognito site stays off the home screen
 
@@ -22,7 +22,7 @@ The app SHALL offer six widgets: a search bar, a search bar over a row of a webs
 
 ### Requirement: HSW-003 - The Search Screen
 
-A tap on a search widget SHALL open a screen with the keyboard up that offers the user's sites whose name or host contains what is typed, a search of it in the widget's search site, and, for text that reads as an address, opening that address. A search and an address SHALL enter the app as a `webspace://open` link (LIR-004). The screen SHALL suggest nothing outside the user's own sites and SHALL keep nothing of what was typed.
+On Android a tap on a search widget SHALL open a screen with the keyboard up that offers the user's sites whose name or host contains what is typed, and hands the text to the app as a `webspace://search` link (HSW-007). The screen SHALL suggest nothing outside the user's own sites and SHALL keep nothing of what was typed.
 
 #### Scenario: Typing a site's name
 
@@ -58,3 +58,39 @@ The widgets' screens SHALL be withheld from capture while the app-wide screensho
 - **GIVEN** the app-wide screenshot block on
 - **WHEN** the search screen opens
 - **THEN** it is withheld from screenshots
+
+### Requirement: HSW-007 - The App Decides What a Widget's Tap Does
+
+Every tap on a widget SHALL enter the app as a `webspace://` link the snapshot spells out (a site, a webspace, or a search with what was typed and its site), and one Dart engine SHALL decide what it does: a site opens as a shortcut does (HS-006); a search runs in the picked site, else opens an address by the URL bar's rule, else runs in the default search site. A widget link SHALL be followed even with link handling off, never in a kiosk lock, and never to an archived site.
+
+#### Scenario: An address typed in a widget
+
+- **GIVEN** a search widget set to no site
+- **WHEN** the user types `example.org/x`
+- **THEN** the app opens `https://example.org/x` as a shared link
+
+#### Scenario: Words typed in a widget set to a site
+
+- **GIVEN** a search widget set to Wikipedia
+- **WHEN** the user types `example.org`
+- **THEN** the app searches Wikipedia for it
+
+### Requirement: HSW-008 - One Snapshot, Three Readers
+
+The snapshot SHALL be one JSON format with a version, written by the Dart engine and read by the Android and the iOS widgets. One fixture, written by the Dart engine's test, SHALL be read by the Kotlin and the Swift readers' tests into the same facts, and a reader SHALL refuse a version it does not know.
+
+#### Scenario: A field renamed on one side
+
+- **GIVEN** the Dart engine writes a site's colour under a new key
+- **WHEN** the tests run
+- **THEN** the Dart fixture test fails until the fixture is written again, and the Kotlin and Swift tests fail until their readers follow
+
+### Requirement: HSW-009 - The iOS Widgets
+
+On iOS 17 and later a widget extension in the app's App Group SHALL offer six widgets (search, a webspace's sites, the library, a webspace tile, one site, unread counts) on the home screen and Lock Screen, and on iOS 18 a Control Center control for search and one for a site. A search widget's tap SHALL open the app's search (HSW-007); the library's chips SHALL switch its webspace in place. Each snapshot written SHALL reload every widget.
+
+#### Scenario: A chip in the library widget
+
+- **GIVEN** the library widget showing All
+- **WHEN** the user taps the Social chip
+- **THEN** the widget shows Social's sites without opening the app
