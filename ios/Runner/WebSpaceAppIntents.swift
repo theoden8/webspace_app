@@ -38,6 +38,12 @@ struct SiteEntity: AppEntity {
   }
 
   static var defaultQuery = SiteEntityQuery()
+
+  init(_ record: SiteRecord) {
+    id = record.id
+    name = record.name
+    url = record.url
+  }
 }
 
 /// Backing query for the `OpenSiteIntent.target` parameter. Reads the synced
@@ -46,22 +52,13 @@ struct SiteEntity: AppEntity {
 /// missing or no sites have been synced yet.
 @available(iOS 16, macOS 13, *)
 struct SiteEntityQuery: EntityQuery {
-  // Resolve EVERY requested id: a live site, then a tombstone, else a
-  // placeholder. Returning a placeholder for an unknown id (a Shortcut bound to
-  // a site deleted before tombstones existed) keeps the tile from reading "no
-  // longer available" — a tap opens WebSpace and offers to reroute the handle
-  // to an existing site on the Dart side (HS-014). De-dupe by id; preserve the
-  // requested order.
+  // Every requested id resolves, live then tombstone else a placeholder
+  // (HS-014, SiteEntityResolution).
   func entities(for identifiers: [SiteEntity.ID]) async throws -> [SiteEntity] {
-    let live = Self.loadSites()
-    let tombs = Self.loadTombstones()
-    var byId: [String: SiteEntity] = [:]
-    for e in (live + tombs) where byId[e.id] == nil { byId[e.id] = e }
-    var seen = Set<String>()
-    var resolved: [SiteEntity] = []
-    for id in identifiers where seen.insert(id).inserted {
-      resolved.append(byId[id] ?? SiteEntity(id: id, name: "Removed WebSpace site", url: nil))
-    }
+    let live = Self.load(key: AppGroup.shortcutSitesKey)
+    let tombs = Self.load(key: AppGroup.shortcutTombstonesKey)
+    let resolved = SiteEntityResolution.resolve(identifiers, live: live, tombstones: tombs)
+      .map(SiteEntity.init)
     WebSpaceLog.line("SiteEntityQuery.entities(for: \(identifiers)) live=\(live.count) tombstones=\(tombs.count) resolved=\(resolved.count)", carries: .userData)
     return resolved
   }
@@ -74,34 +71,18 @@ struct SiteEntityQuery: EntityQuery {
   // against this suggested set, an outdated tile would stop running — that is
   // the behaviour this split is meant to verify.
   func suggestedEntities() async throws -> [SiteEntity] {
-    let live = Self.loadSites()
+    let live = Self.load(key: AppGroup.shortcutSitesKey).map(SiteEntity.init)
     WebSpaceLog.line("SiteEntityQuery.suggestedEntities live=\(live.count)", carries: .noUserData)
     return live
   }
 
-  static func loadSites() -> [SiteEntity] {
-    load(key: AppGroup.shortcutSitesKey)
-  }
-
-  static func loadTombstones() -> [SiteEntity] {
-    load(key: AppGroup.shortcutTombstonesKey)
-  }
-
-  static func load(key: String) -> [SiteEntity] {
+  static func load(key: String) -> [SiteRecord] {
     guard let defaults = AppGroup.defaults,
           let data = defaults.data(forKey: key) ?? defaults.string(forKey: key)?.data(using: .utf8)
     else {
       return []
     }
-    guard let raw = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
-      return []
-    }
-    return raw.compactMap { dict in
-      guard let id = dict["id"] as? String, let name = dict["name"] as? String else {
-        return nil
-      }
-      return SiteEntity(id: id, name: name, url: dict["url"] as? String)
-    }
+    return SiteEntityResolution.records(from: data)
   }
 }
 

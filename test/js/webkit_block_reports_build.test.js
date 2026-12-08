@@ -115,8 +115,10 @@ test('tool/swift_tests runs the files the Xcode projects compile, and CI runs it
     }
   }
   assert.deepEqual(linked.sort(), [
+    'ios/Runner/SiteEntityResolution.swift',
     'ios/Runner/TorControllerPlugin.swift',
     'ios/Runner/WebKitBlockedLoads.swift',
+    'ios/RunnerTests/SiteEntityResolutionTests.swift',
     'ios/RunnerTests/TorControlParsingTests.swift',
     'ios/RunnerTests/WebKitBlockedLoadsTests.swift',
   ]);
