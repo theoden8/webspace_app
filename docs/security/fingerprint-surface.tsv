@@ -63,6 +63,7 @@ requestAnimationFrame	Timing	window.requestAnimationFrame	covered	normalize	no	E
 getBoundingClientRect	Layout	Element/Range.getBoundingClientRect	covered	randomize	no	ETP-014	sub-pixel jitter
 getClientRects	Layout	Element/Range.getClientRects	covered	randomize	no	ETP-014	jittered, stays a DOMRectList
 matchMedia	MediaQuery	window.matchMedia	covered	normalize	no	ETP-010	device-width/height/aspect-ratio, resolution, device-pixel-ratio, pointer/hover, color-gamut (sRGB), monochrome (0), update (fast) answer the pinned posture
+name	Console	console.log/debug/error/info/warn as the webview plugin wraps them (iOS, macOS, Linux)	covered	normalize	no	ETP-029	the plugin's wrappers report the native method's name and [native code] source
 sampleRate	Audio	BaseAudioContext.sampleRate	open	-	-	-	hardware audio rate (44100/48000); FUNCTIONALLY RISKY to pin (pages do sample-accurate math); Tor does not spoof, Brave farbles the buffer (already covered). Needs its own analysis
 baseLatency	Audio	AudioContext.baseLatency	open	-	-	-	output latency, a device/driver signal
 getShaderPrecisionFormat	WebGL	WebGL(2)RenderingContext.getShaderPrecisionFormat	covered	normalize	no	ETP-006	floats 127/127/23, ints 31/30/0 for every precision; a generic desktop GPU, so the ranges reveal no real GPU

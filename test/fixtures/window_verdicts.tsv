@@ -1,0 +1,17 @@
+# One sampled region and its verdict (integration-tests INTEG-011): the lifecycle
+# tier's host classifier, scripts/classify_window_pixels.py, and the in-app one,
+# SurfaceDiagNative.classify, must agree on every row.
+# test/js/classify_window_pixels.test.js holds the first to these rows,
+# test/surface_diag_classification_test.dart the second. A blank is a region
+# >= 98% one color at luma >= 243 (white) or <= 12 (black).
+# name	dominant	uniform	verdict
+white	ffffff	1.0	blank-white
+black	000000	1.0	blank-black
+white_edge	f3f3f3	0.98	blank-white
+under_white	f2f2f2	0.98	content
+black_edge	0c0c0c	0.98	blank-black
+over_black	0d0d0d	0.98	content
+white_fragmented	ffffff	0.9799	content
+dark_page	1a1a2e	1.0	content
+magenta_page	ff00ff	1.0	content
+yellow	ffff00	0.99	content

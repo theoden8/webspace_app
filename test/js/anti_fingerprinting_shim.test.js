@@ -14,6 +14,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 const { pageJs } = require('./helpers/load_shim');
+const { scriptOf } = require('./helpers/script_of');
 
 // Stubs for browser APIs jsdom omits. Each stub records every call onto
 // `window.__calls` so tests can assert the wrapper actually invoked the
@@ -711,6 +712,50 @@ test('patched matchMedia stringifies as [native code]', () => {
   const dom = loadShim(ALPHA);
   const s = dom.window.Function.prototype.toString.call(dom.window.matchMedia);
   assert.match(s, /\[native code\]/);
+});
+
+// --- console.* (ETP-029) ---
+
+// The console wrapper flutter_inappwebview installs at document start on iOS,
+// macOS and Linux (ConsoleLogJS), before any user script, transcribed with
+// its bridge call left out.
+function pluginConsoleWrapper() {
+  (function(console) {
+    var oldLogs = {
+      'consoleLog': console.log,
+      'consoleDebug': console.debug,
+      'consoleError': console.error,
+      'consoleInfo': console.info,
+      'consoleWarn': console.warn,
+    };
+    for (var k in oldLogs) {
+      (function(oldLog) {
+        var logLevel = oldLog.replace('console', '').toLowerCase();
+        console[logLevel] = function() {
+          oldLogs[oldLog].apply(null, arguments);
+          globalThis.__bridged = (globalThis.__bridged || []).concat([logLevel]);
+        };
+      })(k);
+    }
+  })(globalThis.console);
+}
+
+test('ETP-029: the plugin\'s console wrappers stringify and name themselves as native', () => {
+  const dom = loadShim(ALPHA, undefined, (w) => w.eval(scriptOf(pluginConsoleWrapper)));
+  const w = dom.window;
+  for (const k of ['log', 'debug', 'error', 'info', 'warn']) {
+    const fn = w.console[k];
+    assert.equal(w.Function.prototype.toString.call(fn), `function ${k}() { [native code] }`, k);
+    assert.equal(fn.name, k);
+  }
+  w.console.info('still bridged');
+  assert.deepEqual(Array.from(w.__bridged), ['info'], 'the wrapper no longer reaches the plugin');
+});
+
+test('ETP-029: without the plugin\'s wrappers the console is left as it was', () => {
+  const dom = loadShim(ALPHA);
+  assert.equal(dom.window.console.log.name, 'log');
+  assert.match(dom.window.Function.prototype.toString.call(dom.window.console.log), /\[native code\]|\{/);
 });
 
 // --- navigator.* ---

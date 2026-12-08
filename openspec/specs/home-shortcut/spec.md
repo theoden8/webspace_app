@@ -787,9 +787,10 @@ no widget tree required.
 | [test/shortcut_service_test.dart](../../../test/shortcut_service_test.dart) | the Dart channel surface: argument shapes, per-platform no-ops, degradation on `PlatformException`; `ShortcutId` parsing; that `MainActivity.kt` builds a tile under the id Dart gives it and reads its site from the intent (HS-015/HS-017) |
 | [test/home_shortcuts_settings_test.dart](../../../test/home_shortcuts_settings_test.dart) | the shortcuts list and its Behaviour row against a fake host: listing, reassign, Disable with its confirmation, the count (HS-017) |
 | [integration_test/shortcut_behavior_test.dart](../../../integration_test/shortcut_behavior_test.dart) (run by [scripts/run_android_shortcut_tests.sh](../../../scripts/run_android_shortcut_tests.sh)) | the wiring in `lib/main.dart` on an Android emulator (INTEG-013): cold launch where the site was left, and home with Always open Home (HS-002/HS-006), menu gating incl. the rebound site (HS-004/HS-005), pin under a fresh id + ledger record (HS-001/HS-012/HS-015), orphan confirm / reroute / create rewriting the tile (HS-011), the shortcuts list's reassign and Disable (HS-017), delete-time Keep/Reassign/Disable (HS-013) |
+| [ios/RunnerTests/SiteEntityResolutionTests.swift](../../../ios/RunnerTests/SiteEntityResolutionTests.swift) (run by `tool/swift_tests` on Linux and `xcodebuild test` on macOS) | the App Group lists as the channel's sites are written to them and read back for the picker (HS-009), and how `SiteEntityQuery.entities(for:)` resolves a bound id: live, then tombstone, else the placeholder, each id once in the order asked (HS-014) |
 | [scripts/run_android_lifecycle_tests.sh](../../../scripts/run_android_lifecycle_tests.sh) | what needs a real intent: cold launch through the launcher `siteId` extra, warm tap switching sites (HS-002), warm tap preserving the live session (HS-006) |
 
-iOS/macOS App Intents (HS-008/HS-009/HS-010/HS-014) stay manual plus
+The rest of the iOS/macOS App Intents (HS-008/HS-010, and HS-009's picker refresh, whose order `test/js/apple_shared_sources.test.js` holds) stay manual plus
 the structural `%@`-key check in `test/shortcut_service_test.dart`:
 Shortcuts.app cannot be driven from `simctl` headlessly.
 
