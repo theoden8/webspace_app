@@ -29,7 +29,6 @@ EXT-009	no check: not implemented: tasks 2.1 to 2.4 of upstream-webview-defects 
 # file-import-sites
 # fullscreen-mode
 # home-shortcut
-HS-009	no check: nothing checks the Swift side, the App Group write under shortcut_sites, the updateAppShortcutParameters call or the warning when the suite is missing (partly: test/shortcut_site_sync_app_test.dart, "a launch with nothing saved still syncs the picker" and "a save syncs the picker with the sites as saved")
 # http-auth-prompt
 # icon-fetching
 # inactive-tabs

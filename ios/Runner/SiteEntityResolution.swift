@@ -28,8 +28,33 @@ enum SiteEntityResolution {
     return resolved
   }
 
-  /// The records in a list the Dart side wrote, `[{id, name, url?}]`; an
-  /// entry without a string id and name is skipped, a non-string url is none.
+  /// The sites the Dart side sends over the shortcuts channel,
+  /// `[{siteId, label, url?}]`: an entry without a non-empty id or a label
+  /// is skipped, an empty url is none (HS-009).
+  static func records(fromChannel raw: [[String: Any]]) -> [SiteRecord] {
+    raw.compactMap { dict in
+      guard let id = dict["siteId"] as? String, !id.isEmpty,
+        let name = dict["label"] as? String
+      else { return nil }
+      let url = (dict["url"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+      return SiteRecord(id: id, name: name, url: url)
+    }
+  }
+
+  /// Writes the records under `key` as `records(from:)` reads them back.
+  static func save(_ records: [SiteRecord], key: String, in defaults: UserDefaults) {
+    let list: [[String: String]] = records.map { record in
+      var entry = ["id": record.id, "name": record.name]
+      if let url = record.url { entry["url"] = url }
+      return entry
+    }
+    if let json = try? JSONSerialization.data(withJSONObject: list) {
+      defaults.set(json, forKey: key)
+    }
+  }
+
+  /// The records in a list `save` wrote, `[{id, name, url?}]`; an entry
+  /// without a string id and name is skipped, a non-string url is none.
   static func records(from data: Data) -> [SiteRecord] {
     guard let raw = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
       return []

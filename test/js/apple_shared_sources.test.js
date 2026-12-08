@@ -140,3 +140,25 @@ test('the type-check covers every shared source', () => {
     assert.match(check, new RegExp(`\\b${name}\\b`), `tool/swift_typecheck/check.sh must type-check ${name}.swift`);
   }
 });
+
+// The App Group write and its reader are SiteEntityResolution's, round-tripped
+// by ios/RunnerTests/SiteEntityResolutionTests.swift; what no test can run is
+// the picker's refresh, so the order is held here: both lists written, then
+// the App Shortcuts parameters invalidated (HS-009).
+test('HS-009: syncSites writes both lists through SiteEntityResolution, then refreshes the picker', () => {
+  const plugin = code(read('ios/Runner/ShortcutsPlugin.swift'));
+  const body = plugin.match(/func syncSites\([\s\S]*?\n  \}\n/);
+  assert.ok(body, 'ShortcutsPlugin has no syncSites');
+  const at = (pattern) => {
+    const i = body[0].search(pattern);
+    assert.ok(i >= 0, `syncSites lacks ${pattern}`);
+    return i;
+  };
+  const sites = at(/SiteEntityResolution\.save\(sites, key: AppGroup\.shortcutSitesKey/);
+  const tombs = at(/SiteEntityResolution\.save\(tombs, key: AppGroup\.shortcutTombstonesKey/);
+  const refresh = at(/WebSpaceShortcuts\.updateAppShortcutParameters\(\)/);
+  assert.ok(sites < refresh && tombs < refresh, 'the picker refreshes before the lists are written');
+  assert.doesNotMatch(plugin, /JSONSerialization/, 'ShortcutsPlugin writes a list SiteEntityResolution does not read');
+  assert.doesNotMatch(code(read('ios/Runner/WebSpaceAppIntents.swift')), /JSONSerialization/,
+    'the intents read a list other than as SiteEntityResolution writes it');
+});

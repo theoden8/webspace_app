@@ -210,34 +210,16 @@ class ShortcutsPlugin: NSObject {
       WebSpaceLog.line("ShortcutsPlugin: App Group \(AppGroup.id) unavailable", carries: .noUserData)
       return
     }
-    let sites = Self.normalize(rawSites)
-    let tombs = Self.normalize(rawTombstones)
+    let sites = SiteEntityResolution.records(fromChannel: rawSites)
+    let tombs = SiteEntityResolution.records(fromChannel: rawTombstones)
     WebSpaceLog.line("ShortcutsPlugin.syncSites sites=\(sites.count) tombstones=\(tombs.count)", carries: .noUserData)
-    if let json = try? JSONSerialization.data(withJSONObject: sites) {
-      defaults.set(json, forKey: AppGroup.shortcutSitesKey)
-    }
-    if let json = try? JSONSerialization.data(withJSONObject: tombs) {
-      defaults.set(json, forKey: AppGroup.shortcutTombstonesKey)
-    }
+    SiteEntityResolution.save(sites, key: AppGroup.shortcutSitesKey, in: defaults)
+    SiteEntityResolution.save(tombs, key: AppGroup.shortcutTombstonesKey, in: defaults)
     #if canImport(AppIntents)
     if #available(iOS 16, macOS 13, *) {
       WebSpaceShortcuts.updateAppShortcutParameters()
     }
     #endif
-  }
-
-  private static func normalize(_ raw: [[String: Any]]) -> [[String: String]] {
-    raw.compactMap { dict in
-      guard let id = dict["siteId"] as? String,
-            let name = dict["label"] as? String,
-            !id.isEmpty
-      else { return nil }
-      var entry = ["id": id, "name": name]
-      if let url = dict["url"] as? String, !url.isEmpty {
-        entry["url"] = url
-      }
-      return entry
-    }
   }
 
   private func drainPendingLaunch() -> [String: String]? {
