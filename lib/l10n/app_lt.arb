@@ -1079,6 +1079,7 @@
   "sidebarResize": "Vilkite, kad pakeistumėte šoninio skydelio dydį",
   "tabsHiddenChildren": "{count, plural, one{Paslėpta {count} kortelė} few{Paslėptos {count} kortelės} other{Paslėpta {count} kortelių}}",
   "tabsOpenInNewTab": "Atverti naujoje kortelėje",
+  "tabsOpenInNewTabAs": "Atverti naujoje kortelėje kaip {site}",
   "tabsOpenedInNewTab": "Atverta naujoje kortelėje",
   "tabsBackInNewTab": "Atgal naujoje kortelėje",
   "tabsDuplicate": "Dubliuoti kortelę",

@@ -1079,6 +1079,7 @@
   "sidebarResize": "יש לגרור כדי לשנות את גודל סרגל הצד",
   "tabsHiddenChildren": "{count, plural, =1{כרטיסייה אחת מוסתרת} two{שתי כרטיסיות מוסתרות} other{{count} כרטיסיות מוסתרות}}",
   "tabsOpenInNewTab": "פתיחה בכרטיסייה חדשה",
+  "tabsOpenInNewTabAs": "פתיחה בכרטיסייה חדשה בתור {site}",
   "tabsOpenedInNewTab": "נפתח בכרטיסייה חדשה",
   "tabsBackInNewTab": "חזרה בכרטיסייה חדשה",
   "tabsDuplicate": "שכפול כרטיסייה",

@@ -1079,6 +1079,7 @@
   "sidebarResize": "Trascina per ridimensionare la barra laterale",
   "tabsHiddenChildren": "{count, plural, =1{1 scheda nascosta} other{{count} schede nascoste}}",
   "tabsOpenInNewTab": "Apri in una nuova scheda",
+  "tabsOpenInNewTabAs": "Apri in una nuova scheda come {site}",
   "tabsOpenedInNewTab": "Aperto in una nuova scheda",
   "tabsBackInNewTab": "Indietro in una nuova scheda",
   "tabsDuplicate": "Duplica scheda",

@@ -1079,6 +1079,7 @@
   "sidebarResize": "સાઇડબારનું કદ બદલવા માટે ખેંચો",
   "tabsHiddenChildren": "{count, plural, =1{1 ટૅબ છુપાયેલું} other{{count} ટૅબ્સ છુપાયેલાં}}",
   "tabsOpenInNewTab": "નવા ટૅબમાં ખોલો",
+  "tabsOpenInNewTabAs": "{site} તરીકે નવા ટૅબમાં ખોલો",
   "tabsOpenedInNewTab": "નવા ટૅબમાં ખૂલ્યું",
   "tabsBackInNewTab": "નવા ટૅબમાં પાછા જાઓ",
   "tabsDuplicate": "ટૅબની નકલ કરો",

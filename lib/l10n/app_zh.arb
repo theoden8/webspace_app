@@ -1079,6 +1079,7 @@
   "sidebarResize": "拖曳以調整側邊欄大小",
   "tabsHiddenChildren": "{count, plural, =1{已隱藏 1 個分頁} other{已隱藏 {count} 個分頁}}",
   "tabsOpenInNewTab": "在新分頁中開啟",
+  "tabsOpenInNewTabAs": "以 {site} 身分在新分頁中開啟",
   "tabsOpenedInNewTab": "已在新分頁中開啟",
   "tabsBackInNewTab": "在新分頁中返回",
   "tabsDuplicate": "複製分頁",

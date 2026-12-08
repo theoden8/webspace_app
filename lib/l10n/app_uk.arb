@@ -1079,6 +1079,7 @@
   "sidebarResize": "Перетягніть, щоб змінити розмір бічної панелі",
   "tabsHiddenChildren": "{count, plural, one{{count} вкладку приховано} few{{count} вкладки приховано} many{{count} вкладок приховано} other{{count} вкладок приховано}}",
   "tabsOpenInNewTab": "Відкрити в новій вкладці",
+  "tabsOpenInNewTabAs": "Відкрити в новій вкладці як {site}",
   "tabsOpenedInNewTab": "Відкрито в новій вкладці",
   "tabsBackInNewTab": "Назад у новій вкладці",
   "tabsDuplicate": "Дублювати вкладку",

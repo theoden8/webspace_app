@@ -1079,6 +1079,7 @@
   "sidebarResize": "ಸೈಡ್‌ಬಾರ್ ಗಾತ್ರ ಬದಲಿಸಲು ಎಳೆಯಿರಿ",
   "tabsHiddenChildren": "{count, plural, one{{count} ಟ್ಯಾಬ್ ಮರೆಯಾಗಿದೆ} other{{count} ಟ್ಯಾಬ್‌ಗಳು ಮರೆಯಾಗಿವೆ}}",
   "tabsOpenInNewTab": "ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆಯಿರಿ",
+  "tabsOpenInNewTabAs": "{site} ಆಗಿ ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆಯಿರಿ",
   "tabsOpenedInNewTab": "ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆಯಲಾಗಿದೆ",
   "tabsBackInNewTab": "ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಹಿಂದಕ್ಕೆ",
   "tabsDuplicate": "ಟ್ಯಾಬ್ ನಕಲಿಸಿ",

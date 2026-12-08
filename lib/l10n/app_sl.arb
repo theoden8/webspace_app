@@ -1079,6 +1079,7 @@
   "sidebarResize": "Povlecite za spremembo velikosti stranske vrstice",
   "tabsHiddenChildren": "{count, plural, =1{1 skriti zavihek} two{{count} skrita zavihka} few{{count} skriti zavihki} other{{count} skritih zavihkov}}",
   "tabsOpenInNewTab": "Odpri v novem zavihku",
+  "tabsOpenInNewTabAs": "Odpri v novem zavihku kot {site}",
   "tabsOpenedInNewTab": "Odprto v novem zavihku",
   "tabsBackInNewTab": "Nazaj v novem zavihku",
   "tabsDuplicate": "Podvoji zavihek",

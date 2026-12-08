@@ -1079,6 +1079,7 @@
   "sidebarResize": "පැති තීරුවේ ප්‍රමාණය වෙනස් කිරීමට අදින්න",
   "tabsHiddenChildren": "{count, plural, =1{ටැබ් 1ක් සඟවා ඇත} other{ටැබ් {count}ක් සඟවා ඇත}}",
   "tabsOpenInNewTab": "නව ටැබ් එකක විවෘත කරන්න",
+  "tabsOpenInNewTabAs": "{site} ලෙස නව ටැබ් එකක විවෘත කරන්න",
   "tabsOpenedInNewTab": "නව ටැබ් එකක විවෘත කළා",
   "tabsBackInNewTab": "නව ටැබයක ආපසු යන්න",
   "tabsDuplicate": "ටැබය අනුපිටපත් කරන්න",

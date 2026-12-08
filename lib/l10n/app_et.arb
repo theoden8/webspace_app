@@ -1079,6 +1079,7 @@
   "sidebarResize": "Lohista külgriba suuruse muutmiseks",
   "tabsHiddenChildren": "{count, plural, =1{1 kaart peidetud} other{{count} kaarti peidetud}}",
   "tabsOpenInNewTab": "Ava uuel kaardil",
+  "tabsOpenInNewTabAs": "Ava uuel kaardil saidina {site}",
   "tabsOpenedInNewTab": "Avati uuel kaardil",
   "tabsBackInNewTab": "Tagasi uuel kaardil",
   "tabsDuplicate": "Dubleeri kaart",

@@ -1079,6 +1079,7 @@
   "sidebarResize": "Քաշեք՝ կողագոտու չափը փոխելու համար",
   "tabsHiddenChildren": "{count, plural, =1{1 ներդիր թաքցված է} other{{count} ներդիր թաքցված է}}",
   "tabsOpenInNewTab": "Բացել նոր ներդիրում",
+  "tabsOpenInNewTabAs": "Բացել նոր ներդիրում որպես {site}",
   "tabsOpenedInNewTab": "Բացվեց նոր ներդիրում",
   "tabsBackInNewTab": "Հետ՝ նոր ներդիրում",
   "tabsDuplicate": "Կրկնօրինակել ներդիրը",

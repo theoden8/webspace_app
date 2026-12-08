@@ -1079,6 +1079,7 @@
   "sidebarResize": "Muuta sivupalkin kokoa vetämällä",
   "tabsHiddenChildren": "{count, plural, =1{1 välilehti piilotettu} other{{count} välilehteä piilotettu}}",
   "tabsOpenInNewTab": "Avaa uuteen välilehteen",
+  "tabsOpenInNewTabAs": "Avaa uuteen välilehteen sivustona {site}",
   "tabsOpenedInNewTab": "Avattiin uuteen välilehteen",
   "tabsBackInNewTab": "Takaisin uudessa välilehdessä",
   "tabsDuplicate": "Monista välilehti",

@@ -1079,6 +1079,7 @@
   "sidebarResize": "Seret untuk mengubah ukuran bilah sisi",
   "tabsHiddenChildren": "{count, plural, =1{1 tab disembunyikan} other{{count} tab disembunyikan}}",
   "tabsOpenInNewTab": "Buka di tab baru",
+  "tabsOpenInNewTabAs": "Buka di tab baru sebagai {site}",
   "tabsOpenedInNewTab": "Dibuka di tab baru",
   "tabsBackInNewTab": "Kembali di tab baru",
   "tabsDuplicate": "Duplikat tab",

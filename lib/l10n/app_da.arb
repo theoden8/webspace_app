@@ -1079,6 +1079,7 @@
   "sidebarResize": "Træk for at ændre sidepanelets størrelse",
   "tabsHiddenChildren": "{count, plural, =1{1 faneblad er skjult} other{{count} faneblade er skjult}}",
   "tabsOpenInNewTab": "Åbn i nyt faneblad",
+  "tabsOpenInNewTabAs": "Åbn i nyt faneblad som {site}",
   "tabsOpenedInNewTab": "Åbnet i et nyt faneblad",
   "tabsBackInNewTab": "Tilbage i et nyt faneblad",
   "tabsDuplicate": "Dupliker faneblad",

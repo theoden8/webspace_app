@@ -1079,6 +1079,7 @@
   "sidebarResize": "Tërhiq për të ndryshuar madhësinë e shiritit anësor",
   "tabsHiddenChildren": "{count, plural, =1{1 skedë e fshehur} other{{count} skeda të fshehura}}",
   "tabsOpenInNewTab": "Hap në skedë të re",
+  "tabsOpenInNewTabAs": "Hap në skedë të re si {site}",
   "tabsOpenedInNewTab": "U hap në një skedë të re",
   "tabsBackInNewTab": "Kthehu pas në skedë të re",
   "tabsDuplicate": "Dyfisho skedën",

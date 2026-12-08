@@ -1079,6 +1079,7 @@
   "sidebarResize": "ドラッグしてサイドバーのサイズを変更",
   "tabsHiddenChildren": "{count, plural, =1{非表示のタブ 1 個} other{非表示のタブ {count} 個}}",
   "tabsOpenInNewTab": "新しいタブで開く",
+  "tabsOpenInNewTabAs": "{site} として新しいタブで開く",
   "tabsOpenedInNewTab": "新しいタブで開きました",
   "tabsBackInNewTab": "新しいタブで戻る",
   "tabsDuplicate": "タブを複製",

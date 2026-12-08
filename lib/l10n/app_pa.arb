@@ -1079,6 +1079,7 @@
   "sidebarResize": "ਸਾਈਡਬਾਰ ਦਾ ਆਕਾਰ ਬਦਲਣ ਲਈ ਖਿੱਚੋ",
   "tabsHiddenChildren": "{count, plural, =1{1 ਟੈਬ ਲੁਕਾਈ ਗਈ} other{{count} ਟੈਬਾਂ ਲੁਕਾਈਆਂ ਗਈਆਂ}}",
   "tabsOpenInNewTab": "ਨਵੀਂ ਟੈਬ ਵਿੱਚ ਖੋਲ੍ਹੋ",
+  "tabsOpenInNewTabAs": "{site} ਵਜੋਂ ਨਵੀਂ ਟੈਬ ਵਿੱਚ ਖੋਲ੍ਹੋ",
   "tabsOpenedInNewTab": "ਨਵੀਂ ਟੈਬ ਵਿੱਚ ਖੋਲ੍ਹੀ ਗਈ",
   "tabsBackInNewTab": "ਨਵੀਂ ਟੈਬ ਵਿੱਚ ਵਾਪਸ ਜਾਓ",
   "tabsDuplicate": "ਟੈਬ ਦੀ ਨਕਲ ਬਣਾਓ",

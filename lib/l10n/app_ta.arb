@@ -1079,6 +1079,7 @@
   "sidebarResize": "பக்கப்பட்டியின் அளவை மாற்ற இழுக்கவும்",
   "tabsHiddenChildren": "{count, plural, =1{1 தாவல் மறைக்கப்பட்டுள்ளது} other{{count} தாவல்கள் மறைக்கப்பட்டுள்ளன}}",
   "tabsOpenInNewTab": "புதிய தாவலில் திற",
+  "tabsOpenInNewTabAs": "{site} ஆக புதிய தாவலில் திற",
   "tabsOpenedInNewTab": "புதிய தாவலில் திறக்கப்பட்டது",
   "tabsBackInNewTab": "புதிய தாவலில் பின்செல்",
   "tabsDuplicate": "தாவலை நகலெடு",

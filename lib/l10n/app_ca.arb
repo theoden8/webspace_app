@@ -1079,6 +1079,7 @@
   "sidebarResize": "Arrossega per canviar la mida de la barra lateral",
   "tabsHiddenChildren": "{count, plural, =1{1 pestanya amagada} other{{count} pestanyes amagades}}",
   "tabsOpenInNewTab": "Obre en una pestanya nova",
+  "tabsOpenInNewTabAs": "Obre en una pestanya nova com a {site}",
   "tabsOpenedInNewTab": "Obert en una pestanya nova",
   "tabsBackInNewTab": "Enrere en una pestanya nova",
   "tabsDuplicate": "Duplica la pestanya",

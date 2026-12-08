@@ -1079,6 +1079,7 @@
   "sidebarResize": "ลากเพื่อปรับขนาดแถบด้านข้าง",
   "tabsHiddenChildren": "{count, plural, =1{ซ่อนอยู่ 1 แท็บ} other{ซ่อนอยู่ {count} แท็บ}}",
   "tabsOpenInNewTab": "เปิดในแท็บใหม่",
+  "tabsOpenInNewTabAs": "เปิดในแท็บใหม่ในฐานะ {site}",
   "tabsOpenedInNewTab": "เปิดในแท็บใหม่แล้ว",
   "tabsBackInNewTab": "ย้อนกลับในแท็บใหม่",
   "tabsDuplicate": "ทำซ้ำแท็บ",

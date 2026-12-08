@@ -1079,6 +1079,7 @@
   "sidebarResize": "سائیڈبار کا سائز بدلنے کے لیے گھسیٹیں",
   "tabsHiddenChildren": "{count, plural, =1{1 ٹیب چھپا ہوا ہے} other{{count} ٹیبس چھپے ہوئے ہیں}}",
   "tabsOpenInNewTab": "نئے ٹیب میں کھولیں",
+  "tabsOpenInNewTabAs": "نئے ٹیب میں بطور {site} کھولیں",
   "tabsOpenedInNewTab": "نئے ٹیب میں کھول دیا گیا",
   "tabsBackInNewTab": "نئے ٹیب میں واپس جائیں",
   "tabsDuplicate": "ٹیب کی نقل بنائیں",

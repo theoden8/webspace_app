@@ -1079,6 +1079,7 @@
   "sidebarResize": "Trahe ut magnitudinem tabulae lateralis mutes",
   "tabsHiddenChildren": "{count, plural, =1{1 scheda occulta} other{{count} schedae occultae}}",
   "tabsOpenInNewTab": "In scheda nova aperire",
+  "tabsOpenInNewTabAs": "In scheda nova ut {site} aperire",
   "tabsOpenedInNewTab": "In scheda nova apertum",
   "tabsBackInNewTab": "Retro in scheda nova",
   "tabsDuplicate": "Schedam duplicare",

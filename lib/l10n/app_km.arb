@@ -1079,6 +1079,7 @@
   "sidebarResize": "អូសដើម្បីប្ដូរទំហំរបារចំហៀង",
   "tabsHiddenChildren": "{count, plural, =1{លាក់ផ្ទាំង 1} other{លាក់ផ្ទាំង {count}}}",
   "tabsOpenInNewTab": "បើកក្នុងផ្ទាំងថ្មី",
+  "tabsOpenInNewTabAs": "បើកក្នុងផ្ទាំងថ្មីជា {site}",
   "tabsOpenedInNewTab": "បានបើកក្នុងផ្ទាំងថ្មី",
   "tabsBackInNewTab": "ត្រឡប់ក្រោយក្នុងផ្ទាំងថ្មី",
   "tabsDuplicate": "ចម្លងផ្ទាំង",
