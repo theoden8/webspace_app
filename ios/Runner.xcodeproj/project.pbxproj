@@ -35,6 +35,9 @@
 		C0471E5100000000000000D2 /* WebKitBlockReports.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000D1 /* WebKitBlockReports.swift */; };
 		C0471E5100000000000000E2 /* WebKitBlockedLoads.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000E1 /* WebKitBlockedLoads.swift */; };
 		C0471E5100000000000000F2 /* SiteEntityResolution.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000F1 /* SiteEntityResolution.swift */; };
+		C0471E5100000000000000F8 /* ShareHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000F7 /* ShareHandoff.swift */; };
+		C0471E5100000000000000F9 /* ShareHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000F7 /* ShareHandoff.swift */; };
+		C0471E5100000000000000FB /* ShareHandoffTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000FA /* ShareHandoffTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -117,6 +120,8 @@
 		C0471E5100000000000000D1 /* WebKitBlockReports.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WebKitBlockReports.swift; sourceTree = "<group>"; };
 		C0471E5100000000000000E1 /* WebKitBlockedLoads.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WebKitBlockedLoads.swift; sourceTree = "<group>"; };
 		C0471E5100000000000000F1 /* SiteEntityResolution.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SiteEntityResolution.swift; sourceTree = "<group>"; };
+		C0471E5100000000000000F7 /* ShareHandoff.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShareHandoff.swift; sourceTree = "<group>"; };
+		C0471E5100000000000000FA /* ShareHandoffTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareHandoffTests.swift; sourceTree = "<group>"; };
 		A873FC68CB535DFAC8A0FA03 /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
 		AF0440126314710B9355C1DF /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
 		BEB686F40D1F327FFB98EB57 /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -174,6 +179,7 @@
 				3F1A7C0E2B9D4A6C8E5F0118 /* TorControlParsingTests.swift */,
 				C0471E5100000000000000E5 /* WebKitBlockedLoadsTests.swift */,
 				C0471E5100000000000000F3 /* SiteEntityResolutionTests.swift */,
+				C0471E5100000000000000FA /* ShareHandoffTests.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = "<group>";
@@ -261,6 +267,7 @@
 				C0471E5100000000000000D1 /* WebKitBlockReports.swift */,
 				C0471E5100000000000000E1 /* WebKitBlockedLoads.swift */,
 				C0471E5100000000000000F1 /* SiteEntityResolution.swift */,
+				C0471E5100000000000000F7 /* ShareHandoff.swift */,
 				7AC200002ED2DC5600515820 /* ShortcutsPlugin.swift */,
 				7AC200022ED2DC5600515821 /* WebSpaceAppIntents.swift */,
 				7AC200042ED2DC5600515822 /* AppGroup.swift */,
@@ -511,6 +518,7 @@
 				3F1A7C0E2B9D4A6C8E5F0117 /* TorControlParsingTests.swift in Sources */,
 				C0471E5100000000000000E6 /* WebKitBlockedLoadsTests.swift in Sources */,
 				C0471E5100000000000000F4 /* SiteEntityResolutionTests.swift in Sources */,
+				C0471E5100000000000000FB /* ShareHandoffTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -520,6 +528,7 @@
 			files = (
 				7B0E0000000000000000001E /* ShareViewController.swift in Sources */,
 				7AC200082ED2DC5600515822 /* AppGroup.swift in Sources */,
+				C0471E5100000000000000F9 /* ShareHandoff.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -536,6 +545,7 @@
 				C0471E5100000000000000D2 /* WebKitBlockReports.swift in Sources */,
 				C0471E5100000000000000E2 /* WebKitBlockedLoads.swift in Sources */,
 				C0471E5100000000000000F2 /* SiteEntityResolution.swift in Sources */,
+				C0471E5100000000000000F8 /* ShareHandoff.swift in Sources */,
 				7AC200012ED2DC5600515820 /* ShortcutsPlugin.swift in Sources */,
 				7AC200032ED2DC5600515821 /* WebSpaceAppIntents.swift in Sources */,
 				7AC200052ED2DC5600515822 /* AppGroup.swift in Sources */,

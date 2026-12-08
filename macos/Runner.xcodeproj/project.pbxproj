@@ -43,6 +43,9 @@
 		C0471E5100000000000000D4 /* WebKitBlockReports.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000D3 /* WebKitBlockReports.swift */; };
 		C0471E5100000000000000E4 /* WebKitBlockedLoads.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000E3 /* WebKitBlockedLoads.swift */; };
 		C0471E5100000000000000F6 /* SiteEntityResolution.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000F5 /* SiteEntityResolution.swift */; };
+		C0471E5100000000000000FD /* ShareHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000FC /* ShareHandoff.swift */; };
+		C0471E5100000000000000FE /* ShareHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000FC /* ShareHandoff.swift */; };
+		7E57C0DE00000000000000C4 /* ShareHandoffTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57C0DE00000000000000C3 /* ShareHandoffTests.swift */; };
 		7AC2A0000000000000000W02 /* WindowCapturePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC2A0000000000000000W01 /* WindowCapturePlugin.swift */; };
 		7B0F0000000000000000001E /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B0F0000000000000000000A /* ShareViewController.swift */; };
 		7B0F0000000000000000001F /* ShareExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 7B0F00000000000000000009 /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -134,6 +137,8 @@
 		C0471E5100000000000000D3 /* WebKitBlockReports.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = WebKitBlockReports.swift; path = ../ios/Runner/WebKitBlockReports.swift; sourceTree = SOURCE_ROOT; };
 		C0471E5100000000000000E3 /* WebKitBlockedLoads.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = WebKitBlockedLoads.swift; path = ../ios/Runner/WebKitBlockedLoads.swift; sourceTree = SOURCE_ROOT; };
 		C0471E5100000000000000F5 /* SiteEntityResolution.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = SiteEntityResolution.swift; path = ../ios/Runner/SiteEntityResolution.swift; sourceTree = SOURCE_ROOT; };
+		C0471E5100000000000000FC /* ShareHandoff.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ShareHandoff.swift; path = ../ios/Runner/ShareHandoff.swift; sourceTree = SOURCE_ROOT; };
+		7E57C0DE00000000000000C3 /* ShareHandoffTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ShareHandoffTests.swift; path = ../ios/RunnerTests/ShareHandoffTests.swift; sourceTree = SOURCE_ROOT; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		7B0F00000000000000000009 /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B0F0000000000000000000A /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
@@ -187,6 +192,7 @@
 				7E57C0DE00000000000000A1 /* TorControlParsingTests.swift */,
 				7E57C0DE00000000000000B1 /* WebKitBlockedLoadsTests.swift */,
 				7E57C0DE00000000000000C1 /* SiteEntityResolutionTests.swift */,
+				7E57C0DE00000000000000C3 /* ShareHandoffTests.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = "<group>";
@@ -258,6 +264,7 @@
 				C0471E5100000000000000D3 /* WebKitBlockReports.swift */,
 				C0471E5100000000000000E3 /* WebKitBlockedLoads.swift */,
 				C0471E5100000000000000F5 /* SiteEntityResolution.swift */,
+				C0471E5100000000000000FC /* ShareHandoff.swift */,
 				7AC2A0000000000000000003 /* WebSpaceAppIntents.swift */,
 				7AC2A0000000000000000005 /* AppGroup.swift */,
 				7AC2A0000000000000000007 /* ShareIntentPlugin.swift */,
@@ -596,6 +603,7 @@
 				7E57C0DE00000000000000A2 /* TorControlParsingTests.swift in Sources */,
 				7E57C0DE00000000000000B2 /* WebKitBlockedLoadsTests.swift in Sources */,
 				7E57C0DE00000000000000C2 /* SiteEntityResolutionTests.swift in Sources */,
+				7E57C0DE00000000000000C4 /* ShareHandoffTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -611,6 +619,7 @@
 				C0471E5100000000000000D4 /* WebKitBlockReports.swift in Sources */,
 				C0471E5100000000000000E4 /* WebKitBlockedLoads.swift in Sources */,
 				C0471E5100000000000000F6 /* SiteEntityResolution.swift in Sources */,
+				C0471E5100000000000000FD /* ShareHandoff.swift in Sources */,
 				7AC2A0000000000000000004 /* WebSpaceAppIntents.swift in Sources */,
 				7AC2A0000000000000000006 /* AppGroup.swift in Sources */,
 				7AC2A0000000000000000008 /* ShareIntentPlugin.swift in Sources */,
@@ -628,6 +637,7 @@
 			files = (
 				7B0F0000000000000000001E /* ShareViewController.swift in Sources */,
 				7AC2A0000000000000000009 /* AppGroup.swift in Sources */,
+				C0471E5100000000000000FE /* ShareHandoff.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

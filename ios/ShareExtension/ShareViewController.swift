@@ -6,10 +6,6 @@ import UniformTypeIdentifiers
 @objc(ShareViewController)
 final class ShareViewController: UIViewController {
 
-    private static let hostScheme = "webspace"
-    private static let hostShareHost = "share"
-    private static let hostHtmlHost = "openhtml"
-
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .clear
@@ -66,7 +62,7 @@ final class ShareViewController: UIViewController {
             lock.lock(); defer { lock.unlock() }
             if payload.html == nil {
                 payload.html = content
-                payload.htmlTitle = ShareViewController.guessTitle(html: content, filename: filename)
+                payload.htmlTitle = ShareHandoff.guessTitle(html: content, filename: filename)
                 payload.htmlSource = filename
             }
         }
@@ -89,7 +85,7 @@ final class ShareViewController: UIViewController {
                 group.enter()
                 provider.loadItem(forTypeIdentifier: fileUrlType, options: nil) { value, _ in
                     if let url = value as? URL,
-                       ShareViewController.isHtmlName(url.lastPathComponent),
+                       ShareHandoff.isHtmlName(url.lastPathComponent),
                        let data = try? Data(contentsOf: url),
                        let s = String(data: data, encoding: .utf8) {
                         setHtml(s, url.lastPathComponent)
@@ -97,7 +93,7 @@ final class ShareViewController: UIViewController {
                     group.leave()
                 }
             } else if provider.hasItemConformingToTypeIdentifier(UTType.data.identifier),
-                      ShareViewController.isHtmlName(provider.suggestedName) {
+                      ShareHandoff.isHtmlName(provider.suggestedName) {
                 // Some apps expose an .html attachment only as generic data;
                 // the suggested name is the only HTML signal.
                 let suggested = provider.suggestedName
@@ -116,13 +112,13 @@ final class ShareViewController: UIViewController {
                         if scheme == "http" || scheme == "https" {
                             setUrl(url.absoluteString)
                         } else if url.isFileURL,
-                                  ShareViewController.isHtmlName(url.lastPathComponent),
+                                  ShareHandoff.isHtmlName(url.lastPathComponent),
                                   let data = try? Data(contentsOf: url),
                                   let s = String(data: data, encoding: .utf8) {
                             setHtml(s, url.lastPathComponent)
                         }
                     } else if let s = value as? String {
-                        setUrl(ShareViewController.firstHttpUrl(in: s))
+                        setUrl(ShareHandoff.firstHttpUrl(in: s))
                     }
                     group.leave()
                 }
@@ -130,7 +126,7 @@ final class ShareViewController: UIViewController {
                 group.enter()
                 provider.loadItem(forTypeIdentifier: textType, options: nil) { value, _ in
                     if let s = value as? String {
-                        setUrl(ShareViewController.firstHttpUrl(in: s))
+                        setUrl(ShareHandoff.firstHttpUrl(in: s))
                     }
                     group.leave()
                 }
@@ -154,48 +150,6 @@ final class ShareViewController: UIViewController {
         return nil
     }
 
-    private static func isHtmlName(_ name: String?) -> Bool {
-        guard let n = name?.lowercased() else { return false }
-        return n.hasSuffix(".html") || n.hasSuffix(".htm") || n.hasSuffix(".xhtml")
-    }
-
-    /// Mirrors the Android `guessTitleFrom`: honour an explicit `<title>`,
-    /// else the file name without its extension.
-    private static func guessTitle(html: String, filename: String?) -> String? {
-        let pattern = "<title[^>]*>([\\s\\S]*?)</title>"
-        if let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) {
-            let range = NSRange(html.startIndex..., in: html)
-            if let match = regex.firstMatch(in: html, options: [], range: range),
-               match.numberOfRanges > 1,
-               let r = Range(match.range(at: 1), in: html) {
-                let title = html[r].trimmingCharacters(in: .whitespacesAndNewlines)
-                if !title.isEmpty { return title }
-            }
-        }
-        guard let name = filename else { return nil }
-        if let dot = name.lastIndex(of: "."), dot != name.startIndex {
-            return String(name[name.startIndex..<dot])
-        }
-        return name
-    }
-
-    private static func firstHttpUrl(in text: String) -> String? {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let url = URL(string: trimmed),
-           let scheme = url.scheme?.lowercased(),
-           scheme == "http" || scheme == "https" {
-            return trimmed
-        }
-        let pattern = "https?://\\S+"
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: []) else { return nil }
-        let range = NSRange(trimmed.startIndex..., in: trimmed)
-        guard let match = regex.firstMatch(in: trimmed, options: [], range: range),
-              let r = Range(match.range, in: trimmed) else {
-            return nil
-        }
-        return String(trimmed[r])
-    }
-
     private func handOffUrl(_ url: String, completion: @escaping () -> Void) {
         if let defaults = AppGroup.defaults {
             defaults.set(url, forKey: AppGroup.pendingShareUrlKey)
@@ -203,11 +157,7 @@ final class ShareViewController: UIViewController {
         } else {
             WebSpaceLog.line("app group \(AppGroup.id) unavailable; URL not persisted", carries: .noUserData)
         }
-        var components = URLComponents()
-        components.scheme = ShareViewController.hostScheme
-        components.host = ShareViewController.hostShareHost
-        components.queryItems = [URLQueryItem(name: "url", value: url)]
-        guard let openUrl = components.url else {
+        guard let openUrl = ShareHandoff.shareUrl(for: url) else {
             completion()
             return
         }
@@ -243,10 +193,7 @@ final class ShareViewController: UIViewController {
                 defaults.removeObject(forKey: AppGroup.pendingShareHtmlSourceKey)
             }
         }
-        var components = URLComponents()
-        components.scheme = ShareViewController.hostScheme
-        components.host = ShareViewController.hostHtmlHost
-        guard let openUrl = components.url else {
+        guard let openUrl = ShareHandoff.htmlUrl else {
             completion()
             return
         }

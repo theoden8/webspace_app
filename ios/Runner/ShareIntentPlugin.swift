@@ -72,12 +72,7 @@ final class ShareIntentPlugin: NSObject {
       WebSpaceLog.line("captured \(url.absoluteString)", carries: .userData)
     case "share":
       // The legacy form, still what the share extensions open.
-      guard
-        let inner = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-          .queryItems?.first(where: { $0.name == "url" })?.value,
-        let httpScheme = URL(string: inner)?.scheme?.lowercased(),
-        httpScheme == "http" || httpScheme == "https"
-      else {
+      guard let inner = ShareHandoff.target(ofShare: url) else {
         WebSpaceLog.line("share URL has no valid http(s) inner: \(url.absoluteString)", carries: .userData)
         return true
       }

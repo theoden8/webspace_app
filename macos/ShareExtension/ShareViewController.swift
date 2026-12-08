@@ -13,9 +13,6 @@ import UniformTypeIdentifiers
 @objc(ShareViewController)
 final class ShareViewController: NSViewController {
 
-    private static let hostScheme = "webspace"
-    private static let hostHost = "share"
-
     override func loadView() {
         // No UI — extract → hand off → complete. macOS allows extensions
         // with an invisible NSView; users see a brief "Add to WebSpace"
@@ -67,7 +64,7 @@ final class ShareViewController: NSViewController {
                        scheme == "http" || scheme == "https" {
                         publish(url.absoluteString)
                     } else if let s = value as? String {
-                        publish(ShareViewController.firstHttpUrl(in: s))
+                        publish(ShareHandoff.firstHttpUrl(in: s))
                     }
                     group.leave()
                 }
@@ -75,7 +72,7 @@ final class ShareViewController: NSViewController {
                 group.enter()
                 provider.loadItem(forTypeIdentifier: textType, options: nil) { value, _ in
                     if let s = value as? String {
-                        publish(ShareViewController.firstHttpUrl(in: s))
+                        publish(ShareHandoff.firstHttpUrl(in: s))
                     }
                     group.leave()
                 }
@@ -87,23 +84,6 @@ final class ShareViewController: NSViewController {
         }
     }
 
-    private static func firstHttpUrl(in text: String) -> String? {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let url = URL(string: trimmed),
-           let scheme = url.scheme?.lowercased(),
-           scheme == "http" || scheme == "https" {
-            return trimmed
-        }
-        let pattern = "https?://\\S+"
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: []) else { return nil }
-        let range = NSRange(trimmed.startIndex..., in: trimmed)
-        guard let match = regex.firstMatch(in: trimmed, options: [], range: range),
-              let r = Range(match.range, in: trimmed) else {
-            return nil
-        }
-        return String(trimmed[r])
-    }
-
     private func handOff(_ url: String, completion: @escaping () -> Void) {
         if let defaults = AppGroup.defaults {
             defaults.set(url, forKey: AppGroup.pendingShareUrlKey)
@@ -111,11 +91,7 @@ final class ShareViewController: NSViewController {
         } else {
             WebSpaceLog.line("app group \(AppGroup.id) unavailable; URL not persisted", carries: .noUserData)
         }
-        var components = URLComponents()
-        components.scheme = ShareViewController.hostScheme
-        components.host = ShareViewController.hostHost
-        components.queryItems = [URLQueryItem(name: "url", value: url)]
-        guard let openUrl = components.url else {
+        guard let openUrl = ShareHandoff.shareUrl(for: url) else {
             completion()
             return
         }

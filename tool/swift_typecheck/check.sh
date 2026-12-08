@@ -56,7 +56,7 @@ echo "swift_typecheck: TorControllerPlugin.swift type-checks"
 if [ "$(uname -s)" != "Darwin" ]; then
   for side in false true; do
     mkdir "$work/$side"
-    for name in AppGroup ContentRuleListPlugin ShareIntentPlugin ShortcutsPlugin SiteEntityResolution WebSpaceAppIntents WebKitBlockReports WebKitBlockedLoads; do
+    for name in AppGroup ContentRuleListPlugin ShareHandoff ShareIntentPlugin ShortcutsPlugin SiteEntityResolution WebSpaceAppIntents WebKitBlockReports WebKitBlockedLoads; do
       sed -e "s/#if canImport(FlutterMacOS)/#if $side/" \
         -e "s/#if !canImport(FlutterMacOS)/#if !$side/" \
         "$root/ios/Runner/$name.swift" > "$work/$side/$name.swift"

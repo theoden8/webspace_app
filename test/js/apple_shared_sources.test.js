@@ -12,7 +12,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { read, exists, files, code } = require('./helpers/source');
 
-const SHARED = ['AppGroup', 'ContentRuleListPlugin', 'ShareIntentPlugin', 'ShortcutsPlugin', 'WebSpaceAppIntents'];
+const SHARED = ['AppGroup', 'ContentRuleListPlugin', 'ShareHandoff', 'ShareIntentPlugin', 'ShortcutsPlugin', 'WebSpaceAppIntents'];
+// What the share extensions compile of the Runner's sources: Foundation only.
+const EXTENSION = ['AppGroup', 'ShareHandoff'];
 const PROJECTS = {
   ios: { pbx: 'ios/Runner.xcodeproj/project.pbxproj', path: (n) => `path = ${n}.swift; sourceTree = "<group>"` },
   macos: { pbx: 'macos/Runner.xcodeproj/project.pbxproj', path: (n) => `path = ../ios/Runner/${n}.swift; sourceTree = SOURCE_ROOT` },
@@ -71,16 +73,49 @@ test('the macOS project takes its team from the signing config', () => {
   }
 });
 
-test('both share extensions compile the App Group, and nothing Flutter', () => {
+test('both share extensions compile the App Group and the hand-off, and nothing Flutter', () => {
   for (const { pbx: rel } of Object.values(PROJECTS)) {
     const compiled = compiledBy(read(rel), 'ShareExtension');
-    assert.ok(compiled.includes('AppGroup.swift'), `${rel}: the ShareExtension does not compile AppGroup.swift`);
-    for (const name of SHARED.filter((n) => n !== 'AppGroup')) {
+    for (const name of EXTENSION) {
+      assert.ok(compiled.includes(`${name}.swift`), `${rel}: the ShareExtension does not compile ${name}.swift`);
+    }
+    for (const name of SHARED.filter((n) => !EXTENSION.includes(n))) {
       assert.ok(!compiled.includes(`${name}.swift`), `${rel}: the ShareExtension compiles ${name}.swift`);
     }
   }
-  assert.doesNotMatch(read('ios/Runner/AppGroup.swift'), /^\s*import\s+(?!Foundation\b)/m,
-    'AppGroup.swift is compiled into the extensions, so it imports Foundation only');
+  for (const name of EXTENSION) {
+    assert.doesNotMatch(read(`ios/Runner/${name}.swift`), /^\s*import\s+(?!Foundation\b)/m,
+      `${name}.swift is compiled into the extensions, so it imports Foundation only`);
+  }
+});
+
+// What the share sheet offers WebSpace for is the extension's activation
+// rule, which no test can drive: one web link or shared text on both, and on
+// iOS one file, an HTML page shared as a file (LIR-006, LIR-007). Each
+// extension hands off through ShareHandoff, whose round trip with the app's
+// ShareIntentPlugin is ios/RunnerTests/ShareHandoffTests.swift.
+test('LIR-006, LIR-007: each share extension is offered for one link or text, and hands off through ShareHandoff', () => {
+  const rules = {
+    ios: { NSExtensionActivationSupportsWebURLWithMaxCount: '<integer>1</integer>',
+      NSExtensionActivationSupportsText: '<true/>',
+      NSExtensionActivationSupportsFileWithMaxCount: '<integer>1</integer>' },
+    macos: { NSExtensionActivationSupportsWebURLWithMaxCount: '<integer>1</integer>',
+      NSExtensionActivationSupportsText: '<true/>' },
+  };
+  for (const [platform, want] of Object.entries(rules)) {
+    const plist = read(`${platform}/ShareExtension/Info.plist`);
+    const rule = plist.match(/<key>NSExtensionActivationRule<\/key>\s*<dict>([\s\S]*?)<\/dict>/);
+    assert.ok(rule, `${platform}: the share extension has no activation rule`);
+    const got = Object.fromEntries([...rule[1].matchAll(/<key>(\w+)<\/key>\s*(<[^>]+>(?:[^<]*<\/\w+>)?)/g)]
+      .map((m) => [m[1], m[2]]));
+    assert.deepEqual(got, want, `${platform}: the share extension's activation rule`);
+    const controller = code(read(`${platform}/ShareExtension/ShareViewController.swift`));
+    assert.match(controller, /ShareHandoff\.shareUrl\(for:/, `${platform}: the extension builds its own share URL`);
+    assert.doesNotMatch(controller, /URLComponents\(\)/, `${platform}: the extension builds its own share URL`);
+    assert.match(controller, /completeRequest\(returningItems: nil/, `${platform}: the extension never completes its request`);
+  }
+  assert.match(code(read('ios/Runner/ShareIntentPlugin.swift')), /ShareHandoff\.target\(ofShare:/,
+    'the app reads a share URL other than as the extensions write it');
 });
 
 test('the shared plugins pick their Flutter module per platform', () => {
