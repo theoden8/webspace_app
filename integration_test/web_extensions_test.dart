@@ -10,6 +10,8 @@
 //   (WEBEXT-006, WEBEXT-010). One controller shared by every container is
 //   the planted mistake this catches (design D2).
 // - Deleting the container deletes what it stored (WEBEXT-006).
+// - Native messaging fails, whether the app's grants leave the permission
+//   out or a planted grant lets the call reach the fork (WEBEXT-007).
 
 import 'dart:async';
 import 'dart:convert';
@@ -20,6 +22,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart' as inapp;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:webspace/platform/apple_os_floor.dart';
+import 'package:webspace/services/web_extension_grants_engine.dart';
 
 import 'fixture_server.dart';
 
@@ -29,6 +32,55 @@ const _probe = '''
   const stored = await browser.storage.local.get('seen');
   await browser.storage.local.set({ seen: tag });
   document.documentElement.setAttribute('data-ws-ext', stored.seen || 'none');
+})();
+''';
+
+/// The background of an extension that asks for native messaging: what each
+/// call came to, `absent` where the API is not there at all.
+const _native = '''
+(async () => {
+  let send;
+  if (typeof browser.runtime.sendNativeMessage !== 'function') {
+    send = 'absent';
+  } else {
+    try {
+      await browser.runtime.sendNativeMessage('org.example.app', { ping: 1 });
+      send = 'delivered';
+    } catch (e) {
+      send = 'refused';
+    }
+  }
+  let connect;
+  if (typeof browser.runtime.connectNative !== 'function') {
+    connect = 'absent';
+  } else {
+    try {
+      const port = browser.runtime.connectNative('org.example.app');
+      connect = await new Promise((resolve) => {
+        port.onDisconnect.addListener(() => resolve('refused'));
+        port.onMessage.addListener(() => resolve('delivered'));
+        port.postMessage({ ping: 1 });
+        setTimeout(() => resolve('open'), 5000);
+      });
+    } catch (e) {
+      connect = 'refused';
+    }
+  }
+  await browser.storage.local.set({ native: send + '/' + connect });
+})();
+''';
+
+/// Marks the page with what the background's native calls came to.
+const _nativeMark = '''
+(async () => {
+  for (let i = 0; i < 40; i++) {
+    const { native } = await browser.storage.local.get('native');
+    if (native) {
+      document.documentElement.setAttribute('data-ws-ext', native);
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
 })();
 ''';
 
@@ -42,6 +94,23 @@ void main() {
   late HttpServer server;
   late Directory folder;
   late inapp.WebExtensionAttach attach;
+  late Directory nativeFolder;
+
+  /// The native-messaging extension attached with [permissions].
+  inapp.WebExtensionAttach nativeAttach(Set<String> permissions) =>
+      inapp.WebExtensionAttach(
+        persistent: true,
+        inspectable: false,
+        contexts: [
+          inapp.WebExtensionContextSpec(
+            id: 'ws-native',
+            path: nativeFolder.path,
+            revision: '1',
+            grantedMatchPatterns: ['http://127.0.0.1/*'],
+            grantedPermissions: permissions.toList(),
+          ),
+        ],
+      );
 
   setUpAll(() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -73,6 +142,26 @@ void main() {
       }),
     );
     await File('${folder.path}/probe.js').writeAsString(_probe);
+    nativeFolder = await Directory.systemTemp.createTemp('ws-webext-native-');
+    await File('${nativeFolder.path}/manifest.json').writeAsString(
+      jsonEncode({
+        'manifest_version': 3,
+        'name': 'Webspace native probe',
+        'version': '1.0',
+        'permissions': ['storage', 'nativeMessaging'],
+        'host_permissions': ['*://*/*'],
+        'background': {'service_worker': 'native.js'},
+        'content_scripts': [
+          {
+            'matches': ['*://*/*'],
+            'js': ['mark.js'],
+            'run_at': 'document_end',
+          },
+        ],
+      }),
+    );
+    await File('${nativeFolder.path}/native.js').writeAsString(_native);
+    await File('${nativeFolder.path}/mark.js').writeAsString(_nativeMark);
     attach = inapp.WebExtensionAttach(
       persistent: true,
       inspectable: false,
@@ -94,6 +183,7 @@ void main() {
       await inapp.ContainerController.instance().deleteContainer(name);
     }
     await folder.delete(recursive: true);
+    await nativeFolder.delete(recursive: true);
   });
 
   String page(String host, {required String tag}) =>
@@ -107,6 +197,7 @@ void main() {
     required String name,
     required String url,
     required bool attached,
+    inapp.WebExtensionAttach? extensions,
   }) async {
     used.add(name);
     final created = Completer<inapp.InAppWebViewController>();
@@ -119,7 +210,7 @@ void main() {
             initialUrlRequest: inapp.URLRequest(url: inapp.WebUri(url)),
             initialSettings: inapp.InAppWebViewSettings(
               containerId: name,
-              webExtensions: attached ? attach : null,
+              webExtensions: attached ? extensions ?? attach : null,
             ),
             onWebViewCreated: created.complete,
           ),
@@ -134,6 +225,7 @@ void main() {
     await tester.runAsync(() async {
       final deadline = DateTime.now().add(const Duration(seconds: 30));
       DateTime? loaded;
+      final settle = extensions == null ? 5 : 15;
       while (DateTime.now().isBefore(deadline)) {
         final found = await view.evaluateJavascript(
           source:
@@ -148,7 +240,7 @@ void main() {
           if (state == 'complete') loaded ??= DateTime.now();
         }
         if (loaded case final at?
-            when DateTime.now().difference(at) > const Duration(seconds: 5)) {
+            when DateTime.now().difference(at) > Duration(seconds: settle)) {
           return;
         }
         await Future<void>.delayed(const Duration(milliseconds: 250));
@@ -274,5 +366,33 @@ void main() {
       'none',
       reason: 'what it stored outlived its container',
     );
+  }, skip: !runs);
+
+  testWidgets('WEBEXT-007 native messaging fails, with the grants the app '
+      'gives and with nativeMessaging granted', (tester) async {
+    final granted = {'storage', 'nativeMessaging'}.intersection(
+      grantablePermissions,
+    );
+    expect(granted, {'storage'},
+        reason: 'the app grants nativeMessaging to an extension');
+    for (final (name, permissions) in [
+      ('native-app', granted),
+      ('native-planted', {...granted, 'nativeMessaging'}),
+    ]) {
+      final mark = await markOn(
+        tester,
+        name: container(name),
+        url: page('127.0.0.1', tag: name),
+        attached: true,
+        extensions: nativeAttach(permissions),
+      );
+      expect(mark, isNotNull,
+          reason: '$name: the extension never reported its native calls');
+      final [send, connect] = mark!.split('/');
+      expect(send, anyOf('absent', 'refused'),
+          reason: '$name: sendNativeMessage came to $send');
+      expect(connect, anyOf('absent', 'refused'),
+          reason: '$name: connectNative came to $connect');
+    }
   }, skip: !runs);
 }
