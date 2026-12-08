@@ -212,19 +212,31 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
   };
 
   void _endPull() {
-    final pull = _pull ?? 0;
-    setState(() => _pull = null);
+    final pull = (_pull ?? 0).clamp(0.0, widget.floatWidth);
+    final to = settleSidebar(
+      visible: pull,
+      width: widget.floatWidth,
+      rail: widget.railWidth,
+    );
+    final opens = widget.revealsOverlay
+        ? pull > widget.floatWidth / 2
+        : to == SidebarState.open;
+    setState(() {
+      _pull = null;
+      // The drawer it opens starts where the finger left the sidebar and
+      // slides the rest of the way from there.
+      if (opens) {
+        _floatDrag = pull - widget.floatWidth;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) setState(() => _floatDrag = null);
+        });
+      }
+    });
     if (widget.revealsOverlay) {
-      widget.onReveal(pull > widget.floatWidth / 2);
+      widget.onReveal(opens);
     } else {
       // On a phone the open sidebar is the drawer, as wide as [floatWidth].
-      widget.onSettle(
-        settleSidebar(
-          visible: pull,
-          width: widget.floatWidth,
-          rail: widget.railWidth,
-        ),
-      );
+      widget.onSettle(to);
     }
   }
 
@@ -358,9 +370,13 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
               top: 0,
               bottom: 0,
               width: float.width,
+              // A move of no length (a drag, the hand-off from a pull) ends
+              // inside the build that makes it, so only a leaving drawer acts.
               onEnd: _still
                   ? null
-                  : () => setState(() => _floatLeaving = false),
+                  : () {
+                      if (_floatLeaving) setState(() => _floatLeaving = false);
+                    },
               // Built only while shown or leaving: closed it would be a whole
               // sidebar nobody sees.
               child: floating || _floatLeaving
@@ -394,17 +410,16 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
                     )
                   : const SizedBox.shrink(),
             ),
+            // The sidebar comes with the finger as the drawer it opens.
             if (_pull case final pull?)
               Positioned(
-                left: 0,
+                left: pull.clamp(0, widget.floatWidth) - widget.floatWidth,
                 top: 0,
                 bottom: 0,
-                width: pull.clamp(0, widget.floatWidth),
+                width: widget.floatWidth,
                 child: ClipRect(
-                  child: OverflowBox(
-                    alignment: AlignmentDirectional.centerStart,
-                    minWidth: widget.floatWidth,
-                    maxWidth: widget.floatWidth,
+                  child: Material(
+                    elevation: 8,
                     child: widget.panel(widget.floatWidth, floating: true),
                   ),
                 ),

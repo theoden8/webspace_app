@@ -81,6 +81,7 @@ Widget frame(
   EdgeBack? edgeBack,
   bool still = true,
   bool arrowTab = false,
+  ValueChanged<SidebarState>? onSettle,
 }) => localizedApp(
   MediaQuery(
     data: MediaQueryData(disableAnimations: still),
@@ -105,7 +106,7 @@ Widget frame(
         handleFraction: 0.5,
         revealsOverlay: false,
         onArrowTap: () {},
-        onSettle: (SidebarState _) {},
+        onSettle: onSettle ?? (SidebarState _) {},
         onReveal: (bool _) {},
         onDismissFloat: onDismissFloat ?? () {},
         edgeBack: edgeBack,
@@ -212,6 +213,48 @@ void main() {
     await long.up();
     await settleRealApp(tester);
     expect(find.byType(SiteSidebar), findsOneWidget);
+  });
+
+  testWidgets('TAB-032 a pull let go past halfway is the drawer from where '
+      'the finger left it: it opens the rest of the way, never back from the '
+      'edge', (tester) async {
+    var float = SidebarFloat.none;
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => frame(
+          SidebarDock.none,
+          still: false,
+          float: float,
+          arrowTab: float == SidebarFloat.none,
+          onSettle: (to) {
+            if (to == SidebarState.open) {
+              setState(() => float = SidebarFloat.drawer);
+            }
+          },
+        ),
+      ),
+    );
+    final pull = await tester.startGesture(
+      tester.getCenter(find.byType(SidebarArrowTab)),
+    );
+    await pull.moveBy(const Offset(30, 0));
+    await tester.pump();
+    await pull.moveBy(const Offset(170, 0));
+    await tester.pump();
+    final panel = find.byKey(const ValueKey('panel'));
+    var left = tester.getTopLeft(panel).dx;
+    expect(left, lessThan(0), reason: 'the sidebar comes with the finger');
+
+    await pull.up();
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      final now = tester.getTopLeft(panel).dx;
+      expect(now, greaterThanOrEqualTo(left - 0.5),
+          reason: 'frame $i: the drawer goes on from the pull, not back');
+      left = now;
+    }
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(panel).dx, 0);
   });
 
   testWidgets('TAB-032 a pull ends with the arrow tab: hidden mid-pull, as '
