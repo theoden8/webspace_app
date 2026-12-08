@@ -5,7 +5,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import java.net.URLEncoder
 import org.codeberg.theoden8.webspace.MainActivity
 
 /** The kinds of home screen widget, each its own provider (HSW-002). What a
@@ -71,35 +70,33 @@ class WidgetPrefs(context: Context, private val id: Int) {
     }
 }
 
-/** Where a tap in a widget goes. A site opens as a pinned shortcut opens it;
- * an address or a search enters as a `webspace://open` link, which the app
- * routes to the site that claims it (LIR-004, LIR-010). */
+/** Where a tap in a widget goes: always a `webspace://` link the snapshot
+ * spells out, or its search link with what was typed and the site picked.
+ * The app decides what each does (HSW-007). */
 object WidgetIntents {
-    const val EXTRA_WIDGET = "fromHomeWidget"
-
-    fun openSite(context: Context, siteId: String): Intent =
-        siteTemplate(context).putExtra("siteId", siteId)
-
-    /** The intent a collection's items fill in with their `siteId`. */
-    fun siteTemplate(context: Context): Intent = Intent(context, MainActivity::class.java).apply {
-        action = Intent.ACTION_VIEW
-        putExtra(EXTRA_WIDGET, true)
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-    }
-
-    fun openUrl(context: Context, url: String): Intent =
-        Intent(Intent.ACTION_VIEW, Uri.parse("webspace://open?url=" + URLEncoder.encode(url, "UTF-8")))
+    fun link(context: Context, link: String): Intent =
+        Intent(Intent.ACTION_VIEW, Uri.parse(link))
             .setClass(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
-    fun searchUrl(search: WidgetSearch, query: String): String =
-        search.template.replace("%s", URLEncoder.encode(query, "UTF-8"))
+    /** The intent a collection's items fill in with their link as data. */
+    fun linkTemplate(context: Context): Intent = Intent(Intent.ACTION_VIEW)
+        .setClass(context, MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+    /** The snapshot's search link with [query] and, when one was picked, [siteId]. */
+    fun search(context: Context, snapshot: HomeWidgetSnapshot, query: String, siteId: String?): Intent {
+        val b = Uri.parse(snapshot.searchLink).buildUpon()
+        if (query.isNotEmpty()) b.appendQueryParameter("q", query)
+        if (siteId != null) b.appendQueryParameter("site", siteId)
+        return link(context, b.build().toString())
+    }
 
     fun app(context: Context): Intent = Intent(context, MainActivity::class.java)
         .setAction(Intent.ACTION_MAIN)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    fun search(context: Context, widgetId: Int, paste: Boolean = false): Intent =
+    fun searchScreen(context: Context, widgetId: Int, paste: Boolean = false): Intent =
         Intent(context, WidgetSearchActivity::class.java)
             .putExtra(EXTRA_ID, widgetId)
             .putExtra(EXTRA_PASTE, paste)

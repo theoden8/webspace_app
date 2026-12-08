@@ -311,6 +311,9 @@ dependencies {
     // returnDefaultValues=true testOption above stubs the Android
     // framework SDK calls so any pure-Kotlin code path is testable.
     testImplementation "junit:junit:4.13.2"
+    // The real org.json: android.jar's stubs return defaults, and the
+    // home widget snapshot test (HSW-008) parses JSON.
+    testImplementation "org.json:json:20240303"
     testImplementation "org.mockito:mockito-core:5.14.2"
     testImplementation "org.mockito.kotlin:mockito-kotlin:5.4.0"
 }
