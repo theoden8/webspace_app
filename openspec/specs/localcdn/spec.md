@@ -17,7 +17,7 @@ Intercept CDN resource requests at the webview level and serve them from a local
 1. **Privacy** - The original CDN (googleapis, jsdelivr, unpkg, etc.) never sees the request
 2. **Cross-CDN deduplication** - jQuery from googleapis, cloudflare, and jsdelivr all map to the same cached copy
 3. **Pre-download** - Popular resources can be downloaded proactively via app settings (like DNS blocklist)
-4. **On-demand caching** - Resources not pre-downloaded are fetched from cdnjs on first encounter
+4. **On-demand caching**, in developer mode - Resources not pre-downloaded are fetched from cdnjs through the site's own proxy on first encounter
 5. **Performance** - Cached resources load instantly from disk
 
 Works on Android via `shouldInterceptRequest`. On iOS/macOS, the feature degrades gracefully (CDN requests pass through normally).
@@ -58,14 +58,21 @@ The same library served from different CDN providers SHALL produce the same cach
 
 ### Requirement: LCDN-003 - Trusted Source Download
 
-Resources SHALL always be downloaded from cdnjs.cloudflare.com. The original CDN that was requested SHALL NOT be contacted.
+Resources SHALL always be downloaded from cdnjs.cloudflare.com, never from the CDN the page named. A resource the cache holds, or one fetched for a miss (LCDN-005), SHALL be served without contacting the original CDN. A miss cdnjs does not answer, a miss outside developer mode, and a miss of a site that does not fetch them reach the CDN the page named, as without LocalCDN: the cache's paths are cdnjs's, which other CDNs' often are not, and a page that fails to load is worse than a request LocalCDN did not save.
 
 #### Scenario: Resource requested from googleapis
 
-- **Given** a page requests `https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js`
+- **Given** developer mode is on and a page requests `https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js`
 - **When** the resource is not in the local cache
 - **Then** it is downloaded from `https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js`
 - **And** googleapis.com never receives any request
+
+#### Scenario: cdnjs lacks the resource
+
+- **Given** a page requests a CDN resource the cache lacks
+- **When** cdnjs answers anything but 200, or not within 8 s
+- **Then** the page's request reaches the CDN it named
+- **And** cdnjs is not asked for that resource again in the run
 
 #### Scenario: Resource already cached
 
@@ -92,14 +99,26 @@ Users SHALL be able to download a curated set of popular CDN resources via app s
 
 ### Requirement: LCDN-005 - On-Demand Caching
 
-When a CDN URL is intercepted that isn't pre-downloaded, the system SHALL fetch the resource from cdnjs on demand.
+While developer mode is on, when a CDN URL is intercepted that the cache lacks, the system SHALL fetch the resource from cdnjs on demand, holding the page's request until the fetch ends. The fetch tells cdnjs what one of the site's pages loads, so it SHALL leave through the site's own proxy (its `OutboundProxy`, a Tor site on its own circuit), never the app's. An incognito site fetches none: the app-wide cache would keep a trace of what its pages loaded. Developer mode turned off stops the fetches at once.
 
 #### Scenario: Unknown resource encountered
 
-- **Given** a page requests a CDN resource not in the pre-download list
+- **Given** developer mode is on and a page requests a CDN resource not in the pre-download list
 - **When** the URL matches a known CDN pattern
-- **Then** the resource is downloaded from cdnjs, cached locally, and served
+- **Then** the resource is downloaded from cdnjs through the site's proxy, cached locally, and served
 - **And** subsequent requests for the same resource are served from cache
+
+#### Scenario: Developer mode off
+
+- **Given** developer mode is off
+- **When** a page requests a CDN resource the cache lacks
+- **Then** nothing is fetched and the request reaches the CDN the page named
+
+#### Scenario: Incognito site
+
+- **Given** an incognito site with LocalCDN on
+- **When** one of its pages requests a CDN resource the cache lacks
+- **Then** nothing is fetched and the request reaches the CDN the page named
 
 ### Requirement: LCDN-006 - Content Type Detection
 

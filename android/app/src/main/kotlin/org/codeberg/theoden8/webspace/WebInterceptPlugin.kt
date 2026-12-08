@@ -150,6 +150,15 @@ class WebInterceptPlugin(
                         result.error("INVALID_ARGS", "index map required", null)
                     }
                 }
+                "setCdnFetchSites" -> {
+                    val sites = call.argument<List<String>>("sites")
+                    if (sites != null) {
+                        cdnTables.fetchSites = sites.toSet()
+                        result.success(sites.size)
+                    } else {
+                        result.error("INVALID_ARGS", "sites list required", null)
+                    }
+                }
                 "attachToWebViews" -> result.success(refreshAttached())
                 "attachToView" -> {
                     // Dart holds the view's first load until this replies, so
@@ -295,6 +304,7 @@ class WebInterceptPlugin(
             cdnTables = cdnTables,
             onBlockChecked = { blockEvents.record(siteId, it) },
             onCdnReplaced = { cdnEvents.record(siteId, it) },
+            fetchMiss = { cacheKey -> fetchMiss(siteId, cacheKey) },
             onLog = { tag, message -> log(tag, message) }
         )
         log("WebIntercept",
@@ -302,6 +312,43 @@ class WebInterceptPlugin(
             "dns=${dnsBlocklist.size} " +
             "cdnPatterns=${cdnTables.patterns.size} " +
             "cdnCache=${cdnTables.index.size}")
+    }
+
+    /// The copy Dart fetched from cdnjs through [siteId]'s proxy for
+    /// [cacheKey] (LCDN-005), waited for on this chromium IO thread at most
+    /// [MISS_WAIT_MS], a little past Dart's own limit; null lets the page's
+    /// request reach the CDN it named. Only for a site Dart named, and never
+    /// on the main thread, whose looper carries the answer.
+    private fun fetchMiss(siteId: String, cacheKey: String): File? {
+        if (siteId !in cdnTables.fetchSites) return null
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return null
+        val answer = java.util.concurrent.LinkedBlockingQueue<String>(1)
+        mainHandler.post {
+            channel.invokeMethod(
+                "cdnMiss",
+                mapOf("siteId" to siteId, "cacheKey" to cacheKey),
+                object : MethodChannel.Result {
+                    override fun success(result: Any?) {
+                        answer.offer(result as? String ?: "")
+                    }
+                    override fun error(code: String, message: String?, details: Any?) {
+                        answer.offer("")
+                    }
+                    override fun notImplemented() {
+                        answer.offer("")
+                    }
+                },
+            )
+        }
+        val path = try {
+            answer.poll(MISS_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            AppLog.failed(AppLog.Tag.webIntercept, "waiting for a LocalCDN miss", e)
+            return null
+        }
+        if (path == null) log("LocalCDN", "Miss not fetched in time: key=$cacheKey")
+        return path?.takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { it.exists() }
     }
 
     private fun inAppWebViewPlugin(): InAppWebViewFlutterPlugin? =
@@ -365,6 +412,10 @@ class WebInterceptPlugin(
     companion object {
         const val CHANNEL = "org.codeberg.theoden8.webspace/web_intercept"
 
+        /// How long a miss holds its page's request: Dart's fetch gives up
+        /// at 8 s (`LocalCdnService._missTimeout`).
+        const val MISS_WAIT_MS = 10_000L
+
         // At most one thread for the process, so engine pushes apply in the
         // order they were sent whichever engine sent them; it exits when idle,
         // so a background wake's engine leaves no thread behind.
@@ -388,6 +439,11 @@ class LocalCdnTables {
     /// Cache key (`lib/ver/file`) to the absolute path of the cached copy.
     @Volatile
     var index: Map<String, String> = emptyMap()
+
+    /// The sites whose misses Dart fetches (LCDN-005); any other site's miss
+    /// passes without a round trip.
+    @Volatile
+    var fetchSites: Set<String> = emptySet()
 }
 
 /// A request as the engine judged it.
@@ -480,6 +536,9 @@ class FastSubresourceInterceptor(
     private val cdnTables: LocalCdnTables,
     private val onBlockChecked: (BlockEvent) -> Unit,
     private val onCdnReplaced: (CdnEvent) -> Unit,
+    /// The copy Dart fetched for a cache key the index lacks, or null to let
+    /// the request through (LCDN-005). Blocks the IO thread that asks.
+    private val fetchMiss: (cacheKey: String) -> File? = { null },
     private val onLog: (String, String) -> Unit = { _, _ -> },
     private val engine: RequestEngine = AdblockEngineNative,
 ) : ContentBlockerHandler() {
@@ -696,7 +755,7 @@ class FastSubresourceInterceptor(
         if (!localCdnEnabled) return null
         val patterns = cdnTables.patterns
         val index = cdnTables.index
-        if (patterns.isEmpty() || index.isEmpty()) {
+        if (patterns.isEmpty() || (index.isEmpty() && cdnTables.fetchSites.isEmpty())) {
             if (!loggedNoCache) {
                 loggedNoCache = true
                 onLog("WebIntercept",
@@ -712,14 +771,10 @@ class FastSubresourceInterceptor(
             val file = match.groupValues[3]
             if (lib.isEmpty() || ver.isEmpty() || file.isEmpty()) continue
             val cacheKey = "$lib/$ver/$file"
-            val filePath = index[cacheKey]
-            if (filePath == null) {
-                onLog("WebIntercept", "CDN match but no cache entry: key=$cacheKey url=$url")
-                continue
-            }
-            val f = File(filePath)
-            if (!f.exists()) {
-                onLog("WebIntercept", "CDN match but file missing: key=$cacheKey path=$filePath")
+            val f = index[cacheKey]?.let(::File)?.takeIf { it.exists() }
+                ?: fetchMiss(cacheKey)
+            if (f == null) {
+                onLog("WebIntercept", "CDN match but no cached copy: key=$cacheKey url=$url")
                 continue
             }
             return LocalCdnHit(cacheKey = cacheKey, file = f, mime = contentTypeFor(file))

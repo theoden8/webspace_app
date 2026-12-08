@@ -38,6 +38,16 @@ class WebInterceptNative {
         case 'cdnEventsReady':
           await _drainCdnEvents(SiteId.parse(call.arguments));
           break;
+        case 'cdnMiss':
+          return switch (call.arguments) {
+            {'siteId': final Object raw, 'cacheKey': final String cacheKey} =>
+              switch (SiteId.parse(raw)) {
+                final site? =>
+                  await LocalCdnService.instance.fetchMiss(site, cacheKey: cacheKey),
+                null => null,
+              },
+            _ => null,
+          };
       }
     });
     return const NativeIntercept._();
@@ -316,6 +326,22 @@ final class NativeIntercept {
         LogTag.localCdn.error('Failed to send CDN patterns to native: $error');
       case NoPlugin(:final error):
         LogTag.localCdn.error('Failed to send CDN patterns to native: $error');
+    }
+  }
+
+  /// Push the sites whose views ask Dart for a CDN resource the cache lacks
+  /// (LCDN-005), the whole set each time; any other site's miss passes
+  /// without a round trip.
+  Future<void> sendCdnFetchSites(Set<SiteId> sites) async {
+    if (!WebInterceptNative.isSupported) return;
+    switch (await WebInterceptNative._channel.ask<Object?>('setCdnFetchSites',
+        arguments: {'sites': [...sites]})) {
+      case Answered():
+        LogTag.localCdn.debug('${sites.length} sites fetch CDN misses');
+      case PlatformRefused(:final error):
+        LogTag.localCdn.error('Failed to send CDN fetch sites to native: $error');
+      case NoPlugin(:final error):
+        LogTag.localCdn.error('Failed to send CDN fetch sites to native: $error');
     }
   }
 

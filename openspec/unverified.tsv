@@ -51,8 +51,6 @@ LIR-021	no check: 'Keep as tab' on a nested screen is not built (inactive-tabs t
 LIR-025	no check: 'Move to site...' and TabLifecycleEngine.moveSubtree are not built (inactive-tabs tasks 7.1, 8.1 open)
 LIR-027	no check: 'Run as...' and TabLifecycleEngine.changeHost are not built (inactive-tabs tasks 7.3, 8.1 open)
 # localcdn
-LCDN-003	not implemented for a miss: a resource the cache lacks goes to the CDN the page named (WebInterceptPlugin.localCdnResponse returns null, as LocalCdnPerSiteTest.uncachedUrl_goesToTheNetwork pins), so only cached ones keep the original CDN uncontacted; the popular set's cdnjs-only fetch is LCDN-004's check
-LCDN-005	not implemented: nothing fetches a resource on demand; LocalCdnService._downloadAndCache runs only for the popular set, and a miss passes to the original CDN
 # localization
 # navigation
 # nested-url-blocking

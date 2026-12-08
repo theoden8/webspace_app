@@ -21,6 +21,7 @@ import 'package:webspace/services/webview.dart';
 import 'package:webspace/services/process_route.dart';
 import 'package:webspace/services/webview_controller.dart'
     show markNetworkBlocked, webViewDestroyed;
+import 'package:webspace/services/localcdn_service.dart';
 import 'package:webspace/services/log_service.dart';
 
 /// The headless webview a background wake opens for a site that has no live
@@ -240,6 +241,8 @@ class HeadlessSiteCheck {
     );
     if (!WebInterceptNative.isSupported) return Future.value(true);
     final posture = config.posture;
+    LocalCdnService.instance
+        .routeMisses(posture.siteId, misses: CdnMisses.of(posture));
     return WebInterceptNative.attach(
       DnsBlockService.instance.views.built(
         view,
