@@ -12,6 +12,7 @@ import WebKit
   private var mediaSessionPlugin: MediaSessionPlugin?
   private var torControllerPlugin: TorControllerPlugin?
   private var contentRuleListPlugin: ContentRuleListPlugin?
+  private var homeWidgetsPlugin: HomeWidgetsPlugin?
   #if DEBUG
   private var scrollInsetProbe: ScrollInsetProbe?
   #endif
@@ -54,6 +55,7 @@ import WebKit
     mediaSessionPlugin = MediaSessionPlugin(messenger: messenger)
     torControllerPlugin = TorControllerPlugin(messenger: messenger)
     contentRuleListPlugin = ContentRuleListPlugin(messenger: messenger)
+    homeWidgetsPlugin = HomeWidgetsPlugin(messenger: messenger)
     registrar.register(
       ShortcutsLinkViewFactory(messenger: messenger),
       withId: ShortcutsLinkViewFactory.viewType

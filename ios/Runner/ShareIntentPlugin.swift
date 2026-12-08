@@ -64,10 +64,11 @@ final class ShareIntentPlugin: NSObject {
       return false
     }
     switch url.host?.lowercased() {
-    case "open", "qr":
+    case "open", "qr", "site", "webspace", "search":
       // LIR-004: the whole URL goes to Dart, whose
       // `LinkRoutingService.parseWebspaceUri` validates and unwraps the inner
-      // http(s) target; a qr URL is routed by its scheme.
+      // http(s) target; a qr URL is routed by its scheme, and a home
+      // widget's site, webspace or search by `parseWidgetLink` (HSW-007).
       pendingUrl = url.absoluteString
       WebSpaceLog.line("captured \(url.absoluteString)", carries: .userData)
     case "share":

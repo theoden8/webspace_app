@@ -38,6 +38,17 @@
 		C0471E5100000000000000F8 /* ShareHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000F7 /* ShareHandoff.swift */; };
 		C0471E5100000000000000F9 /* ShareHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000F7 /* ShareHandoff.swift */; };
 		C0471E5100000000000000FB /* ShareHandoffTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000FA /* ShareHandoffTests.swift */; };
+		4D0E00000000000000000013 /* HomeWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0E0000000000000000000A /* HomeWidgets.swift */; };
+		4D0E00000000000000000014 /* HomeWidgetIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0E0000000000000000000D /* HomeWidgetIntents.swift */; };
+		4D0E00000000000000000015 /* HomeWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0E0000000000000000000E /* HomeWidgetViews.swift */; };
+		4D0E00000000000000000016 /* HomeWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0E0000000000000000000F /* HomeWidgetSnapshot.swift */; };
+		4D0E00000000000000000017 /* HomeWidgetFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0E00000000000000000010 /* HomeWidgetFiles.swift */; };
+		4D0E00000000000000000018 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC200042ED2DC5600515822 /* AppGroup.swift */; };
+		4D0E00000000000000000019 /* HomeWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 4D0E00000000000000000009 /* HomeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		4D0E0000000000000000001A /* HomeWidgetsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0E00000000000000000011 /* HomeWidgetsPlugin.swift */; };
+		4D0E0000000000000000001B /* HomeWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0E0000000000000000000F /* HomeWidgetSnapshot.swift */; };
+		4D0E0000000000000000001C /* HomeWidgetFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0E00000000000000000010 /* HomeWidgetFiles.swift */; };
+		4D0E0000000000000000001D /* HomeWidgetSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0E00000000000000000012 /* HomeWidgetSnapshotTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -55,6 +66,13 @@
 			remoteGlobalIDString = 7B0E00000000000000000000;
 			remoteInfo = ShareExtension;
 		};
+		4D0E0000000000000000001E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4D0E00000000000000000000;
+			remoteInfo = HomeWidgets;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -65,6 +83,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				7B0E0000000000000000001F /* ShareExtension.appex in Embed App Extensions */,
+				4D0E00000000000000000019 /* HomeWidgets.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -134,6 +153,16 @@
 		B1F8629D21420C8466B56F80 /* Pods-RunnerTests.debug-direct.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.debug-direct.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.debug-direct.xcconfig"; sourceTree = "<group>"; };
 		6550FF196ADC4790CDB2CCA1 /* Pods-Runner.profile-direct.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile-direct.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile-direct.xcconfig"; sourceTree = "<group>"; };
 		23E18AAFC1E09E6C6EC499ED /* Pods-Runner.debug-direct.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug-direct.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug-direct.xcconfig"; sourceTree = "<group>"; };
+		4D0E00000000000000000009 /* HomeWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HomeWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		4D0E0000000000000000000A /* HomeWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgets.swift; sourceTree = "<group>"; };
+		4D0E0000000000000000000B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		4D0E0000000000000000000C /* HomeWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HomeWidgets.entitlements; sourceTree = "<group>"; };
+		4D0E0000000000000000000D /* HomeWidgetIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetIntents.swift; sourceTree = "<group>"; };
+		4D0E0000000000000000000E /* HomeWidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetViews.swift; sourceTree = "<group>"; };
+		4D0E0000000000000000000F /* HomeWidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetSnapshot.swift; sourceTree = "<group>"; };
+		4D0E00000000000000000010 /* HomeWidgetFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetFiles.swift; sourceTree = "<group>"; };
+		4D0E00000000000000000011 /* HomeWidgetsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetsPlugin.swift; sourceTree = "<group>"; };
+		4D0E00000000000000000012 /* HomeWidgetSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetSnapshotTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -160,6 +189,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4D0E00000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -180,6 +216,7 @@
 				C0471E5100000000000000E5 /* WebKitBlockedLoadsTests.swift */,
 				C0471E5100000000000000F3 /* SiteEntityResolutionTests.swift */,
 				C0471E5100000000000000FA /* ShareHandoffTests.swift */,
+				4D0E00000000000000000012 /* HomeWidgetSnapshotTests.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = "<group>";
@@ -231,6 +268,7 @@
 				9740EEB11CF90186004384FC /* Flutter */,
 				97C146F01CF9000F007C117D /* Runner */,
 				7B0E00000000000000000008 /* ShareExtension */,
+				4D0E00000000000000000008 /* HomeWidgets */,
 				97C146EF1CF9000F007C117D /* Products */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
 				6AA06D92C2DB28FF1BF07304 /* Pods */,
@@ -244,6 +282,7 @@
 				97C146EE1CF9000F007C117D /* Runner.app */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
 				7B0E00000000000000000009 /* ShareExtension.appex */,
+				4D0E00000000000000000009 /* HomeWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -271,11 +310,26 @@
 				7AC200002ED2DC5600515820 /* ShortcutsPlugin.swift */,
 				7AC200022ED2DC5600515821 /* WebSpaceAppIntents.swift */,
 				7AC200042ED2DC5600515822 /* AppGroup.swift */,
+				4D0E00000000000000000011 /* HomeWidgetsPlugin.swift */,
 				7AC200062ED2DC5600515823 /* ShareIntentPlugin.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				7B0E0000000000000000000D /* Runner.entitlements */,
 			);
 			path = Runner;
+			sourceTree = "<group>";
+		};
+		4D0E00000000000000000008 /* HomeWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				4D0E0000000000000000000A /* HomeWidgets.swift */,
+				4D0E0000000000000000000D /* HomeWidgetIntents.swift */,
+				4D0E0000000000000000000E /* HomeWidgetViews.swift */,
+				4D0E0000000000000000000F /* HomeWidgetSnapshot.swift */,
+				4D0E00000000000000000010 /* HomeWidgetFiles.swift */,
+				4D0E0000000000000000000B /* Info.plist */,
+				4D0E0000000000000000000C /* HomeWidgets.entitlements */,
+			);
+			path = HomeWidgets;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -335,11 +389,29 @@
 			);
 			dependencies = (
 				7B0E00000000000000000022 /* PBXTargetDependency */,
+				4D0E0000000000000000001F /* PBXTargetDependency */,
 			);
 			name = Runner;
 			productName = Runner;
 			productReference = 97C146EE1CF9000F007C117D /* Runner.app */;
 			productType = "com.apple.product-type.application";
+		};
+		4D0E00000000000000000000 /* HomeWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4D0E00000000000000000001 /* Build configuration list for PBXNativeTarget "HomeWidgets" */;
+			buildPhases = (
+				4D0E00000000000000000005 /* Sources */,
+				4D0E00000000000000000007 /* Frameworks */,
+				4D0E00000000000000000006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HomeWidgets;
+			productName = HomeWidgets;
+			productReference = 4D0E00000000000000000009 /* HomeWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -358,6 +430,9 @@
 					7B0E00000000000000000000 = {
 						CreatedOnToolsVersion = 15.0;
 						LastSwiftMigration = 1500;
+					};
+					4D0E00000000000000000000 = {
+						CreatedOnToolsVersion = 16.0;
 					};
 					97C146ED1CF9000F007C117D = {
 						CreatedOnToolsVersion = 7.3.1;
@@ -381,6 +456,7 @@
 				97C146ED1CF9000F007C117D /* Runner */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
 				7B0E00000000000000000000 /* ShareExtension */,
+				4D0E00000000000000000000 /* HomeWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -409,6 +485,13 @@
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				A11C0DE100000000000000P2 /* PrivacyInfo.xcprivacy in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D0E00000000000000000006 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -519,6 +602,7 @@
 				C0471E5100000000000000E6 /* WebKitBlockedLoadsTests.swift in Sources */,
 				C0471E5100000000000000F4 /* SiteEntityResolutionTests.swift in Sources */,
 				C0471E5100000000000000FB /* ShareHandoffTests.swift in Sources */,
+				4D0E0000000000000000001D /* HomeWidgetSnapshotTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -550,7 +634,23 @@
 				7AC200032ED2DC5600515821 /* WebSpaceAppIntents.swift in Sources */,
 				7AC200052ED2DC5600515822 /* AppGroup.swift in Sources */,
 				7AC200072ED2DC5600515823 /* ShareIntentPlugin.swift in Sources */,
+				4D0E0000000000000000001A /* HomeWidgetsPlugin.swift in Sources */,
+				4D0E0000000000000000001B /* HomeWidgetSnapshot.swift in Sources */,
+				4D0E0000000000000000001C /* HomeWidgetFiles.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D0E00000000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4D0E00000000000000000013 /* HomeWidgets.swift in Sources */,
+				4D0E00000000000000000014 /* HomeWidgetIntents.swift in Sources */,
+				4D0E00000000000000000015 /* HomeWidgetViews.swift in Sources */,
+				4D0E00000000000000000016 /* HomeWidgetSnapshot.swift in Sources */,
+				4D0E00000000000000000017 /* HomeWidgetFiles.swift in Sources */,
+				4D0E00000000000000000018 /* AppGroup.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -566,6 +666,11 @@
 			isa = PBXTargetDependency;
 			target = 7B0E00000000000000000000 /* ShareExtension */;
 			targetProxy = 7B0E00000000000000000021 /* PBXContainerItemProxy */;
+		};
+		4D0E0000000000000000001F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4D0E00000000000000000000 /* HomeWidgets */;
+			targetProxy = 4D0E0000000000000000001E /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1407,6 +1512,224 @@
 			};
 			name = "Profile-direct";
 		};
+		4D0E00000000000000000002 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_ENTITLEMENTS = HomeWidgets/HomeWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 7NGC2P87LM;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HomeWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = org.codeberg.theoden8.webspace.HomeWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		4D0E00000000000000000003 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_ENTITLEMENTS = HomeWidgets/HomeWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 7NGC2P87LM;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HomeWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = org.codeberg.theoden8.webspace.HomeWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		4D0E00000000000000000004 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_ENTITLEMENTS = HomeWidgets/HomeWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 7NGC2P87LM;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HomeWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = org.codeberg.theoden8.webspace.HomeWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Profile;
+		};
+		4D0E00000000000000000020 /* Debug-direct */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_ENTITLEMENTS = HomeWidgets/HomeWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 7NGC2P87LM;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HomeWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = org.codeberg.theoden8.webspace.HomeWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = "Debug-direct";
+		};
+		4D0E00000000000000000021 /* Release-direct */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_ENTITLEMENTS = HomeWidgets/HomeWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 7NGC2P87LM;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HomeWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = org.codeberg.theoden8.webspace.HomeWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = "Release-direct";
+		};
+		4D0E00000000000000000022 /* Profile-direct */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_ENTITLEMENTS = HomeWidgets/HomeWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 7NGC2P87LM;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HomeWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = org.codeberg.theoden8.webspace.HomeWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = "Profile-direct";
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1458,6 +1781,19 @@
 				537C478B18110E6E62DB01BB /* Debug-direct */,
 				15B2A398AB7F94663D6CA95B /* Release-direct */,
 				BB114FC6C3B5C8EE6067EE56 /* Profile-direct */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4D0E00000000000000000001 /* Build configuration list for PBXNativeTarget "HomeWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D0E00000000000000000002 /* Debug */,
+				4D0E00000000000000000003 /* Release */,
+				4D0E00000000000000000004 /* Profile */,
+				4D0E00000000000000000020 /* Debug-direct */,
+				4D0E00000000000000000021 /* Release-direct */,
+				4D0E00000000000000000022 /* Profile-direct */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -38,3 +38,29 @@ test('HSW-002: each provider is a receiver with its descriptor', () => {
       `${file} configures through WidgetConfigureActivity`);
   }
 });
+
+// HSW-009: every widget and control the iOS extension declares is in its
+// bundle, and the extension is a target the app embeds, sharing the app's
+// App Group, so the files the app writes are the files it reads. Rung 5: a
+// widget left out of the bundle compiles, and the gallery never offers it.
+const IOS_WIDGETS = 'ios/HomeWidgets/HomeWidgets.swift';
+const PBX = 'ios/Runner.xcodeproj/project.pbxproj';
+
+test('HSW-009: the iOS bundle offers every widget and control it declares', () => {
+  const src = read(IOS_WIDGETS);
+  const declared = [...src.matchAll(/^struct (\w+): (?:Widget|ControlWidget) \{/gm)].map((m) => m[1]);
+  assert.equal(declared.length, 8, 'six widgets and two controls');
+  const body = src.slice(src.indexOf('struct HomeWidgetsBundle'), src.indexOf('protocol PicksOne'));
+  for (const name of declared) {
+    assert.match(body, new RegExp(`\\b${name}\\(\\)`), `${name} is in the bundle`);
+  }
+});
+
+test('HSW-009: the extension is embedded and shares the App Group', () => {
+  const pbx = read(PBX);
+  assert.match(pbx, /\/\* HomeWidgets\.appex in Embed App Extensions \*\/,/, 'the app embeds it');
+  assert.match(pbx, /PRODUCT_BUNDLE_IDENTIFIER = org\.codeberg\.theoden8\.webspace\.HomeWidgets;/);
+  const group = (file) => [...read(file).matchAll(/<string>(group\.[^<]+)<\/string>/g)].map((m) => m[1]);
+  assert.deepEqual(group('ios/HomeWidgets/HomeWidgets.entitlements'), group('ios/Runner/Runner.entitlements'));
+  assert.ok(group('ios/Runner/Runner.entitlements').length > 0, 'the app has a group');
+});

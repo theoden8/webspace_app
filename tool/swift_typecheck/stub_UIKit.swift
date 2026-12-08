@@ -117,3 +117,16 @@ open class UIOpenURLContext: NSObject {
   // @property (nonatomic, readonly, copy) NSURL *URL;
   open var url: URL { URL(fileURLWithPath: "/") }
 }
+
+// MARK: - UIImage.h
+
+// @interface UIImage : NSObject <NSSecureCoding>
+open class UIImage: NSObject {
+  // - (nullable instancetype)initWithContentsOfFile:(NSString *)path;
+  public init?(contentsOfFile path: String) { return nil }
+  // @property(nonatomic,readonly) CGSize size;
+  open var size: CGSize { .zero }
+  // - (nullable UIImage *)imageByPreparingThumbnailOfSize:(CGSize)size
+  //     NS_SWIFT_NAME(preparingThumbnail(of:)) API_AVAILABLE(ios(15.0));
+  open func preparingThumbnail(of size: CGSize) -> UIImage? { nil }
+}
