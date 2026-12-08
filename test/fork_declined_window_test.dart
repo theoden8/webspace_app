@@ -67,7 +67,7 @@ Map<String, Directory> _packages() {
 String _code(String body) =>
     body.replaceAll(RegExp(r'(^|[ \t])//[^\n]*', multiLine: true), '');
 
-String _bodyFrom(String src, int open) {
+String _bodyFrom(String src, {required int open}) {
   var depth = 0;
   for (var i = open; i < src.length; i++) {
     if (src[i] == '{') depth++;
@@ -76,17 +76,17 @@ String _bodyFrom(String src, int open) {
   throw StateError('unbalanced braces from $open');
 }
 
-String _declineBody(String src, Decline d) {
+String _declineBody(String src, {required Decline d}) {
   final start = src.indexOf(d.from);
   expect(start, greaterThanOrEqualTo(0), reason: 'no window callback in ${d.file}');
   final m = d.body.firstMatch(src.substring(start));
   expect(m, isNotNull, reason: 'no decline body in ${d.file}');
-  return _code(_bodyFrom(src, start + m!.end - 1));
+  return _code(_bodyFrom(src, open: start + m!.end - 1));
 }
 
 List<String> _loading(Map<String, String> sources) => [
   for (final MapEntry(key: platform, value: d) in _declines.entries)
-    if (_loads.hasMatch(_declineBody(sources[platform]!, d))) platform,
+    if (_loads.hasMatch(_declineBody(sources[platform]!, d: d))) platform,
 ];
 
 Map<String, String> _pinned() {
