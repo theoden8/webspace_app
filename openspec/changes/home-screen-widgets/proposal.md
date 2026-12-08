@@ -21,14 +21,25 @@ reach a site in one tap without the app's own launcher.
   app as a `webspace://open` link (LIR-004), which routes to the site that
   claims it.
 - **Folder panel** (HSW-004) and **configure screen** (HSW-005).
+- **Links decided in Dart** (HSW-007). Every tap is a `webspace://site`,
+  `webspace://webspace` or `webspace://search` link the snapshot spells out;
+  one Dart engine decides what each does, the address-or-search rule
+  included, so the native widgets decide nothing.
+- **One format** (HSW-008): one fixture the Dart, Kotlin and Swift tests share.
+- **iOS** (HSW-009): a WidgetKit extension with six widgets on the home screen
+  and Lock Screen, and two Control Center controls on iOS 18.
 - **Privacy** (HSW-006): no incognito or archived site, no query kept, and the
   app-wide screenshot block covers the light screens.
 
 ## Impact
 
-- Android only: `android/app/src/main/kotlin/.../homewidget/`, layouts and
+- Android: `android/app/src/main/kotlin/.../homewidget/`, layouts and
   `xml/home_widget_*.xml`, the manifest.
+- iOS: `ios/HomeWidgets/` (a new extension target,
+  `org.codeberg.theoden8.webspace.HomeWidgets`, which joins the App Group),
+  `ios/Runner/HomeWidgetsPlugin.swift`.
 - Dart: `home_widget_engine.dart` (pure), `home_widgets.dart` (the channel),
   `HomeWidgetPublisher`, a save hook on `ShellStore`.
-- The widgets' strings are Android resources in English only: the native side
+- The widgets' strings are English only on both platforms: the native side
   cannot read the ARB files.
+- macOS widgets would need their own extension target; not in this change.

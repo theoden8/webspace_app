@@ -10,3 +10,9 @@
 - [x] 2.3 Search screen (HSW-003), folder panel (HSW-004), configure (HSW-005)
 - [ ] 2.4 Translate the widget strings
 - [ ] 2.5 An emulator check that places each kind and taps through it
+- [x] 2.6 Widget links decided in Dart (HSW-007), one fixture for three readers (HSW-008)
+
+## 3. iOS
+
+- [x] 3.1 Widget extension with six widgets and two controls (HSW-009)
+- [ ] 3.2 A simulator check that places each kind
