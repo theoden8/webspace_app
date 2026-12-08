@@ -489,7 +489,7 @@ app-wide
 
 ### Requirement: CB-007 - License Attribution
 
-The EasyList filter lists SHALL be credited under CC BY-SA 3.0 (the EasyList Cookie List under the CC BY 3.0 its header names), the AdGuard Annoyances filter under GPL-3.0, and `adblock-rust` plus its transitive dependencies SHALL be credited in the app's license page; the README names EasyList and `adblock-rust` in its feature list. The app ships none of these lists: it downloads each from its publisher when the user asks.
+The EasyList filter lists SHALL be credited under CC BY-SA 3.0 (the EasyList Cookie List under the CC BY 3.0 its header names), the AdGuard Annoyances filter under GPL-3.0, and `adblock-rust` plus its transitive dependencies SHALL be credited in the app's license page; the README names EasyList and `adblock-rust` in its License section. The app ships none of these lists: it downloads each from its publisher when the user asks.
 
 #### Scenario: EasyList license visible
 
@@ -507,8 +507,8 @@ The EasyList filter lists SHALL be credited under CC BY-SA 3.0 (the EasyList Coo
 #### Scenario: README attribution
 
 **Given** a user reads the README
-**Then** EasyList and `adblock-rust` are named in the Features list
-**And** the License section points at the in-app license page and the legal spec for the license details
+**Then** EasyList and `adblock-rust` are named in the License section
+**And** it points at the in-app license page and the legal spec for the license details
 
 ---
 
