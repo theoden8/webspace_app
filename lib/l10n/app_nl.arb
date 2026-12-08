@@ -1079,6 +1079,7 @@
   "sidebarResize": "Sleep om het formaat van de zijbalk te wijzigen",
   "tabsHiddenChildren": "{count, plural, =1{1 tabblad verborgen} other{{count} tabbladen verborgen}}",
   "tabsOpenInNewTab": "Openen in nieuw tabblad",
+  "tabsOpenInNewTabAs": "Openen in nieuw tabblad als {site}",
   "tabsOpenedInNewTab": "Geopend in een nieuw tabblad",
   "tabsBackInNewTab": "Terug in een nieuw tabblad",
   "tabsDuplicate": "Tabblad dupliceren",

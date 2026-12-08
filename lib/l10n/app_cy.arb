@@ -1079,6 +1079,7 @@
   "sidebarResize": "Llusgo i newid maint y bar ochr",
   "tabsHiddenChildren": "{count, plural, zero{{count} tab wedi'u cuddio} one{{count} tab wedi'u cuddio} two{{count} dab wedi'u cuddio} few{{count} tab wedi'u cuddio} many{{count} thab wedi'u cuddio} other{{count} tab wedi'u cuddio}}",
   "tabsOpenInNewTab": "Agor mewn tab newydd",
+  "tabsOpenInNewTabAs": "Agor mewn tab newydd fel {site}",
   "tabsOpenedInNewTab": "Wedi'i agor mewn tab newydd",
   "tabsBackInNewTab": "Yn ôl mewn tab newydd",
   "tabsDuplicate": "Dyblygu'r tab",

@@ -1079,6 +1079,7 @@
   "sidebarResize": "Povucite da promijenite veličinu bočne trake",
   "tabsHiddenChildren": "{count, plural, one{{count} kartica skrivena} few{{count} kartice skrivene} other{{count} kartica skriveno}}",
   "tabsOpenInNewTab": "Otvori u novoj kartici",
+  "tabsOpenInNewTabAs": "Otvori u novoj kartici kao {site}",
   "tabsOpenedInNewTab": "Otvoreno u novoj kartici",
   "tabsBackInNewTab": "Nazad u novoj kartici",
   "tabsDuplicate": "Dupliciraj karticu",

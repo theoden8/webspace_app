@@ -1079,6 +1079,7 @@
   "sidebarResize": "برای تغییر اندازهٔ نوار کناری بکشید",
   "tabsHiddenChildren": "{count, plural, =1{۱ زبانه پنهان است} other{{count} زبانه پنهان است}}",
   "tabsOpenInNewTab": "بازکردن در زبانهٔ جدید",
+  "tabsOpenInNewTabAs": "بازکردن در زبانهٔ جدید به‌عنوان {site}",
   "tabsOpenedInNewTab": "در زبانهٔ جدید باز شد",
   "tabsBackInNewTab": "بازگشت در زبانهٔ جدید",
   "tabsDuplicate": "تکثیر زبانه",

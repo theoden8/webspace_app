@@ -1079,6 +1079,7 @@
   "sidebarResize": "Kenar çubuğunu yeniden boyutlandırmak için sürükleyin",
   "tabsHiddenChildren": "{count, plural, =1{1 sekme gizli} other{{count} sekme gizli}}",
   "tabsOpenInNewTab": "Yeni sekmede aç",
+  "tabsOpenInNewTabAs": "Yeni sekmede {site} olarak aç",
   "tabsOpenedInNewTab": "Yeni sekmede açıldı",
   "tabsBackInNewTab": "Yeni sekmede geri git",
   "tabsDuplicate": "Sekmeyi çoğalt",

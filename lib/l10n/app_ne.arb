@@ -1079,6 +1079,7 @@
   "sidebarResize": "साइडबारको आकार बदल्न तान्नुहोस्",
   "tabsHiddenChildren": "{count, plural, =1{1 ट्याब लुकाइएको} other{{count} ट्याब लुकाइएका}}",
   "tabsOpenInNewTab": "नयाँ ट्याबमा खोल्नुहोस्",
+  "tabsOpenInNewTabAs": "{site} को रूपमा नयाँ ट्याबमा खोल्नुहोस्",
   "tabsOpenedInNewTab": "नयाँ ट्याबमा खोलियो",
   "tabsBackInNewTab": "नयाँ ट्याबमा पछाडि जानुहोस्",
   "tabsDuplicate": "ट्याबको प्रतिलिपि बनाउनुहोस्",

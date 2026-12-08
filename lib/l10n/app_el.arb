@@ -1079,6 +1079,7 @@
   "sidebarResize": "Σύρετε για αλλαγή μεγέθους της πλευρικής στήλης",
   "tabsHiddenChildren": "{count, plural, =1{1 κρυφή καρτέλα} other{{count} κρυφές καρτέλες}}",
   "tabsOpenInNewTab": "Άνοιγμα σε νέα καρτέλα",
+  "tabsOpenInNewTabAs": "Άνοιγμα σε νέα καρτέλα ως {site}",
   "tabsOpenedInNewTab": "Άνοιξε σε νέα καρτέλα",
   "tabsBackInNewTab": "Πίσω σε νέα καρτέλα",
   "tabsDuplicate": "Αντιγραφή καρτέλας",

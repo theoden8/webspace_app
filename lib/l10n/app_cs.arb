@@ -1079,6 +1079,7 @@
   "sidebarResize": "Přetažením změníte velikost postranního panelu",
   "tabsHiddenChildren": "{count, plural, =1{1 skrytý panel} few{{count} skryté panely} many{{count} skrytého panelu} other{{count} skrytých panelů}}",
   "tabsOpenInNewTab": "Otevřít v novém panelu",
+  "tabsOpenInNewTabAs": "Otevřít v novém panelu jako {site}",
   "tabsOpenedInNewTab": "Otevřeno v novém panelu",
   "tabsBackInNewTab": "Zpět v novém panelu",
   "tabsDuplicate": "Duplikovat panel",

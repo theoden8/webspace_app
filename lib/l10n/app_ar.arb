@@ -1079,6 +1079,7 @@
   "sidebarResize": "اسحب لتغيير حجم الشريط الجانبي",
   "tabsHiddenChildren": "{count, plural, =1{لسان واحد مخفي} zero{لا ألسنة مخفية} two{لسانان مخفيان} few{{count} ألسنة مخفية} many{{count} لسانًا مخفيًا} other{{count} لسان مخفي}}",
   "tabsOpenInNewTab": "افتح في لسان جديد",
+  "tabsOpenInNewTabAs": "افتح في لسان جديد بصفة {site}",
   "tabsOpenedInNewTab": "فُتح في لسان جديد",
   "tabsBackInNewTab": "رجوع في لسان جديد",
   "tabsDuplicate": "تكرار اللسان",

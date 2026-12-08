@@ -1079,6 +1079,7 @@
   "sidebarResize": "የጎን አሞሌውን መጠን ለመቀየር ይጎትቱ",
   "tabsHiddenChildren": "{count, plural, =1{1 ትር ተደብቋል} other{{count} ትሮች ተደብቀዋል}}",
   "tabsOpenInNewTab": "በአዲስ ትር ክፈት",
+  "tabsOpenInNewTabAs": "እንደ {site} በአዲስ ትር ክፈት",
   "tabsOpenedInNewTab": "በአዲስ ትር ተከፍቷል",
   "tabsBackInNewTab": "በአዲስ ትር ተመለስ",
   "tabsDuplicate": "ትሩን አባዛ",

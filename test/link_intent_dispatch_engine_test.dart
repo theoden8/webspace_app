@@ -416,6 +416,73 @@ void main() {
     });
   });
 
+  group('LinkIntentDispatchEngine.newTabHosts (LIR-020)', () {
+    final ddg = _Site(
+      siteId: SiteId('ddg'),
+      initUrl: 'https://duckduckgo.com/',
+      domainClaims: [DomainClaim.baseDomain('duckduckgo.com')],
+    );
+    final personal = _Site(
+      siteId: SiteId('personal-gh'),
+      initUrl: 'https://github.com/',
+      domainClaims: [DomainClaim.baseDomain('github.com')],
+    );
+    final work = _Site(
+      siteId: SiteId('work-gh'),
+      initUrl: 'https://github.com/work',
+      domainClaims: [DomainClaim.baseDomain('github.com')],
+    );
+    final pages = _Site(
+      siteId: SiteId('cb'),
+      initUrl: 'https://codeberg.org/',
+      domainClaims: [DomainClaim.baseDomain('codeberg.page')],
+    );
+
+    List<SiteId> hostsOf(
+      String url, {
+      DispatchableSite? source,
+      List<DispatchableSite>? hosts,
+      List<OutboundPreference> prefs = const [],
+    }) =>
+        LinkIntentDispatchEngine.newTabHosts(
+          url: Uri.parse(url),
+          urlNavigationDomain: getNormalizedDomain(url),
+          source: source ?? ddg,
+          sourcePrefs: prefs,
+          hosts: hosts ?? [ddg, personal, work, pages],
+        );
+
+    test('LIR-020: every site that runs the link\'s domain gets a row', () {
+      expect(hostsOf('https://github.com/x'), ['personal-gh', 'work-gh']);
+    });
+
+    test('LIR-020: the site the source prefers comes first', () {
+      expect(
+          hostsOf('https://github.com/x', prefs: [
+            OutboundPreference(
+                claim: DomainClaim.baseDomain('github.com'),
+                targetSiteId: SiteId('work-gh')),
+          ]),
+          ['work-gh', 'personal-gh']);
+    });
+
+    test('LIR-020: the identity the tab on screen runs as is no row', () {
+      expect(hostsOf('https://github.com/x', source: personal), ['work-gh']);
+    });
+
+    test(
+        'LIR-020: a claim outside a navigation domain, a site the user does '
+        'not have, or a site that may not host here, is no row', () {
+      expect(hostsOf('https://codeberg.page/docs'), isEmpty);
+      expect(hostsOf('https://medium.com/x'), isEmpty);
+      expect(hostsOf('https://github.com/x', hosts: [ddg, work]), ['work-gh']);
+    });
+
+    test('LIR-020: only http(s) links with a host', () {
+      expect(hostsOf('mailto:someone@github.com'), isEmpty);
+    });
+  });
+
   group('LinkIntentDispatchEngine.routeToTab (LIR-032, LIR-034)', () {
     final ddg = _Site(
       siteId: SiteId('ddg'),

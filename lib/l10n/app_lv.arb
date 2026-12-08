@@ -1079,6 +1079,7 @@
   "sidebarResize": "Velciet, lai mainītu sānjoslas izmēru",
   "tabsHiddenChildren": "{count, plural, zero{Paslēptas {count} cilņu} one{Paslēpta {count} cilne} other{Paslēptas {count} cilnes}}",
   "tabsOpenInNewTab": "Atvērt jaunā cilnē",
+  "tabsOpenInNewTabAs": "Atvērt jaunā cilnē kā {site}",
   "tabsOpenedInNewTab": "Atvērts jaunā cilnē",
   "tabsBackInNewTab": "Atpakaļ jaunā cilnē",
   "tabsDuplicate": "Dublēt cilni",

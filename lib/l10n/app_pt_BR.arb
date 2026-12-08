@@ -1079,6 +1079,7 @@
   "sidebarResize": "Arraste para redimensionar a barra lateral",
   "tabsHiddenChildren": "{count, plural, =1{1 aba oculta} other{{count} abas ocultas}}",
   "tabsOpenInNewTab": "Abrir em nova aba",
+  "tabsOpenInNewTabAs": "Abrir em nova aba como {site}",
   "tabsOpenedInNewTab": "Aberto em uma nova aba",
   "tabsBackInNewTab": "Voltar em uma nova aba",
   "tabsDuplicate": "Duplicar aba",

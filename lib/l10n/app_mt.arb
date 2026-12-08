@@ -1079,6 +1079,7 @@
   "sidebarResize": "Kaxkar biex tibdel id-daqs tal-virga tal-ġenb",
   "tabsHiddenChildren": "{count, plural, one{tab wieħed moħbi} two{żewġ tabs moħbija} few{{count} tabs moħbija} many{{count} tabs moħbija} other{{count} tabs moħbija}}",
   "tabsOpenInNewTab": "Iftaħ f'tab ġdid",
+  "tabsOpenInNewTabAs": "Iftaħ f'tab ġdid bħala {site}",
   "tabsOpenedInNewTab": "Infetaħ f'tab ġdid",
   "tabsBackInNewTab": "Lura f'tab ġdid",
   "tabsDuplicate": "Idduplika t-tab",

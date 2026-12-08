@@ -1079,6 +1079,7 @@
   "sidebarResize": "Przeciągnij, aby zmienić rozmiar panelu bocznego",
   "tabsHiddenChildren": "{count, plural, =1{1 ukryta karta} few{{count} ukryte karty} many{{count} ukrytych kart} other{{count} ukrytych kart}}",
   "tabsOpenInNewTab": "Otwórz w nowej karcie",
+  "tabsOpenInNewTabAs": "Otwórz w nowej karcie jako {site}",
   "tabsOpenedInNewTab": "Otwarto w nowej karcie",
   "tabsBackInNewTab": "Wstecz w nowej karcie",
   "tabsDuplicate": "Duplikuj kartę",

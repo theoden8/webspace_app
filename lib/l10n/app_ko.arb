@@ -1079,6 +1079,7 @@
   "sidebarResize": "드래그하여 사이드바 크기 조절",
   "tabsHiddenChildren": "{count, plural, =1{탭 1개 숨김} other{탭 {count}개 숨김}}",
   "tabsOpenInNewTab": "새 탭에서 열기",
+  "tabsOpenInNewTabAs": "{site}(으)로 새 탭에서 열기",
   "tabsOpenedInNewTab": "새 탭에서 열었습니다",
   "tabsBackInNewTab": "새 탭에서 뒤로",
   "tabsDuplicate": "탭 복제",

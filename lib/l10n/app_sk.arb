@@ -1079,6 +1079,7 @@
   "sidebarResize": "Presunutím zmeníte veľkosť bočného panela",
   "tabsHiddenChildren": "{count, plural, =1{1 skrytá karta} few{{count} skryté karty} other{{count} skrytých kariet}}",
   "tabsOpenInNewTab": "Otvoriť na novej karte",
+  "tabsOpenInNewTabAs": "Otvoriť na novej karte ako {site}",
   "tabsOpenedInNewTab": "Otvorené na novej karte",
   "tabsBackInNewTab": "Späť na novej karte",
   "tabsDuplicate": "Duplikovať kartu",

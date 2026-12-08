@@ -1079,6 +1079,7 @@
   "sidebarResize": "Arrastrar para cambiar el tamaño de la barra lateral",
   "tabsHiddenChildren": "{count, plural, =1{1 pestaña oculta} other{{count} pestañas ocultas}}",
   "tabsOpenInNewTab": "Abrir en una pestaña nueva",
+  "tabsOpenInNewTabAs": "Abrir en una pestaña nueva como {site}",
   "tabsOpenedInNewTab": "Abierto en una pestaña nueva",
   "tabsBackInNewTab": "Atrás en una pestaña nueva",
   "tabsDuplicate": "Duplicar pestaña",

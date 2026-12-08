@@ -3,48 +3,57 @@ part of 'webspace_page.dart';
 /// The page's answers to a link a site's own webview offers: the long-press
 /// sheet (TAB-006) and a click that asks for a new tab (TAB-029).
 extension _PageLinks on _WebSpacePageState {
-  /// Where "Open in new tab" puts [url] from [model]'s tab on screen: a tab
-  /// of the site's own when the link is in its domain, one running as another
-  /// of the user's sites that can take it (LIR-032), or nowhere ([enabled]
-  /// false). Null for a site without tabs.
-  _NewTab? _newTabFor(WebViewModel model, {required String url}) {
-    if (!_tabs.enabledFor(model)) return null;
+  /// The "Open in new tab" rows for [url] from [model]'s tab on screen
+  /// (TAB-006, LIR-020): one for a link in that tab's domain, running as that
+  /// tab runs; else one per site of the user's that may run it in [model]'s
+  /// tree, the order [LinkIntentDispatchEngine.newTabHosts] gives; else one,
+  /// off, saying why. None for a site without tabs.
+  List<_NewTabRow> _newTabRows(WebViewModel model, {required String url}) {
+    if (!_tabs.enabledFor(model)) return const [];
+    if (_inTabDomain(model, url: url)) return const [_SameIdentity()];
+    final linkDomain = getNormalizedDomain(url);
+    final uri = Uri.tryParse(url);
+    if (uri == null) return const [];
     final identity = model.runningIdentity;
-    final inDomain =
-        getNormalizedDomain(url) == getNormalizedDomain(model.navigationHomeUrl);
-    final route = inDomain
-        ? null
-        : _links.tabRouteFor(model,
-            source: identity, url: url, hadGesture: true);
-    return (inDomain: inDomain, route: route, identity: identity);
+    final hosts = LinkIntentDispatchEngine.newTabHosts(
+      url: uri,
+      urlNavigationDomain: linkDomain,
+      source: SiteRoute(identity),
+      sourcePrefs: identity.outboundPreferences,
+      hosts: _links.tabHostsIn(model, source: identity),
+    );
+    final sites = [
+      for (final id in hosts)
+        if (_sites.byId(id) case final site?) _AsSite(site),
+    ];
+    return sites.isEmpty ? [_NoHost(uri.host)] : sites;
   }
 
+  /// Whether [url] is in the domain of the site [model]'s tab on screen
+  /// runs as, so a new tab of it runs as that tab does (TAB-006).
+  bool _inTabDomain(WebViewModel model, {required String url}) =>
+      getNormalizedDomain(url) == getNormalizedDomain(model.navigationHomeUrl);
+
+  /// Opens [url] as [row] says, parked under the tab on screen.
   void _openNewTab(WebViewModel model,
-      {required String url, required Uri uri, required _NewTab to}) {
-    final (:route, :identity, inDomain: _) = to;
-    if (route is DispatchShowPicker) {
-      unawaited(_links.showOutboundPicker(model,
-          source: identity, action: route, url: uri, parked: true));
-    } else if (to.inDomain) {
-      // A sibling of the tab on screen: same container, and when that tab
-      // follows an opener's switch (LIR-034), so does it.
-      final active = model.activeTab;
-      unawaited(_tabs.openLinkInNewTab(model, url: url,
-          hostSiteId: active.hostSiteId,
-          openerSiteId: active.openerSiteId,
-          homeUrl: active.homeUrl));
-    } else {
-      unawaited(_tabs.openLinkInNewTab(model, url: url,
-          hostSiteId: _tabHostOf(to)?.siteId,
-          openerSiteId: identity.siteId,
-          homeUrl: url));
+      {required String url, required _NewTabRow row}) {
+    switch (row) {
+      case _SameIdentity():
+        // A sibling of the tab on screen: same container, and when that tab
+        // follows an opener's switch (LIR-034), so does it.
+        final active = model.activeTab;
+        unawaited(_tabs.openLinkInNewTab(model, url: url,
+            hostSiteId: active.hostSiteId,
+            openerSiteId: active.openerSiteId,
+            homeUrl: active.homeUrl));
+      case _AsSite(:final site):
+        // The user named the site, so no switch moves it (LIR-020).
+        unawaited(_tabs.openLinkInNewTab(model, url: url,
+            hostSiteId: site.siteId, openerSiteId: null));
+      case _NoHost():
+        break;
     }
   }
-
-  WebViewModel? _tabHostOf(_NewTab to) => switch (to.route) {
-        DispatchOpenInTab(:final siteId) => _sites.byId(siteId),
-        _ => null,
-      };
 
   /// A long press that landed on a link. In-domain links can become a tab of
   /// this site; anything else keeps today's behaviour, and the sheet says why
@@ -59,64 +68,96 @@ extension _PageLinks on _WebSpacePageState {
     if (!identical(model, _sites.shown)) return;
     final uri = Uri.tryParse(url);
     if (uri == null) return;
-    final newTab = _newTabFor(model, url: url);
-    final tabHost = newTab == null ? null : _tabHostOf(newTab);
+    final rows = _newTabRows(model, url: url);
     final choice = await showLinkMenu(
       context,
       url: url,
-      newTab: newTab == null
-          ? null
-          : (
-              enabled: newTab.enabled,
-              note: (loc) => newTab.inDomain
-                  ? null
-                  : tabHost != null
-                      ? loc.tabsRunsAs(tabHost.getDisplayName())
-                      : newTab.route == null
-                          ? loc.tabsLinkOutsideSite(uri.host)
-                          : null,
-            ),
+      newTabs: [for (final row in rows) row.menuRow],
     );
     switch (choice) {
       case null:
         return;
-      case LinkMenuChoice.newTab:
-        if (newTab != null) _openNewTab(model, url: url, uri: uri, to: newTab);
-      case LinkMenuChoice.open:
+      case LinkMenuNewTabChoice(:final row):
+        _openNewTab(model, url: url, row: rows[row]);
+      case LinkMenuAction.open:
         unawaited(_links.openLinkAsTapped(model, url: url));
-      case LinkMenuChoice.copy:
+      case LinkMenuAction.copy:
         await Clipboard.setData(ClipboardData(text: url));
-      case LinkMenuChoice.share:
+      case LinkMenuAction.share:
         unawaited(SharePlus.instance.share(ShareParams(uri: uri)));
     }
   }
 
-  /// A link clicked to open in a new tab (TAB-029): the menu's "Open in new
-  /// tab" where it is enabled, else the link opened as a tap, which is what
-  /// the click would have done with no modifier.
+  /// A link clicked to open in a new tab (TAB-029): a sibling of the tab on
+  /// screen for a link in its domain, else where LIR-032 routes it, the
+  /// picker first when several sites can take it and the opener's switch
+  /// followed (LIR-034); with nowhere to put it, the link opened as a tap,
+  /// which is what the click would have done with no modifier. A click has
+  /// no row to pick, so it routes where the menu lists (LIR-020).
   Future<void> _openLinkInNewTab(WebViewModel model,
       {required String url}) async {
     if (_kioskLocked) return;
     if (!identical(model, _sites.shown)) return;
     final uri = Uri.tryParse(url);
     if (uri == null) return;
-    final newTab = _newTabFor(model, url: url);
-    if (newTab != null && newTab.enabled) {
-      _openNewTab(model, url: url, uri: uri, to: newTab);
-    } else {
+    if (!_tabs.enabledFor(model)) {
       await _links.openLinkAsTapped(model, url: url);
+      return;
+    }
+    if (_inTabDomain(model, url: url)) {
+      _openNewTab(model, url: url, row: const _SameIdentity());
+      return;
+    }
+    final identity = model.runningIdentity;
+    switch (_links.tabRouteFor(model,
+        source: identity, url: url, hadGesture: true)) {
+      case final DispatchShowPicker picker:
+        unawaited(_links.showOutboundPicker(model,
+            source: identity, action: picker, url: uri, parked: true));
+      case DispatchOpenInTab(:final siteId):
+        unawaited(_tabs.openLinkInNewTab(model, url: url,
+            hostSiteId: _sites.byId(siteId)?.siteId,
+            openerSiteId: identity.siteId,
+            homeUrl: url));
+      case _:
+        await _links.openLinkAsTapped(model, url: url);
     }
   }
 }
 
-/// Where "Open in new tab" puts a link: a tab of the site's own when it is
-/// [inDomain], else wherever [route] sends it, nowhere when that is null.
-typedef _NewTab = ({
-  bool inDomain,
-  DispatchAction? route,
-  WebViewModel identity,
-});
+/// One "Open in new tab" row of the link sheet (LIR-020).
+sealed class _NewTabRow {
+  const _NewTabRow();
 
-extension on _NewTab {
-  bool get enabled => inDomain || route != null;
+  LinkMenuNewTab get menuRow => switch (this) {
+        _SameIdentity() =>
+          (title: (loc) => loc.tabsOpenInNewTab, enabled: true, note: (_) => null),
+        _AsSite(:final site) => (
+            title: (loc) => loc.tabsOpenInNewTabAs(site.getDisplayName()),
+            enabled: true,
+            note: (_) => null,
+          ),
+        _NoHost(:final host) => (
+            title: (loc) => loc.tabsOpenInNewTab,
+            enabled: false,
+            note: (loc) => loc.tabsLinkOutsideSite(host),
+          ),
+      };
+}
+
+/// A link in the domain of the site the tab on screen runs as.
+final class _SameIdentity extends _NewTabRow {
+  const _SameIdentity();
+}
+
+/// A link [site] may run as a tab of the tree on screen.
+final class _AsSite extends _NewTabRow {
+  const _AsSite(this.site);
+  final WebViewModel site;
+}
+
+/// A link of [host], which none of the user's sites may run here.
+final class _NoHost extends _NewTabRow {
+  const _NoHost(this.host);
+  final String host;
 }

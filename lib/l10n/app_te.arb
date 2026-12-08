@@ -1079,6 +1079,7 @@
   "sidebarResize": "సైడ్‌బార్ పరిమాణం మార్చడానికి లాగండి",
   "tabsHiddenChildren": "{count, plural, =1{1 ట్యాబ్ దాచబడింది} other{{count} ట్యాబ్‌లు దాచబడ్డాయి}}",
   "tabsOpenInNewTab": "కొత్త ట్యాబ్‌లో తెరువు",
+  "tabsOpenInNewTabAs": "{site} గా కొత్త ట్యాబ్‌లో తెరువు",
   "tabsOpenedInNewTab": "కొత్త ట్యాబ్‌లో తెరవబడింది",
   "tabsBackInNewTab": "కొత్త ట్యాబ్‌లో వెనుకకు",
   "tabsDuplicate": "ట్యాబ్‌ను నకిలీ చేయి",

@@ -1079,6 +1079,7 @@
   "sidebarResize": "გადაათრიეთ გვერდითი პანელის ზომის შესაცვლელად",
   "tabsHiddenChildren": "{count, plural, =1{1 ჩანართი დამალულია} other{{count} ჩანართი დამალულია}}",
   "tabsOpenInNewTab": "ახალ ჩანართში გახსნა",
+  "tabsOpenInNewTabAs": "ახალ ჩანართში გახსნა როგორც {site}",
   "tabsOpenedInNewTab": "გაიხსნა ახალ ჩანართში",
   "tabsBackInNewTab": "უკან ახალ ჩანართში",
   "tabsDuplicate": "ჩანართის დუბლირება",

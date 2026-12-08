@@ -1079,6 +1079,7 @@
   "sidebarResize": "Faire glisser pour redimensionner la barre latérale",
   "tabsHiddenChildren": "{count, plural, =1{1 onglet masqué} other{{count} onglets masqués}}",
   "tabsOpenInNewTab": "Ouvrir dans un nouvel onglet",
+  "tabsOpenInNewTabAs": "Ouvrir dans un nouvel onglet en tant que {site}",
   "tabsOpenedInNewTab": "Ouvert dans un nouvel onglet",
   "tabsBackInNewTab": "Retour dans un nouvel onglet",
   "tabsDuplicate": "Dupliquer l'onglet",

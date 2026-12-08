@@ -1079,6 +1079,7 @@
   "sidebarResize": "Sleep om die sybalk se grootte te verander",
   "tabsHiddenChildren": "{count, plural, =1{1 oortjie versteek} other{{count} oortjies versteek}}",
   "tabsOpenInNewTab": "Open in nuwe oortjie",
+  "tabsOpenInNewTabAs": "Open in nuwe oortjie as {site}",
   "tabsOpenedInNewTab": "In 'n nuwe oortjie oopgemaak",
   "tabsBackInNewTab": "Terug in 'n nuwe oortjie",
   "tabsDuplicate": "Dupliseer oortjie",

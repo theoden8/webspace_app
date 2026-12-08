@@ -1079,6 +1079,7 @@
   "sidebarResize": "Плъзнете, за да промените размера на страничната лента",
   "tabsHiddenChildren": "{count, plural, =1{1 скрит раздел} other{{count} скрити раздела}}",
   "tabsOpenInNewTab": "Отваряне в нов раздел",
+  "tabsOpenInNewTabAs": "Отваряне в нов раздел като {site}",
   "tabsOpenedInNewTab": "Отворено в нов раздел",
   "tabsBackInNewTab": "Назад в нов раздел",
   "tabsDuplicate": "Дублиране на раздела",

@@ -1079,6 +1079,7 @@
   "sidebarResize": "Повлечете за да ја промените големината на страничната лента",
   "tabsHiddenChildren": "{count, plural, one{{count} скриено јазиче} other{{count} скриени јазичиња}}",
   "tabsOpenInNewTab": "Отвори во ново јазиче",
+  "tabsOpenInNewTabAs": "Отвори во ново јазиче како {site}",
   "tabsOpenedInNewTab": "Отворено во ново јазиче",
   "tabsBackInNewTab": "Назад во ново јазиче",
   "tabsDuplicate": "Удвои јазиче",

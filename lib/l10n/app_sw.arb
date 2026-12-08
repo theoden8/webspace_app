@@ -1079,6 +1079,7 @@
   "sidebarResize": "Buruta ili kubadilisha ukubwa wa upau wa pembeni",
   "tabsHiddenChildren": "{count, plural, =1{Kichupo 1 kimefichwa} other{Vichupo {count} vimefichwa}}",
   "tabsOpenInNewTab": "Fungua katika kichupo kipya",
+  "tabsOpenInNewTabAs": "Fungua katika kichupo kipya kama {site}",
   "tabsOpenedInNewTab": "Imefunguliwa katika kichupo kipya",
   "tabsBackInNewTab": "Rudi nyuma katika kichupo kipya",
   "tabsDuplicate": "Rudufu kichupo",
