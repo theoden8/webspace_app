@@ -11,17 +11,21 @@
 
 ## 2. Declined window requests (NESTED-011, EXT-009)
 
-- [ ] 2.1 Patch the fork's iOS and macOS `onCreateWindow` `defaultBehaviour` to
+- [x] 2.1 Patch the fork's iOS and macOS `onCreateWindow` `defaultBehaviour` to
   Android parity: drop the pending window transport, do not load the request
-  into the parent. Mark it `[WebSpace fork patch]`.
+  into the parent. Mark it `[WebSpace fork patch]`. Linux had the same
+  default and is patched with them (fork commit `528ce4aa`).
 - [ ] 2.2 Re-tag the fork and bump the six `dependency_overrides` refs in
-  `pubspec.yaml` together.
+  `pubspec.yaml` together. The refs name the commit `528ce4aa`; the tag
+  `v6.2.0-beta.3-privacy-v13.22` on it is owed.
 - [ ] 2.3 Verify each of our four `onCreateWindow` return-`false` paths on iOS:
   blocked cross-domain, resolved intent, suppressed intent, unresolvable
   intent. Each must produce exactly the navigations the handler asked for and
   no others.
-- [ ] 2.4 Add a structural gate asserting no platform's decline path calls
-  `loadUrl`, so a fork rebase that reintroduces it fails at test time.
+- [x] 2.4 Add a structural gate asserting no platform's decline path calls
+  `loadUrl`, so a fork rebase that reintroduces it fails at test time: the
+  fork's `verify/declined_window.test.mjs`, and
+  `test/fork_declined_window_test.dart` over the copy the app resolves.
 
 ## 3. UA Client Hints fail closed (UAID-005)
 
