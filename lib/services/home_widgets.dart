@@ -8,9 +8,12 @@ import 'package:webspace/services/log_service.dart';
 import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/utils/concurrency.dart';
 
-/// The Android home screen widgets' side of the app (HSW-001): it hands the
-/// native widgets the snapshot [homeWidgetSnapshot] builds and the sites'
-/// icons, which they draw from until the next one. Android only.
+/// Whether this platform has home screen widgets: Android's and iOS's.
+bool get homeWidgetsHere => hostIsAndroid || hostIsIOS;
+
+/// The home screen widgets' side of the app (HSW-001): it hands the native
+/// widgets the snapshot [homeWidgetSnapshot] builds and the sites' icons,
+/// which they draw from until the next one.
 class HomeWidgets {
   HomeWidgets._();
 
@@ -31,7 +34,7 @@ class HomeWidgets {
   void publish(
       {required Map<String, Object?> snapshot,
       required Map<SiteId, Uint8List> icons}) {
-    if (!hostIsAndroid) return;
+    if (!homeWidgetsHere) return;
     _writes.enqueue(() async {
       final changed = {
         for (final MapEntry(key: id, value: bytes) in icons.entries)

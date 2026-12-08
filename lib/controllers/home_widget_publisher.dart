@@ -4,8 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:webspace/controllers/site_runtime.dart';
-import 'package:webspace/platform/host_platform.dart';
 import 'package:webspace/screens/add_site.dart' show FaviconUrlCache;
+import 'package:webspace/services/background_wake_engine.dart'
+    show unreadCountFromTitle;
 import 'package:webspace/services/home_widget_engine.dart';
 import 'package:webspace/services/home_widgets.dart';
 import 'package:webspace/services/icon_png_export.dart';
@@ -15,14 +16,23 @@ import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/settings/demo_mode.dart';
 import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/theme/app_theme.dart';
+import 'package:webspace/web_view_model.dart';
 import 'package:webspace/web_view_model_search.dart';
+
+/// The sites a widget's search may run in, before [widgetSearchOrder].
+List<HomeWidgetSearch> widgetSearchesOf(Iterable<WebViewModel> models) => [
+      for (final m in models)
+        if (!m.incognito && !m.isArchiveTier)
+          if (m.searchCapability case final c?)
+            (id: m.siteId, web: c.kind == SearchKind.web),
+    ];
 
 /// Keeps the home screen widgets (HSW-001) on the page's sites: [changed]
 /// after any save that moves what they show, and once more whenever the app
 /// leaves the screen, which also carries the icons learned since.
 class HomeWidgetPublisher {
   HomeWidgetPublisher({required this.sites, required this.theme}) {
-    if (!hostIsAndroid) return;
+    if (!homeWidgetsHere) return;
     _lifecycle = AppLifecycleListener(onHide: _publish);
     AppPref.webSearchDefaultSite.listenable.addListener(changed);
   }
@@ -34,7 +44,7 @@ class HomeWidgetPublisher {
 
   /// What the widgets show may have changed; a burst of saves sends once.
   void changed() {
-    if (!hostIsAndroid || _scheduled) return;
+    if (!homeWidgetsHere || _scheduled) return;
     _scheduled = true;
     scheduleMicrotask(() {
       _scheduled = false;
@@ -44,7 +54,7 @@ class HomeWidgetPublisher {
 
   void dispose() {
     _lifecycle?.dispose();
-    if (hostIsAndroid) {
+    if (homeWidgetsHere) {
       AppPref.webSearchDefaultSite.listenable.removeListener(changed);
     }
   }
@@ -61,6 +71,7 @@ class HomeWidgetPublisher {
           incognito: m.incognito,
           archived: m.isArchiveTier,
           running: running.contains(m.siteId),
+          unread: unreadCountFromTitle(m.pageTitle),
         ),
     ];
     final shownIds = {
@@ -91,11 +102,7 @@ class HomeWidgetPublisher {
               archived: w.isArchiveTier,
             ),
         ],
-        searches: [
-          for (final m in sites.models)
-            if (m.searchCapability case final c?)
-              (id: m.siteId, template: c.template, web: c.kind == SearchKind.web),
-        ],
+        searches: widgetSearchesOf(sites.models),
         searchDefault: SiteId.parse(AppPref.webSearchDefaultSite.value),
         selected: sites.selectedWebspaceId,
         theme: switch (look.themeMode) {

@@ -1893,6 +1893,13 @@ class _PageHost
       _s._editing.addFromLink(settings);
 
   @override
+  Future<void> openFromWidget(SiteId site) => _s._shortcuts.openFromWidget(site);
+
+  @override
+  Future<void> selectWebspaceFromWidget(WebspaceId webspace) =>
+      _s._webspaces.selectFromWidget(webspace);
+
+  @override
   WebViewController? controllerOf(WebViewModel model) =>
       model.getController(_s._siteHooks);
 

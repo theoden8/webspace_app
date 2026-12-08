@@ -182,6 +182,14 @@ class WebspacesController {
     await _shell.saveCurrentIndex();
   }
 
+  /// A home screen widget's webspace (HSW-007). An archive-tier one never
+  /// is: no widget names one.
+  Future<void> selectFromWidget(WebspaceId id) async {
+    final webspace = _sites.webspaces.where((w) => w.id == id).firstOrNull;
+    if (webspace == null || webspace.isArchiveTier) return;
+    await select(webspace);
+  }
+
   Future<void> select(Webspace webspace) async {
     if (_sites.selectedWebspaceId == webspace.id) {
       _host.openDrawer();
