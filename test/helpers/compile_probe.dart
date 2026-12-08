@@ -5,6 +5,7 @@ import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/diagnostic/diagnostic.dart';
 import 'package:analyzer/file_system/overlay_file_system.dart';
 import 'package:analyzer/file_system/physical_file_system.dart';
+import 'package:analyzer/source/error_processor.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The Dart SDK the running Flutter test runs on.
@@ -15,7 +16,8 @@ String dartSdk() {
   return '${Platform.resolvedExecutable.substring(0, at)}/bin/cache/dart-sdk';
 }
 
-/// The error codes the analyzer reports for [source] resolved at [at], with
+/// The error codes the analyzer reports for [source] resolved at [at], at
+/// the severity `analysis_options.yaml` gives each, with
 /// [overlays] standing in for files of the package. Both live only in the
 /// analyzer's overlay, never on disk, so `flutter analyze` never sees them.
 Future<List<String>> errorsIn(
@@ -36,11 +38,17 @@ Future<List<String>> errorsIn(
     sdkPath: dartSdk(),
   );
   try {
-    final unit = await contexts.contextFor(path).currentSession.getResolvedUnit(path);
+    final context = contexts.contextFor(path);
+    final options = context.getAnalysisOptionsForFile(files.getFile(path));
+    final unit = await context.currentSession.getResolvedUnit(path);
     expect(unit, isA<ResolvedUnitResult>());
     return [
       for (final d in (unit as ResolvedUnitResult).diagnostics)
-        if (d.severity == Severity.error) d.diagnosticCode.lowerCaseName,
+        if (switch (ErrorProcessor.getProcessor(options, d)) {
+          null => d.severity == Severity.error,
+          final p => p.severity?.name == 'ERROR',
+        })
+          d.diagnosticCode.lowerCaseName,
     ];
   } finally {
     await contexts.dispose();
