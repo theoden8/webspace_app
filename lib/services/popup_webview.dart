@@ -4,6 +4,7 @@ import 'dart:collection';
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' as inapp;
 import 'package:webspace/services/dns_block_service.dart';
+import 'package:webspace/services/localcdn_service.dart';
 import 'package:webspace/services/log_service.dart';
 import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/settings/scoped.dart';
@@ -211,6 +212,8 @@ abstract final class PopupWebView {
         if (controller.getViewId() case final Object id
             when WebInterceptNative.isSupported) {
           final viewId = attachedView = OnPlatformView(id);
+          LocalCdnService.instance.routeMisses(parent.posture.siteId,
+              misses: CdnMisses.of(parent.posture));
           unawaited(WebInterceptNative.attach(
             DnsBlockService.instance.views.built(
               viewId,

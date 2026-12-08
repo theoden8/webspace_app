@@ -55,6 +55,7 @@ import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/settings/proxy.dart';
 import 'package:webspace/services/cookie_manager.dart';
 import 'package:webspace/services/launch_timeline.dart';
+import 'package:webspace/services/localcdn_service.dart';
 import 'package:webspace/services/log_service.dart';
 import 'package:webspace/settings/site_permission_state.dart';
 import 'package:webspace/services/surface_nudge_scope.dart';
@@ -901,6 +902,10 @@ class WebViewFactory {
           final Object id => OnPlatformView(id),
           null => null,
         };
+        if (holdsFirstLoad && viewId != null) {
+          LocalCdnService.instance.routeMisses(config.posture.siteId,
+              misses: CdnMisses.of(config.posture));
+        }
         final attached = holdsFirstLoad && viewId != null
             ? WebInterceptNative.attach(
                 DnsBlockService.instance.views.built(

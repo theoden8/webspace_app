@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:webspace/settings/site_ids.dart';
 
@@ -13,7 +14,10 @@ import 'package:webspace/services/block_stats_engine.dart';
 import 'package:webspace/services/block_stats_service.dart';
 import 'package:webspace/services/host_lookup.dart';
 import 'package:webspace/services/log_service.dart';
+import 'package:webspace/services/outbound_http_types.dart';
+import 'package:webspace/services/site_posture.dart';
 import 'package:webspace/services/web_intercept_native.dart';
+import 'package:webspace/settings/app_prefs.dart';
 
 /// CDN URL pattern with named capture groups for library, version, and file.
 class _CdnPattern {
@@ -30,6 +34,30 @@ class _CdnPattern {
   });
 }
 
+/// What a site's webviews do with a CDN request the cache lacks (LCDN-005):
+/// ask for it from cdnjs through the site's own proxy, or let it reach the
+/// CDN the page named.
+sealed class CdnMisses {
+  const CdnMisses();
+
+  /// A site LocalCDN serves fetches its misses, unless it is incognito: the
+  /// app-wide cache would keep a trace of what its pages loaded. Developer
+  /// mode decides apart from this, as the fetch is asked for.
+  static CdnMisses of(SitePosture posture) =>
+      posture.blocking.localCdn && !posture.container.incognito
+          ? FetchMisses(posture.container.proxy)
+          : const PassMisses();
+}
+
+final class FetchMisses extends CdnMisses {
+  const FetchMisses(this.proxy);
+  final OutboundProxy proxy;
+}
+
+final class PassMisses extends CdnMisses {
+  const PassMisses();
+}
+
 /// LocalCDN service - intercepts CDN resource requests and serves them
 /// from a local cache to prevent CDN providers from tracking users.
 ///
@@ -40,8 +68,10 @@ class _CdnPattern {
 /// Two modes of operation:
 /// 1. **Pre-download**: User downloads popular resources via app settings
 ///    (like DNS blocklist download). These are immediately available.
-/// 2. **On-demand**: When a CDN URL is intercepted that isn't pre-downloaded,
-///    the resource is fetched from cdnjs, cached, and served.
+/// 2. **On-demand**, in developer mode: when a CDN URL is intercepted that
+///    isn't cached, the resource is fetched from cdnjs through the site's
+///    proxy, cached, and served; one cdnjs lacks reaches the CDN the page
+///    named ([fetchMiss]).
 ///
 /// Works on Android via shouldInterceptRequest. On iOS/macOS, CDN requests
 /// pass through normally (feature degrades gracefully).
@@ -396,6 +426,84 @@ class LocalCdnService {
     };
   }
 
+  /// The proxy each site's webviews fetch a miss through, as their last
+  /// build said ([routeMisses]).
+  final Map<SiteId, OutboundProxy> _missRoutes = {};
+
+  /// Keys cdnjs did not answer in this run: each ask again would tell it
+  /// once more that some site loads the resource.
+  final Set<String> _unanswered = {};
+
+  final Map<String, Future<String?>> _missesInFlight = {};
+
+  /// Tells the native interceptor which sites ask for their misses.
+  void Function(Set<SiteId> sites)? _sendFetchSites;
+
+  /// What a fetch for a miss may take: the native interceptor holds the
+  /// page's request a little longer than this, then lets it through.
+  static const _missTimeout = Duration(seconds: 8);
+  static const _missMaxBytes = 8 << 20;
+
+  /// [site]'s webviews handle their misses as [misses] says, from the build
+  /// of their webview on.
+  void routeMisses(SiteId site, {required CdnMisses misses}) {
+    switch (misses) {
+      case FetchMisses(:final proxy):
+        _missRoutes[site] = proxy;
+      case PassMisses():
+        _missRoutes.remove(site);
+    }
+    _fetchSitesChanged();
+  }
+
+  void _fetchSitesChanged() => _sendFetchSites?.call(
+      AppPref.developerMode.value ? {..._missRoutes.keys} : const {});
+
+  /// The cached file for [cacheKey], fetched from cdnjs through [site]'s
+  /// proxy when the cache lacks it, or null to let the page's request reach
+  /// the CDN it named: in developer mode alone, for a site that fetches its
+  /// misses, once per key in a run (LCDN-003, LCDN-005).
+  Future<String?> fetchMiss(SiteId site, {required String cacheKey}) async {
+    if (!_initialized || !AppPref.developerMode.value) return null;
+    final proxy = _missRoutes[site];
+    if (proxy == null || !_isLibraryPath(cacheKey)) return null;
+    if (_cache[cacheKey] case final path?) return path;
+    if (_unanswered.contains(cacheKey)) return null;
+    return _missesInFlight[cacheKey] ??=
+        _fetchMiss(cacheKey, proxy: proxy).whenComplete(() {
+      unawaited(_missesInFlight.remove(cacheKey));
+    });
+  }
+
+  /// A key the CDN patterns could have read: segments, none of them a step
+  /// out of the library's directory on cdnjs.
+  static bool _isLibraryPath(String cacheKey) =>
+      !cacheKey.contains(RegExp(r'[?#\\]')) &&
+      cacheKey
+          .split('/')
+          .every((segment) => segment.isNotEmpty && segment != '.' && segment != '..');
+
+  Future<String?> _fetchMiss(String cacheKey,
+      {required OutboundProxy proxy}) async {
+    final clearsAtStart = _clears;
+    final fetched = await fetchVia(Uri.parse(_cdnjsUrl(cacheKey)),
+        proxy: proxy,
+        tag: LogTag.localCdn,
+        timeout: const TotalTimeout(_missTimeout),
+        maxBytes: _missMaxBytes);
+    switch (fetched) {
+      case Fetched(:final response):
+        final saved = await _saveToCache(cacheKey,
+            bytes: response.bodyBytes, clearsAtStart: clearsAtStart);
+        return saved == null ? null : _cache[cacheKey];
+      case FetchFailed():
+        _unanswered.add(cacheKey);
+        return null;
+      case FetchRefused():
+        return null;
+    }
+  }
+
   /// Clears so far: a download that began before the latest one lands
   /// nothing, or a Clear the user pressed mid-download would be refilled
   /// behind it.
@@ -474,6 +582,7 @@ class LocalCdnService {
   Future<void> clearCache() async {
     if (!_initialized) return;
     _clears++;
+    _unanswered.clear();
     await _edits.run(() async {
       try {
         await hostDeleteDirectory(_cacheDir!);
@@ -545,6 +654,9 @@ extension type const CdnLoaded._(LocalCdnService _service)
     addCacheChangeListener(
       () => native.sendCdnCacheIndex(cacheIndexSnapshot),
     );
+    _service._sendFetchSites =
+        (sites) => unawaited(native.sendCdnFetchSites(sites));
+    AppPref.developerMode.listenable.addListener(_service._fetchSitesChanged);
     await native.sendCdnPatterns(cdnPatternStrings);
     await native.sendCdnCacheIndex(cacheIndexSnapshot);
   }

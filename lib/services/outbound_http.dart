@@ -444,8 +444,8 @@ final class Fetched extends AppProxyFetch {
   final http.Response response;
 }
 
-/// The app-wide proxy cannot be honoured, so no request was made: going
-/// direct instead would leak the device IP.
+/// The proxy cannot be honoured, so no request was made: going direct
+/// instead would leak the device IP.
 final class FetchRefused extends AppProxyFetch {
   const FetchRefused(this.reason);
   final String reason;
@@ -477,13 +477,30 @@ final class IdleTimeout extends FetchTimeout {
 }
 
 /// GET [url] through the app-wide outbound proxy, for the downloaded data
-/// the services keep (blocklists, rules, datasets), giving up as [timeout]
-/// says; a body longer than [maxBytes] is abandoned as it arrives. With
+/// the services keep (blocklists, rules, datasets), as [fetchVia] does.
+Future<AppProxyFetch> fetchViaAppProxy(
+  Uri url, {
+  required LogTag tag,
+  FetchTimeout timeout = const TotalTimeout(Duration(seconds: 15)),
+  int? maxBytes,
+  int? firstBytes,
+  Map<String, String> headers = const {},
+}) =>
+    fetchVia(url,
+        proxy: OutboundProxy.app,
+        tag: tag,
+        timeout: timeout,
+        maxBytes: maxBytes,
+        firstBytes: firstBytes,
+        headers: headers);
+
+/// GET [url] through [proxy], giving up as [timeout] says; a body longer than [maxBytes] is abandoned as it arrives. With
 /// [firstBytes] only the body's start is wanted: the request asks for that
 /// range, and the read stops once that much has arrived, also from a server
 /// that sends the whole body.
-Future<AppProxyFetch> fetchViaAppProxy(
+Future<AppProxyFetch> fetchVia(
   Uri url, {
+  required OutboundProxy proxy,
   required LogTag tag,
   FetchTimeout timeout = const TotalTimeout(Duration(seconds: 15)),
   int? maxBytes,
@@ -495,7 +512,7 @@ Future<AppProxyFetch> fetchViaAppProxy(
     return _fetchFailed(tag, url: url, reason: 'not an http(s) URL');
   }
   final http.Client client;
-  switch (outboundHttp.clientFor(OutboundProxy.app.resolved)) {
+  switch (outboundHttp.clientFor(proxy.resolved)) {
     case OutboundClientBlocked(:final reason):
       tag.warning('Skipped download: $reason');
       return FetchRefused(reason);

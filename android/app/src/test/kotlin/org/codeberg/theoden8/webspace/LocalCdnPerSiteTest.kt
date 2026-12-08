@@ -28,12 +28,18 @@ class LocalCdnPerSiteTest {
         tables.index = mapOf("jquery/3.7.1/dist/jquery.min.js" to cached.path)
     }
 
-    private fun interceptor(localCdnEnabled: Boolean) = FastSubresourceInterceptor(
+    private val asked = mutableListOf<String>()
+
+    private fun interceptor(
+        localCdnEnabled: Boolean,
+        fetched: (String) -> File? = { null },
+    ) = FastSubresourceInterceptor(
         dnsBlocklist = DnsHostBlocklist(),
         localCdnEnabled = localCdnEnabled,
         cdnTables = tables,
         onBlockChecked = {},
         onCdnReplaced = { replaced += it.cacheKey },
+        fetchMiss = { key -> asked += key; fetched(key) },
         onLog = { _, _ -> },
     )
 
@@ -78,5 +84,52 @@ class LocalCdnPerSiteTest {
     fun uncachedUrl_goesToTheNetwork() {
         assertNull(interceptor(localCdnEnabled = true)
             .localCdnResponse("https://cdn.jsdelivr.net/npm/vue@3.4.0/dist/vue.js"))
+    }
+
+    private val vue = "https://cdn.jsdelivr.net/npm/vue@3.4.0/dist/vue.js"
+
+    // A miss is asked of Dart, which fetches it from cdnjs through the site's
+    // proxy; the copy it names is served as a cached one is (LCDN-005).
+    @Test
+    fun aMissDartFetched_isServedTheFetchedCopy() {
+        val fetched = File.createTempFile("vue", ".js").apply {
+            writeText("/* from cdnjs */")
+            deleteOnExit()
+        }
+        val response = interceptor(localCdnEnabled = true, fetched = { fetched })
+            .localCdnResponse(vue)
+        assertNotNull(response)
+        assertEquals(listOf("vue/3.4.0/dist/vue.js"), asked)
+        assertEquals(listOf("vue/3.4.0/dist/vue.js"), replaced)
+        assertEquals(mapOf("Access-Control-Allow-Origin" to "*"), response!!.responseHeaders)
+    }
+
+    // One Dart did not fetch reaches the CDN the page named (LCDN-003).
+    @Test
+    fun aMissDartLeft_goesToTheNetwork() {
+        assertNull(interceptor(localCdnEnabled = true).localCdnResponse(vue))
+        assertEquals(listOf("vue/3.4.0/dist/vue.js"), asked)
+    }
+
+    @Test
+    fun aCachedCopy_isNeverAskedFor() {
+        assertNotNull(interceptor(localCdnEnabled = true).localCdnResponse(url))
+        assertEquals(emptyList<String>(), asked)
+    }
+
+    @Test
+    fun aDisabledSite_neverAsksForAMiss() {
+        assertNull(interceptor(localCdnEnabled = false).localCdnResponse(vue))
+        assertEquals(emptyList<String>(), asked)
+    }
+
+    @Test
+    fun noCacheAndNoSiteFetching_isInert() {
+        tables.index = emptyMap()
+        assertNull(interceptor(localCdnEnabled = true).localCdnResponse(vue))
+        assertEquals(emptyList<String>(), asked)
+        tables.fetchSites = setOf("a site")
+        interceptor(localCdnEnabled = true).localCdnResponse(vue)
+        assertEquals(listOf("vue/3.4.0/dist/vue.js"), asked)
     }
 }
