@@ -155,7 +155,7 @@ A nested screen opened by an in-app navigation from a site's active tab (a `bloc
 
 The kept tab's host SHALL be the site the nested screen is bound to when that site may host the screen's current URL under LIR-019, or when it is the owner and the URL is inside the owner's navigation domain. Otherwise the action SHALL offer "Keep as tab as {site}" for each of `newTabHosts(currentUrl, owner)`, and SHALL be disabled with its reason when there is none.
 
-Keeping SHALL pop the nested screen, create a child of the tab the screen was opened from (a root tab when that tab has closed meanwhile) with the screen's current URL and title and the chosen host, and make it the owner's active tab through TAB-003. No state from the nested webview SHALL be carried: the tab loads its URL with an empty history.
+Keeping SHALL pop the nested screen, create a child of the tab the screen was opened from (of the owner's tab on screen when that one has closed meanwhile, as for every child tab) with the screen's current URL and title and the chosen host, and make it the owner's active tab through TAB-003. No state from the nested webview SHALL be carried: the tab loads its URL with an empty history.
 
 #### Scenario: A routed screen becomes a GitHub tab
 

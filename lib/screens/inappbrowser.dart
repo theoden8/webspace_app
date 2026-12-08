@@ -54,9 +54,26 @@ import 'package:webspace/services/page_js.dart';
 /// composited window over this rect (integration_test/white_screen_test.dart).
 const String kNestedWebViewSlotKey = 'nested-webview-slot';
 
+/// What a pick in the nested screen's overflow menu asks for.
+sealed class _NestedMenuChoice {}
+
+/// A "Keep as tab" row picked (LIR-021).
+final class _KeepAs implements _NestedMenuChoice {
+  _KeepAs(this.row);
+  final KeepAsTabRow row;
+}
+
+/// A "Keep as tab" row of a nested screen's menu (LIR-021): how it reads,
+/// and what keeping the page does, null for a row that is off.
+typedef KeepAsTabRow = ({
+  String Function(AppLocalizations loc) title,
+  String? Function(AppLocalizations loc) note,
+  void Function({required String url, required String? title})? keep,
+});
+
 /// What the nested screen's overflow menu offers below its top row, in menu
 /// order.
-enum _NestedMenuAction {
+enum _NestedMenuAction implements _NestedMenuChoice {
   openBrowser,
   search,
   toggleUrlBar,
@@ -120,6 +137,11 @@ class InAppWebViewScreen extends StatefulWidget {
   /// and this screen closes (LIR-032). Null for a screen a share opened.
   final bool Function(String url, {required bool hadGesture})? onOpenAsTab;
 
+  /// The "Keep as tab" rows the menu offers for the page at a URL
+  /// (LIR-021). Null for a screen a share opened and under a locked kiosk
+  /// shell (KIOSK-002), which have no tab to keep it under.
+  final List<KeepAsTabRow> Function(String url)? keepAsTab;
+
   /// The tab this screen was opened over (NESTED-017). Null for a screen a
   /// share opened, and for one that runs as another site than that tab (a
   /// routed screen, LIR-015), whose links into the tab's domain go as LIR-032
@@ -146,6 +168,7 @@ class InAppWebViewScreen extends StatefulWidget {
     this.homeTitle,
     this.showUrlBar = false,
     this.onOpenAsTab,
+    this.keepAsTab,
     this.opener,
     this.openedFrom,
     this.onShowUrlBarChanged,
@@ -802,10 +825,36 @@ class _InAppWebViewScreenState extends State<InAppWebViewScreen>
         title: Text(widget.homeTitle ?? loc.inappBrowserDefaultTitle),
         actions: [
           const DownloadButton(),
-          PopupMenuButton<_NestedMenuAction>(
+          PopupMenuButton<_NestedMenuChoice>(
             itemBuilder: (menuContext) => [
               siteMenuNavRow(menuContext, nav: _menuNav, loading: _isLoading),
               PopupMenuDivider(),
+              for (final row in widget.keepAsTab?.call(_currentUrl) ??
+                  const <KeepAsTabRow>[])
+                PopupMenuItem(
+                  value: _KeepAs(row),
+                  enabled: row.keep != null,
+                  child: Row(
+                    children: [
+                      Icon(Icons.tab),
+                      SizedBox(width: 8),
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(row.title(loc)),
+                            if (row.note(loc) case final note?)
+                              Text(note,
+                                  style: Theme.of(menuContext)
+                                      .textTheme
+                                      .bodySmall),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               for (final action in _NestedMenuAction.values)
                 if (_menuEntry(action,
                         loc: loc, names: MaterialLocalizations.of(menuContext))
@@ -828,6 +877,13 @@ class _InAppWebViewScreenState extends State<InAppWebViewScreen>
             ],
             onSelected: (action) async {
               switch (action) {
+                case _KeepAs(:final row):
+                  final keep = row.keep;
+                  if (keep == null) return;
+                  final title = await _controller?.getTitle();
+                  if (!mounted || _handedOff) return;
+                  keep(url: _currentUrl, title: title);
+                  _closeHandedOff();
                 case _NestedMenuAction.repaint:
                   _repaintCurrentSurface();
                 case _NestedMenuAction.openBrowser:

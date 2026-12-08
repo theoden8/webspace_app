@@ -725,6 +725,7 @@ class TabsController {
   Future<void> openChildTab(
     WebViewModel owner, {
     required String url,
+    String? title,
     SiteId? hostSiteId,
     TabId? parentTabId,
     SiteId? openerSiteId,
@@ -738,6 +739,7 @@ class TabsController {
         : owner.activeTabId;
     final tab = SiteTab(
       url: url,
+      title: title,
       parentId: parent,
       hostSiteId: hostSiteId == owner.siteId ? null : hostSiteId,
       openerSiteId: openerSiteId,

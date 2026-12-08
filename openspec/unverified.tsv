@@ -45,7 +45,6 @@ INTEG-005	process: a test-writing pattern (re-open App Settings between pop-then
 EXPORT-002	no check: nothing fails a cryptographic primitive outside the listed ones; review is the gate
 EXPORT-003	process: building a release from the published source at its tag is a release step (docs/releasing.md); no test builds a tag
 # link-intent-routing
-LIR-021	no check: 'Keep as tab' on a nested screen is not built (inactive-tabs tasks 4.3, 4.4 open)
 LIR-025	no check: 'Move to site...' and TabLifecycleEngine.moveSubtree are not built (inactive-tabs tasks 7.1, 8.1 open)
 LIR-027	no check: 'Run as...' and TabLifecycleEngine.changeHost are not built (inactive-tabs tasks 7.3, 8.1 open)
 # localcdn

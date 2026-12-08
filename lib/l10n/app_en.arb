@@ -5265,6 +5265,30 @@
       }
     }
   },
+  "tabsKeepAsTab": "Keep as tab",
+  "@tabsKeepAsTab": {
+    "description": "Menu item of a page that opened on top of a site (a nested browser screen): closes that screen and keeps its page as a new tab of the site underneath, so it stays in the site's tab list."
+  },
+  "tabsKeepAsTabAs": "Keep as tab as {site}",
+  "@tabsKeepAsTabAs": {
+    "description": "Menu item of a page that opened on top of a site (a nested browser screen): closes that screen and keeps its page as a new tab of the site underneath, running as one of the user's own saved sites for that website, with that site's sign-in. One such item per saved site that can run it. {site} is that site's name, for example 'Keep as tab as GitHub'.",
+    "placeholders": {
+      "site": {
+        "type": "String",
+        "example": "GitHub"
+      }
+    }
+  },
+  "tabsKeepNoSite": "None of your sites can run {host} in a tab here",
+  "@tabsKeepNoSite": {
+    "description": "Shown under a disabled 'Keep as tab' menu item: the page's website is not one of the user's saved sites that may run as a tab of this site, so the page cannot be kept as a tab. {host} is the page's host name.",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "example": "medium.com"
+      }
+    }
+  },
   "tabsOpenedInNewTab": "Opened in a new tab",
   "@tabsOpenedInNewTab": {
     "description": "Confirmation shown after a link was opened in a background tab."

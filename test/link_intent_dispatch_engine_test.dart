@@ -483,6 +483,67 @@ void main() {
     });
   });
 
+  group('LinkIntentDispatchEngine.keepAsTabHosts (LIR-021)', () {
+    final ddg = _Site(
+      siteId: SiteId('ddg'),
+      initUrl: 'https://duckduckgo.com/',
+      domainClaims: [DomainClaim.baseDomain('duckduckgo.com')],
+    );
+    final personal = _Site(
+      siteId: SiteId('personal-gh'),
+      initUrl: 'https://github.com/',
+      domainClaims: [DomainClaim.baseDomain('github.com')],
+    );
+    final work = _Site(
+      siteId: SiteId('work-gh'),
+      initUrl: 'https://github.com/work',
+      domainClaims: [DomainClaim.baseDomain('github.com')],
+    );
+
+    KeepAsTabHosts keep(
+      String url, {
+      required DispatchableSite screen,
+      bool screenMayHost = true,
+    }) =>
+        LinkIntentDispatchEngine.keepAsTabHosts(
+          url: Uri.parse(url),
+          urlNavigationDomain: getNormalizedDomain(url),
+          screen: screen,
+          screenMayHost: screenMayHost,
+          screenPrefs: const [],
+          hosts: [ddg, personal, work],
+        );
+
+    test('LIR-021: a routed screen is kept as the site it runs as', () {
+      expect(keep('https://github.com/x', screen: personal),
+          isA<KeepAsItsSite>().having((k) => k.site, 'site', 'personal-gh'));
+    });
+
+    test(
+        'LIR-021: a screen with its opener\'s posture offers every site that '
+        'may run the page', () {
+      expect(keep('https://github.com/x', screen: ddg),
+          isA<KeepAsOneOf>().having(
+              (k) => k.sites, 'sites', ['personal-gh', 'work-gh']));
+    });
+
+    test(
+        'LIR-021: a screen whose site may not host here offers the others, '
+        'not itself', () {
+      expect(
+          keep('https://github.com/x', screen: personal, screenMayHost: false),
+          isA<KeepAsOneOf>().having((k) => k.sites, 'sites', ['work-gh']));
+    });
+
+    test('LIR-021: a page no site runs, or no web page, offers none', () {
+      for (final url in ['https://medium.com/x', 'about:blank']) {
+        expect(keep(url, screen: ddg),
+            isA<KeepAsOneOf>().having((k) => k.sites, 'sites', isEmpty),
+            reason: url);
+      }
+    });
+  });
+
   group('LinkIntentDispatchEngine.routeToTab (LIR-032, LIR-034)', () {
     final ddg = _Site(
       siteId: SiteId('ddg'),

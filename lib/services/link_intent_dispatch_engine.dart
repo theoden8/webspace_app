@@ -355,6 +355,33 @@ class LinkIntentDispatchEngine {
     ];
   }
 
+  /// The sites a nested screen's page may be kept as a tab as (LIR-021):
+  /// the [screen]'s own site where it may run the page in the owner's tree
+  /// ([screenMayHost], and the page in its navigation domain), else the
+  /// sites [newTabHosts] lists for the page, with [screen] as the source.
+  static KeepAsTabHosts keepAsTabHosts({
+    required Uri url,
+    required String urlNavigationDomain,
+    required DispatchableSite screen,
+    required bool screenMayHost,
+    required List<OutboundPreference> screenPrefs,
+    required List<DispatchableSite> hosts,
+  }) {
+    if (url.scheme != 'http' && url.scheme != 'https' || url.host.isEmpty) {
+      return const KeepAsOneOf([]);
+    }
+    if (screenMayHost && screen.navigationDomain == urlNavigationDomain) {
+      return KeepAsItsSite(screen.siteId);
+    }
+    return KeepAsOneOf(newTabHosts(
+      url: url,
+      urlNavigationDomain: urlNavigationDomain,
+      source: screen,
+      sourcePrefs: screenPrefs,
+      hosts: hosts,
+    ));
+  }
+
   /// The site a tab opened from a link runs as now (LIR-034), for a tab whose
   /// [opener]'s routing switch may have changed since: the site [routeToTab]
   /// would open its [homeUrl] as. With routing off, or with no site of the
@@ -624,4 +651,21 @@ class LinkIntentDispatchEngine {
     if (unwrapped.host.isEmpty) return null;
     return unwrapped;
   }
+}
+
+/// Where a nested screen's page may be kept as a tab (LIR-021).
+sealed class KeepAsTabHosts {
+  const KeepAsTabHosts();
+}
+
+/// As the site the screen runs as.
+final class KeepAsItsSite extends KeepAsTabHosts {
+  const KeepAsItsSite(this.site);
+  final SiteId site;
+}
+
+/// As one of [sites], each its own menu row; none when [sites] is empty.
+final class KeepAsOneOf extends KeepAsTabHosts {
+  const KeepAsOneOf(this.sites);
+  final List<SiteId> sites;
 }
