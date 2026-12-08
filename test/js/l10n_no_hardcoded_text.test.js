@@ -10,8 +10,9 @@
 // literal would turn back into a way in for English.
 //
 // Every Dart file under the scanned roots is enforced, so a new screen is
-// covered without an edit here. `exempt` names files not yet routed through
-// AppLocalizations; it only shrinks.
+// covered without an edit here. `exempt` named files not yet routed through
+// AppLocalizations; it only shrank, and the migration it tracked is done, so
+// it stays empty (L10N-005).
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -42,6 +43,10 @@ function findHardcodedDisplayText(rel, source) {
   hits.sort();
   return hits;
 }
+
+test('L10N-005: the migration is complete, so nothing is exempt', () => {
+  assert.deepEqual([...exempt], [], 'route the file through AppLocalizations instead of exempting it');
+});
 
 test('exempt files still exist', () => {
   assert.deepEqual([...exempt].filter((f) => !exists(f)), [],

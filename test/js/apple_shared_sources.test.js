@@ -147,7 +147,7 @@ test('the type-check covers every shared source', () => {
 // the App Shortcuts parameters invalidated (HS-009).
 test('HS-009: syncSites writes both lists through SiteEntityResolution, then refreshes the picker', () => {
   const plugin = code(read('ios/Runner/ShortcutsPlugin.swift'));
-  const body = plugin.match(/func syncSites\([\s\S]*?\n  \}\n/);
+  const body = plugin.match(/func syncSites\([\s\S]*?\n {2}\}\n/);
   assert.ok(body, 'ShortcutsPlugin has no syncSites');
   const at = (pattern) => {
     const i = body[0].search(pattern);

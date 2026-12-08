@@ -35,9 +35,7 @@ EXT-009	no check: not implemented: tasks 2.1 to 2.4 of upstream-webview-defects 
 # incognito-mode
 # integration-tests
 INTEG-003	process: a test-authoring convention (mock plugin dialogs at the platform-interface level); nothing in the app to run against
-INTEG-004	process: a test-harness convention (set isDemoMode and mock SharedPreferences in setUpAll); the demo-mode guard it relies on is tested separately (partly: test/app_prefs_test.dart, "demo mode applies a pref without persisting it")
 INTEG-005	process: a test-writing pattern (re-open App Settings between pop-then-callback taps); no app behaviour to check
-INTEG-008	process: conventions for writing a new integration test file; nothing to run
 # ios-universal-link-bypass
 # ip-leakage
 # js-shim-tests
@@ -56,7 +54,6 @@ LIR-027	no check: 'Run as...' and TabLifecycleEngine.changeHost are not built (i
 LCDN-003	not implemented for a miss: a resource the cache lacks goes to the CDN the page named (WebInterceptPlugin.localCdnResponse returns null, as LocalCdnPerSiteTest.uncachedUrl_goesToTheNetwork pins), so only cached ones keep the original CDN uncontacted; the popular set's cdnjs-only fetch is LCDN-004's check
 LCDN-005	not implemented: nothing fetches a resource on demand; LocalCdnService._downloadAndCache runs only for the popular set, and a miss passes to the original CDN
 # localization
-L10N-005	process: describes how the migration proceeds (file by file, exempt only shrinking); exempt is now empty and nothing can run 'only grows' (partly: test/js/l10n_no_hardcoded_text.test.js, "UI files contain no hardcoded user-facing text")
 # navigation
 # nested-url-blocking
 NESTED-011	no check: needs the fork's iOS/macOS onCreateWindow decline path to skip loading the request in the parent; no test reads the fork source or runs WKWebView (iOS/macOS-only plugin behaviour that no tier runs)
