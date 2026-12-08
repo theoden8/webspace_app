@@ -86,7 +86,7 @@ Hosted tabs SHALL exist only on the container engine. On the legacy engine every
 
 Neither the owner nor the host SHALL be an archive-tier site (ARCH-006): an archive session must not run inside an app-tier container, and an app-tier record must not name an archive site (ARCH-001). A host SHALL own a persistent named container, so it SHALL NOT be effectively incognito: on iOS, macOS and Linux an incognito site binds no named container (`siteOwnsContainerProfile`), and its hosted tab would get a fresh ephemeral store on every rebuild, which is neither the host's session nor a persistent one. Archive-tier sites are effectively incognito, so they can host on no platform.
 
-A site MAY host a URL only when its navigation domain equals the URL's normalized domain (LIR-018). `hostCandidates(url, owner)` SHALL return the eligible sites for a URL, other than the tab's current running identity, ordered by LIR: the owner's outbound preferences first (LIR-014 step 1), then claim specificity (LIR-014 step 2), then site order. The navigation-domain test filters; it does not rank.
+A site MAY host a URL only when its navigation domain equals the URL's normalized domain (LIR-018). `newTabHosts(url, owner)` SHALL return the eligible sites for a URL, other than the tab's current running identity, ordered by LIR: the owner's outbound preferences first (LIR-014 step 1), then claim specificity (LIR-014 step 2), then site order. The navigation-domain test filters; it does not rank.
 
 #### Scenario: The legacy engine has no hosted tabs
 
@@ -103,7 +103,7 @@ A site MAY host a URL only when its navigation domain equals the URL's normalize
 #### Scenario: A claim outside the navigation domain does not make a host
 
 - **GIVEN** a Codeberg site at `https://codeberg.org/` that claims `exactHost:codeberg.page`
-- **WHEN** `hostCandidates` runs for `https://codeberg.page/docs`
+- **WHEN** `newTabHosts` runs for `https://codeberg.page/docs`
 - **THEN** the Codeberg site is not a candidate, because `codeberg.page` is outside its navigation domain
 
 #### Scenario: Archive-tier sites neither own nor host
@@ -117,7 +117,7 @@ A site MAY host a URL only when its navigation domain equals the URL's normalize
 
 ### Requirement: LIR-020 - Open A Link In A New Tab As Another Site
 
-A long-press on a link whose URL is outside the active tab's running identity's navigation domain SHALL, when `hostCandidates(url, owner)` is non-empty, replace TAB-006's disabled "Open in new tab" row with one "Open in new tab as {site}" row per candidate. Choosing a row SHALL create a parked child tab (`parentId` = the active tab) hosted by that site, without navigating, building a webview or writing state bytes, and SHALL show a snackbar offering "Switch", as TAB-006 does for an in-domain link. The routing toggle (LIR-013) SHALL NOT gate these rows: each names the site it opens as, so nothing is silent.
+A long-press on a link whose URL is outside the active tab's running identity's navigation domain SHALL, when `newTabHosts(url, owner)` is non-empty, replace TAB-006's disabled "Open in new tab" row with one "Open in new tab as {site}" row per candidate. Choosing a row SHALL create a parked child tab (`parentId` = the active tab) hosted by that site, without navigating, building a webview or writing state bytes, and SHALL show a snackbar offering "Switch", as TAB-006 does for an in-domain link. The routing toggle (LIR-013) SHALL NOT gate these rows: each names the site it opens as, so nothing is silent. A modifier click (TAB-029) has no row to choose, so it routes as LIR-032 does, with the LIR-016 picker when several sites can take the link.
 
 A link inside the active tab's running identity's navigation domain SHALL keep TAB-006's "Open in new tab", and the child SHALL run as the same identity as the active tab. With no candidate, the row SHALL stay disabled as TAB-006 specifies. A plain tap SHALL keep LIR-015's behaviour.
 
@@ -153,7 +153,7 @@ A link inside the active tab's running identity's navigation domain SHALL keep T
 
 A nested screen opened by an in-app navigation from a site's active tab (a `blockOpenNested` decision, including an LIR-015 routed open) SHALL offer "Keep as tab" in its menu. A nested screen opened by an inbound share (LIR-011) has no tab to attach to and SHALL NOT offer it; nor SHALL a locked kiosk shell (KIOSK-002).
 
-The kept tab's host SHALL be the site the nested screen is bound to when that site may host the screen's current URL under LIR-019, or when it is the owner and the URL is inside the owner's navigation domain. Otherwise the action SHALL offer "Keep as tab as {site}" for each of `hostCandidates(currentUrl, owner)`, and SHALL be disabled with its reason when there is none.
+The kept tab's host SHALL be the site the nested screen is bound to when that site may host the screen's current URL under LIR-019, or when it is the owner and the URL is inside the owner's navigation domain. Otherwise the action SHALL offer "Keep as tab as {site}" for each of `newTabHosts(currentUrl, owner)`, and SHALL be disabled with its reason when there is none.
 
 Keeping SHALL pop the nested screen, create a child of the tab the screen was opened from (a root tab when that tab has closed meanwhile) with the screen's current URL and title and the chosen host, and make it the owner's active tab through TAB-003. No state from the nested webview SHALL be carried: the tab loads its URL with an empty history.
 

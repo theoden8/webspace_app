@@ -309,7 +309,7 @@ Any path that loads an owner URL into the owner's slot (home shortcut, the Alway
 - **The host is not effectively incognito.** This is a deviation from the brief, which allowed an incognito host with no state file. On iOS, macOS and Linux an incognito site binds no named container (`siteOwnsContainerProfile` returns false; the fork uses an ephemeral store), so every rebuild of the owner's slot would get a fresh ephemeral store: neither the host's live session nor a persistent one, just its posture. That is not "runs as B". Android binds the named profile even under incognito, but a rule that holds on one platform only is a rule nobody can predict. Archive-tier sites are effectively incognito, so they are excluded on every platform, which also closes the archive boundary from the host side.
 - **The URL is inside the host's navigation domain.** The host's own webview treats anything else as cross-domain, and `onUrlChanged` would navigate the restored tab straight back to `initUrl`. LIR claims rank candidates but do not make one: a Codeberg site claiming `codeberg.page` routes a `codeberg.page` tap but cannot hold a `codeberg.page` tab.
 
-`hostCandidates(url, owner)` = eligible sites whose navigation domain equals the URL's, minus the current running identity, ordered by the owner's outbound preferences, then claim score, then site order.
+`newTabHosts(url, owner)` = eligible sites whose navigation domain equals the URL's, minus the current running identity, ordered by the owner's outbound preferences, then claim score, then site order.
 
 ### D11. Creating a hosted tab
 
@@ -383,7 +383,7 @@ List<SiteTab> reparent(List<SiteTab> tabs, String tabId, String? newParentId);
 
 - **Move to site...** (`moveSubtree`): the tab and its subtree move; each keeps its identity, re-normalised against the destination. If A's active tab moves, the call site captures it first (bytes travel with it), then applies the plan: rename, drop, then `_switchActiveTab` for A with `captureOutgoing: false` since the capture already ran. Moved tabs arrive parked; a snackbar offers "Switch". Refusals: legacy engine, archive-tier owner, a resulting host that may not host, a parent that is not in C.
 - **Move under...** (`reparent`): within a site, both engines. Refuses a parent inside the moved subtree; moves the subtree to follow the new parent's last descendant, like `insertChild`; no state, no rebind.
-- **Run as...** (`changeHost`): candidates are `hostCandidates` plus the owner when its domain allows. Drops the old key's bytes (D16). An active tab is re-bound with no restore queued, under D14.
+- **Run as...** (`changeHost`): candidates are `newTabHosts` plus the owner when its domain allows. Drops the old key's bytes (D16). An active tab is re-bound with no restore queued, under D14.
 
 UI: a row overflow menu in the tab sheet. "Move to site..." opens a site list (eligible owners), then that site's tree with a "Top level" row. "Move under..." opens the same site's tree with the moved subtree greyed. "Run as..." lists candidates with the current identity checked. A locked kiosk shell hides all three with the rest of the tab UI (KIOSK-002). The picker rows name sites and tabs, so strings are few: action labels, "Top level", refusal reasons.
 

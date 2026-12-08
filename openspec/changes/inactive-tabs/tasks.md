@@ -28,10 +28,10 @@ Tasks for hosted tabs and reattach (LIR-018 to LIR-027). The tab model itself (T
 
 ## 4. Hosted tabs: eligibility and creation
 
-- [ ] 4.1 `hostCandidates(url, owner, sites, mayHost)` in `lib/services/link_routing_service.dart` (pure): navigation-domain filter, then LIR order (owner preferences, claim score, site order), minus the current identity. `mayHost` from `_WebSpacePageState`: container engine, both sides app-tier, host not effectively incognito. *`_mayHost` exists; `hostCandidates` does not.*
-- [ ] 4.2 Long-press menu (`_showLinkLongPressMenu`): for a link outside the running identity's domain, one "Open in new tab as {site}" row per candidate, creating a parked child hosted by it (TAB-006 snackbar); in-domain links keep "Open in new tab" with the active tab's host.
+- [x] 4.1 `newTabHosts(url, owner, sites, mayHost)` (pure): navigation-domain filter, then LIR order (owner preferences, claim score, site order), minus the current identity. `mayHost` from `_WebSpacePageState`: container engine, both sides app-tier, host not effectively incognito. *As `LinkIntentDispatchEngine.newTabHosts`, over the sites `LinkController.tabHostsIn` lets host (`TabsController.mayHost`).*
+- [x] 4.2 Long-press menu (`_showLinkLongPressMenu`): for a link outside the running identity's domain, one "Open in new tab as {site}" row per candidate, creating a parked child hosted by it (TAB-006 snackbar); in-domain links keep "Open in new tab" with the active tab's host. *As `_newTabRows` in `webspace_page_links.dart`; a modifier click (TAB-029) still routes, with the picker.*
 - [ ] 4.3 `InAppWebViewScreen` gains `onKeepAsTab` (null for inbound-opened screens and under a locked kiosk shell). The menu item resolves the host per LIR-021, pops the screen, inserts the child under the tab it was opened from (root if that tab closed), and switches to it through `_switchActiveTab`.
-- [ ] 4.4 Tests: `hostCandidates` (navigation-domain filter, claim-only non-candidate, ordering, incognito and archive exclusion, legacy engine); menu rows; Keep as tab for a routed screen, for a source-posture screen with a candidate, and disabled with none; no Keep as tab on an inbound-opened screen.
+- [ ] 4.4 Tests: `newTabHosts` (navigation-domain filter, claim-only non-candidate, ordering, incognito and archive exclusion, legacy engine); menu rows; Keep as tab for a routed screen, for a source-posture screen with a candidate, and disabled with none; no Keep as tab on an inbound-opened screen. *`newTabHosts` and the menu rows done (LIR-020); Keep as tab waits on 4.3.*
 
 ## 5. Hosted tabs: host lifecycle
 

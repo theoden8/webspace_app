@@ -323,6 +323,38 @@ class LinkIntentDispatchEngine {
           );
   }
 
+  /// The sites a long-pressed link may open as, in a new tab of the owner's
+  /// tree, one menu row each (LIR-020): every one of [hosts] (already the
+  /// sites that may host there) whose navigation domain is the link's, less
+  /// [source], the identity the tab on screen runs as. The order is LIR-014's:
+  /// the sites [source]'s preferences or the most specific claims pick, then
+  /// the rest as [hosts] lists them. The routing switch decides none of it,
+  /// since each row names the site it opens as.
+  static List<SiteId> newTabHosts({
+    required Uri url,
+    required String urlNavigationDomain,
+    required DispatchableSite source,
+    required List<OutboundPreference> sourcePrefs,
+    required List<DispatchableSite> hosts,
+  }) {
+    if (url.scheme != 'http' && url.scheme != 'https' || url.host.isEmpty) {
+      return const [];
+    }
+    final able = _tabHosts(urlNavigationDomain,
+        sourceSiteId: source.siteId, hosts: hosts);
+    if (able.isEmpty) return const [];
+    final first = [
+      for (final s in _tabHostChoice(url,
+          sourceSiteId: source.siteId, sourcePrefs: sourcePrefs, able: able))
+        s.siteId,
+    ];
+    return [
+      ...first,
+      for (final s in able)
+        if (!first.contains(s.siteId)) s.siteId,
+    ];
+  }
+
   /// The site a tab opened from a link runs as now (LIR-034), for a tab whose
   /// [opener]'s routing switch may have changed since: the site [routeToTab]
   /// would open its [homeUrl] as. With routing off, or with no site of the

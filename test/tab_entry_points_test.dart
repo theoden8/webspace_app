@@ -139,17 +139,21 @@ void main() {
         return source.substring(start, source.indexOf('\n  }\n', start));
       }
 
-      expect(firstStatement(source, signature: '_NewTab? _newTabFor('),
+      expect(
+          firstStatement(source,
+              signature: 'List<_NewTabRow> _newTabRows('),
           contains('!_tabs.enabledFor(model)'),
           reason: 'a site without tabs looks for no site to host its link');
       final menu = body('Future<void> _linkMenu(');
-      expect(menu, contains('_newTabFor(model, url: url)'));
-      expect(RegExp(r'newTab: newTab == null\s*\?\s*null').hasMatch(menu),
-          isTrue,
-          reason: 'the New tab row is the menu\'s one way into tabs');
+      expect(menu, contains('_newTabRows(model, url: url)'),
+          reason: 'the New tab rows are the menu\'s one way into tabs');
       final click = body('Future<void> _openLinkInNewTab(');
-      expect(click, contains('_newTabFor(model, url: url)'));
-      expect(click, contains('newTab != null && newTab.enabled'),
+      expect(
+          click,
+          contains('if (!_tabs.enabledFor(model)) {\n'
+              '      await _links.openLinkAsTapped('),
+          reason: 'a site without tabs opens the click as a tap');
+      expect(click, contains('case _:\n        await _links.openLinkAsTapped('),
           reason: 'a click no tab can take opens as a tap');
     });
 

@@ -5255,6 +5255,16 @@
   "@tabsOpenInNewTab": {
     "description": "Menu item shown after a long press on a link: opens it in a new tab in the background, leaving the current page on screen."
   },
+  "tabsOpenInNewTabAs": "Open in new tab as {site}",
+  "@tabsOpenInNewTabAs": {
+    "description": "Menu item shown after a long press on a link to another website: opens it in a new tab in the background, running as one of the user's own saved sites for that website, with that site's sign-in and settings. One such item is shown per saved site that can open it. {site} is that site's name, for example 'Open in new tab as GitHub'.",
+    "placeholders": {
+      "site": {
+        "type": "String",
+        "example": "GitHub"
+      }
+    }
+  },
   "tabsOpenedInNewTab": "Opened in a new tab",
   "@tabsOpenedInNewTab": {
     "description": "Confirmation shown after a link was opened in a background tab."
