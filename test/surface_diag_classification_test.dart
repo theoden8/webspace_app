@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -61,5 +62,32 @@ WindowRegionSample ok(int color, {required double fraction}) =>
       expect(rect.width, (100 - 8) * 2.5);
       expect(rect.height, (200 - 8) * 2.5);
     });
+  });
+
+  // INTEG-011: the lifecycle tier reads the composited frame on the host,
+  // so its classifier must give the verdict this one gives.
+  test(
+      'INTEG-011: agrees with classify_window_pixels.py on every row of '
+      'window_verdicts.tsv', () {
+    final rows = [
+      for (final line
+          in File('test/fixtures/window_verdicts.tsv').readAsLinesSync())
+        if (line.isNotEmpty && !line.startsWith('#')) line.split('\t'),
+    ];
+    expect(rows, isNotEmpty);
+    for (final [name, dominant, uniform, verdict] in rows) {
+      final sample = WindowRegionSample(
+        status: 'ok',
+        dominantColor: 0xFF000000 | int.parse(dominant, radix: 16),
+        uniformFraction: double.parse(uniform),
+      );
+      expect(
+        SurfaceDiagNative.classify(sample),
+        verdict.startsWith('blank-')
+            ? WindowSampleVerdict.uniformBlank
+            : WindowSampleVerdict.content,
+        reason: name,
+      );
+    }
   });
 }

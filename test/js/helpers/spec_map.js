@@ -75,14 +75,16 @@ const SELF = 'test/js/spec_verification.test.js';
 const optional = (dir, re) => (exists(dir) ? files(dir, re) : []);
 
 /**
- * The tool/ scripts CI runs, directly or through an npm script: what the
- * workflows run is the one list of what checks, so none is kept here.
+ * The tool/ and scripts/ programs CI runs, directly or through an npm script:
+ * what the workflows run is the one list of what checks, so none is kept here.
+ * A scripts/ harness (the adb-driven lifecycle tier) fails its job as a test does.
  */
 function ciTools() {
   const scripts = JSON.parse(read('package.json')).scripts ?? {};
   const out = new Set();
   const take = (cmd) => {
     for (const m of cmd.matchAll(/\bnode\s+(tool\/\S+\.js)\b/g)) out.add(m[1]);
+    for (const m of cmd.matchAll(/(?:\bbash\s+|\.\/)(scripts\/[\w./-]+\.sh)\b/g)) out.add(m[1]);
   };
   for (const wf of optional('.github/workflows', /\.ya?ml$/)) {
     const text = read(wf);
