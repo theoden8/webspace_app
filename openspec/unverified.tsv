@@ -81,7 +81,6 @@ HINT-003	no check: it governs how an ARB key is moved (renamed in place keeping 
 # tls-trust-prompt
 # tor-proxy
 # tracking-protection
-ETP-029	no check: not implemented: task 6.3 of upstream-webview-defects is open and no shim or test registers or probes the plugin's console wrappers
 # user-scripts
 # web-extensions
 # web-push-notifications
