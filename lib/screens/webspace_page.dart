@@ -767,6 +767,23 @@ class _WebSpacePageState extends State<WebSpacePage>
                     return true;
                   },
                 ),
+          // LIR-021: the page kept as a child of the tab the screen opened
+          // over, once the screen is gone.
+          keepAsTab: owner == null ||
+                  parentTabId == null ||
+                  nestedSite == null ||
+                  _kioskLocked
+              ? null
+              : (page) => _keepRows(owner,
+                  screen: nestedSite,
+                  url: page,
+                  keep: ({required host, required url, required title}) {
+                    handOff = () => _tabs.openChildTab(owner,
+                        url: url,
+                        title: title,
+                        hostSiteId: host,
+                        parentTabId: parentTabId);
+                  }),
           homeTitle: homeTitle,
           posture: posture,
           origins: OriginMemory.of(nestedSite, save: _webViewHooks.save),

@@ -55,6 +55,59 @@ extension _PageLinks on _WebSpacePageState {
     }
   }
 
+  /// The "Keep as tab" rows of a nested screen running as [screen] over
+  /// [owner]'s tab, for its page at [url] (LIR-021): one keeping it as
+  /// [screen] where that site may run it in the tree, else one per site
+  /// that may, else one, off, saying why. None for a site without tabs.
+  List<KeepAsTabRow> _keepRows(
+    WebViewModel owner, {
+    required WebViewModel screen,
+    required String url,
+    required void Function(
+            {required SiteId host, required String url, required String? title})
+        keep,
+  }) {
+    if (!_tabs.enabledFor(owner)) return const [];
+    final uri = Uri.tryParse(url);
+    final hosts = uri == null
+        ? const KeepAsOneOf([])
+        : LinkIntentDispatchEngine.keepAsTabHosts(
+            url: uri,
+            urlNavigationDomain: getNormalizedDomain(url),
+            screen: SiteRoute(screen),
+            screenMayHost: identical(screen, owner) ||
+                _tabs.mayHost(screen, owner: owner),
+            screenPrefs: screen.outboundPreferences,
+            hosts: _links.tabHostsIn(owner, source: screen),
+          );
+    KeepAsTabRow row(SiteId host,
+            {required String Function(AppLocalizations loc) label}) =>
+        (
+          title: label,
+          note: (_) => null,
+          keep: ({required url, required title}) =>
+              keep(host: host, url: url, title: title),
+        );
+    return switch (hosts) {
+      KeepAsItsSite(:final site) => [
+          row(site, label: (loc) => loc.tabsKeepAsTab),
+        ],
+      KeepAsOneOf(:final sites) when sites.isNotEmpty => [
+          for (final id in sites)
+            if (_sites.byId(id) case final site?)
+              row(id,
+                  label: (loc) => loc.tabsKeepAsTabAs(site.getDisplayName())),
+        ],
+      KeepAsOneOf() => [
+          (
+            title: (loc) => loc.tabsKeepAsTab,
+            note: (loc) => loc.tabsKeepNoSite(uri?.host ?? url),
+            keep: null,
+          ),
+        ],
+    };
+  }
+
   /// A long press that landed on a link. In-domain links can become a tab of
   /// this site; anything else keeps today's behaviour, and the sheet says why
   /// rather than silently offering nothing. A site without tabs gets the sheet
