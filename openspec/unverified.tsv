@@ -73,7 +73,6 @@ NESTED-012	process: the requirement is that the spec states the provenance loss 
 # per-site-location
 # platform-support
 PLATFORM-001	process: a support-scope statement (iOS, Android, macOS fully supported); CI's per-platform build and integration jobs carry it, no single check asserts 'all features work'
-PLATFORM-003	no check: no Linux-tier test checks per-container cookie/storage isolation; only the per-container proxy part runs on Linux (partly: integration_test/proxy_simultaneous_test.dart, "the first frame: four containers, three separate proxies")
 PLATFORM-004	process: a dependency-selection policy; no gate audits pubspec for package provenance
 PLATFORM-005	process: describes a future migration procedure, not current behaviour a test could run
 # popular-sites
