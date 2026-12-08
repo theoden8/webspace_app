@@ -1,0 +1,78 @@
+{
+  "v": 2,
+  "theme": "dark",
+  "palette": {
+    "light": {
+      "surface": 4294704382,
+      "field": 4293981176,
+      "text": 4280099628,
+      "subtext": 4285232258,
+      "accent": 4285238742,
+      "onAccent": 4294967295
+    },
+    "dark": {
+      "surface": 4279704354,
+      "field": 4280626230,
+      "text": 4293323504,
+      "subtext": 4288324528,
+      "accent": 4285238742,
+      "onAccent": 4294967295
+    }
+  },
+  "selected": "w-social",
+  "searchLink": "webspace://search",
+  "sites": [
+    {
+      "id": "s-mastodon",
+      "name": "Mastodon",
+      "host": "mastodon.social",
+      "match": "mastodon mastodon.social",
+      "letter": "M",
+      "color": 4284139395,
+      "running": true,
+      "unread": 3,
+      "link": "webspace://site?id=s-mastodon"
+    },
+    {
+      "id": "s-ddg",
+      "name": "DuckDuckGo",
+      "host": "duckduckgo.com",
+      "match": "duckduckgo duckduckgo.com",
+      "letter": "D",
+      "color": 4284111559,
+      "running": false,
+      "link": "webspace://site?id=s-ddg"
+    }
+  ],
+  "webspaces": [
+    {
+      "id": "__all_webspace__",
+      "name": "All",
+      "all": true,
+      "sites": [
+        "s-mastodon",
+        "s-ddg"
+      ],
+      "link": "webspace://webspace?id=__all_webspace__"
+    },
+    {
+      "id": "w-social",
+      "name": "Social",
+      "all": false,
+      "sites": [
+        "s-mastodon"
+      ],
+      "link": "webspace://webspace?id=w-social"
+    }
+  ],
+  "search": [
+    {
+      "id": "s-ddg",
+      "web": true
+    },
+    {
+      "id": "s-mastodon",
+      "web": false
+    }
+  ]
+}

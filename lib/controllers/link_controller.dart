@@ -4,12 +4,15 @@ import 'package:webspace/services/container_native.dart';
 import 'package:webspace/settings/site_ids.dart';
 
 import 'package:webspace/controllers/startup_controller.dart' show Launched, Reached;
+import 'package:webspace/controllers/home_widget_publisher.dart'
+    show widgetSearchesOf;
 import 'package:webspace/controllers/page_host.dart';
 import 'package:webspace/controllers/site_route.dart';
 import 'package:webspace/controllers/site_runtime.dart';
 import 'package:webspace/controllers/site_set_change.dart';
 import 'package:webspace/controllers/tabs_controller.dart';
 import 'package:webspace/services/archive.dart';
+import 'package:webspace/services/home_widget_engine.dart';
 import 'package:webspace/services/html_import_storage.dart';
 import 'package:webspace/services/link_intent_dispatch_engine.dart';
 import 'package:webspace/services/link_routing_service.dart';
@@ -29,6 +32,7 @@ import 'package:webspace/services/site_settings_qr_codec.dart';
 import 'package:webspace/services/web_search_engine.dart';
 import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/web_view_model.dart';
+import 'package:webspace/webspace_model.dart' show WebspaceId;
 import 'package:webspace/web_view_model_search.dart';
 import 'package:webspace/widgets/dispatch_picker_sheet.dart'
     show
@@ -116,6 +120,12 @@ abstract interface class LinkHost implements PageHost {
   Future<void> wipeContainer(ContainerKey key);
 
   ArchiveHandle? archiveOf(WebViewModel model);
+
+  /// A home screen widget's site, opened as its pinned shortcut would be.
+  Future<void> openFromWidget(SiteId site);
+
+  /// A home screen widget's webspace, selected.
+  Future<void> selectWebspaceFromWidget(WebspaceId webspace);
 }
 
 /// Where links go: shares and deep links coming in (LIR-009 to LIR-012), a
@@ -178,6 +188,15 @@ class LinkController {
           return;
         }
         LogTag.linkIntent.debug('received: $raw', sensitive: true);
+        // The app's own widgets send these (HSW-007): they open the app's
+        // own sites and search, not another app's link, so turning link
+        // handling off does not silence them.
+        if (Uri.tryParse(raw) case final uri?) {
+          if (parseWidgetLink(uri) case final link?) {
+            await openWidgetLink(link);
+            return;
+          }
+        }
         if (!AppPref.linkHandlingEnabled.value) {
           LogTag.linkIntent.debug(
               'Share dropped (link handling disabled): $raw', sensitive: true);
@@ -206,6 +225,65 @@ class LinkController {
             'share intent handler threw: $e\n$st', sensitive: true);
       }
     });
+  }
+
+  /// A tap on a home screen widget (HSW-007): what it does is
+  /// [planWidgetSearch]'s for a search, and the shortcut's and the webspace
+  /// list's own for a site and a webspace.
+  Future<void> openWidgetLink(WidgetLink link) async {
+    if (_host.kioskLocked) return;
+    switch (link) {
+      case WidgetOpenSite(:final id):
+        await _host.openFromWidget(id);
+      case WidgetOpenWebspace(:final id):
+        await _host.selectWebspaceFromWidget(id);
+      case WidgetSearch():
+        await _searchFromWidget(link);
+    }
+  }
+
+  Future<void> _searchFromWidget(WidgetSearch search) async {
+    final searchSites = [
+      for (final s in widgetSearchOrder(widgetSearchesOf(_sites.models),
+          searchDefault: SiteId.parse(AppPref.webSearchDefaultSite.value)))
+        s.id,
+    ];
+    final plan = planWidgetSearch(search,
+        searchSites: searchSites, siteShown: _sites.shown != null);
+    LogTag.webSearch.debug('widget search -> ${plan.runtimeType}');
+    switch (plan) {
+      case SearchAddress(:final url):
+        await dispatchInbound(InboundUrl(url));
+      case SearchIn(:final site):
+        final searchSite = _sites.byId(site);
+        if (searchSite == null) return;
+        final url = WebSearchEngine.urlFor(
+            SearchOption(_searchSiteOf(searchSite), scoped: false),
+            query: search.query);
+        if (url == null) {
+          _host.toast((loc) => loc.homeUnsupportedUrl);
+          return;
+        }
+        await _executeDispatchAction(
+          LinkIntentDispatchEngine.openInChosen(
+            inbound: url,
+            site: SiteRoute(searchSite),
+            origin: InboundOrigin.search,
+            tabsEnabled: searchSite.effectiveTabsEnabled,
+          ),
+          inboundUri: url,
+        );
+      case SearchAsk(:final query, :final inSite):
+        if (inSite case final id?) {
+          final site = _sites.byId(id);
+          if (site == null) return;
+          if (_sites.shown?.siteId != id) {
+            await _host.activate(site);
+            if (!_host.mounted) return;
+          }
+        }
+        await webSearch(initialQuery: query);
+    }
   }
 
   /// Engine-driven dispatch entry point: hands [payload] to
