@@ -43,6 +43,7 @@ import 'package:webspace/services/tor_service.dart';
 import 'package:webspace/services/webview.dart';
 import 'package:webspace/settings/proxy.dart';
 import 'bare_site.dart';
+import 'fixture_server.dart';
 import 'package:webspace/services/webview_config.dart';
 import 'package:webspace/services/webview_proxy.dart';
 import 'package:webspace/services/webview_controller.dart';
@@ -954,6 +955,87 @@ void main() {
       probe.close();
     }
     trace('scenario 4 done');
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
+  testWidgets('TOR-005 New circuits moves a site\'s next stream to a fresh '
+      'circuit, and a direct connection stays open', (tester) async {
+    trace('scenario rebuild start');
+    if (!TorService.instance.isAvailable) {
+      if (isApple) {
+        fail('the Tor runtime reports unavailable on an Apple build');
+      }
+      markTestSkipped('no Tor runtime on this platform (TOR-007)');
+      return;
+    }
+    final up = await waitFor(
+      () => TorService.instance.status is TorUp,
+      budget: const Duration(seconds: 120),
+    );
+    if (!up) {
+      if (torRequired) {
+        fail('Tor was not up to rebuild:\n${torTranscript()}');
+      }
+      markTestSkipped('Tor did not reach the network here');
+      return;
+    }
+
+    // A host no other scenario dials, so every stream to it is one of these.
+    final target = Uri.parse('https://bridges.torproject.org/');
+    final via = TorService.instance.socksFor(siteId: SiteId('rebuild'))!;
+    final probe = await TorProbe.open();
+    await probe.watchStreams();
+    final streams = <Socket>[];
+
+    // A site off Tor, holding one connection open across the rebuild.
+    final echo = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    listenFixture(echo,
+        onEvent: (socket) => listenFixture(socket, onEvent: socket.add));
+    final direct =
+        await Socket.connect(InternetAddress.loopbackIPv4, echo.port);
+    final replies = StreamIterator(direct);
+    Future<String> roundTrip(String text) async {
+      direct.add(utf8.encode(text));
+      final got = await replies.moveNext().timeout(const Duration(seconds: 5));
+      return got ? utf8.decode(replies.current) : '(closed)';
+    }
+
+    /// The circuit a new stream of the site rides.
+    Future<String> ride(String when) async {
+      await probe.streamEvents();
+      streams.add(await openStream(via, to: target)
+          .timeout(const Duration(seconds: 150)));
+      final events = await probe.streamEventsUntil(
+          (ev) => TorProbe.attached(ev, host: target.host).isNotEmpty);
+      final rode = TorProbe.attached(events, host: target.host);
+      trace('$when:\n${await probe.rode(events, host: target.host)}');
+      expect(rode, hasLength(1),
+          reason: '$when: tor attached ${rode.length} streams to '
+              '${target.host}, not the one just opened');
+      return rode.values.single;
+    }
+
+    try {
+      expect(await roundTrip('before'), 'before');
+      final first = await ride('first stream');
+      expect(await ride('second stream, no rebuild'), first,
+          reason: 'a site\'s streams moved circuits with no rebuild, so a '
+              'move after one would prove nothing');
+      await TorService.instance.rebuildCircuits();
+      expect(await ride('after New circuits'), isNot(first),
+          reason: 'the stream after New circuits rode the old circuit');
+      expect(await roundTrip('after'), 'after',
+          reason: 'New circuits broke a connection that does not go '
+              'through Tor');
+    } finally {
+      for (final s in streams) {
+        s.destroy();
+      }
+      await replies.cancel();
+      direct.destroy();
+      await echo.close();
+      probe.close();
+    }
+    trace('scenario rebuild done');
   }, timeout: const Timeout(Duration(minutes: 5)));
 
   testWidgets('a pin to a country with no exit fails instead of reporting up',
