@@ -19,11 +19,11 @@
     <string name="home_widget_your_sites">Your sites</string>
     <string name="home_widget_matching_sites">Your sites</string>
     <string name="home_widget_search_section">Search</string>
-    <string name="home_widget_address_section">Address</string>
+    <string name="home_widget_address_section">Go</string>
     <string name="home_widget_search_row">Search “%1$s”</string>
     <string name="home_widget_in_site">in %1$s, in its own container</string>
-    <string name="home_widget_open_address">Open %1$s</string>
-    <string name="home_widget_open_address_sub">in the site that claims it, or add it as a site</string>
+    <string name="home_widget_open_address">Go to “%1$s”</string>
+    <string name="home_widget_open_address_sub">Opens it if it is an address, searches for it if not</string>
     <string name="home_widget_no_search">None of your sites can search yet. Add a search engine as a site in Webspace.</string>
     <string name="home_widget_enter">Enter</string>
 

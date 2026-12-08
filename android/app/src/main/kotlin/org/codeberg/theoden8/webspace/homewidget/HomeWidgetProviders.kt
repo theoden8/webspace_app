@@ -101,8 +101,8 @@ class SearchBarWidget : HomeWidgetProvider() {
                 v.setTextViewText(R.id.w_chip_name, site.name)
                 v.setImageViewBitmap(R.id.w_chip_dot, SiteArt.dot(context, site, 60))
             }
-            v.setOnClickPendingIntent(R.id.w_root, WidgetIntents.activity(context, code(id, 0), WidgetIntents.search(context, id)))
-            v.setOnClickPendingIntent(R.id.w_paste, WidgetIntents.activity(context, code(id, 1), WidgetIntents.search(context, id, paste = true)))
+            v.setOnClickPendingIntent(R.id.w_root, WidgetIntents.activity(context, code(id, 0), WidgetIntents.searchScreen(context, id)))
+            v.setOnClickPendingIntent(R.id.w_paste, WidgetIntents.activity(context, code(id, 1), WidgetIntents.searchScreen(context, id, paste = true)))
         }
 }
 
@@ -115,7 +115,7 @@ class SearchIconWidget : HomeWidgetProvider() {
             look.tint(v, R.id.w_bg) { it.surface }
             look.tint(v, R.id.w_badge_bg) { it.accent }
             look.tint(v, R.id.w_badge) { it.onAccent }
-            v.setOnClickPendingIntent(R.id.w_root, WidgetIntents.activity(context, code(id, 0), WidgetIntents.search(context, id)))
+            v.setOnClickPendingIntent(R.id.w_root, WidgetIntents.activity(context, code(id, 0), WidgetIntents.searchScreen(context, id)))
         }
 }
 
@@ -137,7 +137,7 @@ class SearchSitesWidget : HomeWidgetProvider() {
             if (search != null) {
                 v.setTextViewText(R.id.w_hint, context.getString(R.string.home_widget_search_in, search.name))
             }
-            v.setOnClickPendingIntent(R.id.w_field, WidgetIntents.activity(context, code(id, 0), WidgetIntents.search(context, id)))
+            v.setOnClickPendingIntent(R.id.w_field, WidgetIntents.activity(context, code(id, 0), WidgetIntents.searchScreen(context, id)))
             val sites = snapshot.sitesOf(snapshot.spaceOrAll(prefs.space ?: snapshot.selected))
             for (i in cells.indices) {
                 val site = sites.getOrNull(i)
@@ -152,7 +152,7 @@ class SearchSitesWidget : HomeWidgetProvider() {
                 look.text(v, labels[i]) { it.text }
                 v.setOnClickPendingIntent(
                     cells[i],
-                    WidgetIntents.activity(context, code(id, 2 + i), WidgetIntents.openSite(context, site.id)),
+                    WidgetIntents.activity(context, code(id, 2 + i), WidgetIntents.link(context, site.link)),
                 )
             }
         }
@@ -209,7 +209,7 @@ open class LibraryWidget : HomeWidgetProvider() {
             v.setImageViewResource(R.id.w_layout, if (rows) R.drawable.ic_widget_grid else R.drawable.ic_widget_rows)
             v.setOnClickPendingIntent(R.id.w_layout, WidgetIntents.broadcast(context, code(id, 1), self(context, id, ACTION_LAYOUT)))
             v.setOnClickPendingIntent(R.id.w_back, WidgetIntents.broadcast(context, code(id, 2), self(context, id, ACTION_BACK)))
-            v.setOnClickPendingIntent(R.id.w_search, WidgetIntents.activity(context, code(id, 3), WidgetIntents.search(context, id)))
+            v.setOnClickPendingIntent(R.id.w_search, WidgetIntents.activity(context, code(id, 3), WidgetIntents.searchScreen(context, id)))
             v.setOnClickPendingIntent(R.id.w_open, WidgetIntents.activity(context, code(id, 4), WidgetIntents.app(context)))
 
             val shownView = if (rows) R.id.w_list else R.id.w_grid
@@ -227,7 +227,7 @@ open class LibraryWidget : HomeWidgetProvider() {
             val template = if (space == null) {
                 WidgetIntents.broadcast(context, code(id, 5), self(context, id, ACTION_OPEN), mutable = true)
             } else {
-                WidgetIntents.activity(context, code(id, 6), WidgetIntents.siteTemplate(context), mutable = true)
+                WidgetIntents.activity(context, code(id, 6), WidgetIntents.linkTemplate(context), mutable = true)
             }
             v.setPendingIntentTemplate(shownView, template)
         }

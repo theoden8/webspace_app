@@ -3,6 +3,7 @@ package org.codeberg.theoden8.webspace.homewidget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
@@ -78,7 +79,7 @@ class HomeWidgetListService : RemoteViewsService() {
                     }
                     v.setTextViewText(R.id.i_sub, sub)
                     v.setViewVisibility(R.id.i_sub, if (s.rows) View.VISIBLE else View.GONE)
-                    v.setOnClickFillInIntent(R.id.i_root, Intent().putExtra("siteId", item.site.id))
+                    v.setOnClickFillInIntent(R.id.i_root, Intent().setData(Uri.parse(item.site.link)))
                 }
             }
             return v

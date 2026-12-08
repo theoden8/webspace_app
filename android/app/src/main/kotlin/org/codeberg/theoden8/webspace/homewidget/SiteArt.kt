@@ -15,13 +15,6 @@ import android.graphics.Typeface
  * draws it, and a webspace's tile of up to four of its sites.
  */
 object SiteArt {
-    /** A site's colour when it has no icon, the same for a host every time. */
-    fun colorOf(site: WidgetSite): Int {
-        val key = site.host.ifEmpty { site.name }
-        val hue = ((key.hashCode() % 360) + 360) % 360
-        return Color.HSVToColor(floatArrayOf(hue.toFloat(), 0.55f, 0.78f))
-    }
-
     /** A site's icon in a rounded well [px] on a side. */
     fun well(context: Context, site: WidgetSite, px: Int, dark: Boolean): Bitmap {
         val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
@@ -92,19 +85,19 @@ object SiteArt {
             c.drawColor(Color.WHITE)
             c.drawBitmap(icon, null, rect, Paint(Paint.FILTER_BITMAP_FLAG))
         } else {
-            c.drawOval(rect, fill(colorOf(site)))
+            c.drawOval(rect, fill(site.color))
             initial(c, rect, site)
         }
         return out
     }
 
     private fun letter(c: Canvas, rect: RectF, site: WidgetSite) {
-        c.drawRoundRect(rect, rect.width() * 0.26f, rect.width() * 0.26f, fill(colorOf(site)))
+        c.drawRoundRect(rect, rect.width() * 0.26f, rect.width() * 0.26f, fill(site.color))
         initial(c, rect, site)
     }
 
     private fun initial(c: Canvas, rect: RectF, site: WidgetSite) {
-        val ch = (site.name.trim().firstOrNull() ?: site.host.firstOrNull() ?: '?').uppercaseChar().toString()
+        val ch = site.letter
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             textSize = rect.height() * 0.55f

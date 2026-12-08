@@ -10,27 +10,40 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-/** A site as the Dart side sent it (`home_widget_engine.dart`). */
+/** A site as the Dart side decided it (`home_widget_engine.dart`): every
+ * fact a widget draws, and the link a tap on it sends. */
 data class WidgetSite(
     val id: String,
     val name: String,
-    val url: String,
     val host: String,
+    /** Lowercased name and host: what typed text is looked for in. */
+    val match: String,
+    val letter: String,
+    val color: Int,
     val running: Boolean,
+    val unread: Int?,
+    val link: String,
 )
 
 /** A webspace and its sites, in display order; [all] is the All webspace. */
-data class WidgetSpace(val id: String, val name: String, val all: Boolean, val siteIds: List<String>)
+data class WidgetSpace(val id: String, val name: String, val all: Boolean, val siteIds: List<String>, val link: String)
 
-/** A site a search can run in: its address with `%s` for the query. */
-data class WidgetSearch(val siteId: String, val template: String, val web: Boolean)
+/** A site a search can run in. */
+data class WidgetSearch(val siteId: String, val web: Boolean)
+
+/** One look's colours, as the Dart side picked them. */
+data class Palette(val surface: Int, val field: Int, val text: Int, val subtext: Int, val accent: Int, val onAccent: Int)
 
 /** What the app last told the widgets (HSW-001). Read whole from one file the
- * app replaces whole, so a reader never sees half of a write. */
+ * app replaces whole, so a reader never sees half of a write. Nothing here is
+ * decided natively: a tap sends a link the snapshot spells out, or the search
+ * link with what was typed (HSW-007). */
 data class HomeWidgetSnapshot(
     val theme: String,
-    val accent: Int,
+    val light: Palette,
+    val dark: Palette,
     val selected: String?,
+    val searchLink: String,
     val sites: List<WidgetSite>,
     val spaces: List<WidgetSpace>,
     val searches: List<WidgetSearch>,
@@ -51,9 +64,26 @@ data class HomeWidgetSnapshot(
     fun searchOf(siteId: String?): WidgetSearch? =
         searches.firstOrNull { it.siteId == siteId } ?: searches.firstOrNull()
 
+    /** The sites whose name or host holds [q], in the app's order. */
+    fun matching(q: String): List<WidgetSite> {
+        val needle = q.trim().lowercase()
+        return if (needle.isEmpty()) sites else sites.filter { it.match.contains(needle) }
+    }
+
     companion object {
-        const val VERSION = 1
-        val EMPTY = HomeWidgetSnapshot("system", 0xFF6B8DD6.toInt(), null, emptyList(), emptyList(), emptyList())
+        const val VERSION = 2
+        private val DEFAULT_LIGHT = Palette(
+            0xFFFBFCFE.toInt(), 0xFFF0F3F8.toInt(), 0xFF1D232C.toInt(), 0xFF6B7482.toInt(),
+            0xFF6B8DD6.toInt(), 0xFFFFFFFF.toInt(),
+        )
+        private val DEFAULT_DARK = Palette(
+            0xFF171B22.toInt(), 0xFF252C36.toInt(), 0xFFE6EAF0.toInt(), 0xFF9AA3B0.toInt(),
+            0xFF6B8DD6.toInt(), 0xFFFFFFFF.toInt(),
+        )
+        val EMPTY = HomeWidgetSnapshot(
+            "system", DEFAULT_LIGHT, DEFAULT_DARK, null, "webspace://search",
+            emptyList(), emptyList(), emptyList(),
+        )
 
         fun parse(text: String): HomeWidgetSnapshot? {
             val o = try {
@@ -63,30 +93,51 @@ data class HomeWidgetSnapshot(
                 return null
             }
             if (o.optInt("v") != VERSION) return null
+            val palettes = o.optJSONObject("palette")
             return HomeWidgetSnapshot(
                 theme = o.optString("theme", "system"),
-                accent = o.optLong("accent", 0xFF6B8DD6).toInt(),
+                light = palette(palettes?.optJSONObject("light")) ?: DEFAULT_LIGHT,
+                dark = palette(palettes?.optJSONObject("dark")) ?: DEFAULT_DARK,
                 selected = o.optString("selected").ifEmpty { null },
+                searchLink = o.optString("searchLink").ifEmpty { "webspace://search" },
                 sites = objects(o.optJSONArray("sites")).map {
                     WidgetSite(
                         id = it.optString("id"),
                         name = it.optString("name"),
-                        url = it.optString("url"),
                         host = it.optString("host"),
+                        match = it.optString("match"),
+                        letter = it.optString("letter").ifEmpty { "?" },
+                        color = it.optLong("color", 0xFF8A93A3).toInt(),
                         running = it.optBoolean("running"),
+                        unread = if (it.has("unread")) it.optInt("unread") else null,
+                        link = it.optString("link"),
                     )
-                }.filter { it.id.isNotEmpty() },
+                }.filter { it.id.isNotEmpty() && it.link.isNotEmpty() },
                 spaces = objects(o.optJSONArray("webspaces")).map {
                     WidgetSpace(
                         id = it.optString("id"),
                         name = it.optString("name"),
                         all = it.optBoolean("all"),
                         siteIds = strings(it.optJSONArray("sites")),
+                        link = it.optString("link"),
                     )
                 },
                 searches = objects(o.optJSONArray("search")).map {
-                    WidgetSearch(it.optString("id"), it.optString("template"), it.optBoolean("web"))
-                }.filter { it.template.contains("%s") },
+                    WidgetSearch(it.optString("id"), it.optBoolean("web"))
+                }.filter { it.siteId.isNotEmpty() },
+            )
+        }
+
+        private fun palette(o: JSONObject?): Palette? {
+            if (o == null) return null
+            fun c(key: String): Int? = if (o.has(key)) o.optLong(key).toInt() else null
+            return Palette(
+                surface = c("surface") ?: return null,
+                field = c("field") ?: return null,
+                text = c("text") ?: return null,
+                subtext = c("subtext") ?: return null,
+                accent = c("accent") ?: return null,
+                onAccent = c("onAccent") ?: return null,
             )
         }
 

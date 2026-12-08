@@ -82,7 +82,7 @@ class WidgetFolderActivity : Activity() {
             contentDescription = getString(R.string.home_widget_search_hint)
             setPadding(dp(10), dp(10), dp(10), dp(10))
             setOnClickListener {
-                startActivity(WidgetIntents.search(this@WidgetFolderActivity, intent.getIntExtra(WidgetIntents.EXTRA_ID, 0)))
+                startActivity(WidgetIntents.searchScreen(this@WidgetFolderActivity, intent.getIntExtra(WidgetIntents.EXTRA_ID, 0)))
                 finish()
             }
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
@@ -136,7 +136,7 @@ class WidgetFolderActivity : Activity() {
         setPadding(dp(2), dp(8), dp(2), dp(8))
         contentDescription = site.name
         setOnClickListener {
-            startActivity(WidgetIntents.openSite(this@WidgetFolderActivity, site.id))
+            startActivity(WidgetIntents.link(this@WidgetFolderActivity, site.link))
             finish()
         }
         addView(ImageView(context).apply { setImageBitmap(SiteArt.well(context, site, dp(56), dark)) }, LinearLayout.LayoutParams(dp(56), dp(56)))

@@ -8,6 +8,9 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.Editable
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.StyleSpan
 import android.text.InputType
 import android.text.TextUtils
 import android.text.TextWatcher
@@ -182,38 +185,39 @@ class WidgetSearchActivity : Activity() {
         results.removeAllViews()
         first = null
         val q = field.text.toString().trim()
-        val matches = SearchMatch.sites(snapshot, q)
+        val matches = snapshot.matching(q)
         if (matches.isNotEmpty()) {
             section(if (q.isEmpty()) R.string.home_widget_your_sites else R.string.home_widget_matching_sites)
             for (site in matches.take(if (q.isEmpty()) 12 else 8)) {
                 row(SiteArt.well(this, site, dp(36), dark), site.name, highlight = q,
                     sub = if (site.running) getString(R.string.home_widget_running, site.host) else site.host) {
-                    go(WidgetIntents.openSite(this, site.id))
+                    go(WidgetIntents.link(this, site.link))
                 }
             }
         }
         if (q.isEmpty()) return
-        val address = SearchMatch.address(q)
+        if (matches.isEmpty()) goSection(q)
         val s = search
         val searchSite = s?.let { snapshot.site(it.siteId) }
-        if (address != null && matches.isEmpty()) addressSection(address)
         section(R.string.home_widget_search_section)
         if (s != null && searchSite != null) {
             row(SiteArt.dot(this, searchSite, dp(36)), getString(R.string.home_widget_search_row, q),
                 sub = getString(R.string.home_widget_in_site, searchSite.name)) {
-                go(WidgetIntents.openUrl(this, WidgetIntents.searchUrl(s, q)))
+                go(WidgetIntents.search(this, snapshot, q, s.siteId))
             }
         } else {
             note(R.string.home_widget_no_search)
         }
-        if (address != null && matches.isNotEmpty()) addressSection(address)
+        if (matches.isNotEmpty()) goSection(q)
     }
 
-    private fun addressSection(address: String) {
+    /** What was typed, handed to the app, which opens it if it is an
+     * address and searches for it if not: the URL bar's rule, not ours. */
+    private fun goSection(q: String) {
         section(R.string.home_widget_address_section)
-        row(null, getString(R.string.home_widget_open_address, address.removePrefix("https://").trimEnd('/')),
+        row(null, getString(R.string.home_widget_open_address, q),
             sub = getString(R.string.home_widget_open_address_sub)) {
-            go(WidgetIntents.openUrl(this, address))
+            go(WidgetIntents.search(this, snapshot, q, null))
         }
     }
 
@@ -267,7 +271,7 @@ class WidgetSearchActivity : Activity() {
         }, LinearLayout.LayoutParams(dp(36), dp(36)))
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, 0, 0) }
         texts.addView(TextView(this).apply {
-            text = SearchMatch.bold(title, highlight)
+            text = bold(title, highlight)
             setTextColor(palette.text)
             textSize = 14.5f
             maxLines = 1
@@ -309,5 +313,15 @@ class WidgetSearchActivity : Activity() {
 
     companion object {
         private const val SCREENSHOT_BLOCK_KEY = "blockScreenshots"
+    }
+
+    /** [text] with the first occurrence of [q] in bold. */
+    private fun bold(text: String, q: String): CharSequence {
+        if (q.isEmpty()) return text
+        val at = text.lowercase().indexOf(q.lowercase())
+        if (at < 0) return text
+        return SpannableString(text).apply {
+            setSpan(StyleSpan(Typeface.BOLD), at, at + q.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
     }
 }
