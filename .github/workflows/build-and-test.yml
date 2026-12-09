@@ -980,7 +980,7 @@ jobs:
   build-apple:
     name: Build iOS & macOS
     timeout-minutes: ${{ needs.plan.outputs.integration == 'true' && 300 || 90 }}
-    runs-on: macos-latest
+    runs-on: xcode-27
     needs: plan
     if: needs.plan.outputs.apple == 'true'
     steps:
@@ -1619,7 +1619,7 @@ jobs:
   screenshots-ios:
     name: Screenshots (${{ matrix.device }})
     timeout-minutes: 90
-    runs-on: macos-latest
+    runs-on: xcode-27
     needs: plan
     if: needs.plan.outputs.screenshots == 'true'
     strategy:
@@ -1720,7 +1720,7 @@ jobs:
   screenshots-macos:
     name: Screenshots (macOS)
     timeout-minutes: 90
-    runs-on: macos-latest
+    runs-on: xcode-27
     needs: plan
     if: needs.plan.outputs.screenshots == 'true'
     steps:

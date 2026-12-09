@@ -71,3 +71,14 @@ test('the iOS build checks the app it built', () => {
   const checked = src.indexOf(`bash ${SCRIPT} check "$app"`);
   assert.ok(build >= 0 && checked > build, `${WORKFLOW} checks the IPA's app with ${SCRIPT}`);
 });
+
+test('every job on the Apple toolchain runs on the runner image with Xcode at the floor', () => {
+  const src = read(WORKFLOW);
+  const jobs = src.split(/\n(?=  [a-z][\w-]*:\n)/).filter((j) => j.includes('uses: ./.github/actions/apple-toolchain'));
+  assert.ok(jobs.length > 0, `${WORKFLOW} has no job on the Apple toolchain`);
+  for (const job of jobs) {
+    const name = job.match(/^\s*([\w-]+):/)[1];
+    const runsOn = (job.match(/^\s{4}runs-on:\s*(\S+)/m) || [])[1];
+    assert.equal(runsOn, `xcode-${floor}`, `${name} runs on ${runsOn}; GitHub's image with Xcode ${floor} is xcode-${floor}`);
+  }
+});
