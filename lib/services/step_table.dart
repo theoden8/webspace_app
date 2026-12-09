@@ -2,11 +2,9 @@ import 'dart:async';
 
 import 'package:meta/meta.dart' show visibleForTesting;
 import 'package:webspace/services/activation_step.dart';
-import 'package:webspace/services/hand_paired.dart';
 import 'package:webspace/services/model_names.dart';
 import 'package:webspace/services/site_tab.dart';
 
-export 'package:webspace/services/hand_paired.dart';
 export 'package:webspace/services/model_names.dart';
 export 'package:webspace/services/step_print.dart';
 
@@ -186,7 +184,9 @@ final class Expr<T, W> {
 
   /// An operator of the model's own ([tla], defined in `activation_base`),
   /// beside the engine's rule for it, and what its text reads; [pairing]
-  /// names the pair ([HandPaired]).
+  /// names the pair. Only a test writes one: the app's tables print every
+  /// value from a tree of the core's.
+  @visibleForTesting
   static Expr<V, W> op<V, W>(
     Pairing pairing, {
     required String tla,
@@ -205,8 +205,8 @@ final class Expr<T, W> {
 
   /// Text of the model's beside code of the engine's, written side by side
   /// over what [reads] names: nothing but the replay holds the two to each
-  /// other, so each use is a pair still to close into a tree, which
-  /// [pairing] names ([HandPaired]).
+  /// other, so only a test writes one, which [pairing] names.
+  @visibleForTesting
   static Expr<V, W> handPaired<V, W>(
     Pairing pairing, {
     required String tla,
@@ -946,6 +946,11 @@ Write<W> ghost<W>(
   },
 );
 
+/// What names a value of the model whose run and text are written apart
+/// ([Expr.op], [Expr.handPaired]): a test's own enum. The app's code writes
+/// none, since both are visible for testing alone.
+abstract interface class Pairing implements Enum {}
+
 /// A value a flow of world [W] keeps between its awaits, as `fl[f].<tla>`
 /// in the model. Read and written only through its own methods, so the
 /// field's type, not inference, decides what a step may put in it. Two
@@ -978,6 +983,16 @@ final class Field<T, W> {
       flow._fields[this] = value;
 
   Expr<T, W> get value => Expr._(run: of, tla: 'fl[f].$tla', reads: Reads.none);
+
+  /// Its value as the model holds it, of type [M], where the code holds a
+  /// payload only the platform reads (a back stack's bytes, whose model
+  /// value is the tab whose history they are): the text is the field's
+  /// own, and nothing in the code evaluates it.
+  Expr<M, W> asModel<M>() => Expr._(
+    run: (_) => throw StateError('the code holds $tla as the platform reads it'),
+    tla: 'fl[f].$tla',
+    reads: Reads.none,
+  );
 
   /// Its value, [none] until a step sets it, as the model's row starts.
   Expr<T, W> valueOr({required T none}) {

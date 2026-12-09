@@ -165,13 +165,9 @@ abstract final class TabTable {
   static final _no = Expr.constant<bool, TabFlow>(false);
   static final _noBytes = Expr.constant<Uint8List?, TabFlow>(null, tla: '0');
 
-  /// The bytes' label, the model's alone: the code holds bytes.
-  static final _labelTla = Expr.handPaired<TabId?, TabFlow>(
-    HandPaired.tabLabel,
-    tla: 'fl[f].label',
-    run: (_) => throw StateError('the label is the model\'s'),
-    reads: Reads.none,
-  );
+  /// The bytes' label, the tab whose history they are: the model's value
+  /// of [_label], whose bytes only the platform reads.
+  static final _labelTla = _label.asModel<TabId?>();
 
   /// The input is the site on screen's; the model follows only the sites
   /// a config names (`Tabbed`).
