@@ -1008,6 +1008,7 @@ jobs:
             build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
           app=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
           test -d "$app"
+          bash scripts/apple_sdk.sh check "$app"
           node tool/check_artifact_licences.js "$app"
           mkdir -p build/ios/ipa/Payload
           ditto "$app" build/ios/ipa/Payload/Runner.app

@@ -8,6 +8,12 @@ description: >-
 runs:
   using: composite
   steps:
+    # The runner's default Xcode can lag the iOS SDK App Store Connect
+    # requires (ITMS-90725); the script owns that floor.
+    - name: Select Xcode for the App Store SDK
+      shell: bash
+      run: bash scripts/apple_sdk.sh select
+
     # Not dart-lang/setup-dart: it registers its problem matcher from
     # GITHUB_ACTION_PATH, which inside this composite names this folder, and
     # fails the step.
