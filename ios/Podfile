@@ -1,6 +1,6 @@
 require 'fileutils'
-# Global platform floor for every pod. Apple rejects uploads below iOS 15
-# starting Spring 2027 (ITMS-90068).
+# The app's platform floor, which post_install raises every pod to. Apple
+# rejects uploads below iOS 15 starting Spring 2027 (ITMS-90068).
 platform :ios, '15.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
@@ -93,10 +93,19 @@ target 'Runner' do
 end
 
 post_install do |installer|
+  # `platform :ios` is the app's floor, not a pod's: each keeps its
+  # podspec's, and Xcode 27 (which ITMS-90725 requires) refuses one below
+  # 15.0. A pod built for less than the app runs on gains nothing.
+  ios_floor = Gem::Version.new(installer.aggregate_targets.first.platform.deployment_target.to_s)
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
 
     target.build_configurations.each do |config|
+      pod_target = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+      if pod_target && Gem::Version.new(pod_target) < ios_floor
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = ios_floor.to_s
+      end
+
       # objective_c (transitive Flutter dep — pulled in via path_provider /
       # similar) ships a precompiled .framework without a dSYM. Xcode
       # archive validation then refuses to distribute with "archive did
