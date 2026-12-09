@@ -15,7 +15,7 @@ function runner(t, { script = (text) => text } = {}) {
   const model = path.join(dir, 'model');
   for (const folder of [formal, bin, model]) fs.mkdirSync(folder);
   for (const name of fs.readdirSync(path.join(root, 'formal'))) {
-    if (/\.(tla|cfg)$/.test(name) || name === 'fetch_tla2tools.sh' || name === 'coverage_carry.py') {
+    if (/\.(tla|cfg)$/.test(name) || name === 'coverage_carry.py') {
       fs.copyFileSync(path.join(root, 'formal', name), path.join(formal, name));
     }
     if (name === 'check.sh') {
@@ -30,6 +30,8 @@ function runner(t, { script = (text) => text } = {}) {
   fs.writeFileSync(path.join(model, 'activation_tables.tla'), '');
   fs.writeFileSync(path.join(model, 'checks.tsv'), '');
   fs.writeFileSync(path.join(dir, 'tla2tools.jar'), 'stub');
+  // The pinned fetch would replace the stub jar, as java is stubbed below.
+  fs.writeFileSync(path.join(formal, 'fetch_tla2tools.sh'), '#!/bin/sh\n', { mode: 0o755 });
   fs.writeFileSync(path.join(bin, 'java'), `#!${process.execPath}\n` + scriptOf(() => {
     const fs = require('node:fs');
     const path = require('node:path');
