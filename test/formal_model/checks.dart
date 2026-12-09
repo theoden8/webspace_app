@@ -1827,7 +1827,7 @@ sealed class Caught {
   String get expect => switch (this) {
     Breaks(:final inv) => '${inv.tla} is violated',
     Deadlocks() => 'Deadlock reached',
-    Stalls() => 'Temporal properties were violated',
+    Stalls() => 'Temporal propert(y|ies).*violated',
   };
 }
 

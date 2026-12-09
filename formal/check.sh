@@ -475,7 +475,7 @@ section "GOOD" "full composition holds"
 expect kernel.cfg kernel.tla "No error has been found" "all properties hold"
 
 section "NEGATIVE" "each mutation is caught"
-expect kernel_conflict_repaint.cfg kernel.tla "Temporal properties were violated" \
+expect kernel_conflict_repaint.cfg kernel.tla "Temporal propert(y|ies).*violated" \
   "bypass route → RepaintLiveness violated (liveness non-mix)"
 expect kernel_conflict_evict.cfg kernel.tla "Inv_CurrentLoaded is violated" \
   "evict-current → Inv_CurrentLoaded violated (safety non-mix)"
@@ -535,7 +535,7 @@ expect archive_transfer_reach_stalled.cfg archive_transfer.tla "Reach_Stalled is
 section "RENDERER" "BUG-002 dead-renderer recovery (PAUSE-013 + PAUSE-014)"
 expect renderer.cfg renderer.tla "No error has been found" \
   "a visible dead renderer is always eventually recovered"
-expect renderer_noprobe.cfg renderer.tla "Temporal properties were violated" \
+expect renderer_noprobe.cfg renderer.tla "Temporal propert(y|ies).*violated" \
   "without the probe, an offscreen kill leaves a stuck black screen (caught)"
 expect renderer_reach.cfg renderer.tla "Reach_VisibleDead is violated" \
   "a visible dead renderer is reachable (Recovered not vacuous)"
