@@ -1099,7 +1099,8 @@ Its controls SHALL be:
 - the arrow tab on the left edge, shown only while the sidebar is closed and
   the one way back from hidden (the app bar carries no second one): a tap brings it back
   as it was left; a drag right pulls it out under the finger and lets go at
-  the nearest of hidden, the rail and open; a drag up or down moves the tab
+  the nearest of hidden, the rail and open, and where it lets go open as the
+  phone's drawer, the drawer goes on from where the finger left it; a drag up or down moves the tab
   along the edge, remembered (`sidebarHandleY`); on Android 10 and later the
   tab SHALL keep its own strip of the edge from the system back swipe (a
   system gesture exclusion over the tab alone), so a drag from the edge pulls
@@ -1127,6 +1128,14 @@ Its controls SHALL be:
 - **GIVEN** a phone, the sidebar hidden
 - **WHEN** the user moves the arrow tab a little to the right and lets go
 - **THEN** the sidebar stays hidden and the arrow tab is back on the edge
+- **AND** `test/site_sidebar_app_test.dart` holds it
+
+#### Scenario: A long pull goes on as the drawer
+
+- **GIVEN** a phone, the sidebar hidden
+- **WHEN** the user pulls the arrow tab most of the way out and lets go
+- **THEN** the sidebar opens the rest of the way from where the finger left it,
+  never vanishing and sliding in again from the edge
 - **AND** `test/site_sidebar_app_test.dart` holds it
 
 #### Scenario: The first pull ends when the finger lets go
