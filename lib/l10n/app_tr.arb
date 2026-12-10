@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Dosya okunamadı",
   "addSiteImportFailed": "Dosya içe aktarılamadı: {error}",
-  "addSiteScreenTitle": "Site Ekle",
   "addSiteEnterUrlLabel": "URL girin",
   "addSiteAddFromQr": "QR kodundan ekle",
   "addSiteImportFileButton": "Dosya İçe Aktar",

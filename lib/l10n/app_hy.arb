@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Չհաջողվեց կարդալ ֆայլը",
   "addSiteImportFailed": "Չհաջողվեց ներմուծել ֆայլը՝ {error}",
-  "addSiteScreenTitle": "Ավելացնել կայք",
   "addSiteEnterUrlLabel": "Մուտքագրեք URL",
   "addSiteAddFromQr": "Ավելացնել QR կոդով",
   "addSiteImportFileButton": "Ներմուծել ֆայլ",

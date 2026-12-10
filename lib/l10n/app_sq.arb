@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Skedari nuk u lexua dot",
   "addSiteImportFailed": "Importimi i skedarit dështoi: {error}",
-  "addSiteScreenTitle": "Shto faqe",
   "addSiteEnterUrlLabel": "Fut URL-në",
   "addSiteAddFromQr": "Shto nga kodi QR",
   "addSiteImportFileButton": "Importo skedar",

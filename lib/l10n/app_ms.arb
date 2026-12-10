@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Gagal membaca fail",
   "addSiteImportFailed": "Gagal mengimport fail: {error}",
-  "addSiteScreenTitle": "Tambah Tapak",
   "addSiteEnterUrlLabel": "Masukkan URL",
   "addSiteAddFromQr": "Tambah dari kod QR",
   "addSiteImportFileButton": "Import Fail",

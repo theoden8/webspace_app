@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Файлът не можа да се прочете",
   "addSiteImportFailed": "Неуспешно импортиране на файл: {error}",
-  "addSiteScreenTitle": "Добавяне на сайт",
   "addSiteEnterUrlLabel": "Въведете URL",
   "addSiteAddFromQr": "Добави от QR код",
   "addSiteImportFileButton": "Импортирай файл",

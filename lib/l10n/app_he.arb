@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "קריאת הקובץ נכשלה",
   "addSiteImportFailed": "ייבוא הקובץ נכשל: {error}",
-  "addSiteScreenTitle": "הוסף אתר",
   "addSiteEnterUrlLabel": "הזן URL",
   "addSiteAddFromQr": "הוסף מקוד QR",
   "addSiteImportFileButton": "ייבא קובץ",

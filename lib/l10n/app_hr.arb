@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Čitanje datoteke nije uspjelo",
   "addSiteImportFailed": "Uvoz datoteke nije uspio: {error}",
-  "addSiteScreenTitle": "Dodaj stranicu",
   "addSiteEnterUrlLabel": "Unesite URL",
   "addSiteAddFromQr": "Dodaj iz QR koda",
   "addSiteImportFileButton": "Uvezi datoteku",

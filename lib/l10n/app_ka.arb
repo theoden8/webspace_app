@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "ფაილის წაკითხვა ვერ მოხერხდა",
   "addSiteImportFailed": "ფაილის იმპორტი ვერ მოხერხდა: {error}",
-  "addSiteScreenTitle": "საიტის დამატება",
   "addSiteEnterUrlLabel": "შეიყვანეთ URL",
   "addSiteAddFromQr": "QR კოდიდან დამატება",
   "addSiteImportFileButton": "ფაილის იმპორტი",

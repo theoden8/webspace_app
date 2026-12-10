@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "ፋይል ማንበብ አልተሳካም",
   "addSiteImportFailed": "ፋይል ማስመጣት አልተሳካም: {error}",
-  "addSiteScreenTitle": "ጣቢያ አክል",
   "addSiteEnterUrlLabel": "URL አስገባ",
   "addSiteAddFromQr": "ከ QR ኮድ አክል",
   "addSiteImportFileButton": "ፋይል አስመጣ",

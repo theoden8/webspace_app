@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "ఫైల్ చదవడం విఫలమైంది",
   "addSiteImportFailed": "ఫైల్‌ను దిగుమతి చేయడం విఫలమైంది: {error}",
-  "addSiteScreenTitle": "సైట్ జోడించు",
   "addSiteEnterUrlLabel": "URL నమోదు చేయి",
   "addSiteAddFromQr": "QR కోడ్ నుండి జోడించు",
   "addSiteImportFileButton": "ఫైల్ దిగుమతి చేయి",

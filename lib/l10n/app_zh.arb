@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "讀取檔案失敗",
   "addSiteImportFailed": "匯入檔案失敗：{error}",
-  "addSiteScreenTitle": "新增網站",
   "addSiteEnterUrlLabel": "輸入網址",
   "addSiteAddFromQr": "從 QR 碼新增",
   "addSiteImportFileButton": "匯入檔案",

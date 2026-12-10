@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Kunne ikke læse filen",
   "addSiteImportFailed": "Kunne ikke importere fil: {error}",
-  "addSiteScreenTitle": "Tilføj side",
   "addSiteEnterUrlLabel": "Indtast URL",
   "addSiteAddFromQr": "Tilføj fra QR-kode",
   "addSiteImportFileButton": "Importér fil",

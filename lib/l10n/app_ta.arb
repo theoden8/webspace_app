@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "கோப்பைப் படிக்க முடியவில்லை",
   "addSiteImportFailed": "கோப்பை இறக்குமதி செய்ய முடியவில்லை: {error}",
-  "addSiteScreenTitle": "தளத்தைச் சேர்",
   "addSiteEnterUrlLabel": "URL ஐ உள்ளிடவும்",
   "addSiteAddFromQr": "QR குறியீட்டிலிருந்து சேர்",
   "addSiteImportFileButton": "கோப்பை இறக்குமதி செய்",

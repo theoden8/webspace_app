@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Nepavyko nuskaityti failo",
   "addSiteImportFailed": "Nepavyko importuoti failo: {error}",
-  "addSiteScreenTitle": "Pridėti svetainę",
   "addSiteEnterUrlLabel": "Įveskite URL",
   "addSiteAddFromQr": "Pridėti iš QR kodo",
   "addSiteImportFileButton": "Importuoti failą",

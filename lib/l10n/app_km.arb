@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "បរាជ័យក្នុងការអានឯកសារ",
   "addSiteImportFailed": "បរាជ័យក្នុងការ import ឯកសារ: {error}",
-  "addSiteScreenTitle": "បន្ថែមគេហទំព័រ",
   "addSiteEnterUrlLabel": "បញ្ចូល URL",
   "addSiteAddFromQr": "បន្ថែមពី QR code",
   "addSiteImportFileButton": "Import ឯកសារ",

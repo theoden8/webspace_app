@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "ファイルの読み取りに失敗しました",
   "addSiteImportFailed": "ファイルのインポートに失敗しました: {error}",
-  "addSiteScreenTitle": "サイトを追加",
   "addSiteEnterUrlLabel": "URLを入力",
   "addSiteAddFromQr": "QRコードから追加",
   "addSiteImportFileButton": "ファイルをインポート",

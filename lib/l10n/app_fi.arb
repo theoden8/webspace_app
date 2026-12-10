@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Tiedoston lukeminen epäonnistui",
   "addSiteImportFailed": "Tiedoston tuonti epäonnistui: {error}",
-  "addSiteScreenTitle": "Lisää sivusto",
   "addSiteEnterUrlLabel": "Syötä URL",
   "addSiteAddFromQr": "Lisää QR-koodista",
   "addSiteImportFileButton": "Tuo tiedosto",

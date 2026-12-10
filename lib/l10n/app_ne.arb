@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "फाइल पढ्न असफल भयो",
   "addSiteImportFailed": "फाइल आयात गर्न असफल भयो: {error}",
-  "addSiteScreenTitle": "साइट थप्नुहोस्",
   "addSiteEnterUrlLabel": "URL प्रविष्ट गर्नुहोस्",
   "addSiteAddFromQr": "QR कोडबाट थप्नुहोस्",
   "addSiteImportFileButton": "फाइल आयात गर्नुहोस्",

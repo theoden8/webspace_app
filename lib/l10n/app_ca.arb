@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "No s'ha pogut llegir el fitxer",
   "addSiteImportFailed": "No s'ha pogut importar el fitxer: {error}",
-  "addSiteScreenTitle": "Afegeix un lloc",
   "addSiteEnterUrlLabel": "Introduïu l'URL",
   "addSiteAddFromQr": "Afegeix des d'un codi QR",
   "addSiteImportFileButton": "Importa un fitxer",

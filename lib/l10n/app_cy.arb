@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Methwyd darllen y ffeil",
   "addSiteImportFailed": "Methwyd mewnforio'r ffeil: {error}",
-  "addSiteScreenTitle": "Ychwanegu Safle",
   "addSiteEnterUrlLabel": "Rhowch URL",
   "addSiteAddFromQr": "Ychwanegu o god QR",
   "addSiteImportFileButton": "Mewnforio Ffeil",

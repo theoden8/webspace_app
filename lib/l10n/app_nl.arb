@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Kon bestand niet lezen",
   "addSiteImportFailed": "Kon bestand niet importeren: {error}",
-  "addSiteScreenTitle": "Site toevoegen",
   "addSiteEnterUrlLabel": "Voer URL in",
   "addSiteAddFromQr": "Toevoegen via QR-code",
   "addSiteImportFileButton": "Bestand importeren",

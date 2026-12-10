@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Échec de la lecture du fichier",
   "addSiteImportFailed": "Échec de l'importation du fichier : {error}",
-  "addSiteScreenTitle": "Ajouter un site",
   "addSiteEnterUrlLabel": "Saisir l'URL",
   "addSiteAddFromQr": "Ajouter depuis un code QR",
   "addSiteImportFileButton": "Importer un fichier",
