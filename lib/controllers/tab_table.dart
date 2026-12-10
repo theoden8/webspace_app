@@ -746,6 +746,103 @@ abstract final class TabTable {
     routed: _routed.value,
   ).has(_active.at(_site.value));
 
+  /// The site with tabs whose tab a run as names (LIR-027): any listed one
+  /// the model follows, the code the site the tab list named.
+  static final _eachRunOwner = Pick<SiteId, TabFlow>(
+    Expr.chosen(
+      among: _listed.cap([tabbedOf()]),
+      run: (c) => [_flow.from(c).site.siteId],
+    ),
+  );
+  static final _runOwner = _eachRunOwner.it;
+
+  /// The tab of [_runOwner]'s a run as names.
+  static final _eachRunTab = Pick<TabId, TabFlow>(
+    _tabIds(_runOwner),
+    first: (c, {required among}) => _flow.from(c).requested!,
+    name: 'ra',
+  );
+
+  /// The site the tab is to run as, picked as the flip lands: any listed
+  /// site, or the one it runs as already; the code the one the user chose
+  /// while it is listed, else the one it runs as, which the flip leaves.
+  static final _eachRunAsHost = Pick<SiteId, TabFlow>(
+    Expr.chosen(
+      among: _listed.union(_tabHost.at(_site.value).at(_tab.value).asSet),
+      run: (c) {
+        final f = _flow.from(c);
+        final asked = f.requestedHost!;
+        if (_listed.run(c).contains(asked)) return [asked];
+        for (final t in f.site.tabs) {
+          if (t.id == _tab.of(c)) return [(f.site.hostOf(t) ?? f.site).siteId];
+        }
+        return [asked];
+      },
+    ),
+    name: 'rah',
+  );
+  static final _runAsHost = _eachRunAsHost.it;
+
+  /// The run as's flip: the tab runs as the site picked and follows no
+  /// opener, so no reroute takes it back (LIR-027, LIR-034).
+  static final List<Write<TabFlow>> _runsAsHost = [
+    TabVars.hostFn<SiteId, TabFlow>().becomes(
+      TabVars.hostFn<SiteId, TabFlow>().value.exceptAt(
+        _site.value,
+        at: _tab.value,
+        to: _runAsHost,
+      ),
+    ),
+    TabVars.linkFn<SiteId, TabFlow>().becomes(
+      TabVars.linkFn<SiteId, TabFlow>().value.exceptAt(
+        _site.value,
+        at: _tab.value,
+        to: _noLink,
+      ),
+    ),
+    TabVars.openerFn<SiteId, TabFlow>().becomes(
+      TabVars.openerFn<SiteId, TabFlow>().value.exceptAt(
+        _site.value,
+        at: _tab.value,
+        to: _noLink,
+      ),
+    ),
+  ];
+
+  /// The tab a run as flips follows no opener from its flip on (LIR-027):
+  /// its own port, so the page's calls write no opener.
+  static final _unfollow =
+      Port<void Function(TabId tab, {required Commit commit}), TabFlow>(
+        'unfollow',
+        reads: {ModelVar.tabs, ModelVar.opener},
+        changes: {ModelVar.opener},
+        of: (w) => (tab, {required commit}) {
+          for (final t in w.site.tabs) {
+            if (t.id == tab) {
+              SiteTab.openerCell.write(at: t, to: null, commit: commit);
+            }
+          }
+        },
+      );
+
+  /// The run as's act: the host the page writes, the opener this table's
+  /// port does.
+  static void _runAsLands(CommitView<TabFlow> c) {
+    _unfollow.from(c)(_tab.of(c), commit: c.commit);
+    _page.from(c).runAs(c);
+  }
+
+  /// What every flip of a run as keeps for its removal: the tab, and the
+  /// site it ran as, whose key its file is under.
+  static final List<Effect<TabFlow>> _runAsDrops = [
+    _closing.becomes(_tab.value.asSet),
+    _ranAs.becomes(_tabHost.at(_site.value)),
+  ];
+
+  /// The tab a run as flips is the one on screen: the slot runs as the
+  /// site picked.
+  static final _runsOnSlot = _active.at(_site.value).eq(_tab.value);
+
   /// `Contending`: the sites in a proxy scope another site's activation
   /// repoints, every one under one process-wide proxy and the router's
   /// shared session under the router.
@@ -1060,6 +1157,27 @@ abstract final class TabTable {
           next: to(TabPlace.reLand),
         ),
       ),
+      // runAs(site, tabId): the tab list runs a tab as another site
+      // (LIR-027); the site is picked as its flip lands under the gate
+      // (raFlip), and its old file goes next (rRemove). Dropped while a
+      // handler runs.
+      TabPlace.runAs => Step.input(
+        ActivationStep.runAs,
+        enabled: _up & _containers,
+        pick: _eachRunOwner,
+        site: _runOwner,
+        branches: [_dropped],
+        otherwise: Otherwise(
+          StepOutcome.go,
+          pick: _eachRunTab,
+          then: [
+            _kind.becomes(Expr.constant(FlowKind.tab)),
+            _site.becomes(_runOwner),
+            _tab.becomes(_eachRunTab.it),
+          ],
+          next: to(TabPlace.raFlip),
+        ),
+      ),
       TabPlace.tCap ||
       TabPlace.tCapSave ||
       TabPlace.tNav ||
@@ -1071,6 +1189,7 @@ abstract final class TabTable {
       TabPlace.tDupInsert ||
       TabPlace.tDupRemove ||
       TabPlace.rFlip ||
+      TabPlace.raFlip ||
       TabPlace.rRemove ||
       TabPlace.hLand ||
       TabPlace.oLand ||
@@ -1130,6 +1249,7 @@ abstract final class TabTable {
       TabPlace.childTab ||
       TabPlace.parkChild ||
       TabPlace.reopenTab ||
+      TabPlace.runAs ||
       TabPlace.done => const Leaves(),
       // The outgoing tab's back stack captured under the webview's tab
       // (Capture); a target closed meanwhile ends the switch.
@@ -1546,6 +1666,94 @@ abstract final class TabTable {
                 tabs: _misplaced(_site.value, routed: _routed.value),
               ),
             ], then: (c) => _page.from(c).reroute(c)),
+          ],
+          next: to(TabPlace.rRemove),
+        ),
+      ),
+      // The run as's flip, under the gate (LIR-027). The tab on screen
+      // moves the slot to the site picked as a reroute's does: across a
+      // rule another site shares it leaves the loaded sites and its
+      // activation starts here (LIR-024); else its webview is built again,
+      // with no back stack, since the old one is the transcript of the
+      // site it left. A tab that left meanwhile, or the site it runs as
+      // already, changes nothing.
+      TabPlace.raFlip => Step(
+        ActivationStep.runAsFlip,
+        holds: null,
+        pick: _eachRunAsHost,
+        site: _site.value,
+        branches: [
+          Branch(
+            StepOutcome.stay,
+            when:
+                ~_tabIds(_site.value).has(_tab.value) |
+                _runAsHost.eq(_tabHost.at(_site.value).at(_tab.value)),
+            then: [],
+            next: to(TabPlace.done),
+          ),
+          Branch(
+            StepOutcome.unload,
+            when:
+                _runsOnSlot &
+                movesRule.call([_runsAs(_site.value), _runAsHost]),
+            then: [
+              _beforeReroute,
+              ..._runAsDrops,
+              Act.of([
+                ..._runsAsHost,
+                _loaded.becomes(_loaded.value.less(_site.value.asSet)),
+                ...TabVars.rebound(
+                  _site.value,
+                  keys: TabVars.ids(),
+                  tab: _tab.value,
+                  label: noTab<TabFlow>(),
+                  loaded: _loaded.value.less(_site.value.asSet),
+                  warmth: const DropsWarm(),
+                ),
+              ], then: _runAsLands),
+              Spawn(
+                ActivationStep.tap,
+                site: _site.value,
+                when: _reopened,
+                start: (c) => _page.from(c).activate(_site.of(c)),
+              ),
+            ],
+            next: to(TabPlace.rRemove),
+          ),
+          Branch(
+            StepOutcome.rebind,
+            when: _runsOnSlot,
+            then: [
+              _beforeReroute,
+              ..._runAsDrops,
+              Act.of([
+                ..._runsAsHost,
+                ...TabVars.rebound(
+                  _site.value,
+                  keys: TabVars.ids(),
+                  tab: _tab.value,
+                  label: noTab<TabFlow>(),
+                  loaded: _loaded.value,
+                  warmth: const DropsWarm(),
+                ),
+              ], then: _runAsLands),
+            ],
+            next: to(TabPlace.rRemove),
+          ),
+        ],
+        otherwise: Otherwise(
+          StepOutcome.none,
+          then: [
+            _beforeReroute,
+            ..._runAsDrops,
+            Act.of([
+              ..._runsAsHost,
+              TabVars.warmGone(
+                _site.value,
+                keys: TabVars.ids(),
+                tabs: _tab.value.asSet,
+              ),
+            ], then: _runAsLands),
           ],
           next: to(TabPlace.rRemove),
         ),

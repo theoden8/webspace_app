@@ -562,6 +562,14 @@ Reach_Rerouted ==
     ~(/\ last.a = "RerouteFlip" /\ last.o = "unload"
       /\ \E g \in Flows : g = inputs /\ fl[g].kind = "tap" /\ fl[g].site = last.s
                           /\ fl[g].v = version)
+\* A run as that moves the slot on screen to a site on another route starts
+\* the activation that opens it again, and one that keeps the route rebinds
+\* it in place: the run-as world is not vacuous (LIR-027).
+Reach_RanAs ==
+    ~(/\ last.a = "RunAsFlip" /\ last.o = "unload"
+      /\ \E g \in Flows : g = inputs /\ fl[g].kind = "tap" /\ fl[g].site = last.s
+                          /\ fl[g].v = version)
+Reach_RanAsInPlace == ~(last.a = "RunAsFlip" /\ last.o = "rebind")
 \* A tab switch in flight ends gone once the page went away: the page-gone
 \* world is not vacuous.
 Reach_PageGone ==

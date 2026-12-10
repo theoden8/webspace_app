@@ -33,6 +33,7 @@ Future<void> pumpSheet(
       {required TabId tabId, required TabDrop drop})? onMoveTab,
   Future<List<TabsSheetSite>?> Function(String siteId,
       {required String ontoSiteId})? onMoveSite,
+  TabsSheetRunAs? runAs,
   TabReturn? wayBack,
   String? title,
   Locale? locale,
@@ -54,6 +55,7 @@ Future<void> pumpSheet(
       onReopen: onReopen,
       onMoveTab: onMoveTab,
       onMoveSite: onMoveSite,
+      runAs: runAs,
       wayBack: wayBack,
     ),
   ), locale: locale);
@@ -1444,6 +1446,114 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
       await tester.tap(closeButtonOf('https://github.com/pulls'));
       await tester.pumpAndSettle();
       expect(find.text('Undo'), findsNothing);
+    });
+  });
+
+  const runAsTip = 'Run as…';
+
+  group('LIR-027 — run a tab as another site', () {
+    late WebViewModel ddg;
+    late WebViewModel personal;
+    late WebViewModel work;
+
+    setUp(() {
+      personal = WebViewModel(
+          siteId: SiteId('personal-gh'),
+          initUrl: 'https://github.com/',
+          name: 'Personal GitHub');
+      work = WebViewModel(
+          siteId: SiteId('work-gh'),
+          initUrl: 'https://github.com/work',
+          name: 'Work GitHub');
+      ddg = WebViewModel(
+        siteId: SiteId('ddg'),
+        initUrl: 'https://duckduckgo.com/',
+        name: 'DuckDuckGo',
+        tabs: [
+          SiteTab.primary(url: 'https://duckduckgo.com/'),
+          SiteTab(
+              id: TabId('gh'),
+              url: 'https://github.com/x',
+              parentId: kPrimaryTabId,
+              hostSiteId: SiteId('personal-gh'),
+              homeUrl: 'https://github.com/x'),
+        ],
+      );
+      WebViewModel.siteLookup = (id) =>
+          [personal, work, ddg].where((m) => m.siteId == id).firstOrNull;
+    });
+
+    tearDown(() => WebViewModel.siteLookup = null);
+
+    testWidgets(
+        'LIR-027: a row lists the sites it may run as, the current one '
+        'ticked, and runs it as the one picked', (tester) async {
+      final ran = <(TabId, SiteId)>[];
+      final sites = [TabsSheetSite(model: ddg, isCurrent: true, isLoaded: true)];
+      await pumpSheet(tester, sites: sites, runAs: (
+        hosts: (site, {required tabId}) =>
+            tabId == TabId('gh') ? [personal, work] : const [],
+        run: (site, {required tabId, required host}) async {
+          ran.add((tabId, host.siteId));
+          return (sites: sites, wayBack: null);
+        },
+      ));
+
+      expect(find.byTooltip(runAsTip), findsOneWidget);
+      await tester.tap(find.byTooltip(runAsTip));
+      await tester.pumpAndSettle();
+
+      final dialog = find.byType(SimpleDialog);
+      expect(find.descendant(of: dialog, matching: find.text('Personal GitHub')),
+          findsOneWidget);
+      expect(find.descendant(of: dialog, matching: find.text('Work GitHub')),
+          findsOneWidget);
+      expect(find.descendant(of: dialog, matching: find.text('DuckDuckGo')),
+          findsNothing);
+      expect(
+          tester
+              .widget<ListTile>(find.ancestor(
+                  of: find.descendant(
+                      of: dialog, matching: find.text('Personal GitHub')),
+                  matching: find.byType(ListTile)))
+              .selected,
+          isTrue);
+
+      await tester.tap(
+          find.descendant(of: dialog, matching: find.text('Work GitHub')));
+      await tester.pumpAndSettle();
+      expect(ran, [(TabId('gh'), SiteId('work-gh'))]);
+    });
+
+    testWidgets('LIR-027: picking the site it runs as changes nothing',
+        (tester) async {
+      final ran = <SiteId>[];
+      final sites = [TabsSheetSite(model: ddg, isCurrent: true, isLoaded: true)];
+      await pumpSheet(tester, sites: sites, runAs: (
+        hosts: (site, {required tabId}) =>
+            tabId == TabId('gh') ? [personal, work] : const [],
+        run: (site, {required tabId, required host}) async {
+          ran.add(host.siteId);
+          return (sites: sites, wayBack: null);
+        },
+      ));
+      await tester.tap(find.byTooltip(runAsTip));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(
+          of: find.byType(SimpleDialog), matching: find.text('Personal GitHub')));
+      await tester.pumpAndSettle();
+      expect(ran, isEmpty);
+    });
+
+    testWidgets('LIR-027: no Run as where no other site may run the tab',
+        (tester) async {
+      final sites = [TabsSheetSite(model: ddg, isCurrent: true, isLoaded: true)];
+      await pumpSheet(tester, sites: sites, runAs: (
+        hosts: (site, {required tabId}) => const [],
+        run: (site, {required tabId, required host}) async =>
+            (sites: sites, wayBack: null),
+      ));
+      expect(find.byTooltip(runAsTip), findsNothing);
     });
   });
 }

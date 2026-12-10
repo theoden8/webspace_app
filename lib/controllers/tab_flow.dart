@@ -2,8 +2,8 @@ part of 'tabs_controller.dart';
 
 /// The places a tab flow waits at, as `activation.tla` names them: the
 /// inputs, the switch (its capture, its nav read, the rebind), a close's
-/// removals, a duplicate's read, write and insert, a reroute's removals,
-/// and the landings that pick a tab or insert a child.
+/// removals, a duplicate's read, write and insert, a reroute's or a run
+/// as's flip and removals, and the landings that pick a tab or insert a child.
 enum TabPlace {
   openTab,
   newTab,
@@ -15,6 +15,7 @@ enum TabPlace {
   childTab,
   parkChild,
   reopenTab,
+  runAs,
   tCap,
   tCapSave,
   tNav,
@@ -26,6 +27,7 @@ enum TabPlace {
   tDupInsert,
   tDupRemove,
   rFlip,
+  raFlip,
   rRemove,
   hLand,
   oLand,
@@ -56,6 +58,7 @@ abstract interface class TabState {
   abstract Map<TabId, String> dropped;
   Map<TabId, Uint8List> get taken;
   TabId? get requested;
+  SiteId? get requestedHost;
   List<SiteTab>? get landed;
   String? get url;
   bool get subtree;
@@ -99,6 +102,7 @@ final class TabCalls {
   void rebind(CommitView<TabFlow> c) => _c._rebind(c);
   void rebindAs(CommitView<TabFlow> c) => _c._rebindAs(c);
   void reroute(CommitView<TabFlow> c) => _c._reroute(c);
+  void runAs(CommitView<TabFlow> c) => _c._runAs(c);
   void landed(CommitView<TabFlow> c) =>
       TabTable._flow.from(c).site.activeTab.lastActiveAt = DateTime.now();
   Set<WebViewModel> get loaded => {..._c._sites.loaded};
@@ -137,6 +141,7 @@ final class TabFlow implements Capturing, TabState, SiteModels {
     this._c, {
     required WebViewModel site,
     this.requested,
+    this.requestedHost,
     this.landed,
     this.url,
     this.subtree = false,
@@ -183,6 +188,10 @@ final class TabFlow implements Capturing, TabState, SiteModels {
   /// The tab the handler names (openTab, closeTab, a landing's).
   @override
   final TabId? requested;
+
+  /// The site a run as names for the tab (LIR-027).
+  @override
+  final SiteId? requestedHost;
 
   /// The list a reset's landing installs (TAB-014).
   @override

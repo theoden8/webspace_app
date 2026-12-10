@@ -355,6 +355,22 @@ class LinkIntentDispatchEngine {
     ];
   }
 
+  /// The sites a tab of [owner]'s tree may run as (LIR-027): [owner] when the
+  /// page is inside its navigation domain, then every one of [hosts]
+  /// (already the sites that may host there) whose navigation domain is the
+  /// page's, in [hosts]'s order.
+  static List<SiteId> runAsHosts({
+    required String urlNavigationDomain,
+    required DispatchableSite owner,
+    required List<DispatchableSite> hosts,
+  }) =>
+      [
+        if (owner.navigationDomain == urlNavigationDomain) owner.siteId,
+        ..._tabHosts(urlNavigationDomain,
+                sourceSiteId: owner.siteId, hosts: hosts)
+            .map((h) => h.siteId),
+      ];
+
   /// The sites a nested screen's page may be kept as a tab as (LIR-021):
   /// the [screen]'s own site where it may run the page in the owner's tree
   /// ([screenMayHost], and the page in its navigation domain), else the

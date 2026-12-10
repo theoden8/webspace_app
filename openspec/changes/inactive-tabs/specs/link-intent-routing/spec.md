@@ -374,7 +374,7 @@ The tab list SHALL offer "Move under..." on a tab row. It SHALL re-parent the ta
 
 ### Requirement: LIR-027 - Run A Tab As Another Site
 
-The tab list SHALL offer "Run as..." on a tab row, listing the sites that may host the tab's URL under LIR-019 plus the owner when the URL is inside the owner's navigation domain, with the current identity marked. Choosing another SHALL change the tab's host through the pure engine operation `TabLifecycleEngine.changeHost(...)`, which returns the updated tab list and the state key to drop.
+The tab list SHALL offer "Run as..." on a tab row, listing the sites that may host the tab's URL under LIR-019 plus the owner when the URL is inside the owner's navigation domain, with the current identity marked. Choosing another SHALL change the tab's host through the tab table's run-as step (`TabPlace.runAs`, then its flip `TabPlace.raFlip`), which writes the host, stops the tab following its opener so a reroute does not undo the choice, and removes the state file kept under the old host. Run as is offered only where tabs can run as another site (the container engine) and never under a locked kiosk shell.
 
 Changing the host SHALL drop the tab's state bytes and keep only its URL and title. Restored state carries the identity it was captured under: iOS and macOS `interactionState` holds form contents typed as the old identity, and Android's saved state holds its back stack and history, so restoring either into the new host's container would move one identity's data into another's. When the tab is active, the owner's slot SHALL be re-bound with the new host's identity, with no restore queued, under LIR-024's proxy rule. The tab's children SHALL keep their own hosts.
 

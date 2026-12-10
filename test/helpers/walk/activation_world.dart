@@ -272,6 +272,15 @@ final class Reroute extends SiteAction {
   String toString() => site == 1 ? 'Reroute()' : 'Reroute(site: $site)';
 }
 
+/// The user runs site 1's link tab as site [host] (LIR-027): a tab
+/// running as another site moves to its route, as a reroute's does.
+final class RunAs extends SiteAction {
+  const RunAs({this.host = 3});
+  final int host;
+  @override
+  String toString() => 'RunAs(host: $host)';
+}
+
 /// The platform answers the call at [pick] among those waiting, taken
 /// modulo their number, so the next action lands when the work in flight
 /// has moved on by one reply.
@@ -685,6 +694,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
         SiteTab(url: link, homeUrl: link, openerSiteId: first.siteId),
       ]);
       _linkTab = first.tabs.length;
+      _linkTabId = first.tabs.last.id;
     }
     if (spaces case final named?) {
       SharedPreferences.setMockInitialValues({});
@@ -840,6 +850,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
   /// The link tab's number in site 1's list, as the model numbers its tabs
   /// by first sight in list order: the record `Links` holds.
   int? _linkTab;
+  TabId? _linkTabId;
 
   /// The tables the frame check holds each step's changes to, the code's
   /// unless a planted mistake's ([frameMistake]).
@@ -1193,7 +1204,9 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     }
     // The rebind's rebuild is the frame that builds the webview, and so is
     // a reroute's that keeps the slot loaded.
-    if (step == ActivationStep.tabRebind || step == ActivationStep.rerouteFlip) {
+    if (step == ActivationStep.tabRebind ||
+        step == ActivationStep.rerouteFlip ||
+        step == ActivationStep.runAsFlip) {
       // The rebind binds its site itself, in its turn: no frame of a let-go.
       // A table marks the site by its id.
       final id = switch (site) {
@@ -1427,7 +1440,8 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     OwnerRun() ||
     ChildTab() ||
     ParkChild() ||
-    Reroute() => false,
+    Reroute() ||
+    RunAs() => false,
     ArchiveSite() ||
     OpenArchive() ||
     Reply() ||
@@ -2127,6 +2141,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     ChildTab() => ActivationStep.childTab,
     ParkChild() => ActivationStep.parkChild,
     Reroute() => ActivationStep.reroute,
+    RunAs() => ActivationStep.runAs,
     // A move and a join are the environment's, a move into an archive the
     // model's setup, and the rest wait on the page.
     Move() ||
@@ -2835,6 +2850,17 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
           }
           _track(_commit(const SiteSettingsClosed()));
         }
+      case RunAs(:final host):
+        if (_linkTabId case final tab? when rehosts) {
+          final owner = sites.models.first;
+          final runs = [
+            for (final m in sites.models)
+              if (_siteNumber(m) == host) m,
+          ];
+          if (runs.isNotEmpty) {
+            _track(tabs.runAs(owner, tabId: tab, host: runs.first));
+          }
+        }
       // An open waits on the archive's storage, which formal/
       // archive_transfer.tla holds, and lands its sites as the model's
       // `Join` steps, which the replay holds.
@@ -2942,7 +2968,8 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
           CloseArchive() ||
           Delete() ||
           ImportBackup() ||
-          Reroute():
+          Reroute() ||
+          RunAs():
         start(action);
       case Reply(:final pick):
         final waiting = gate.pending.length;
