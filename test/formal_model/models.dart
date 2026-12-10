@@ -1275,15 +1275,21 @@ String _armsInd(
     '    BY <1>2 DEF Good, IndInv, Fresh, Flows',
     for (final (n, a) in arms.indexed) ...[
       '  <1>${n + 4}. CASE ${a.tla}',
-      if (a.spawns)
+      if (a.spawns) ...[
+        // Under the step's quantifier every split obligation below would
+        // reason through it: fix its witness once, and split from that.
+        if (a.picked case final p?) ...[
+          '    <2>9. PICK ${p.binds} : ${p.body}',
+          '      BY ONLY <1>${n + 4}',
+        ],
         ..._rowsInd(
           s,
-          arm: n + 4,
+          arm: a.picked == null ? '<1>${n + 4}' : '<2>9',
           places: places,
           footprint: footprint,
           held: held,
-        )
-      else
+        ),
+      ] else
         '    BY <1>${n + 4}, <1>3, NoFlowPc DEF ${['Good', 'IndInv', 'FlowsOK', 'Fresh', 'Inv_Places', 'Flows', 'Did', ..._operators(s)].join(', ')}',
     ],
     '  <1> QED',
@@ -1300,7 +1306,7 @@ String _armsInd(
 /// place outside every held place then needs no record updates unfolded.
 List<String> _rowsInd(
   Step<Object?, Enum> s, {
-  required int arm,
+  required String arm,
   required List<String> places,
   required Footprint footprint,
   required Set<String> held,
@@ -1340,13 +1346,13 @@ List<String> _rowsInd(
   ];
   return [
     '    <2>0. Starts',
-    '      BY ONLY <1>$arm',
+    '      BY ONLY $arm',
     "    <2>1. inputs' \\in Nat /\\ inputs <= inputs' /\\ f <= inputs'",
     '      BY ONLY <1>0, <2>0, <1>3 DEF IndInv, Starts',
     "    <2>2. DOMAIN fl' = Flows",
-    '      BY ONLY <1>0, <1>$arm DEF IndInv, FlowsOK, Flows',
+    '      BY ONLY <1>0, $arm DEF IndInv, FlowsOK, Flows',
     '    <2>4. UNCHANGED << ${frame.join(', ')} >>',
-    '      BY ONLY <1>$arm',
+    '      BY ONLY $arm',
     '    <2>5. DOMAIN NoFlow = $fields /\\ NoFlow.pc = "done"',
     '      BY ONLY DEF NoFlow',
     '    <2>3. \\A g \\in Flows :',
@@ -1374,13 +1380,13 @@ List<String> _rowsInd(
       '      <3>${n + 1}. CASE $c',
       if (n == 2) ...[
         '        <4>0. fl\'[g] = fl[g]',
-        '          BY ONLY <3>0, <3>${n + 1}, <1>$arm',
+        '          BY ONLY <3>0, <3>${n + 1}, $arm',
       ],
       '        <4>1. ${claims[0]}',
       if (n == 2)
         '          BY ONLY <3>0, <4>0'
       else
-        '          BY ONLY <3>0, <3>${n + 1}, <1>$arm, <1>3',
+        '          BY ONLY <3>0, <3>${n + 1}, $arm, <1>3',
       '        <4>2. ${claims[1]}',
       if (n == 0)
         '          BY ONLY <3>5, <3>1, <2>1'
@@ -1390,18 +1396,18 @@ List<String> _rowsInd(
         '          BY ONLY <3>5, <4>0, <2>1',
       if (n < 2) ...[
         '        <4>4. fl\'[g].pc \\in {${[for (final p in next) '"$p"'].join(', ')}}',
-        '          BY ONLY <3>0, <3>${n + 1}, <1>$arm, <1>3',
+        '          BY ONLY <3>0, <3>${n + 1}, $arm, <1>3',
         '        <4>5.',
         for (final p in claims.skip(2)) '            /\\ ($p)',
         if (next.intersection(held).isEmpty)
           '          BY ONLY <4>4'
         else
-          '          BY ONLY <4>4, <3>0, <3>${n + 1}, <1>$arm, <1>0, <1>3 DEF ${['Good', 'Did', ..._operators(s)].join(', ')}',
+          '          BY ONLY <4>4, <3>0, <3>${n + 1}, $arm, <1>0, <1>3 DEF ${['Good', 'Did', ..._operators(s)].join(', ')}',
       ] else ...[
         '        <4>5.',
         for (final p in claims.skip(2)) '            /\\ ($p)',
         if (changesHeld)
-          '          BY ONLY <4>0, <3>0, <1>$arm, <1>0 DEF ${['Good', 'Did', ..._operators(s)].join(', ')}'
+          '          BY ONLY <4>0, <3>0, $arm, <1>0 DEF ${['Good', 'Did', ..._operators(s)].join(', ')}'
         else
           '          BY ONLY <4>0, <3>0, <2>4',
       ],
