@@ -980,7 +980,7 @@ jobs:
   build-apple:
     name: Build iOS & macOS
     timeout-minutes: ${{ needs.plan.outputs.integration == 'true' && 300 || 90 }}
-    runs-on: macos-latest
+    runs-on: xcode-27
     needs: plan
     if: needs.plan.outputs.apple == 'true'
     steps:
@@ -1008,6 +1008,7 @@ jobs:
             build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
           app=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
           test -d "$app"
+          bash scripts/apple_sdk.sh check "$app"
           node tool/check_artifact_licences.js "$app"
           mkdir -p build/ios/ipa/Payload
           ditto "$app" build/ios/ipa/Payload/Runner.app
@@ -1618,7 +1619,7 @@ jobs:
   screenshots-ios:
     name: Screenshots (${{ matrix.device }})
     timeout-minutes: 90
-    runs-on: macos-latest
+    runs-on: xcode-27
     needs: plan
     if: needs.plan.outputs.screenshots == 'true'
     strategy:
@@ -1719,7 +1720,7 @@ jobs:
   screenshots-macos:
     name: Screenshots (macOS)
     timeout-minutes: 90
-    runs-on: macos-latest
+    runs-on: xcode-27
     needs: plan
     if: needs.plan.outputs.screenshots == 'true'
     steps:

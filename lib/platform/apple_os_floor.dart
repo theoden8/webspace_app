@@ -3,7 +3,7 @@ import 'package:webspace/platform/host_platform.dart';
 
 /// The Apple OS a fork feature needs: the fork writes it behind
 /// `#available(iOS x, macOS y, *)` and silently no-ops below it, while the
-/// app's deployment floors are iOS 15 and macOS 11.
+/// app's deployment floors are iOS 15 and macOS 12.
 enum AppleOsFloor {
   /// Per-site containers (`WKWebsiteDataStore(forIdentifier:)`) and per-site
   /// proxies (`proxyConfigurations`).

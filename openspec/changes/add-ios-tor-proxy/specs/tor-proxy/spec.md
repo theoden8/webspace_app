@@ -335,10 +335,11 @@ each pluggable transport are loopback listeners, and the App Sandbox refuses
 its control port opens. The tier builds Debug only, so Release is held by
 `test/js/macos_store_declarations.test.js` (BUG-013 attempt 13).
 
-The macOS floor moves with the pod. `Tor` is a macOS 11 pod, so
+The macOS floor is at least the pod's. `Tor` is a macOS 11 pod, and the
+Xcode 27 toolchain the iOS build needs builds for macOS 12 or later, so
 `platform :osx`, `MACOSX_DEPLOYMENT_TARGET` and the
-`LSMinimumSystemVersion` that derives from it are 11.0, and macOS 10.15
-is no longer a supported floor — state it in the listing
+`LSMinimumSystemVersion` that derives from it are 12.0, and macOS 10.15
+and 11 are no longer supported floors — state it in the listing
 ([docs/releasing-macos.md](../../../../../docs/releasing-macos.md)).
 
 #### Scenario: Tor is offered with developer mode off

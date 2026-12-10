@@ -296,14 +296,16 @@ test('macOS carries the same pinned runtime as iOS', () => {
       `${rel} must take IPtProxy from go/iptproxy`);
   }
 
-  // The Tor pod is a macOS 11 pod; anything lower does not install, and a
-  // project floor below the Podfile's links a module built for a newer OS
-  // than the target it lands in.
-  assert.match(macPods, /platform :osx, '11\.0'/,
-    'macos/Podfile must declare the floor the Tor pod needs');
+  // The Tor pod is a macOS 11 pod and Xcode 27 builds for macOS 12 or later,
+  // so the floor is 12.0; a project floor other than the Podfile's links a
+  // module built for one OS into a target for another.
+  const floor = (macPods.match(/^platform :osx, '(\d+\.\d+)'$/m) || [])[1];
+  assert.ok(floor && Number(floor) >= 12, `macos/Podfile declares macOS ${floor}; Xcode 27 builds for 12.0 or later`);
   const macPbx = read('macos/Runner.xcodeproj/project.pbxproj');
-  assert.ok(!/MACOSX_DEPLOYMENT_TARGET = 10\.15/.test(macPbx),
-    'a target still sits below the Podfile floor');
+  const targets = [...macPbx.matchAll(/MACOSX_DEPLOYMENT_TARGET = ([\d.]+);/g)].map((m) => m[1]);
+  assert.ok(targets.length > 0, 'the macOS project names its deployment targets');
+  assert.deepEqual([...new Set(targets)], [floor],
+    'every macOS target sits at the Podfile floor');
 
   // Availability is capability; developer mode is permission, and it lives
   // on TorService. Conflating them is what TOR-007 says not to do.

@@ -200,12 +200,12 @@ launch. Until then passkeys do nothing on macOS: WebKit refuses every site.
 
 ## Known limits to state in the listing
 
-- The floor is macOS 11 (Big Sur). It rose from 10.15 when the embedded
-  Tor runtime came to macOS (TOR-007): the `Tor` pod is a macOS 11 pod, so
-  `platform :osx` and `MACOSX_DEPLOYMENT_TARGET` are 11.0 and
-  `LSMinimumSystemVersion` follows them (it is
-  `$(MACOSX_DEPLOYMENT_TARGET)`). The ShareExtension already required 11.0,
-  so a Catalina user was getting a partial app before this.
+- The floor is macOS 12 (Monterey): the oldest Xcode 27 builds for, and
+  Xcode 27 is what App Store Connect requires of the iOS build (ITMS-90725),
+  which shares the toolchain. It was 11 (Big Sur), the `Tor` pod's floor
+  (TOR-007), and 10.15 before Tor came to macOS. `platform :osx` and
+  `MACOSX_DEPLOYMENT_TARGET` are 12.0 and `LSMinimumSystemVersion` follows
+  them (it is `$(MACOSX_DEPLOYMENT_TARGET)`).
 - Per-site containers and per-site proxy need macOS 14 (probed at runtime
   by `appleOsMeetsFloor`). On 11 to 13 the app falls back to the legacy
   cookie-isolation engine, where sites sharing a base domain cannot load at

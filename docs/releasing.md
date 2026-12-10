@@ -73,6 +73,17 @@ that adds a pref or a site field without it.
   To retake only the screenshots, run Build and Test by hand with
   `screenshots_only`.
 
+## The iOS upload
+
+App Store Connect takes only a build made with the iOS SDK
+`scripts/apple_sdk.sh` names as `ios_sdk_floor` (ITMS-90725); the SDK is the
+one of the Xcode that archives, so update Xcode on the machine that uploads.
+CI selects its Xcode by the same floor. Before uploading:
+
+```bash
+bash scripts/apple_sdk.sh check build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+```
+
 ## Tagging
 
 Squash-merge, then tag the squash commit on master and push the tag:

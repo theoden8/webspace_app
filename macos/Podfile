@@ -1,8 +1,7 @@
 require 'fileutils'
-# 11.0, not 10.15: the Tor pod's floor (TOR-007). It moved when Tor came to
-# macOS, so a Catalina machine no longer gets the app at all — the shipped
-# ShareExtension already required 11.0, so that half was moot there anyway.
-platform :osx, '11.0'
+# 12.0: the oldest macOS Xcode 27 builds for, and Xcode 27 is what iOS needs
+# (ITMS-90725). It was 11.0, the Tor pod's floor (TOR-007), and 10.15 before.
+platform :osx, '12.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -85,10 +84,17 @@ target 'Runner' do
 end
 
 post_install do |installer|
+  # Every pod at least at the app's floor, as in ios/Podfile.
+  macos_floor = Gem::Version.new(installer.aggregate_targets.first.platform.deployment_target.to_s)
   installer.pods_project.targets.each do |target|
     flutter_additional_macos_build_settings(target)
 
     target.build_configurations.each do |config|
+      pod_target = config.build_settings['MACOSX_DEPLOYMENT_TARGET']
+      if pod_target && Gem::Version.new(pod_target) < macos_floor
+        config.build_settings['MACOSX_DEPLOYMENT_TARGET'] = macos_floor.to_s
+      end
+
       # See ios/Podfile for the rationale — objective_c.framework
       # has no dSYM, so emit debug info inline in the pod binaries
       # instead of expecting separate dSYMs in the archive.
