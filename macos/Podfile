@@ -1,8 +1,7 @@
 require 'fileutils'
-# 11.0, not 10.15: the Tor pod's floor (TOR-007). It moved when Tor came to
-# macOS, so a Catalina machine no longer gets the app at all — the shipped
-# ShareExtension already required 11.0, so that half was moot there anyway.
-platform :osx, '11.0'
+# 12.0: the oldest macOS Xcode 27 builds for, and Xcode 27 is what iOS needs
+# (ITMS-90725). It was 11.0, the Tor pod's floor (TOR-007), and 10.15 before.
+platform :osx, '12.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
