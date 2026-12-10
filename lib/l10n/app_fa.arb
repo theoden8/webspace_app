@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "خواندن فایل ناموفق بود",
   "addSiteImportFailed": "وارد کردن فایل ناموفق بود: {error}",
-  "addSiteScreenTitle": "افزودن سایت",
   "addSiteEnterUrlLabel": "URL را وارد کنید",
   "addSiteAddFromQr": "افزودن از کد QR",
   "addSiteImportFileButton": "وارد کردن فایل",

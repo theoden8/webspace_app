@@ -248,10 +248,11 @@ a new site from a decoded payload.
 
 #### Scenario: QR icon on the URL field
 
-**Given** the user opens "Add new site"
-**When** the screen builds
-**Then** the URL `TextField`'s suffix icon is `Icons.qr_code_scanner`
-with tooltip "Add from QR code"
+**Given** the user opens the add-site line
+**When** it holds no address it can add
+**Then** the URL `TextField`'s suffix holds `Icons.qr_code_scanner`
+with tooltip "Add from QR code" (EDIT-013 puts the Add button in its
+place while it holds one)
 
 #### Scenario: Scanner on Android/iOS, paste-fallback elsewhere
 
@@ -320,10 +321,11 @@ site's URL, its display name, its proxy, and the state of every per-site
 protection. The receiver SHALL NOT create a site from one until the user
 has seen those choices and accepted them.
 
-The gate SHALL live in `_addSite`'s `qrSettings` branch so that **both**
+The gate SHALL live in `SiteEditingController.add`'s `qrSettings` branch so that **both**
 entry points cross it: the in-app scanner / paste dialog
-(`AddSiteScreen._addByQr` → `showSiteSettingsQrApplyDialog`) and the
-`webspace://qr/` deep link handled by `_handleShareIntent`. The dialog
+(`AddSiteLine._addByQr` → `showSiteSettingsQrApplyDialog`) and the
+`webspace://qr/` deep link handled by `_handleShareIntent`, which goes to
+the review with no line (`SiteEditingController.addFromLink`). The dialog
 SHALL show the payload's `initUrl`, its `name`, its proxy address when the
 payload sets a non-DEFAULT proxy, the protections the payload switches off
 (Tracking Protection, ClearURLs, DNS Blocklist, Content Blocker, LocalCDN,
@@ -363,7 +365,7 @@ deep links along with every other inbound URL.
 **And** another app opens `webspace://qr/site/v1/<payload>` where the
 payload sets `trackingProtectionEnabled: false` and a SOCKS5 proxy
 **When** `_handleShareIntent` decodes it and calls
-`_addSite(deepLinkQrSettings: decoded)`
+`addFromLink(decoded)`
 **Then** a review dialog is shown naming the URL, the name, the proxy
 address, and "Tracking Protection" as a protection being turned off
 **And** no `WebViewModel` exists until the user accepts

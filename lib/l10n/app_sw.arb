@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Imeshindwa kusoma faili",
   "addSiteImportFailed": "Imeshindwa kuleta faili: {error}",
-  "addSiteScreenTitle": "Ongeza Tovuti",
   "addSiteEnterUrlLabel": "Weka URL",
   "addSiteAddFromQr": "Ongeza kutoka msimbo wa QR",
   "addSiteImportFileButton": "Leta Faili",

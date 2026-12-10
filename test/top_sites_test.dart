@@ -384,22 +384,26 @@ void main() {
       expect(outbound.requested, isEmpty);
     });
 
-    group('the add-site screen\'s offer (SUGGEST-012)', () {
+    group('the add-site line\'s offer (SUGGEST-012)', () {
       tearDown(() => AppPref.topSitesOffer.set(true));
 
       Future<AppLocalizations> open(WidgetTester tester) async {
         await tester.runAsync(TopSitesService.instance.load);
         await pumpLocalized(
           tester,
-          home: AddSiteScreen(
-            existingUrls: const [],
+          home: Scaffold(
+            body: AddSiteLine(
+              existingUrls: const [],
+              onDone: (_) {},
+              onCancel: null,
+            ),
           ),
         );
         // The read finished in the real zone, so the screen hears of it
         // there: let it run, then build the frame it asks for.
         await tester.runAsync(() => Future<void>.delayed(Duration.zero));
         await tester.pump();
-        return AppLocalizations.of(tester.element(find.byType(AddSiteScreen)));
+        return AppLocalizations.of(tester.element(find.byType(AddSiteLine)));
       }
 
       testWidgets('a new user is offered the list and downloads it there',
@@ -511,8 +515,12 @@ void main() {
         (tester) async {
       await pumpLocalized(
         tester,
-        home: AddSiteScreen(
-          existingUrls: const ['https://www.github.com/'],
+        home: Scaffold(
+          body: AddSiteLine(
+            existingUrls: const ['https://www.github.com/'],
+            onDone: (_) {},
+            onCancel: null,
+          ),
         ),
       );
       await tester.enterText(find.byType(TextField).first, 'gi');
@@ -534,8 +542,12 @@ void main() {
     testWidgets('one character offers nothing', (tester) async {
       await pumpLocalized(
         tester,
-        home: AddSiteScreen(
-          existingUrls: const [],
+        home: Scaffold(
+          body: AddSiteLine(
+            existingUrls: const [],
+            onDone: (_) {},
+            onCancel: null,
+          ),
         ),
       );
       await tester.enterText(find.byType(TextField).first, 'g');

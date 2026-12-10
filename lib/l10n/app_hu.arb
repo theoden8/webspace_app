@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Nem sikerült beolvasni a fájlt",
   "addSiteImportFailed": "Nem sikerült importálni a fájlt: {error}",
-  "addSiteScreenTitle": "Webhely hozzáadása",
   "addSiteEnterUrlLabel": "Adjon meg URL-t",
   "addSiteAddFromQr": "Hozzáadás QR-kódból",
   "addSiteImportFileButton": "Fájl importálása",

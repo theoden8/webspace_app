@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "ഫയൽ വായിക്കുന്നതിൽ പരാജയപ്പെട്ടു",
   "addSiteImportFailed": "ഫയൽ ഇറക്കുമതി ചെയ്യുന്നതിൽ പരാജയപ്പെട്ടു: {error}",
-  "addSiteScreenTitle": "സൈറ്റ് ചേർക്കുക",
   "addSiteEnterUrlLabel": "URL നൽകുക",
   "addSiteAddFromQr": "QR കോഡിൽ നിന്ന് ചേർക്കുക",
   "addSiteImportFileButton": "ഫയൽ ഇറക്കുമതി ചെയ്യുക",

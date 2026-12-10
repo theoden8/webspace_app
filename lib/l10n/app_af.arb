@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Kon nie lêer lees nie",
   "addSiteImportFailed": "Kon nie lêer invoer nie: {error}",
-  "addSiteScreenTitle": "Voeg webwerf by",
   "addSiteEnterUrlLabel": "Voer URL in",
   "addSiteAddFromQr": "Voeg by vanaf QR-kode",
   "addSiteImportFileButton": "Voer lêer in",

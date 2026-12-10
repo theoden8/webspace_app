@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Nepodařilo se přečíst soubor",
   "addSiteImportFailed": "Nepodařilo se importovat soubor: {error}",
-  "addSiteScreenTitle": "Přidat stránku",
   "addSiteEnterUrlLabel": "Zadejte URL",
   "addSiteAddFromQr": "Přidat z QR kódu",
   "addSiteImportFileButton": "Importovat soubor",

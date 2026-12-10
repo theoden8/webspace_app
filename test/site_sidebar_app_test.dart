@@ -402,6 +402,9 @@ void main() {
       matching: find.text('Add Site'),
     ));
     await settleRealApp(tester);
+    expect(docked(SiteSidebar), findsWidgets,
+        reason: 'a wide window\'s sidebar covers no part of the line');
+    expect(find.byType(SidebarRail), findsNothing);
     await tester.enterText(
       find.descendant(
         of: find.byType(AddSiteLine),
@@ -421,6 +424,36 @@ void main() {
     expect(added, hasLength(1),
         reason: 'the site joins the webspace it was added from');
     expect(saved.singleWhere((w) => w.id == personal.id).siteIds, isEmpty);
+  });
+
+  testWidgets('EDIT-014 on a phone the rail docks beside the add-site line '
+      'only while it is open', (tester) async {
+    final docs = withTabs('Docs', titles: ['Q3 plan']);
+    final work = Webspace(name: 'Work', siteIds: [docs.siteId]);
+    setViewSize(tester, size: phone);
+    await pumpRealApp(
+      tester,
+      sites: [docs],
+      webspaces: [work],
+      prefs: {'siteNavigation': 'sidebar', 'sidebarState': 'hidden'},
+    );
+    await openWebspace(tester, name: 'Work');
+    // Picking a webspace in the legacy list opens its sidebar; hide it.
+    await AppPref.sidebarState.set('hidden');
+    await settleRealApp(tester);
+    expect(find.byType(SidebarRail), findsNothing);
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await settleRealApp(tester);
+    expect(find.byType(AddSiteLine), findsOneWidget);
+    expect(find.byType(SidebarRail), findsOneWidget);
+    expect(AppPref.sidebarState.value, 'hidden',
+        reason: 'the rail is the line\'s, not a change of the sidebar');
+
+    await tester.tap(find.byTooltip('Cancel'));
+    await settleRealApp(tester);
+    expect(find.byType(AddSiteLine), findsNothing);
+    expect(find.byType(SidebarRail), findsNothing);
   });
 
   testWidgets('TAB-033: a narrow window shows the rail and keeps the state; '

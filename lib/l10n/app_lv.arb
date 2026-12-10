@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Neizdevās nolasīt failu",
   "addSiteImportFailed": "Neizdevās importēt failu: {error}",
-  "addSiteScreenTitle": "Pievienot vietni",
   "addSiteEnterUrlLabel": "Ievadiet URL",
   "addSiteAddFromQr": "Pievienot no QR koda",
   "addSiteImportFileButton": "Importēt failu",

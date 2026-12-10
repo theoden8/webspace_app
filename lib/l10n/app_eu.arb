@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Ezin izan da fitxategia irakurri",
   "addSiteImportFailed": "Ezin izan da fitxategia inportatu: {error}",
-  "addSiteScreenTitle": "Gehitu gunea",
   "addSiteEnterUrlLabel": "Sartu URLa",
   "addSiteAddFromQr": "Gehitu QR kodetik",
   "addSiteImportFileButton": "Inportatu fitxategia",

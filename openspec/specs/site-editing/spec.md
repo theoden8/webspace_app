@@ -330,8 +330,15 @@ site and creating a webspace, and Add Site SHALL turn the home's search field
 into the line; a folder's add button SHALL open the line under the folder's
 title. The new site SHALL join the named webspace whose folder it was added
 from, at its end, or none from the home screen or "All", and not the selected
-webspace otherwise. In Legacy design, the line SHALL open on the Add Site
-screen and the new site SHALL join the selected webspace, as before.
+webspace otherwise. Add Site in the site drawer, in the sidebar and on the
+Legacy design's list SHALL close the drawer and open the same line in the
+page's bottom slot, where the URL bar sits, above the keyboard, its
+suggestions opening up over the page; while the line is open it SHALL stand in
+for the URL bar and the list's add button, and Back SHALL close it before
+anything under it. No screen of its own SHALL
+remain. A site added from the
+drawer or the sidebar SHALL join the webspace they list; in Legacy design, the
+selected webspace, as before.
 
 #### Scenario: Add a site from the home screen
 
@@ -352,6 +359,59 @@ screen and the new site SHALL join the selected webspace, as before.
 **Given** Alternative design is on, with the sidebar listing the Work webspace
 **When** the user taps the sidebar's Add Site button and adds a site on its line
 **Then** the new site is in Work and in no other named webspace
+
+#### Scenario: Add a site from the drawer over a site
+
+**Given** a site is on screen with the URL bar on
+**When** the user opens the drawer and taps Add Site
+**Then** the drawer closes and the line opens at the bottom of the page in place of the URL bar
+**And** closing the line, with its close button or Back, brings the URL bar back
+
+#### Scenario: Add a site from the Legacy list
+
+**Given** Legacy design is on and the Work webspace is selected
+**When** the user taps the list's add button and adds a site on the line
+**Then** the line opened at the bottom of the page, with no screen of its own
+**And** the new site is in Work
+
+### Requirement: EDIT-013 - The Address Line Has an Add Button
+
+While the add-site line holds an address it can add (a dotted host name, an IP
+address or localhost, not a site already added), an Add button SHALL take the
+place of the QR and file buttons at the line's end, and tapping it SHALL add
+the address, with the keyboard up or put away. When the line holds nothing it
+can add, the QR and file buttons SHALL be back.
+
+#### Scenario: Add with the keyboard put away
+
+**Given** the user typed `example.com` on the line and put the keyboard away
+**When** the user taps the Add button at the line's end
+**Then** the site `https://example.com` is added
+
+#### Scenario: Nothing to add
+
+**Given** the line holds a site already added, a single word, or nothing
+**Then** it shows the QR and file buttons and no Add button
+
+### Requirement: EDIT-014 - The Rail Beside the Line on a Phone
+
+On a narrow window with the sidebar in use, its rail SHALL dock beside the
+add-site line while the line is open, whatever the sidebar's state, and the
+sidebar SHALL be as it was once the line closes. A wide window's sidebar covers
+no part of the line and SHALL stay as it was.
+
+#### Scenario: The rail beside the line on a phone
+
+**Given** a phone with the sidebar in use and hidden
+**When** the user opens the add-site line
+**Then** the sidebar's rail docks beside the page while the line is open
+**And** once the line closes the sidebar is hidden again
+
+#### Scenario: A wide window's sidebar stays
+
+**Given** a wide window with the sidebar open
+**When** the user taps the sidebar's Add Site
+**Then** the line opens at the bottom of the page and the sidebar stays open
 
 ---
 

@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "ไม่สามารถอ่านไฟล์ได้",
   "addSiteImportFailed": "ไม่สามารถนำเข้าไฟล์: {error}",
-  "addSiteScreenTitle": "เพิ่มเว็บไซต์",
   "addSiteEnterUrlLabel": "ป้อน URL",
   "addSiteAddFromQr": "เพิ่มจากรหัส QR",
   "addSiteImportFileButton": "นำเข้าไฟล์",

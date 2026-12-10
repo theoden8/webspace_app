@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "파일을 읽지 못했습니다",
   "addSiteImportFailed": "파일을 가져오지 못했습니다: {error}",
-  "addSiteScreenTitle": "사이트 추가",
   "addSiteEnterUrlLabel": "URL 입력",
   "addSiteAddFromQr": "QR 코드로 추가",
   "addSiteImportFileButton": "파일 가져오기",

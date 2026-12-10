@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Citirea fișierului a eșuat",
   "addSiteImportFailed": "Importul fișierului a eșuat: {error}",
-  "addSiteScreenTitle": "Adaugă site",
   "addSiteEnterUrlLabel": "Introdu URL",
   "addSiteAddFromQr": "Adaugă din cod QR",
   "addSiteImportFileButton": "Importă fișier",

@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Αποτυχία ανάγνωσης αρχείου",
   "addSiteImportFailed": "Αποτυχία εισαγωγής αρχείου: {error}",
-  "addSiteScreenTitle": "Προσθήκη ιστότοπου",
   "addSiteEnterUrlLabel": "Εισαγωγή URL",
   "addSiteAddFromQr": "Προσθήκη από κωδικό QR",
   "addSiteImportFileButton": "Εισαγωγή αρχείου",

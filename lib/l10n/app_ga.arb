@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Theip ar an gcomhad a léamh",
   "addSiteImportFailed": "Theip ar an gcomhad a iompórtáil: {error}",
-  "addSiteScreenTitle": "Cuir Suíomh Leis",
   "addSiteEnterUrlLabel": "Iontráil URL",
   "addSiteAddFromQr": "Cuir leis ó chód QR",
   "addSiteImportFileButton": "Iompórtáil Comhad",

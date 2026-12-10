@@ -62,6 +62,8 @@ import 'package:webspace/screens/app_settings.dart';
 import 'package:webspace/screens/block_stats.dart';
 import 'package:webspace/screens/inappbrowser.dart';
 import 'package:webspace/screens/webspaces_list.dart';
+import 'package:webspace/screens/add_site.dart' show AddSiteLine;
+import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/screens/webspace_library.dart';
 import 'package:webspace/services/tab_bar_corner.dart';
 import 'package:webspace/widgets/tab_bar_corner_button.dart';
@@ -294,6 +296,10 @@ class _WebSpacePageState extends State<WebSpacePage>
   );
 
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// The add-site line open in the input bar's slot, and the webspace the
+  /// site it adds joins.
+  ({WebspaceId? into})? _addingSite;
 
   final _siteSettingsGuard = ReentryGuard();
   /// iOS reports one long press from two recognizers; one sheet answers it.
@@ -1085,6 +1091,7 @@ class _WebSpacePageState extends State<WebSpacePage>
   /// Build the URL bar and find toolbar, placed in the body so that
   /// resizeToAvoidBottomInset keeps them above the keyboard.
   Widget? _buildInputBar() {
+    if (_addingSite case final adding?) return _addSiteBar(adding);
     final model = _sites.shown;
     if (_fullscreen.active || model == null) return null;
     final hasUrlBar = AppPref.showUrlBar.value;
@@ -1122,6 +1129,44 @@ class _WebSpacePageState extends State<WebSpacePage>
             onUrlSubmitted: (url) => _links.openTypedAddress(model, url: url),
           ),
       ],
+    );
+  }
+
+  /// Opens the add-site line in the input bar's slot, over the page or the
+  /// legacy list, for a site that joins [into] (EDIT-012).
+  void _addSite({required WebspaceId? into}) {
+    _sidebar.closeDrawer();
+    _scaffoldKey.currentState?.closeDrawer();
+    setState(() => _addingSite = (into: into));
+  }
+
+  void _stopAddingSite() => setState(() => _addingSite = null);
+
+  /// The add-site line where the URL bar sits, above the keyboard, its
+  /// suggestions opening up over the page.
+  Widget _addSiteBar(({WebspaceId? into}) adding) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.all(Spacing.sm),
+      decoration: BoxDecoration(
+        color: Chrome.bar(isDark: dark),
+        border: Border(
+          top: BorderSide(
+            color: Chrome.hairline(isDark: dark),
+            width: Chrome.hairlineWidth,
+          ),
+        ),
+      ),
+      child: AddSiteLine(
+        key: ValueKey(('add-site', adding.into)),
+        existingUrls: [for (final site in _sites.models) site.initUrl],
+        suggestionsOpen: OptionsViewOpenDirection.up,
+        onCancel: _stopAddingSite,
+        onDone: (site) {
+          _stopAddingSite();
+          unawaited(_editing.add(lineAddition(site, into: adding.into)));
+        },
+      ),
     );
   }
 
@@ -1515,9 +1560,11 @@ class _WebSpacePageState extends State<WebSpacePage>
       // On Android, always intercept back so the gesture only ever navigates
       // webview history (never exits the app). On other platforms, allow pop
       // only when no webview is visible.
-      canPop: hostIsAndroid ? false : !webviewIsVisible,
+      canPop: hostIsAndroid || _addingSite != null ? false : !webviewIsVisible,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
+        // The add-site line is Back's to close before anything under it.
+        if (_addingSite != null) return _stopAddingSite();
         // An open folder is Back's to close first, as on a phone's home
         // screen; only then does Back leave the library.
         if (!webviewIsVisible &&
@@ -1554,13 +1601,14 @@ class _WebSpacePageState extends State<WebSpacePage>
             ? (from, {required to}) =>
                 unawaited(_webspaces.reorderSite(from, newListIndex: to))
             : null,
-        onAddSite: () => unawaited(_editing.addSite()),
+        onAddSite: () => _addSite(into: _sites.selectedWebspaceId),
       ),
       body: _buildBodyWithBottomBar(),
-      floatingActionButton: _libraryDesign || webviewIsVisible ? null
+      floatingActionButton:
+          _libraryDesign || webviewIsVisible || _addingSite != null ? null
           : FloatingActionButton(
               tooltip: AppLocalizations.of(context).homeAddSite,
-              onPressed: () => unawaited(_editing.addSite()),
+              onPressed: () => _addSite(into: _sites.selectedWebspaceId),
               child: Icon(Icons.add),
             ),
       bottomNavigationBar: _buildSiteStrip(at: SiteStripEdge.bottom),
@@ -1836,7 +1884,7 @@ class _PageHost
 
   @override
   Future<void> addSiteFromQr(Map<String, dynamic> settings) =>
-      _s._editing.addSite(deepLinkQrSettings: settings);
+      _s._editing.addFromLink(settings);
 
   @override
   WebViewController? controllerOf(WebViewModel model) =>

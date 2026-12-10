@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Faili lugemine ebaõnnestus",
   "addSiteImportFailed": "Faili importimine ebaõnnestus: {error}",
-  "addSiteScreenTitle": "Lisa sait",
   "addSiteEnterUrlLabel": "Sisesta URL",
   "addSiteAddFromQr": "Lisa QR-koodist",
   "addSiteImportFileButton": "Impordi fail",

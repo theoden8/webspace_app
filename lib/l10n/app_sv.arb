@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Det gick inte att läsa filen",
   "addSiteImportFailed": "Det gick inte att importera filen: {error}",
-  "addSiteScreenTitle": "Lägg till webbplats",
   "addSiteEnterUrlLabel": "Ange URL",
   "addSiteAddFromQr": "Lägg till från QR-kod",
   "addSiteImportFileButton": "Importera fil",

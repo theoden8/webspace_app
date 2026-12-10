@@ -139,8 +139,7 @@ The setting is configuration: it is stored with the site, carried by a backup
 and by a shared site QR, and a stored value this build does not name follows
 the app.
 
-The app SHALL NOT offer a theme toggle in an app bar (the main page or the
-add-site screen). The app's own theme mode is set in App Settings >
+The app SHALL NOT offer a theme toggle in an app bar. The app's own theme mode is set in App Settings >
 Appearance.
 
 #### Scenario: A new site follows the app

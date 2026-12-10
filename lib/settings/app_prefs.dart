@@ -168,7 +168,7 @@ enum AppPref<T extends Object> {
   // a refresh within a month fetches only the top rows: storage for
   // bandwidth. Off: nothing is kept but the rows.
   topSitesKeepFilters('topSitesKeepFilters', section: PrefSection.behaviour, fallback: false),
-  // SUGGEST-012: the add-site screen offers the popular sites list until it
+  // SUGGEST-012: the add-site line offers the popular sites list until it
   // is downloaded or this offer is dismissed.
   topSitesOffer('topSitesOffer', section: PrefSection.behaviour, fallback: true);
 

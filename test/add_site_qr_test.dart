@@ -1,35 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:webspace/screens/add_site.dart';
 import 'package:webspace/services/site_settings_qr_codec.dart';
 
-import 'helpers/localized.dart';
-
-/// The Add site screen pushed over a page, as the app opens it; what it
-/// pops with.
-Future<List<Object?>> _open(WidgetTester tester) async {
-  final popped = <Object?>[];
-  await pumpLocalized(
-    tester,
-    home: Builder(
-      builder: (context) => TextButton(
-        onPressed: () async => popped.add(
-          await Navigator.of(context).push<Object?>(
-            MaterialPageRoute<Object?>(
-              builder: (_) => AddSiteScreen(
-                existingUrls: const [],
-              ),
-            ),
-          ),
-        ),
-        child: const Text('open'),
-      ),
-    ),
-  );
-  await tester.tap(find.text('open'));
-  await tester.pumpAndSettle();
-  return popped;
-}
+import 'helpers/add_site_line.dart';
 
 Finder get _paste => find.descendant(
   of: find.byType(AlertDialog),
@@ -44,7 +17,7 @@ void main() {
     'QR-006: the URL field\'s QR icon opens the paste dialog, with no '
     'camera on this platform',
     (tester) async {
-      await _open(tester);
+      await pumpAddSiteLine(tester);
       final icon = find.byTooltip('Add from QR code');
       expect(
         find.descendant(of: icon, matching: find.byIcon(Icons.qr_code_scanner)),
@@ -61,7 +34,7 @@ void main() {
     'QR-006: a value the codec rejects keeps the dialog open with the '
     'error under the field',
     (tester) async {
-      await _open(tester);
+      await pumpAddSiteLine(tester);
       await tester.tap(find.byTooltip('Add from QR code'));
       await tester.pumpAndSettle();
 
@@ -78,10 +51,10 @@ void main() {
   );
 
   testWidgets(
-    'QR-006: a valid code closes the dialog and the screen with what it '
+    'QR-006: a valid code closes the dialog and the line answers what it '
     'decoded',
     (tester) async {
-      final popped = await _open(tester);
+      final popped = await pumpAddSiteLine(tester);
       await tester.tap(find.byTooltip('Add from QR code'));
       await tester.pumpAndSettle();
 
@@ -91,8 +64,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsNothing);
-      expect(find.byType(AddSiteScreen), findsNothing);
-      expect(popped, [
+        expect(popped, [
         {
           'qrSettings': SiteSettingsQrCodec.decode(
             SiteSettingsQrCodec.encode(shared),

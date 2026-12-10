@@ -145,7 +145,7 @@ final List<GalleryCard> galleryCards = [
   GalleryCard(id: 'app-developer', label: 'Developer screen', fullBleed: true, builder: (c) => const AppDeveloperScreen()),
   GalleryCard(id: 'protection-report', label: 'Protection report screen', fullBleed: true, builder: _protectionReport),
   GalleryCard(id: 'protection-report-category', label: 'Protection report category', fullBleed: true, builder: _protectionCategory),
-  GalleryCard(id: 'add-site', label: 'Add site screen', fullBleed: true, builder: _addSite),
+  GalleryCard(id: 'add-site', label: 'Add site line', fullBleed: true, builder: _addSite),
   GalleryCard(id: 'unproxied-block', label: 'Blocked navigation interstitial', fullBleed: true, builder: _unproxiedBlock),
   GalleryCard(id: 'onion-block', label: 'Blocked onion address interstitial', fullBleed: true, builder: _onionBlock),
   GalleryCard(id: 'tabs-sheet', label: 'Tabs sheet', fullBleed: true, builder: _tabsSheet),
@@ -1107,8 +1107,22 @@ Widget _siteBehaviour(BuildContext _) {
   );
 }
 
-/// The real AddSiteScreen: the URL entry.
-Widget _addSite(BuildContext _) => AddSiteScreen(existingUrls: const []);
+/// The real AddSiteLine as the page shows it, in the URL bar's slot at the
+/// bottom, its suggestions opening up.
+Widget _addSite(BuildContext _) => Scaffold(
+      body: Column(children: [
+        const Spacer(),
+        Padding(
+          padding: const EdgeInsets.all(Spacing.sm),
+          child: AddSiteLine(
+            existingUrls: const [],
+            suggestionsOpen: OptionsViewOpenDirection.up,
+            onDone: (_) {},
+            onCancel: () {},
+          ),
+        ),
+      ]),
+    );
 
 /// The real per-site SettingsScreen, driven by a seeded WebViewModel. Every
 /// section is the app's own: privacy, proxy, capture permissions, scripts.

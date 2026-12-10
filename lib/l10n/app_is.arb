@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "Ekki tókst að lesa skrá",
   "addSiteImportFailed": "Ekki tókst að flytja inn skrá: {error}",
-  "addSiteScreenTitle": "Bæta við svæði",
   "addSiteEnterUrlLabel": "Sláðu inn URL",
   "addSiteAddFromQr": "Bæta við úr QR-kóða",
   "addSiteImportFileButton": "Flytja inn skrá",

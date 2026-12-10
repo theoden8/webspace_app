@@ -102,6 +102,7 @@ extension _PageNavigation on _WebSpacePageState {
         revealed: _fullscreen.navigationRevealed,
         narrowRail: _narrowRail,
         stripHidden: AppPref.siteStripHidden.value,
+        adding: _addingSite != null,
       ));
 
   /// Whether the site strip is on screen, at either edge (KIOSK-002: never
@@ -376,8 +377,7 @@ extension _PageNavigation on _WebSpacePageState {
         onChanged: (style) => unawaited(AppPref.sidebarStyle.set(style.name)),
       ),
       footer: AddSiteButton(
-        onAddSite: () =>
-            unawaited(_editing.addSite(into: _sites.selectedWebspaceId)),
+        onAddSite: () => _addSite(into: _sites.selectedWebspaceId),
       ),
       onCollapse: floating ? _putFloatAway : _sidebar.collapse,
       collapseTooltip: floating ? loc.sidebarPutAway : loc.sidebarCollapse,

@@ -176,7 +176,6 @@
   "linkHandlingHostnameHint": "example.com",
   "addSiteFileReadError": "ගොනුව කියවීමට අසමත් විය",
   "addSiteImportFailed": "ගොනුව ආයාත කිරීමට අසමත් විය: {error}",
-  "addSiteScreenTitle": "අඩවිය එක් කරන්න",
   "addSiteEnterUrlLabel": "URL ඇතුළත් කරන්න",
   "addSiteAddFromQr": "QR කේතයෙන් එක් කරන්න",
   "addSiteImportFileButton": "ගොනුව ආයාත කරන්න",

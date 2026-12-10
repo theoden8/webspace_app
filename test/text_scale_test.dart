@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/web_view_model.dart';
+import 'package:webspace/screens/add_site.dart' show AddSiteLine;
 import 'package:webspace/widgets/site_strip.dart';
 
 import 'helpers/real_app.dart';
@@ -83,8 +84,9 @@ void main() {
                 .openAppDrawerTooltip));
         expect(find.text('News'), findsWidgets);
         await tap(find.text(loc.homeAddSite.toString()));
-        expect(find.text(loc.addSiteScreenTitle.toString()), findsWidgets);
+        expect(find.byType(AddSiteLine), findsOneWidget);
         await back();
+        expect(find.byType(AddSiteLine), findsNothing);
       });
     }
   }

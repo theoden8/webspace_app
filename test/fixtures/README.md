@@ -78,7 +78,7 @@ This directory contains HTML test files for automated testing of WebSpace featur
   - NOTIF-003: Notification tap navigates back to originating site
   - NOTIF-005: Background-active delayed notifications (5s, 10s, 15s)
   - Edge cases: rapid fire, empty body, long text, denied permission
-- **Usage**: Import this file via "Import HTML file" on the Add Site screen, then use the buttons to exercise each notification requirement. Enable/disable the per-site notification toggle and background-active toggle to test different scenarios.
+- **Usage**: Import this file via "Import HTML file" on the add-site line, then use the buttons to exercise each notification requirement. Enable/disable the per-site notification toggle and background-active toggle to test different scenarios.
 - **Note**: This is for manual testing. The fixture logs all events with timestamps in an on-page log panel.
 
 ## Protected Content (DRM) Tests
@@ -95,7 +95,7 @@ This directory contains HTML test files for automated testing of WebSpace featur
   - Widevine probe (`com.widevine.alpha`) — fires the Allow/Block popup on
     first request, auto-run on page load to mimic a DRM player startup
   - ClearKey control (`org.w3.clearkey`) — should resolve with no popup
-- **Usage**: Import via "Import HTML file" on the Add Site screen (or host it
+- **Usage**: Import via "Import HTML file" on the add-site line (or host it
   and add the URL), then on Android:
   1. First load → expect the "Play protected content?" popup. Tap Allow → the
      Widevine result turns green and a CDM is created.
