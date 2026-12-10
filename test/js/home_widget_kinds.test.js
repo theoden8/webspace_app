@@ -64,3 +64,11 @@ test('HSW-009: the extension is embedded and shares the App Group', () => {
   assert.deepEqual(group('ios/HomeWidgets/HomeWidgets.entitlements'), group('ios/Runner/Runner.entitlements'));
   assert.ok(group('ios/Runner/Runner.entitlements').length > 0, 'the app has a group');
 });
+
+// HSW-008: the Kotlin reader's test runs in CI, beside the Dart and Swift
+// readers', or the shared fixture holds only two of the three.
+test('HSW-008: CI runs the Android JVM tests that read the shared fixture', () => {
+  assert.ok(exists('android/app/src/test/kotlin/org/codeberg/theoden8/webspace/homewidget/HomeWidgetSnapshotTest.kt'));
+  assert.match(read('.github/workflows/build-and-test.yml'), /\.\/gradlew :app:test\w*UnitTest/,
+    'the Android job runs the app\'s JVM tests');
+});
