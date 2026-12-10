@@ -74,7 +74,7 @@ test('the iOS build checks the app it built', () => {
 
 test('every job on the Apple toolchain runs on the runner image with Xcode at the floor', () => {
   const src = read(WORKFLOW);
-  const jobs = src.split(/\n(?=  [a-z][\w-]*:\n)/).filter((j) => j.includes('uses: ./.github/actions/apple-toolchain'));
+  const jobs = src.split(/\n(?= {2}[a-z][\w-]*:\n)/).filter((j) => j.includes('uses: ./.github/actions/apple-toolchain'));
   assert.ok(jobs.length > 0, `${WORKFLOW} has no job on the Apple toolchain`);
   for (const job of jobs) {
     const name = job.match(/^\s*([\w-]+):/)[1];
