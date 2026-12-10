@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "S-a închis „{title}”",
   "tabsUndoClose": "Anulează",
   "tabsWhereYouWere": "unde erai",
+  "tabsRunAs": "Rulează ca…",
   "tabsRunsAs": "ca {site}",
   "tabsLinkOutsideSite": "{host} aparține altui site, așa că se deschide peste acesta, nu într-o filă",
   "httpAuthTitle": "Autentificare",

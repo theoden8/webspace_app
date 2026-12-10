@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "“{title}” மூடப்பட்டது",
   "tabsUndoClose": "செயல்தவிர்",
   "tabsWhereYouWere": "நீங்கள் இருந்த இடம்",
+  "tabsRunAs": "ஆக இயக்கு…",
   "tabsRunsAs": "{site} ஆக",
   "tabsLinkOutsideSite": "{host} வேறு தளத்திற்கு உரியது, எனவே அது தாவலில் அல்லாமல் இந்தத் தளத்தின் மேல் திறக்கிறது",
   "httpAuthTitle": "உள்நுழைவு",

@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Aizvērts “{title}”",
   "tabsUndoClose": "Atsaukt",
   "tabsWhereYouWere": "kur bijāt",
+  "tabsRunAs": "Palaist kā…",
   "tabsRunsAs": "kā {site}",
   "tabsLinkOutsideSite": "{host} pieder citai vietnei, tāpēc tas tiek atvērts virs šīs, nevis cilnē",
   "httpAuthTitle": "Pierakstīšanās",

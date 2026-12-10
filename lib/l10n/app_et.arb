@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Suletud „{title}”",
   "tabsUndoClose": "Võta tagasi",
   "tabsWhereYouWere": "kus sa olid",
+  "tabsRunAs": "Käivita kui…",
   "tabsRunsAs": "saidina {site}",
   "tabsLinkOutsideSite": "{host} kuulub teisele saidile, seega avaneb see selle peal, mitte kaardil",
   "httpAuthTitle": "Sisselogimine",

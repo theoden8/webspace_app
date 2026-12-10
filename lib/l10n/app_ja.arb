@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "「{title}」を閉じました",
   "tabsUndoClose": "元に戻す",
   "tabsWhereYouWere": "元の場所",
+  "tabsRunAs": "別のサイトとして実行…",
   "tabsRunsAs": "{site} として",
   "tabsLinkOutsideSite": "{host} は別のサイトに属するため、タブではなくこのサイトの上に開きます",
   "httpAuthTitle": "サインイン",

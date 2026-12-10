@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "تم إغلاق «{title}»",
   "tabsUndoClose": "تراجع",
   "tabsWhereYouWere": "حيث كنت",
+  "tabsRunAs": "تشغيل باسم…",
   "tabsRunsAs": "بصفة {site}",
   "tabsLinkOutsideSite": "{host} يتبع موقعًا آخر، لذا يُفتح فوق هذا الموقع بدل أن يُفتح في لسان",
   "httpAuthTitle": "تسجيل الدخول",

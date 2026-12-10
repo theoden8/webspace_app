@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "„{title}“ lokað",
   "tabsUndoClose": "Afturkalla",
   "tabsWhereYouWere": "þar sem þú varst",
+  "tabsRunAs": "Keyra sem…",
   "tabsRunsAs": "sem {site}",
   "tabsLinkOutsideSite": "{host} tilheyrir öðru vefsvæði og opnast því ofan á þessu en ekki í flipa",
   "httpAuthTitle": "Innskráning",

@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Suljettu ”{title}”",
   "tabsUndoClose": "Kumoa",
   "tabsWhereYouWere": "missä olit",
+  "tabsRunAs": "Suorita sivustona…",
   "tabsRunsAs": "sivustona {site}",
   "tabsLinkOutsideSite": "{host} kuuluu toiseen sivustoon, joten se avautuu tämän päälle eikä välilehteen",
   "httpAuthTitle": "Kirjautuminen",

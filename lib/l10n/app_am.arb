@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "“{title}” ተዘግቷል",
   "tabsUndoClose": "ቀልብስ",
   "tabsWhereYouWere": "የነበሩበት",
+  "tabsRunAs": "እንደ… አሂድ",
   "tabsRunsAs": "እንደ {site}",
   "tabsLinkOutsideSite": "{host} የሌላ ጣቢያ ነው፤ ስለዚህ በትር ውስጥ ሳይሆን በዚህ ላይ ይከፈታል",
   "httpAuthTitle": "መግቢያ",

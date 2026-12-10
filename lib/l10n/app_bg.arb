@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Затворено „{title}“",
   "tabsUndoClose": "Отмяна",
   "tabsWhereYouWere": "където бяхте",
+  "tabsRunAs": "Изпълни като…",
   "tabsRunsAs": "като {site}",
   "tabsLinkOutsideSite": "{host} принадлежи на друг сайт, затова се отваря върху този, а не в раздел",
   "httpAuthTitle": "Вход",

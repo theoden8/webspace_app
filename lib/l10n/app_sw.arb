@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Imefungwa “{title}”",
   "tabsUndoClose": "Tendua",
   "tabsWhereYouWere": "ulipokuwa",
+  "tabsRunAs": "Endesha kama…",
   "tabsRunsAs": "kama {site}",
   "tabsLinkOutsideSite": "{host} ni ya tovuti nyingine, kwa hivyo hufunguliwa juu ya hii badala ya katika kichupo",
   "httpAuthTitle": "Ingia",

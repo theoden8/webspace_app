@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Wedi cau “{title}”",
   "tabsUndoClose": "Dadwneud",
   "tabsWhereYouWere": "lle'r oeddech chi",
+  "tabsRunAs": "Rhedeg fel…",
   "tabsRunsAs": "fel {site}",
   "tabsLinkOutsideSite": "Mae {host} yn perthyn i wefan arall, felly mae'n agor ar ben hon yn lle mewn tab",
   "httpAuthTitle": "Mewngofnodi",

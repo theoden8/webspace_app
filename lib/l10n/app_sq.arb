@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "U mbyll “{title}”",
   "tabsUndoClose": "Zhbëj",
   "tabsWhereYouWere": "ku ishit",
+  "tabsRunAs": "Ekzekuto si…",
   "tabsRunsAs": "si {site}",
   "tabsLinkOutsideSite": "{host} i përket një faqeje tjetër, prandaj hapet mbi këtë në vend të një skede",
   "httpAuthTitle": "Hyrje",

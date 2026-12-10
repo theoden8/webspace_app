@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "បានបិទ “{title}”",
   "tabsUndoClose": "មិនធ្វើវិញ",
   "tabsWhereYouWere": "កន្លែងដែលអ្នកនៅមុន",
+  "tabsRunAs": "ដំណើរការជា…",
   "tabsRunsAs": "ជា {site}",
   "tabsLinkOutsideSite": "{host} ជារបស់គេហទំព័រផ្សេង ដូច្នេះវាបើកនៅពីលើគេហទំព័រនេះ មិនមែនក្នុងផ្ទាំងទេ",
   "httpAuthTitle": "ចូលគណនី",

@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Zatvoreno „{title}”",
   "tabsUndoClose": "Poništi",
   "tabsWhereYouWere": "gdje ste bili",
+  "tabsRunAs": "Pokreni kao…",
   "tabsRunsAs": "kao {site}",
   "tabsLinkOutsideSite": "{host} pripada drugom sajtu, pa se otvara preko ovog umjesto u kartici",
   "httpAuthTitle": "Prijava",

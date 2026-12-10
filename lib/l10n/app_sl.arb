@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Zaprto »{title}«",
   "tabsUndoClose": "Razveljavi",
   "tabsWhereYouWere": "kjer ste bili",
+  "tabsRunAs": "Zaženi kot…",
   "tabsRunsAs": "kot {site}",
   "tabsLinkOutsideSite": "{host} pripada drugi strani, zato se odpre nad to namesto v zavihku",
   "httpAuthTitle": "Prijava",

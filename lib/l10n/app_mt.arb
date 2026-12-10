@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Għalaqt “{title}”",
   "tabsUndoClose": "Erġa' lura",
   "tabsWhereYouWere": "fejn kont",
+  "tabsRunAs": "Ħaddem bħala…",
   "tabsRunsAs": "bħala {site}",
   "tabsLinkOutsideSite": "{host} jappartjeni għal sit ieħor, għalhekk jinfetaħ fuq dan minflok f'tab",
   "httpAuthTitle": "Idħol",
