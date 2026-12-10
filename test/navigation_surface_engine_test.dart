@@ -19,6 +19,7 @@ NavigationSurfaces surfaces({
   bool revealed = false,
   bool narrowRail = true,
   bool stripHidden = false,
+  bool adding = false,
 }) =>
     navigationSurfaces((
       navigation: navigation,
@@ -33,6 +34,7 @@ NavigationSurfaces surfaces({
       narrowRail: narrowRail,
       stripHidden: stripHidden,
       revealed: revealed,
+      adding: adding,
     ));
 
 const NavigationSurfaces nothing = (
@@ -179,6 +181,39 @@ void main() {
           (SidebarDock.none, SidebarFloat.drawer, false));
       expect(surfaces(narrowRail: false).dock, SidebarDock.full,
           reason: 'a wide window docks it as ever');
+    });
+  });
+
+  group('sidebar, adding a site', () {
+    test('EDIT-014 on a phone the rail docks beside the add-site line '
+        'whatever the sidebar\'s state, and only while it is open', () {
+      for (final narrowRail in [true, false]) {
+        for (final state in SidebarState.values) {
+          final adding = surfaces(
+              wide: false,
+              narrowRail: narrowRail,
+              sidebar: state,
+              adding: true);
+          expect((adding.dock, adding.float, adding.arrowTab),
+              (SidebarDock.rail, SidebarFloat.none, false),
+              reason: '${state.name}, narrowRail: $narrowRail');
+        }
+        final closed = surfaces(
+            wide: false, narrowRail: narrowRail, sidebar: SidebarState.hidden);
+        expect((closed.dock, closed.arrowTab), (SidebarDock.none, true),
+            reason: 'the line closed, a hidden sidebar is hidden again');
+      }
+      final expanded = surfaces(wide: false, drawerShown: true, adding: true);
+      expect(expanded.float, SidebarFloat.drawer,
+          reason: 'the rail still expands to the drawer');
+    });
+
+    test('EDIT-014 a wide window\'s sidebar stays as it was while adding',
+        () {
+      for (final state in SidebarState.values) {
+        expect(surfaces(sidebar: state, adding: true),
+            surfaces(sidebar: state));
+      }
     });
   });
 

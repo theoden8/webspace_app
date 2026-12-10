@@ -20,6 +20,8 @@ typedef NavigationQuery = ({
   bool narrowRail,
   // The site strip is hidden behind its button (TAB-038).
   bool stripHidden,
+  // The add-site line is open in the page's bottom slot (EDIT-014).
+  bool adding,
 });
 
 /// Whether full screen shows a floating control (the strip's button or the
@@ -122,6 +124,19 @@ NavigationSurfaces _sidebar(NavigationQuery q) {
           stripButton: false,
         ),
     };
+  }
+  // A phone's line takes the bottom slot and the rail docks beside it while
+  // it is open, whatever the sidebar's state; a wide window's sidebar covers
+  // no part of the line, so it stays as it was (EDIT-014).
+  if (q.adding && !q.wide) {
+    return (
+      strip: false,
+      dock: SidebarDock.rail,
+      float: q.drawerShown ? SidebarFloat.drawer : SidebarFloat.none,
+      arrowTab: false,
+      tabCountButton: true,
+      stripButton: false,
+    );
   }
   if (!q.wide && !q.narrowRail) {
     return (

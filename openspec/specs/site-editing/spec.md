@@ -335,7 +335,8 @@ Legacy design's list SHALL close the drawer and open the same line in the
 page's bottom slot, where the URL bar sits, above the keyboard, its
 suggestions opening up over the page; while the line is open it SHALL stand in
 for the URL bar and the list's add button, and Back SHALL close it before
-anything under it. No screen of its own SHALL remain. A site added from the
+anything under it. No screen of its own SHALL
+remain. A site added from the
 drawer or the sidebar SHALL join the webspace they list; in Legacy design, the
 selected webspace, as before.
 
@@ -391,6 +392,26 @@ can add, the QR and file buttons SHALL be back.
 
 **Given** the line holds a site already added, a single word, or nothing
 **Then** it shows the QR and file buttons and no Add button
+
+### Requirement: EDIT-014 - The Rail Beside the Line on a Phone
+
+On a narrow window with the sidebar in use, its rail SHALL dock beside the
+add-site line while the line is open, whatever the sidebar's state, and the
+sidebar SHALL be as it was once the line closes. A wide window's sidebar covers
+no part of the line and SHALL stay as it was.
+
+#### Scenario: The rail beside the line on a phone
+
+**Given** a phone with the sidebar in use and hidden
+**When** the user opens the add-site line
+**Then** the sidebar's rail docks beside the page while the line is open
+**And** once the line closes the sidebar is hidden again
+
+#### Scenario: A wide window's sidebar stays
+
+**Given** a wide window with the sidebar open
+**When** the user taps the sidebar's Add Site
+**Then** the line opens at the bottom of the page and the sidebar stays open
 
 ---
 

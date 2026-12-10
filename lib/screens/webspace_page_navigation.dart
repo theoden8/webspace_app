@@ -102,6 +102,7 @@ extension _PageNavigation on _WebSpacePageState {
         revealed: _fullscreen.navigationRevealed,
         narrowRail: _narrowRail,
         stripHidden: AppPref.siteStripHidden.value,
+        adding: _addingSite != null,
       ));
 
   /// Whether the site strip is on screen, at either edge (KIOSK-002: never
