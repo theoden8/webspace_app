@@ -670,8 +670,23 @@ enum ActivationWorld {
     holds:
         "site 1's tabs under one process-wide proxy: a run as that moves "
         'the slot to a site on another route takes it out of the loaded '
-        'sites and opens it again in the same turn, and one that keeps the '
-        'route rebinds it in place (LIR-027)',
+        'sites and opens it again in the same turn (LIR-027)',
+  ),
+  tabsRunAsInPlaceContainers(
+    cookies: Cookies.containers,
+    coldStart: false,
+    // With no process-wide proxy no site contends for a route, so a run as
+    // on the tab on screen rebinds the slot in place: a tap, the switch to
+    // the link tab and the run as.
+    inputs: 3,
+    tabbed: {1},
+    maxTabs: 3,
+    env: {Env.linkTab},
+    allowed: {'OpenTab', 'RunAs', 'Tap'},
+    invariants: [..._core, ..._tabs],
+    holds:
+        "site 1's tabs with no process-wide proxy: a run as rebinds the "
+        'slot on screen in place, as the site picked (LIR-027)',
   ),
   tabsOwnerRunContainers(
     cookies: Cookies.containers,
@@ -1309,7 +1324,7 @@ enum Witness {
         'its activation in the same turn is reachable',
   ),
   ranAsInPlace(
-    world: ActivationWorld.tabsRunAsContainers,
+    world: ActivationWorld.tabsRunAsInPlaceContainers,
     doc: 'a run as that rebinds the slot on screen in place is reachable',
   ),
   ownerRan(
