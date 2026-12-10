@@ -376,8 +376,7 @@ extension _PageNavigation on _WebSpacePageState {
         onChanged: (style) => unawaited(AppPref.sidebarStyle.set(style.name)),
       ),
       footer: AddSiteButton(
-        onAddSite: () =>
-            unawaited(_editing.addSite(into: _sites.selectedWebspaceId)),
+        onAddSite: () => _addSite(into: _sites.selectedWebspaceId),
       ),
       onCollapse: floating ? _putFloatAway : _sidebar.collapse,
       collapseTooltip: floating ? loc.sidebarPutAway : loc.sidebarCollapse,

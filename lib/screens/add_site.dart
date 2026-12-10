@@ -468,43 +468,6 @@ class _UnifiedFaviconImageState extends State<UnifiedFaviconImage> {
   }
 }
 
-/// The add-site screen, for the legacy list and drawer: the address line on a
-/// route of its own, whose answer pops it.
-class AddSiteScreen extends StatelessWidget {
-  final String? initialUrl;
-
-  /// The homes of the sites already added, which the line does not offer.
-  final List<String> existingUrls;
-
-  const AddSiteScreen({
-    super.key,
-    required this.existingUrls,
-    this.initialUrl,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final loc = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(loc.addSiteScreenTitle)),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          Spacing.lg,
-          Spacing.lg,
-          Spacing.lg,
-          Spacing.lg + MediaQuery.paddingOf(context).bottom,
-        ),
-        child: AddSiteLine(
-          existingUrls: existingUrls,
-          initialUrl: initialUrl,
-          onDone: (site) => Navigator.pop(context, site),
-          onCancel: null,
-        ),
-      ),
-    );
-  }
-}
-
 /// What the address line's dropdown offers: the address as typed, or a
 /// popular site that completes it.
 sealed class _Hint {
@@ -525,10 +488,10 @@ final class _Popular extends _Hint {
 }
 
 /// A new site's address on one line: typed, or completed from the popular
-/// sites in the dropdown under it, with a QR code and an HTML file at its end
-/// as the other ways in. Its answer is the map `SiteAddition.site` carries;
-/// [onCancel] null leaves out the close button, for a host that closes the
-/// line itself.
+/// sites in the dropdown beside it, with a QR code and an HTML file at its end
+/// as the other ways in, and while it holds an address it can add, an Add
+/// button in their place (EDIT-013). Its answer is the map `SiteAddition.site`
+/// carries; [onCancel] null leaves out the close button.
 class AddSiteLine extends StatefulWidget {
   const AddSiteLine({
     super.key,
@@ -537,6 +500,7 @@ class AddSiteLine extends StatefulWidget {
     required this.onCancel,
     this.initialUrl,
     this.hint,
+    this.suggestionsOpen = OptionsViewOpenDirection.down,
   });
 
   final String? initialUrl;
@@ -546,6 +510,12 @@ class AddSiteLine extends StatefulWidget {
 
   /// The field's hint; [AppLocalizations.addSiteEnterUrlLabel] when null.
   final String? hint;
+
+  /// Where the dropdown opens: down under a line at the top of a screen, up
+  /// over one in the page's bottom slot, the address as typed nearest it.
+  final OptionsViewOpenDirection suggestionsOpen;
+
+  bool get _opensUp => suggestionsOpen == OptionsViewOpenDirection.up;
 
   @override
   State<AddSiteLine> createState() => _AddSiteLineState();
@@ -659,8 +629,9 @@ class _AddSiteLineState extends State<AddSiteLine> {
       ),
     ];
     return Padding(
-      padding: const EdgeInsetsDirectional.only(
-        top: Spacing.xs,
+      padding: EdgeInsetsDirectional.only(
+        top: widget._opensUp ? 0 : Spacing.xs,
+        bottom: widget._opensUp ? Spacing.xs : 0,
         start: Spacing.md,
       ),
       child: TextSizes.crowded(context)
@@ -713,16 +684,22 @@ class _AddSiteLineState extends State<AddSiteLine> {
   /// The dropdown under the line: the address as typed, when it names a site
   /// not added yet, then the popular sites that complete it (SUGGEST-007).
   List<_Hint> _hints(String text) {
-    final typed = text.trim();
-    if (typed.isEmpty) return const [];
-    final url = ensureUrlScheme(typed);
-    final host = Uri.tryParse(url)?.host ?? '';
+    if (text.trim().isEmpty) return const [];
     return [
-      if (_addressable(host) && !_added.contains(siteAddress(url)))
-        _AddTyped(typed, host: host),
+      ?_typed(text),
       for (final address in TopSitesService.instance.match(text, added: _added))
         _Popular(address),
     ];
+  }
+
+  /// The address as typed, when it names a site not added yet.
+  _AddTyped? _typed(String text) {
+    final typed = text.trim();
+    final url = ensureUrlScheme(typed);
+    final host = Uri.tryParse(url)?.host ?? '';
+    if (typed.isEmpty || !_addressable(host)) return null;
+    if (_added.contains(siteAddress(url))) return null;
+    return _AddTyped(typed, host: host);
   }
 
   void _submit() {
@@ -820,8 +797,11 @@ class _AddSiteLineState extends State<AddSiteLine> {
   }) {
     final highlighted = AutocompleteHighlightedOption.of(context);
     final list = hints.toList();
+    final up = widget._opensUp;
     return Padding(
-      padding: const EdgeInsets.only(top: Spacing.xs),
+      padding: up
+          ? const EdgeInsets.only(bottom: Spacing.xs)
+          : const EdgeInsets.only(top: Spacing.xs),
       child: Material(
         elevation: 4,
         borderRadius: BorderRadius.circular(Radii.xl),
@@ -831,6 +811,7 @@ class _AddSiteLineState extends State<AddSiteLine> {
           child: ListView.builder(
             padding: const EdgeInsets.all(Spacing.xs),
             shrinkWrap: true,
+            reverse: up,
             itemCount: list.length,
             itemBuilder: (context, at) => _hintRow(
               context,
@@ -870,6 +851,7 @@ class _AddSiteLineState extends State<AddSiteLine> {
         _Popular(:final address) => address,
       },
       onSelected: _picked,
+      optionsViewOpenDirection: widget.suggestionsOpen,
       optionsViewBuilder: (context, onSelected, hints) =>
           _dropdown(context, onSelected: onSelected, hints: hints),
       fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
@@ -904,15 +886,33 @@ class _AddSiteLineState extends State<AddSiteLine> {
           suffixIcon: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              IconButton(
-                icon: const Icon(Icons.qr_code_scanner),
-                tooltip: loc.addSiteAddFromQr,
-                onPressed: () => unawaited(_addByQr()),
-              ),
-              IconButton(
-                icon: const Icon(Icons.file_open_outlined),
-                tooltip: loc.addSiteImportFileButton,
-                onPressed: () => unawaited(_importHtmlFile()),
+              // An address to add takes the place of the other ways in, so
+              // the line never ends without a way to add what it holds,
+              // with the keyboard put away too (EDIT-013).
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: controller,
+                builder: (context, value, _) => _typed(value.text) == null
+                    ? Row(mainAxisSize: MainAxisSize.min, children: [
+                        IconButton(
+                          icon: const Icon(Icons.qr_code_scanner),
+                          tooltip: loc.addSiteAddFromQr,
+                          onPressed: () => unawaited(_addByQr()),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.file_open_outlined),
+                          tooltip: loc.addSiteImportFileButton,
+                          onPressed: () => unawaited(_importHtmlFile()),
+                        ),
+                      ])
+                    : IconButton.filled(
+                        icon: const Icon(Icons.add),
+                        tooltip: loc.commonAdd,
+                        style: IconButton.styleFrom(
+                          backgroundColor: theme.colorScheme.accentIndicator,
+                          foregroundColor: theme.colorScheme.onAccentIndicator,
+                        ),
+                        onPressed: _submit,
+                      ),
               ),
               if (cancel != null)
                 IconButton(
@@ -954,8 +954,9 @@ class _AddSiteLineState extends State<AddSiteLine> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (_offerTopSites && widget._opensUp) _topSitesOffer(loc),
           _field(context),
-          if (_offerTopSites) _topSitesOffer(loc),
+          if (_offerTopSites && !widget._opensUp) _topSitesOffer(loc),
         ],
       ),
     );

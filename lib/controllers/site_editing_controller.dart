@@ -6,6 +6,7 @@ import 'package:webspace/controllers/site_deletion.dart';
 import 'package:webspace/controllers/site_runtime.dart';
 import 'package:webspace/controllers/site_set_change.dart';
 import 'package:webspace/services/html_import_storage.dart';
+import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/services/link_routing_service.dart';
 import 'package:webspace/services/redirect_domain_engine.dart';
 import 'package:webspace/services/reentry_guard.dart';
@@ -23,16 +24,19 @@ import 'package:webspace/widgets/edit_site_dialog.dart' show SiteEdit;
 /// webspaces the new site joins, null for the selected one (legacy design).
 typedef SiteAddition = ({Map<String, dynamic> site, Set<WebspaceId>? spaces});
 
-abstract interface class SiteEditingPrompts {
-  /// [picked] are the named webspaces the new site joins where the design
-  /// lets it choose; [existingUrls] the homes of the sites already added;
-  /// null when closed.
-  Future<SiteAddition?> addSite({
-    String? initialUrl,
-    required Set<WebspaceId> picked,
-    required List<String> existingUrls,
-  });
+/// The add-site line's answer [site], given in [into]: in the library it
+/// joins that webspace when it is a named one (EDIT-012); in the legacy design,
+/// the selected one.
+SiteAddition lineAddition(Map<String, dynamic> site,
+        {required WebspaceId? into}) =>
+    (
+      site: site,
+      spaces: AppPref.legacyDesign.value
+          ? null
+          : {if (into != null && into != WebspaceId.all) into},
+    );
 
+abstract interface class SiteEditingPrompts {
   /// Mandatory review of a QR-borne site configuration before it is created
   /// (QR-008).
   Future<bool> reviewQrSettings(Map<String, dynamic> qr);
@@ -122,32 +126,13 @@ class SiteEditingController {
     await _shell.saveCurrentIndex();
   }
 
-  /// [deepLinkQrSettings] is a decoded `webspace://qr/` payload that arrived
-  /// from outside the app. Both QR entry points (this one and the in-app
-  /// scanner, which returns `{'qrSettings': ...}` from `AddSiteScreen`) pass
-  /// through the same review gate below, and a payload the app did not ask
-  /// for never becomes the visible site. [into] is the webspace the site is
-  /// added from, which the screen starts it in (EDIT-012).
-  Future<void> addSite({
-    String? initialUrl,
-    Map<String, dynamic>? deepLinkQrSettings,
-    WebspaceId? into,
-  }) async {
-    final SiteAddition? addition;
-    if (deepLinkQrSettings != null) {
-      addition = (site: {'qrSettings': deepLinkQrSettings}, spaces: null);
-    } else {
-      addition = await _prompts.addSite(
-        initialUrl: initialUrl,
-        picked: {if (into != null && into != WebspaceId.all) into},
-        existingUrls: [for (final site in _sites.models) site.initUrl],
-      );
-    }
-    if (addition == null || !_host.mounted) return;
-    await add(addition, unattended: deepLinkQrSettings != null);
-  }
+  /// A decoded `webspace://qr/` payload that arrived from outside the app.
+  /// It passes the same review the in-app scanner's answer does (QR-006), and
+  /// a payload the app did not ask for never becomes the visible site.
+  Future<void> addFromLink(Map<String, dynamic> qrSettings) =>
+      add((site: {'qrSettings': qrSettings}, spaces: null), unattended: true);
 
-  /// Creates the site [addition] answers for, as the library's inline form
+  /// Creates the site [addition] answers for, as the add-site line
   /// gives it; [unattended] where the app, not the user, asked for it, so it
   /// does not go on screen.
   Future<void> add(SiteAddition addition, {bool unattended = false}) async {

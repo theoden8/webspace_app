@@ -33,7 +33,7 @@ const Duration kTopSitesFiltersKept = Duration(days: 30);
 /// The popular sites list (SUGGEST-008): downloaded only when the user asks,
 /// through the app-wide proxy, only its top rows, filtered, and kept in app
 /// private storage until cleared. Read from disk only where it is used, the
-/// add-site screen and its settings row, so a launch never waits on it.
+/// add-site line and its settings row, so a launch never waits on it.
 class TopSitesService {
   static TopSitesService? _instance;
   static TopSitesService get instance => _instance ??= TopSitesService._();

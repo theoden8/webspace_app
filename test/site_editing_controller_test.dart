@@ -8,6 +8,7 @@ import 'package:webspace/controllers/shell_store.dart';
 import 'package:webspace/controllers/shortcut_controller.dart';
 import 'package:webspace/controllers/site_deletion.dart';
 import 'package:webspace/controllers/site_editing_controller.dart';
+import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/controllers/site_runtime.dart';
 import 'package:webspace/controllers/site_set_change.dart';
 import 'package:webspace/services/domain_claim.dart';
@@ -72,23 +73,6 @@ class _Prompts implements SiteEditingPrompts, ShortcutPrompts {
 
   List<Webspace>? offered;
 
-  /// What the add-site screen answers, and the webspaces it was told the
-  /// site joins.
-  SiteAddition? addition;
-  Set<WebspaceId>? addPicked;
-  List<String>? existingUrls;
-
-  @override
-  Future<SiteAddition?> addSite({
-    String? initialUrl,
-    required Set<WebspaceId> picked,
-    required List<String> existingUrls,
-  }) async {
-    addPicked = picked;
-    this.existingUrls = existingUrls;
-    return addition;
-  }
-
   @override
   Future<SiteEdit?> editSite(WebViewModel site,
       {required List<Webspace> spaces}) async {
@@ -96,6 +80,14 @@ class _Prompts implements SiteEditingPrompts, ShortcutPrompts {
     await Future<void>.delayed(Duration.zero);
     whileOpen?.call();
     return answer;
+  }
+
+  final List<Map<String, dynamic>> reviewed = [];
+
+  @override
+  Future<bool> reviewQrSettings(Map<String, dynamic> qr) async {
+    reviewed.add(qr);
+    return true;
   }
 
   @override
@@ -354,40 +346,45 @@ void main() {
     Map<String, dynamic> added() =>
         {'url': 'https://new.example/', 'name': 'New', 'incognito': false};
 
-    test('the screen is told the site joins the webspace it is added from',
-        () async {
-      final prompts = _Prompts(null);
-      await controller(prompts).addSite(into: home.id);
-      expect(prompts.addPicked, {home.id});
-      await controller(prompts).addSite(into: WebspaceId.all);
-      expect(prompts.addPicked, isEmpty, reason: 'All holds it anyway');
-      await controller(prompts).addSite();
-      expect(prompts.addPicked, isEmpty, reason: 'from the home');
-      expect(host.commits, isEmpty, reason: 'closed, nothing is added');
+    tearDown(() => AppPref.legacyDesign.set(false));
+
+    test('a site added on the line joins the named webspace it was added '
+        'in, and no other', () {
+      expect(lineAddition(added(), into: home.id).spaces, {home.id});
+      expect(lineAddition(added(), into: WebspaceId.all).spaces, isEmpty,
+          reason: 'All holds it anyway');
+      expect(lineAddition(added(), into: null).spaces, isEmpty,
+          reason: 'from the home');
     });
 
-    test('the screen is told the homes of the sites already added, which '
-        'it does not offer again (SUGGEST-010)', () async {
-      sites.models.add(WebViewModel(initUrl: 'https://www.added.example/page'));
-      final prompts = _Prompts(null);
-      await controller(prompts).addSite();
-      expect(prompts.existingUrls, contains('https://www.added.example/page'));
-      expect(prompts.existingUrls, hasLength(sites.models.length));
+    test('in the legacy design it joins the selected webspace', () async {
+      await AppPref.legacyDesign.set(true);
+      expect(lineAddition(added(), into: home.id).spaces, isNull);
     });
 
     test('the site joins the webspaces its answer names', () async {
-      final prompts = _Prompts(null)
-        ..addition = (site: added(), spaces: {home.id});
-      await controller(prompts).addSite(into: work.id);
+      await controller(_Prompts(null))
+          .add((site: added(), spaces: {home.id}));
       final change = host.commits.single as SiteAdded;
       expect(change.site.name, 'New');
       expect(change.joins, {home.id});
     });
 
+    test('QR-006: a code from a link is reviewed, then added off screen',
+        () async {
+      final prompts = _Prompts(null);
+      final qr = SiteSettingsQrCodec.decode(SiteSettingsQrCodec.encode(
+          {'initUrl': 'https://shared.example/', 'name': 'Shared'}))!;
+      await controller(prompts).addFromLink(qr);
+      expect(prompts.reviewed, [qr]);
+      expect((host.commits.single as SiteAdded).site.name, 'Shared');
+      expect(host.activated, isEmpty,
+          reason: 'a payload the app did not ask for never goes on screen');
+    });
+
     test('where no webspaces were offered it joins the selected one',
         () async {
-      final prompts = _Prompts(null)..addition = (site: added(), spaces: null);
-      await controller(prompts).addSite();
+      await controller(_Prompts(null)).add((site: added(), spaces: null));
       expect((host.commits.single as SiteAdded).joins, isNull);
     });
   });

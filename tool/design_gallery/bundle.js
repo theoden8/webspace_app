@@ -66,7 +66,7 @@ const PAGES = [
     path: 'screens/add-site.html',
     group: 'Screens',
     title: 'Add site',
-    blurb: 'The real AddSiteScreen: URL entry with live preview and suggestions.',
+    blurb: 'The real AddSiteLine in the URL bar slot: URL entry with live preview, suggestions opening up, and an Add button once an address is typed.',
     source: 'lib/screens/add_site.dart',
     shots: [['Light', 'add-site__light.png'], ['Dark', 'add-site__dark.png']],
   },

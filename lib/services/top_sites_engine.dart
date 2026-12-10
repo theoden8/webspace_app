@@ -1,6 +1,6 @@
 /// The popular sites list (SUGGEST-007): the Chrome UX Report's top origins
 /// by real page loads (github.com/zakird/crux-top-lists, data CC BY 4.0),
-/// ranked best first, that complete an address typed on the add-site screen.
+/// ranked best first, that complete an address typed on the add-site line.
 /// Pure Dart: [TopSitesService] downloads and stores the list, this file
 /// decides which rows count and what a typed address matches.
 library;

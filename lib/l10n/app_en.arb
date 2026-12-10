@@ -793,13 +793,9 @@
       }
     }
   },
-  "addSiteScreenTitle": "Add Site",
-  "@addSiteScreenTitle": {
-    "description": "App bar title of the add-site screen"
-  },
   "addSiteEnterUrlLabel": "Enter URL",
   "@addSiteEnterUrlLabel": {
-    "description": "Label for the main URL input field on the add-site screen"
+    "description": "Label for the main URL input field on the add-site line, its hint while empty"
   },
   "addSiteAddFromQr": "Add from QR code",
   "@addSiteAddFromQr": {

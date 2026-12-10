@@ -109,7 +109,7 @@ deleted, so the next start tries again.
 **When** the site is created
 **Then** the HTML content is unconditionally written to `HtmlImportStorage`.
 
-The Add Site screen does not expose an incognito toggle; `incognito` is
+The add-site line does not expose an incognito toggle; `incognito` is
 a per-site setting that the user can flip later in per-site settings. A
 late toggle does not retroactively wipe the import — the bytes stay in
 `HtmlImportStorage` and the webview still reads them on display.
@@ -261,7 +261,7 @@ No new data models. Imported HTML sites use the existing `WebViewModel` with:
 ### Test: Cancel file picker
 1. Tap "Import File"
 2. Cancel the file picker
-3. **Expected**: Nothing happens, Add Site screen remains
+3. **Expected**: Nothing happens, the add-site line remains
 
 ### Test: Links in imported HTML open in nested browser
 1. Import an HTML file containing `<a href="https://example.com">link</a>`

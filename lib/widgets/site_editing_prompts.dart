@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:webspace/controllers/site_editing_controller.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
-import 'package:webspace/screens/add_site.dart' show AddSiteScreen;
 import 'package:webspace/services/dns_block_service.dart';
 import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/services/shortcut_service.dart';
@@ -32,8 +31,7 @@ Map<SiteField, String> qrReviewLabels(AppLocalizations loc) => {
       SiteField.backgroundAudioEnabled: loc.siteSettingsBackgroundAudio,
     };
 
-/// [SiteEditingPrompts] as the add-site screen and dialogs over the page that
-/// owns [context].
+/// [SiteEditingPrompts] as dialogs over the page that owns [context].
 class DialogSiteEditingPrompts implements SiteEditingPrompts {
   const DialogSiteEditingPrompts(this.context);
 
@@ -54,27 +52,6 @@ class DialogSiteEditingPrompts implements SiteEditingPrompts {
   /// design a webspace's own editor holds its sites.
   List<Webspace> _offered(List<Webspace> spaces) =>
       AppPref.legacyDesign.value ? const [] : spaces;
-
-  /// In the library a new site joins the webspace it was added from; in the
-  /// legacy design, the selected one.
-  @override
-  Future<SiteAddition?> addSite({
-    String? initialUrl,
-    required Set<WebspaceId> picked,
-    required List<String> existingUrls,
-  }) async {
-    final result = await Navigator.push<Object?>(
-      context,
-      MaterialPageRoute(
-        builder: (context) => AddSiteScreen(
-          existingUrls: existingUrls,
-          initialUrl: initialUrl,
-        ),
-      ),
-    );
-    if (result is! Map<String, dynamic>) return null;
-    return (site: result, spaces: AppPref.legacyDesign.value ? null : picked);
-  }
 
   /// The payload is authored by whoever printed the code, reaches us from any
   /// app or web page via the exported `webspace://` scheme, and can turn every

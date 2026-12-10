@@ -23,7 +23,7 @@ test('QR-supplied site settings are reviewed before the site is created (QR-008)
   const confirm = src.indexOf('_prompts.reviewQrSettings(resultQrSettings)');
   assert.ok(
     confirm !== -1,
-    'addSite no longer routes QR settings through reviewQrSettings; a scanned '
+    'add no longer routes QR settings through reviewQrSettings; a scanned '
       + 'or linked payload would apply its proxy and protection changes unseen',
   );
 
@@ -32,15 +32,15 @@ test('QR-supplied site settings are reviewed before the site is created (QR-008)
   assert.match(
     after,
     /if\s*\(!accepted[^)]*\)\s*return;/,
-    'the QR review result is not acted on: addSite must return when the user declines',
+    'the QR review result is not acted on: add must return when the user declines',
   );
 
-  // Every QR entry point has to pass through addSite to reach that review.
+  // Every QR entry point has to pass through add to reach that review.
   const links = read('lib/controllers/link_controller.dart');
   assert.ok(
     !/webspace:\/\/qr\/[\s\S]{0,600}?registerSite/.test(links),
     'the webspace://qr/ deep link registers a site without passing through '
-      + 'addSite, bypassing the review dialog',
+      + 'add, bypassing the review dialog',
   );
   assert.match(
     links,
@@ -49,8 +49,13 @@ test('QR-supplied site settings are reviewed before the site is created (QR-008)
   );
   assert.match(
     read('lib/screens/webspace_page.dart'),
-    /Future<void> addSiteFromQr\([^)]*\)\s*=>\s*_s\._editing\.addSite\(deepLinkQrSettings: settings\);/,
-    'the page answers a QR deep link with something other than addSite',
+    /Future<void> addSiteFromQr\([^)]*\)\s*=>\s*_s\._editing\.addFromLink\(settings\);/,
+    'the page answers a QR deep link with something other than addFromLink',
+  );
+  assert.match(
+    src,
+    /Future<void> addFromLink\(Map<String, dynamic> qrSettings\) =>\s*add\(\(site: \{'qrSettings': qrSettings\}/,
+    'addFromLink no longer hands its payload to add as qrSettings, past the review',
   );
 });
 

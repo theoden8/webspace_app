@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:webspace/theme/accent_theme.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/controllers/site_editing_controller.dart'
-    show SiteAddition;
+    show SiteAddition, lineAddition;
 import 'package:webspace/screens/add_site.dart' show AddSiteLine;
 import 'package:webspace/services/reentry_guard.dart';
 import 'package:webspace/services/webspace_selection_engine.dart';
@@ -1349,10 +1349,7 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
       onCancel: _stopAdding,
       onDone: (site) {
         _stopAdding();
-        widget.onSiteAdded((
-          site: site,
-          spaces: {if (into != null && into != WebspaceId.all) into},
-        ));
+        widget.onSiteAdded(lineAddition(site, into: into));
       },
     );
   }
