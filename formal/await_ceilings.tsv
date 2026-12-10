@@ -13,6 +13,7 @@ NewTab	4	tRemove:1
 CloseTab	4	tRemove:1
 DuplicateTab	3	-
 Reroute	1	rRemove:1
+RunAs	1	rRemove:1
 HomeLanding	4	tRemove:1
 OwnerRun	4	tRemove:1
 ChildTab	4	tRemove:1
