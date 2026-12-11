@@ -203,18 +203,6 @@ final class Expr<T, W> {
     needs: needs,
   );
 
-  /// Text of the model's beside code of the engine's, written side by side
-  /// over what [reads] names: nothing but the replay holds the two to each
-  /// other, so only a test writes one, which [pairing] names.
-  @visibleForTesting
-  static Expr<V, W> handPaired<V, W>(
-    Pairing pairing, {
-    required String tla,
-    required V Function(StepView<W> c) run,
-    required Reads reads,
-    Set<Need> needs = const {},
-  }) => Expr._(run: run, tla: tla, reads: reads, needs: needs);
-
   /// What the engine computes for a set the model states by [rule]: the
   /// engine's value runs, asserted the same set as [rule]'s by [key] (the
   /// model's name for an element the engine holds), which is what prints.
@@ -947,8 +935,8 @@ Write<W> ghost<W>(
 );
 
 /// What names a value of the model whose run and text are written apart
-/// ([Expr.op], [Expr.handPaired]): a test's own enum. The app's code writes
-/// none, since both are visible for testing alone.
+/// ([Expr.op]): a test's own enum. The app's code writes none, since it is
+/// visible for testing alone.
 abstract interface class Pairing implements Enum {}
 
 /// A value a flow of world [W] keeps between its awaits, as `fl[f].<tla>`

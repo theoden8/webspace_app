@@ -78,32 +78,29 @@ final raw = Expr<bool, W>(run: (_) => true, tla: 'FALSE', reads: Reads.none);
         reason: 'a run beside a text is written only as a named kind');
   }, timeout: const Timeout(Duration(minutes: 2)));
 
-  test('a hand pairing that names no pairing does not compile', () async {
+  test('an operator beside its text that names no pairing does not compile', () async {
     final errors = await errorsIn('''
 $_world
-final unnamed = Expr.handPaired<bool, W>(tla: 'FALSE', run: (_) => false, reads: Reads.none);
 final op = Expr.op<bool, W>(tla: 'FALSE', run: (_) => false, reads: Reads.none);
 ''');
-    expect(errors, List.filled(2, 'not_enough_positional_arguments'),
+    expect(errors, ['not_enough_positional_arguments'],
         reason: 'a run beside a text names its pair, so the code lists them');
   }, timeout: const Timeout(Duration(minutes: 2)));
 
-  test('the same pair named as hand-paired compiles', () async {
+  test('the same operator with its pairing named compiles', () async {
     final errors = await errorsIn('''
 $_world
-final named = Expr.handPaired<bool, W>(P.p, tla: 'FALSE', run: (_) => false, reads: Reads.none);
 final op = Expr.op<bool, W>(P.p, tla: 'FALSE', run: (_) => false, reads: Reads.none);
 ''');
     expect(errors, isEmpty, reason: 'the probes fail only for the raw constructor and the missing name');
   }, timeout: const Timeout(Duration(minutes: 2)));
 
-  test("a hand pairing in the app's code does not compile", () async {
+  test("an operator beside its text in the app's code does not compile", () async {
     final errors = await errorsIn('''
 $_world
-final named = Expr.handPaired<bool, W>(P.p, tla: 'FALSE', run: (_) => false, reads: Reads.none);
 final op = Expr.op<bool, W>(P.p, tla: 'FALSE', run: (_) => false, reads: Reads.none);
 ''', at: 'lib/_compile_probe.dart');
-    expect(errors, List.filled(2, 'invalid_use_of_visible_for_testing_member'),
+    expect(errors, ['invalid_use_of_visible_for_testing_member'],
         reason: "the app's tables print every value from the core's trees");
   }, timeout: const Timeout(Duration(minutes: 2)));
 
