@@ -154,23 +154,29 @@ The Home button SHALL navigate to the site's initial URL AND clear all navigatio
 
 ### Requirement: NAV-005 - Menu Back Button
 
-The menu back button (in both portrait and landscape layouts) SHALL navigate back in webview history.
+The menu back button (in both portrait and landscape layouts) and its key (NAV-014) SHALL take the back gesture's step through the page (NAV-002): on Android `canGoBack()` decides; elsewhere `goBack()` is tried and the URL compared after `kBackSettle`. At the start of the page's history it SHALL spend itself on the tabs as the gesture does (TAB-019, then TAB-007), and otherwise do nothing: it never opens the drawer or leaves the app (NAV-009).
 
 #### Scenario: Webview has back history
 
-**Given** a webview is visible and `canGoBack()` returns `true`
+**Given** a webview is visible with a page behind it
 **When** the user presses the back button in the menu
 **Then** the webview navigates back
 **And** the menu closes
 
 #### Scenario: Webview has no back history
 
-**Given** a webview is visible and `canGoBack()` returns `false`
+**Given** a webview is visible on a root tab with no page behind it
 **When** the user presses the back button in the menu
 **Then** nothing happens (no navigation)
 **And** the menu closes
 
-**Note:** Unlike the PopScope handler (NAV-002), the menu back button trusts `canGoBack()`. This is acceptable because the PopScope fallback remains available for SPA edge cases.
+#### Scenario: A link's tab at its start
+
+**Given** a child tab a link opened, with no page behind it
+**When** the user presses the back button in the menu
+**Then** the tab closes and the tab that opened it is shown (TAB-007)
+
+**Note:** The menu's Back once trusted `canGoBack()`, which misses `pushState` entries on WebKit and, at the start of a link's tab, left the user no way back on iOS, where no system back reaches the page.
 
 ---
 
@@ -701,9 +707,10 @@ Test: [test/keyboard_shortcut_test.dart](../../../test/keyboard_shortcut_test.da
 
 A nested screen's overflow menu SHALL open with the site menu's top row, built by the
 same code: Back, Share, and Refresh, or Stop while the page loads. Home SHALL be left
-out, as a nested screen has no site home. The row's Back SHALL walk the nested page's
-history only; closing the screen stays with its app bar's back arrow and the back
-gesture (NAV-008). The menu's other items follow the row.
+out, as a nested screen has no site home. The row's Back SHALL take the back
+gesture's path, as its Back key does (NAV-008): the nested page's history, then
+closing the screen at its start. The app bar's back arrow closes it whatever the
+history. The menu's other items follow the row.
 
 #### Scenario: The same row
 
@@ -712,7 +719,14 @@ gesture (NAV-008). The menu's other items follow the row.
 - **THEN** its first row holds Back, Share and Refresh, and no Home
 - **AND** the row's Refresh reloads the nested page
 
-Test: [test/keyboard_shortcut_test.dart](../../../test/keyboard_shortcut_test.dart)
+#### Scenario: The row's Back backs out
+
+- **GIVEN** a nested screen that has gone from one page to a second
+- **WHEN** the user taps the row's Back twice
+- **THEN** the first tap goes back to the first page and the screen stays
+- **AND** the second closes the screen
+
+Test: [test/keyboard_shortcut_test.dart](../../../test/keyboard_shortcut_test.dart), [test/nested_back_test.dart](../../../test/nested_back_test.dart)
 
 ---
 
