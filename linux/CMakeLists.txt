@@ -75,7 +75,7 @@ add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 add_executable(${BINARY_NAME}
   "main.cc"
   "egress_relay.cc"
-  "egress_relay_core.cc"
+  "../native/egress_relay/egress_relay_core.cc"
   "my_application.cc"
   "screen_share.cc"
   "window_capture.cc"
@@ -91,6 +91,9 @@ target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::SCREEN_SHARE)
 # The egress relay (NETIF-003) serves each connection on a thread of its own.
+# Its core is shared with the macOS runner.
+target_include_directories(${BINARY_NAME} PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/../native/egress_relay")
 find_package(Threads REQUIRED)
 target_link_libraries(${BINARY_NAME} PRIVATE Threads::Threads)
 

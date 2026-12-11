@@ -12,3 +12,7 @@ PRODUCT_BUNDLE_IDENTIFIER = org.codeberg.theoden8.webspace
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2024 org.codeberg.theoden8. All rights reserved.
+
+// Swift reaches the egress relay (native/egress_relay/, NETIF-003) through
+// its C header.
+SWIFT_OBJC_BRIDGING_HEADER = Runner/Runner-Bridging-Header.h
