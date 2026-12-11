@@ -1198,7 +1198,7 @@
     }
   },
   "networkInterfaceTitle": "Interface de rede",
-  "networkInterfaceHint": "Envia o tráfego deste site só por uma interface de rede, como o túnel de uma VPN, e por nenhuma outra. Enquanto essa interface estiver fora do ar, o site não carrega nada em vez de usar outra conexão. Os nomes de host são consultados pelos servidores DNS da própria interface, então o resolvedor do sistema (systemd-resolved) precisa conhecê-los. Um proxy definido acima é alcançado pela interface. As chamadas WebRTC não a usam.",
+  "networkInterfaceHint": "Envia o tráfego deste site só por uma interface de rede, como o túnel de uma VPN, e por nenhuma outra. Enquanto essa interface estiver fora do ar, o site não carrega nada em vez de usar outra conexão. Os nomes de host são consultados pelos servidores DNS da própria interface, então o resolvedor do sistema precisa conhecê-los. Um proxy definido acima é alcançado pela interface. As chamadas WebRTC não a usam.",
   "networkInterfaceSystem": "Roteamento do sistema",
   "networkInterfaceNotConnected": "{name}, sem conexão",
   "networkInterfaceTorLock": "O Tor abre as próprias conexões",

@@ -1198,7 +1198,7 @@
     }
   },
   "networkInterfaceTitle": "Interfejs sieciowy",
-  "networkInterfaceHint": "Wysyła ruch tej witryny tylko przez jeden interfejs sieciowy, na przykład tunel VPN, i przez żaden inny. Dopóki ten interfejs nie działa, witryna nic nie wczytuje, zamiast użyć innego połączenia. Nazwy hostów są wyszukiwane przez własne serwery DNS interfejsu, więc systemowy resolwer (systemd-resolved) musi je znać. Do ustawionego wyżej serwera proxy łączy się przez ten interfejs. Połączenia WebRTC z niego nie korzystają.",
+  "networkInterfaceHint": "Wysyła ruch tej witryny tylko przez jeden interfejs sieciowy, na przykład tunel VPN, i przez żaden inny. Dopóki ten interfejs nie działa, witryna nic nie wczytuje, zamiast użyć innego połączenia. Nazwy hostów są wyszukiwane przez własne serwery DNS interfejsu, więc systemowy resolwer musi je znać. Do ustawionego wyżej serwera proxy łączy się przez ten interfejs. Połączenia WebRTC z niego nie korzystają.",
   "networkInterfaceSystem": "Trasowanie systemowe",
   "networkInterfaceNotConnected": "{name}, brak połączenia",
   "networkInterfaceTorLock": "Tor sam otwiera swoje połączenia",

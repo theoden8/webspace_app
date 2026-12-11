@@ -1198,7 +1198,7 @@
     }
   },
   "networkInterfaceTitle": "Sare-interfazea",
-  "networkInterfaceHint": "Gune honen trafikoa sare-interfaze bakar batetik bidaltzen du, adibidez VPN baten tuneletik, eta ez beste inondik. Interfaze hori erorita dagoen bitartean, guneak ez du ezer kargatzen beste konexio bat erabili beharrean. Ostalari-izenak interfazearen beraren DNS zerbitzarien bidez bilatzen dira, beraz sistemaren ebazleak (systemd-resolved) ezagutu behar ditu. Goian ezarritako proxyra interfazearen bidez iristen da. WebRTC deiek ez dute erabiltzen.",
+  "networkInterfaceHint": "Gune honen trafikoa sare-interfaze bakar batetik bidaltzen du, adibidez VPN baten tuneletik, eta ez beste inondik. Interfaze hori erorita dagoen bitartean, guneak ez du ezer kargatzen beste konexio bat erabili beharrean. Ostalari-izenak interfazearen beraren DNS zerbitzarien bidez bilatzen dira, beraz sistemaren ebazleak ezagutu behar ditu. Goian ezarritako proxyra interfazearen bidez iristen da. WebRTC deiek ez dute erabiltzen.",
   "networkInterfaceSystem": "Sistemaren bideratzea",
   "networkInterfaceNotConnected": "{name}, konektatu gabe",
   "networkInterfaceTorLock": "Tor-ek bere konexioak irekitzen ditu",

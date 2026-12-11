@@ -1198,7 +1198,7 @@
     }
   },
   "networkInterfaceTitle": "Mrežno sučelje",
-  "networkInterfaceHint": "Šalje promet ove stranice samo kroz jedno mrežno sučelje, poput tunela VPN-a, i nijedno drugo. Dok to sučelje ne radi, stranica ne učitava ništa umjesto da koristi drugu vezu. Nazivi hostova traže se putem vlastitih DNS poslužitelja sučelja, pa ih sustavski razlučivač (systemd-resolved) mora poznavati. Proxyju postavljenom gore pristupa se kroz sučelje. WebRTC pozivi ga ne koriste.",
+  "networkInterfaceHint": "Šalje promet ove stranice samo kroz jedno mrežno sučelje, poput tunela VPN-a, i nijedno drugo. Dok to sučelje ne radi, stranica ne učitava ništa umjesto da koristi drugu vezu. Nazivi hostova traže se putem vlastitih DNS poslužitelja sučelja, pa ih sustavski razlučivač mora poznavati. Proxyju postavljenom gore pristupa se kroz sučelje. WebRTC pozivi ga ne koriste.",
   "networkInterfaceSystem": "Usmjeravanje sustava",
   "networkInterfaceNotConnected": "{name}, nije povezano",
   "networkInterfaceTorLock": "Tor sam otvara svoje veze",

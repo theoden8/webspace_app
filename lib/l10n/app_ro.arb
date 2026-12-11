@@ -1198,7 +1198,7 @@
     }
   },
   "networkInterfaceTitle": "Interfață de rețea",
-  "networkInterfaceHint": "Trimite traficul acestui site doar printr-o singură interfață de rețea, cum ar fi tunelul unui VPN, și prin nicio alta. Cât timp interfața este oprită, site-ul nu încarcă nimic în loc să folosească altă conexiune. Numele de gazdă sunt căutate prin serverele DNS proprii ale interfeței, deci rezolvatorul sistemului (systemd-resolved) trebuie să le cunoască. Un proxy setat mai sus este atins prin interfață. Apelurile WebRTC nu o folosesc.",
+  "networkInterfaceHint": "Trimite traficul acestui site doar printr-o singură interfață de rețea, cum ar fi tunelul unui VPN, și prin nicio alta. Cât timp interfața este oprită, site-ul nu încarcă nimic în loc să folosească altă conexiune. Numele de gazdă sunt căutate prin serverele DNS proprii ale interfeței, deci rezolvatorul sistemului trebuie să le cunoască. Un proxy setat mai sus este atins prin interfață. Apelurile WebRTC nu o folosesc.",
   "networkInterfaceSystem": "Rutarea sistemului",
   "networkInterfaceNotConnected": "{name}, neconectată",
   "networkInterfaceTorLock": "Tor își deschide singur conexiunile",

@@ -1198,7 +1198,7 @@
     }
   },
   "networkInterfaceTitle": "Verkkoliitäntä",
-  "networkInterfaceHint": "Lähettää tämän sivuston liikenteen vain yhden verkkoliitännän kautta, kuten VPN:n tunnelin, eikä minkään muun. Kun liitäntä ei ole käytössä, sivusto ei lataa mitään sen sijaan, että käyttäisi toista yhteyttä. Isäntänimet haetaan liitännän omien DNS-palvelimien kautta, joten järjestelmän nimipalvelun (systemd-resolved) täytyy tuntea ne. Yllä asetettu välityspalvelin tavoitetaan liitännän kautta. WebRTC-puhelut eivät käytä sitä.",
+  "networkInterfaceHint": "Lähettää tämän sivuston liikenteen vain yhden verkkoliitännän kautta, kuten VPN:n tunnelin, eikä minkään muun. Kun liitäntä ei ole käytössä, sivusto ei lataa mitään sen sijaan, että käyttäisi toista yhteyttä. Isäntänimet haetaan liitännän omien DNS-palvelimien kautta, joten järjestelmän nimipalvelun täytyy tuntea ne. Yllä asetettu välityspalvelin tavoitetaan liitännän kautta. WebRTC-puhelut eivät käytä sitä.",
   "networkInterfaceSystem": "Järjestelmän reititys",
   "networkInterfaceNotConnected": "{name}, ei yhteyttä",
   "networkInterfaceTorLock": "Tor avaa omat yhteytensä",

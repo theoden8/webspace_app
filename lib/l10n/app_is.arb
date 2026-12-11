@@ -1198,7 +1198,7 @@
     }
   },
   "networkInterfaceTitle": "Netviðmót",
-  "networkInterfaceHint": "Sendir umferð þessa vefsvæðis aðeins um eitt netviðmót, til dæmis göng VPN-tengingar, og ekkert annað. Á meðan það viðmót liggur niðri hleður vefsvæðið engu í stað þess að nota aðra tengingu. Hýsilheiti eru flett upp í gegnum eigin DNS-þjóna viðmótsins, svo nafnaþjónusta kerfisins (systemd-resolved) verður að þekkja þá. Milliþjónn sem stilltur er hér að ofan er sóttur um viðmótið. WebRTC-símtöl nota það ekki.",
+  "networkInterfaceHint": "Sendir umferð þessa vefsvæðis aðeins um eitt netviðmót, til dæmis göng VPN-tengingar, og ekkert annað. Á meðan það viðmót liggur niðri hleður vefsvæðið engu í stað þess að nota aðra tengingu. Hýsilheiti eru flett upp í gegnum eigin DNS-þjóna viðmótsins, svo nafnaþjónusta kerfisins verður að þekkja þá. Milliþjónn sem stilltur er hér að ofan er sóttur um viðmótið. WebRTC-símtöl nota það ekki.",
   "networkInterfaceSystem": "Leiðaval kerfisins",
   "networkInterfaceNotConnected": "{name}, ekki tengt",
   "networkInterfaceTorLock": "Tor opnar sínar eigin tengingar",
