@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Nov zavihek",
   "tabsThisSite": "Ta stran",
   "tabsAllSites": "Vse strani",
-  "tabsMemoryNote": "Vsako spletno mesto ohrani naložen le en zavihek; drugi se ob odprtju znova naložijo",
+  "tabsMemoryNote": "Nedavni zavihki spletnega mesta ostanejo naloženi; drugi se ob odprtju znova naložijo",
   "tabsCloseTab": "Zapri zavihek",
   "tabsCloseSubtree": "Zapri zavihek in zavihke, odprte iz njega",
   "tabsMoveUnder": "Premakni pod {title}",

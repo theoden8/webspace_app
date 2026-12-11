@@ -1057,7 +1057,7 @@
   "tabsNewTab": "새 탭",
   "tabsThisSite": "이 사이트",
   "tabsAllSites": "모든 사이트",
-  "tabsMemoryNote": "사이트마다 탭 하나만 로드된 상태로 유지되고, 나머지는 열 때 다시 로드됩니다",
+  "tabsMemoryNote": "사이트마다 최근 탭은 로드된 상태로 유지되고, 나머지는 열 때 다시 로드됩니다",
   "tabsCloseTab": "탭 닫기",
   "tabsCloseSubtree": "이 탭과 여기서 연 탭 닫기",
   "tabsMoveUnder": "{title} 아래로 이동",

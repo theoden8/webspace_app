@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Nouvel onglet",
   "tabsThisSite": "Ce site",
   "tabsAllSites": "Tous les sites",
-  "tabsMemoryNote": "Un seul onglet par site reste chargé ; les autres se rechargent à l'ouverture",
+  "tabsMemoryNote": "Les onglets récents d'un site restent chargés ; les autres se rechargent à l'ouverture",
   "tabsCloseTab": "Fermer l'onglet",
   "tabsCloseSubtree": "Fermer l'onglet et ceux qui en sont issus",
   "tabsMoveUnder": "Déplacer sous {title}",

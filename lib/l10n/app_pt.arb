@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Novo separador",
   "tabsThisSite": "Este site",
   "tabsAllSites": "Todos os sites",
-  "tabsMemoryNote": "Cada site mantém só um separador carregado; os outros voltam a carregar ao abrir",
+  "tabsMemoryNote": "Cada site mantém carregados os separadores recentes; os outros voltam a carregar ao abrir",
   "tabsCloseTab": "Fechar separador",
   "tabsCloseSubtree": "Fechar o separador e os separadores abertos a partir dele",
   "tabsMoveUnder": "Mover para baixo de {title}",

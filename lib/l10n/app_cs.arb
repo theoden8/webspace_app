@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Nový panel",
   "tabsThisSite": "Tento web",
   "tabsAllSites": "Všechny weby",
-  "tabsMemoryNote": "Každý web drží načtený jen jeden panel; ostatní se při otevření načtou znovu",
+  "tabsMemoryNote": "Naposledy použité panely webu zůstávají načtené; ostatní se při otevření načtou znovu",
   "tabsCloseTab": "Zavřít panel",
   "tabsCloseSubtree": "Zavřít panel i panely z něj otevřené",
   "tabsMoveUnder": "Přesunout pod {title}",

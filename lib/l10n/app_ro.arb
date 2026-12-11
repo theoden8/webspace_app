@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Filă nouă",
   "tabsThisSite": "Acest site",
   "tabsAllSites": "Toate site-urile",
-  "tabsMemoryNote": "Fiecare site păstrează încărcată o singură filă; celelalte se reîncarcă la deschidere",
+  "tabsMemoryNote": "Filele recente ale unui site rămân încărcate; celelalte se reîncarcă la deschidere",
   "tabsCloseTab": "Închide fila",
   "tabsCloseSubtree": "Închide fila și filele deschise din ea",
   "tabsMoveUnder": "Mută sub {title}",

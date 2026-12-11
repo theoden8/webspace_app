@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Nýr flipi",
   "tabsThisSite": "Þetta vefsvæði",
   "tabsAllSites": "Öll vefsvæði",
-  "tabsMemoryNote": "Einn flipi á hvert vefsvæði helst hlaðinn; hinir hlaðast aftur þegar þeir eru opnaðir",
+  "tabsMemoryNote": "Nýlegir flipar hvers vefsvæðis haldast hlaðnir; hinir hlaðast aftur þegar þeir eru opnaðir",
   "tabsCloseTab": "Loka flipa",
   "tabsCloseSubtree": "Loka flipanum og flipum sem opnaðir voru úr honum",
   "tabsMoveUnder": "Færa undir {title}",

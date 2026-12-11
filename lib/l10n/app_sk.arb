@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Nová karta",
   "tabsThisSite": "Táto stránka",
   "tabsAllSites": "Všetky stránky",
-  "tabsMemoryNote": "Každá stránka drží načítanú iba jednu kartu; ostatné sa pri otvorení načítajú znova",
+  "tabsMemoryNote": "Naposledy použité karty stránky zostávajú načítané; ostatné sa pri otvorení načítajú znova",
   "tabsCloseTab": "Zavrieť kartu",
   "tabsCloseSubtree": "Zavrieť kartu a karty otvorené z nej",
   "tabsMoveUnder": "Presunúť pod {title}",

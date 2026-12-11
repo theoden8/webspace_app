@@ -1057,7 +1057,7 @@
   "tabsNewTab": "新分頁",
   "tabsThisSite": "此網站",
   "tabsAllSites": "所有網站",
-  "tabsMemoryNote": "每個網站只保留一個已載入的分頁，其他分頁開啟時會重新載入",
+  "tabsMemoryNote": "每個網站最近使用的分頁會保持載入，其他分頁開啟時會重新載入",
   "tabsCloseTab": "關閉分頁",
   "tabsCloseSubtree": "關閉此分頁及從它開啟的分頁",
   "tabsMoveUnder": "移至 {title} 之下",

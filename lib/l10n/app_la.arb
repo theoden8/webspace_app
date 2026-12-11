@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Scheda nova",
   "tabsThisSite": "Hic situs",
   "tabsAllSites": "Omnes situs",
-  "tabsMemoryNote": "Singulae paginae unam tantum schedam oneratam servant; ceterae aperiendo iterum onerantur",
+  "tabsMemoryNote": "Singulae paginae schedas recentes oneratas servant; ceterae aperiendo iterum onerantur",
   "tabsCloseTab": "Schedam claudere",
   "tabsCloseSubtree": "Schedam et schedas ex ea apertas claudere",
   "tabsMoveUnder": "Sub {title} movere",

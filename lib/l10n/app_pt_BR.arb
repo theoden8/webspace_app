@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Nova aba",
   "tabsThisSite": "Este site",
   "tabsAllSites": "Todos os sites",
-  "tabsMemoryNote": "Cada site mantém só uma aba carregada; as outras recarregam ao abrir",
+  "tabsMemoryNote": "Cada site mantém carregadas as abas recentes; as outras recarregam ao abrir",
   "tabsCloseTab": "Fechar aba",
   "tabsCloseSubtree": "Fechar a aba e as abas abertas a partir dela",
   "tabsMoveUnder": "Mover para baixo de {title}",

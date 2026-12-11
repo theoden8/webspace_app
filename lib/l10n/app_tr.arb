@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Yeni sekme",
   "tabsThisSite": "Bu site",
   "tabsAllSites": "Tüm siteler",
-  "tabsMemoryNote": "Her site yalnızca bir sekmeyi yüklü tutar; diğerleri açıldığında yeniden yüklenir",
+  "tabsMemoryNote": "Her site son kullanılan sekmelerini yüklü tutar; diğerleri açıldığında yeniden yüklenir",
   "tabsCloseTab": "Sekmeyi kapat",
   "tabsCloseSubtree": "Sekmeyi ve ondan açılan sekmeleri kapat",
   "tabsMoveUnder": "{title} altına taşı",

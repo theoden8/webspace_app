@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Nyt faneblad",
   "tabsThisSite": "Dette websted",
   "tabsAllSites": "Alle websteder",
-  "tabsMemoryNote": "Hvert websted holder kun ét faneblad indlæst; de andre genindlæses, når de åbnes",
+  "tabsMemoryNote": "Hvert websted holder sine senest brugte faneblade indlæst; de andre genindlæses, når de åbnes",
   "tabsCloseTab": "Luk faneblad",
   "tabsCloseSubtree": "Luk fanebladet og de faneblade, der er åbnet fra det",
   "tabsMoveUnder": "Flyt ind under {title}",

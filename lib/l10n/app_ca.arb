@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Pestanya nova",
   "tabsThisSite": "Aquest lloc",
   "tabsAllSites": "Tots els llocs",
-  "tabsMemoryNote": "Cada lloc manté una sola pestanya carregada; les altres es tornen a carregar en obrir-les",
+  "tabsMemoryNote": "Cada lloc manté carregades les seves pestanyes recents; les altres es tornen a carregar en obrir-les",
   "tabsCloseTab": "Tanca la pestanya",
   "tabsCloseSubtree": "Tanca la pestanya i les que s'hi han obert",
   "tabsMoveUnder": "Mou sota {title}",
