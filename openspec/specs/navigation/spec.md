@@ -701,9 +701,10 @@ Test: [test/keyboard_shortcut_test.dart](../../../test/keyboard_shortcut_test.da
 
 A nested screen's overflow menu SHALL open with the site menu's top row, built by the
 same code: Back, Share, and Refresh, or Stop while the page loads. Home SHALL be left
-out, as a nested screen has no site home. The row's Back SHALL walk the nested page's
-history only; closing the screen stays with its app bar's back arrow and the back
-gesture (NAV-008). The menu's other items follow the row.
+out, as a nested screen has no site home. The row's Back SHALL take the back
+gesture's path, as its Back key does (NAV-008): the nested page's history, then
+closing the screen at its start. The app bar's back arrow closes it whatever the
+history. The menu's other items follow the row.
 
 #### Scenario: The same row
 
@@ -712,7 +713,14 @@ gesture (NAV-008). The menu's other items follow the row.
 - **THEN** its first row holds Back, Share and Refresh, and no Home
 - **AND** the row's Refresh reloads the nested page
 
-Test: [test/keyboard_shortcut_test.dart](../../../test/keyboard_shortcut_test.dart)
+#### Scenario: The row's Back backs out
+
+- **GIVEN** a nested screen that has gone from one page to a second
+- **WHEN** the user taps the row's Back twice
+- **THEN** the first tap goes back to the first page and the screen stays
+- **AND** the second closes the screen
+
+Test: [test/keyboard_shortcut_test.dart](../../../test/keyboard_shortcut_test.dart), [test/nested_back_test.dart](../../../test/nested_back_test.dart)
 
 ---
 

@@ -597,10 +597,10 @@ class _InAppWebViewScreenState extends State<InAppWebViewScreen>
   }
 
   /// The menu's top row, the site menu's own buttons for this screen's page:
-  /// Back walks its history only, the system back gesture closes the screen
-  /// at its start.
+  /// Back takes the back gesture's path, as its key does: the page's history,
+  /// then the screen at its start (NAV-008).
   SiteMenuNav get _menuNav => (
-        back: () => unawaited(_goBackIfPossible()),
+        back: () => unawaited(Navigator.of(context).maybePop()),
         home: null,
         share: () => unawaited(_share()),
         reload: () => unawaited(_reloadAndRepaint()),
@@ -608,12 +608,6 @@ class _InAppWebViewScreenState extends State<InAppWebViewScreen>
         backInNewTab: null,
         duplicateTab: null,
       );
-
-  Future<void> _goBackIfPossible() async {
-    final controller = _controller;
-    if (controller == null || !await controller.canGoBack()) return;
-    await _goBackAndRepaint(controller);
-  }
 
   Future<void> _share() async {
     final url = await _controller?.getUrl();

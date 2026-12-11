@@ -86,6 +86,29 @@ void main() {
       expect(find.byType(InAppWebViewScreen), findsNothing);
     });
 
+    testWidgets('NAV-015: the menu\'s Back takes the same path: the nested '
+        'history, then the screen', (tester) async {
+      await openNested(tester);
+      await pageMovesTo(tester, url: 'https://other.test/pay');
+
+      Future<void> menuBack() async {
+        await tester.tap(find.descendant(
+            of: find.byType(InAppWebViewScreen),
+            matching: find.byIcon(Icons.more_vert)));
+        await settleRealApp(tester);
+        await tester.tap(find.byTooltip(RegExp('^Go Back')));
+        await tester.pump(kBackSettle);
+        await settleRealApp(tester);
+      }
+
+      await menuBack();
+      expect(find.byType(InAppWebViewScreen), findsOneWidget,
+          reason: 'there was a page to go back to');
+
+      await menuBack();
+      expect(find.byType(InAppWebViewScreen), findsNothing);
+    });
+
     testWidgets('NAV-008: a second gesture while the first is out drops',
         (tester) async {
       await openNested(tester);
