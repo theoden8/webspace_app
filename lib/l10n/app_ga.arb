@@ -1200,7 +1200,7 @@
     }
   },
   "networkInterfaceTitle": "Comhéadan líonra",
-  "networkInterfaceHint": "Seolann sé trácht an tsuímh seo trí chomhéadan líonra amháin, mar thollán VPN, agus trí cheann ar bith eile. Fad atá an comhéadan sin síos, ní lódálann an suíomh aon rud in ionad nasc eile a úsáid. Cuardaítear ainmneacha óstach trí fhreastalaithe DNS an chomhéadain féin, mar sin caithfidh réititheoir an chórais (systemd-resolved) eolas a bheith aige orthu. Sroichtear seachfhreastalaí a socraíodh thuas tríd an gcomhéadan. Ní úsáideann glaonna WebRTC é.",
+  "networkInterfaceHint": "Seolann sé trácht an tsuímh seo trí chomhéadan líonra amháin, mar thollán VPN, agus trí cheann ar bith eile. Fad atá an comhéadan sin síos, ní lódálann an suíomh aon rud in ionad nasc eile a úsáid. Cuardaítear ainmneacha óstach trí fhreastalaithe DNS an chomhéadain féin, mar sin caithfidh réititheoir an chórais eolas a bheith aige orthu. Sroichtear seachfhreastalaí a socraíodh thuas tríd an gcomhéadan. Ní úsáideann glaonna WebRTC é.",
   "networkInterfaceSystem": "Ródú an chórais",
   "networkInterfaceNotConnected": "{name}, gan nasc",
   "networkInterfaceTorLock": "Osclaíonn Tor a naisc féin",

@@ -1200,7 +1200,7 @@
     }
   },
   "networkInterfaceTitle": "Interface de rede",
-  "networkInterfaceHint": "Envia o tráfego deste site apenas por uma interface de rede, como o túnel de uma VPN, e por nenhuma outra. Enquanto essa interface estiver em baixo, o site não carrega nada em vez de usar outra ligação. Os nomes de anfitrião são procurados através dos servidores DNS da própria interface, por isso o resolvedor do sistema (systemd-resolved) tem de os conhecer. Um proxy definido acima é alcançado através da interface. As chamadas WebRTC não a utilizam.",
+  "networkInterfaceHint": "Envia o tráfego deste site apenas por uma interface de rede, como o túnel de uma VPN, e por nenhuma outra. Enquanto essa interface estiver em baixo, o site não carrega nada em vez de usar outra ligação. Os nomes de anfitrião são procurados através dos servidores DNS da própria interface, por isso o resolvedor do sistema tem de os conhecer. Um proxy definido acima é alcançado através da interface. As chamadas WebRTC não a utilizam.",
   "networkInterfaceSystem": "Encaminhamento do sistema",
   "networkInterfaceNotConnected": "{name}, sem ligação",
   "networkInterfaceTorLock": "O Tor abre as suas próprias ligações",

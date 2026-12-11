@@ -1200,7 +1200,7 @@
     }
   },
   "networkInterfaceTitle": "Interfacies retis",
-  "networkInterfaceHint": "Commeatum huius situs per unam tantum interfaciem retis mittit, ut cuniculum VPN, nec per ullam aliam. Dum ea interfacies deficit, situs nihil onerat potius quam alia conexione utatur. Nomina hospitum per proprios DNS ministratores interfaciei quaeruntur, itaque resolutor systematis (systemd-resolved) ea nosse debet. Procurator supra statutus per interfaciem attingitur. Vocationes WebRTC ea non utuntur.",
+  "networkInterfaceHint": "Commeatum huius situs per unam tantum interfaciem retis mittit, ut cuniculum VPN, nec per ullam aliam. Dum ea interfacies deficit, situs nihil onerat potius quam alia conexione utatur. Nomina hospitum per proprios DNS ministratores interfaciei quaeruntur, itaque resolutor systematis ea nosse debet. Procurator supra statutus per interfaciem attingitur. Vocationes WebRTC ea non utuntur.",
   "networkInterfaceSystem": "Itinera systematis",
   "networkInterfaceNotConnected": "{name}, non conexa",
   "networkInterfaceTorLock": "Tor suas ipse conexiones aperit",

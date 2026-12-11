@@ -1200,7 +1200,7 @@
     }
   },
   "networkInterfaceTitle": "Tinklo sąsaja",
-  "networkInterfaceHint": "Siunčia šios svetainės srautą tik per vieną tinklo sąsają, pavyzdžiui, VPN tunelį, ir per jokią kitą. Kol ta sąsaja neveikia, svetainė nieko neįkelia, užuot naudojusi kitą ryšį. Prieglobų vardai ieškomi per pačios sąsajos DNS serverius, todėl sistemos sprendiklis (systemd-resolved) turi juos žinoti. Aukščiau nustatytas tarpinis serveris pasiekiamas per sąsają. WebRTC skambučiai jos nenaudoja.",
+  "networkInterfaceHint": "Siunčia šios svetainės srautą tik per vieną tinklo sąsają, pavyzdžiui, VPN tunelį, ir per jokią kitą. Kol ta sąsaja neveikia, svetainė nieko neįkelia, užuot naudojusi kitą ryšį. Prieglobų vardai ieškomi per pačios sąsajos DNS serverius, todėl sistemos sprendiklis turi juos žinoti. Aukščiau nustatytas tarpinis serveris pasiekiamas per sąsają. WebRTC skambučiai jos nenaudoja.",
   "networkInterfaceSystem": "Sistemos maršrutizavimas",
   "networkInterfaceNotConnected": "{name}, neprijungta",
   "networkInterfaceTorLock": "Tor pats atidaro savo ryšius",

@@ -1200,7 +1200,7 @@
     }
   },
   "networkInterfaceTitle": "Interface ng network",
-  "networkInterfaceHint": "Ipinapadala ang trapiko ng site na ito sa iisang network interface lamang, gaya ng tunnel ng isang VPN, at wala nang iba. Habang naka-down ang interface na iyon, walang nilo-load ang site sa halip na gumamit ng ibang koneksyon. Hinahanap ang mga pangalan ng host sa sariling mga DNS server ng interface, kaya dapat kilala ng resolver ng system (systemd-resolved) ang mga ito. Naaabot sa pamamagitan ng interface ang proxy na itinakda sa itaas. Hindi ito ginagamit ng mga tawag sa WebRTC.",
+  "networkInterfaceHint": "Ipinapadala ang trapiko ng site na ito sa iisang network interface lamang, gaya ng tunnel ng isang VPN, at wala nang iba. Habang naka-down ang interface na iyon, walang nilo-load ang site sa halip na gumamit ng ibang koneksyon. Hinahanap ang mga pangalan ng host sa sariling mga DNS server ng interface, kaya dapat kilala ng resolver ng system ang mga ito. Naaabot sa pamamagitan ng interface ang proxy na itinakda sa itaas. Hindi ito ginagamit ng mga tawag sa WebRTC.",
   "networkInterfaceSystem": "Routing ng system",
   "networkInterfaceNotConnected": "{name}, hindi nakakonekta",
   "networkInterfaceTorLock": "Ang Tor ang gumagawa ng sarili nitong mga koneksyon",
