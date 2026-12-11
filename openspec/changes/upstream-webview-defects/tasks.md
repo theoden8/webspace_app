@@ -16,7 +16,7 @@
   into the parent. Mark it `[WebSpace fork patch]`. Linux had the same
   default and is patched with them (fork commit `528ce4aa`).
 - [x] 2.2 Re-tag the fork and bump the six `dependency_overrides` refs in
-  `pubspec.yaml` together: tag `v6.2.0-beta.3-privacy-v14.21` carries
+  `pubspec.yaml` together: tag `v6.2.0-beta.3-privacy-v14.22` carries
   `528ce4aa`'s patch, rebased onto `v6.2.0-beta.3-container-v10`.
 - [ ] 2.3 Verify each of our four `onCreateWindow` return-`false` paths on iOS:
   blocked cross-domain, resolved intent, suppressed intent, unresolvable
