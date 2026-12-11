@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Tab baru",
   "tabsThisSite": "Situs ini",
   "tabsAllSites": "Semua situs",
-  "tabsMemoryNote": "Hanya satu tab per situs yang tetap dimuat; yang lain dimuat ulang saat dibuka",
+  "tabsMemoryNote": "Tab terbaru setiap situs tetap dimuat; yang lain dimuat ulang saat dibuka",
   "tabsCloseTab": "Tutup tab",
   "tabsCloseSubtree": "Tutup tab beserta tab yang dibuka darinya",
   "tabsMoveUnder": "Pindahkan ke bawah {title}",

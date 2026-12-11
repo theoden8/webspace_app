@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Neuer Tab",
   "tabsThisSite": "Diese Website",
   "tabsAllSites": "Alle Websites",
-  "tabsMemoryNote": "Pro Website bleibt ein Tab geladen; die anderen laden beim Öffnen neu",
+  "tabsMemoryNote": "Die zuletzt genutzten Tabs einer Website bleiben geladen; die anderen laden beim Öffnen neu",
   "tabsCloseTab": "Tab schließen",
   "tabsCloseSubtree": "Tab und die daraus geöffneten Tabs schließen",
   "tabsMoveUnder": "Unter {title} verschieben",

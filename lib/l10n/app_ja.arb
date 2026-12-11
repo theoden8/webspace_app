@@ -1057,7 +1057,7 @@
   "tabsNewTab": "新しいタブ",
   "tabsThisSite": "このサイト",
   "tabsAllSites": "すべてのサイト",
-  "tabsMemoryNote": "各サイトで読み込まれたままになるタブは1つだけで、ほかのタブは開くと再読み込みされます",
+  "tabsMemoryNote": "各サイトの最近使ったタブは読み込まれたままになり、ほかのタブは開くと再読み込みされます",
   "tabsCloseTab": "タブを閉じる",
   "tabsCloseSubtree": "タブと、そこから開いたタブを閉じる",
   "tabsMoveUnder": "{title} の下に移動",

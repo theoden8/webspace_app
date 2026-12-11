@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Nova kartica",
   "tabsThisSite": "Ovaj sajt",
   "tabsAllSites": "Svi sajtovi",
-  "tabsMemoryNote": "Po jedna kartica svake stranice ostaje učitana; ostale se ponovo učitavaju kad ih otvorite",
+  "tabsMemoryNote": "Nedavno korištene kartice stranice ostaju učitane; ostale se ponovo učitavaju kad ih otvorite",
   "tabsCloseTab": "Zatvori karticu",
   "tabsCloseSubtree": "Zatvori karticu i kartice otvorene iz nje",
   "tabsMoveUnder": "Premjesti ispod {title}",

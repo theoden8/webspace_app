@@ -428,6 +428,7 @@ class TabLifecycleEngine {
               hostSiteId: row.tab.hostSiteId,
               openerSiteId: row.tab.openerSiteId,
               homeUrl: row.tab.homeUrl,
+              homeArrival: row.tab.homeArrival,
               createdAt: row.tab.createdAt,
               lastActiveAt: row.tab.lastActiveAt,
             ),
@@ -663,6 +664,35 @@ class TabLifecycleEngine {
         a.query == b.query;
   }
 
+  /// Whether [tab] is at its site's home page for TAB-014: one the site runs
+  /// itself (LIR-018), at [initUrl], or at the page a fresh load of
+  /// [initUrl] in it was redirected to, so a home page that forwards (a login
+  /// to the dashboard) still reads as home.
+  static bool isAtHome(SiteTab tab, {required String initUrl}) {
+    if (tab.hostSiteId != null) return false;
+    if (isHomeUrl(tab.url, initUrl: initUrl)) return true;
+    return switch (tab.homeArrival) {
+      (:final home, :final url) =>
+        isHomeUrl(home, initUrl: initUrl) && isHomeUrl(tab.url, initUrl: url),
+      null => false,
+    };
+  }
+
+  /// What a tab records once a fresh load of [home] in it shows its first
+  /// page at [landed]: where it arrived, or null when it stayed at home.
+  static HomeArrival? arrivalAt(String landed, {required String home}) =>
+      isHomeUrl(landed, initUrl: home) ? null : (home: home, url: landed);
+
+  /// How a webview built for [tab] records where its first page landed: set
+  /// when the build loads [initUrl] afresh ([fresh]: no back stack restored,
+  /// not a foreign tab) in a tab the site runs itself, null otherwise. The
+  /// page reported after server redirects is the one [isAtHome] then accepts.
+  static void Function(String firstPage)? homeArrivalOf(SiteTab tab,
+          {required String initUrl, required bool fresh}) =>
+      fresh && tab.hostSiteId == null && isHomeUrl(tab.url, initUrl: initUrl)
+          ? (firstPage) => tab.homeArrival = arrivalAt(firstPage, home: initUrl)
+          : null;
+
   /// Where a site with tabs lands when it is entered with Always open Home on
   /// (TAB-014): a tab at its home page that the site runs itself (LIR-018).
   /// Null when the active tab is already there. Otherwise the most recently
@@ -673,8 +703,7 @@ class TabLifecycleEngine {
     required TabId activeTabId,
     required String initUrl,
   }) {
-    bool ownHome(SiteTab t) =>
-        t.hostSiteId == null && isHomeUrl(t.url, initUrl: initUrl);
+    bool ownHome(SiteTab t) => isAtHome(t, initUrl: initUrl);
     final active = tabs.where((t) => t.id == activeTabId).firstOrNull;
     if (active != null && ownHome(active)) return null;
     SiteTab? home;

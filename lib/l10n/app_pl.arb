@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Nowa karta",
   "tabsThisSite": "Ta strona",
   "tabsAllSites": "Wszystkie strony",
-  "tabsMemoryNote": "Każda witryna trzyma wczytaną tylko jedną kartę; pozostałe wczytują się ponownie po otwarciu",
+  "tabsMemoryNote": "Witryna trzyma wczytane ostatnio używane karty; pozostałe wczytują się ponownie po otwarciu",
   "tabsCloseTab": "Zamknij kartę",
   "tabsCloseSubtree": "Zamknij kartę i karty otwarte z niej",
   "tabsMoveUnder": "Przenieś pod {title}",

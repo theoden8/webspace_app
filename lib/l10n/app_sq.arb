@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Skedë e re",
   "tabsThisSite": "Kjo faqe",
   "tabsAllSites": "Të gjitha faqet",
-  "tabsMemoryNote": "Çdo sajt mban të ngarkuar vetëm një skedë; të tjerat ringarkohen kur hapen",
+  "tabsMemoryNote": "Çdo sajt mban të ngarkuara skedat e fundit; të tjerat ringarkohen kur hapen",
   "tabsCloseTab": "Mbyll skedën",
   "tabsCloseSubtree": "Mbyll skedën dhe skedat e hapura prej saj",
   "tabsMoveUnder": "Zhvendos nën {title}",

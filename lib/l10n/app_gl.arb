@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Nova lapela",
   "tabsThisSite": "Este sitio",
   "tabsAllSites": "Todos os sitios",
-  "tabsMemoryNote": "Cada sitio mantén cargada unha soa lapela; as demais volven cargar ao abrilas",
+  "tabsMemoryNote": "Cada sitio mantén cargadas as súas lapelas recentes; as demais volven cargar ao abrilas",
   "tabsCloseTab": "Pechar a lapela",
   "tabsCloseSubtree": "Pechar a lapela e as abertas desde ela",
   "tabsMoveUnder": "Mover baixo {title}",

@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Új lap",
   "tabsThisSite": "Ez a webhely",
   "tabsAllSites": "Minden webhely",
-  "tabsMemoryNote": "Webhelyenként egy lap marad betöltve; a többi megnyitáskor újratöltődik",
+  "tabsMemoryNote": "A webhely legutóbbi lapjai betöltve maradnak; a többi megnyitáskor újratöltődik",
   "tabsCloseTab": "Lap bezárása",
   "tabsCloseSubtree": "A lap és a belőle nyitott lapok bezárása",
   "tabsMoveUnder": "Áthelyezés ez alá: {title}",

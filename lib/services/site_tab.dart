@@ -77,6 +77,12 @@ final class TabHosts<S> extends MapView<TabId, S> {
   S operator [](Object? key) => super[key] ?? site;
 }
 
+/// Where a load of a site's home page in a tab ended up after its redirects
+/// (TAB-014): [url], loaded from [home], the site's home address then. A login
+/// page that forwards to the dashboard lands on the dashboard, and a tab
+/// there is still at home.
+typedef HomeArrival = ({String home, String url});
+
 class SiteTab {
   SiteTab({
     TabId? id,
@@ -86,6 +92,7 @@ class SiteTab {
     SiteId? hostSiteId,
     SiteId? openerSiteId,
     this.homeUrl,
+    this.homeArrival,
     DateTime? createdAt,
     DateTime? lastActiveAt,
   })  : _hostSiteId = hostSiteId,
@@ -145,6 +152,17 @@ class SiteTab {
   /// switch move it between containers without moving it between domains.
   final String? homeUrl;
 
+  /// Where this tab's last fresh load of the site's home page arrived, when a
+  /// redirect took it elsewhere; null when it never loaded home or home
+  /// stayed put. Written as that first page loads, not on later moves, so
+  /// leaving the page by a link does not move it.
+  HomeArrival? homeArrival;
+
+  /// Whether this is the one tab a site that never opened a second carries,
+  /// as the JSON read synthesises it when the site saved no tab list.
+  bool get isSynthesisedPrimary =>
+      id == kPrimaryTabId && parentId == null && homeArrival == null;
+
   /// Whether the opener's routing switch decides this tab's container.
   bool get followsOpener => openerSiteId != null && homeUrl != null;
 
@@ -159,6 +177,8 @@ class SiteTab {
         if (hostSiteId != null) 'hostSiteId': hostSiteId,
         if (openerSiteId != null) 'openerSiteId': openerSiteId,
         if (homeUrl != null) 'homeUrl': homeUrl,
+        if (homeArrival case (:final home, :final url))
+          'homeArrival': {'home': home, 'url': url},
         'createdAt': createdAt.millisecondsSinceEpoch,
         'lastActiveAt': lastActiveAt.millisecondsSinceEpoch,
       };
@@ -180,6 +200,12 @@ class SiteTab {
       hostSiteId: SiteId.parse(json['hostSiteId']),
       openerSiteId: SiteId.parse(json['openerSiteId']),
       homeUrl: _webUrl(json['homeUrl']),
+      homeArrival: switch (json['homeArrival']) {
+        {'home': final String home, 'url': final String url}
+            when _webUrl(home) != null && _webUrl(url) != null =>
+          (home: home, url: url),
+        _ => null,
+      },
       createdAt: timeAtEpochMillis(json['createdAt']),
       lastActiveAt: timeAtEpochMillis(json['lastActiveAt']),
     );

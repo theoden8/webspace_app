@@ -1057,7 +1057,7 @@
   "tabsNewTab": "नया टैब",
   "tabsThisSite": "यह साइट",
   "tabsAllSites": "सभी साइटें",
-  "tabsMemoryNote": "हर साइट का एक ही टैब लोड रहता है; बाकी खोलने पर दोबारा लोड होते हैं",
+  "tabsMemoryNote": "हर साइट के हाल के टैब लोड रहते हैं; बाकी खोलने पर दोबारा लोड होते हैं",
   "tabsCloseTab": "टैब बंद करें",
   "tabsCloseSubtree": "टैब और उससे खुले टैब बंद करें",
   "tabsMoveUnder": "{title} के नीचे ले जाएँ",

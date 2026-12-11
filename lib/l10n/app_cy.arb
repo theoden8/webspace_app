@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Tab newydd",
   "tabsThisSite": "Y wefan hon",
   "tabsAllSites": "Pob gwefan",
-  "tabsMemoryNote": "Mae un tab i bob gwefan yn aros wedi'i lwytho; mae'r lleill yn ail-lwytho pan fyddwch yn eu hagor",
+  "tabsMemoryNote": "Mae tabiau diweddar pob gwefan yn aros wedi'u llwytho; mae'r lleill yn ail-lwytho pan fyddwch yn eu hagor",
   "tabsCloseTab": "Cau'r tab",
   "tabsCloseSubtree": "Cau'r tab a'r tabiau a agorwyd ohono",
   "tabsMoveUnder": "Symud o dan {title}",

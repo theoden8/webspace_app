@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Tab ġdid",
   "tabsThisSite": "Dan is-sit",
   "tabsAllSites": "Is-siti kollha",
-  "tabsMemoryNote": "Tab wieħed għal kull sit jibqa' mgħobbi; l-oħrajn jerġgħu jitgħabbew meta tiftaħhom",
+  "tabsMemoryNote": "It-tabs riċenti ta' kull sit jibqgħu mgħobbija; l-oħrajn jerġgħu jitgħabbew meta tiftaħhom",
   "tabsCloseTab": "Agħlaq it-tab",
   "tabsCloseSubtree": "Agħlaq it-tab u t-tabs miftuħa minnu",
   "tabsMoveUnder": "Mexxi taħt {title}",

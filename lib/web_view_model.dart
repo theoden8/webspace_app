@@ -171,9 +171,7 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
   /// tab carries. Serialisation omits the list while this holds, so on-disk
   /// output is unchanged for those users (same rule as `domainClaims`).
   bool get tabsAreDefault =>
-      tabs.length == 1 &&
-      tabs.single.id == kPrimaryTabId &&
-      tabs.single.parentId == null;
+      tabs.length == 1 && tabs.single.isSynthesisedPrimary;
 
   /// Null follows the app-wide Tabs choice (TAB-013). Read [effectiveTabsEnabled]
   /// instead: a kiosk site runs as one page whatever this stores, and the
@@ -1329,6 +1327,8 @@ bool dispatch(NavigationDecision decision,
       final onion = id.onionRoute?.endpoint;
       final startUrl =
           id.onionLocation?.startUrl(currentUrl, inUse: onion) ?? currentUrl;
+      final arrivedHome = TabLifecycleEngine.homeArrivalOf(activeTab,
+          initUrl: initUrl, fresh: !restoreQueued && !runsForeignTab);
       final navigationBoundary = NavigationBoundary(
           homeUrl: navHome,
           initialUrl: startUrl,
@@ -1405,6 +1405,7 @@ bool dispatch(NavigationDecision decision,
           initialUrl: startUrl,
           navigationBoundary: navigationBoundary,
           onFirstPageLoaded: (url) {
+            arrivedHome?.call(url);
             if (!shownNow()) return;
             if (activeTabId == builtTab && !runsForeignTab && currentUrl == url) {
               unawaited(hooks.firstPageLoaded(this, url: url));

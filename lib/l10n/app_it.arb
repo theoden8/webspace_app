@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Nuova scheda",
   "tabsThisSite": "Questo sito",
   "tabsAllSites": "Tutti i siti",
-  "tabsMemoryNote": "Ogni sito tiene caricata una sola scheda; le altre si ricaricano all'apertura",
+  "tabsMemoryNote": "Le schede recenti di un sito restano caricate; le altre si ricaricano all'apertura",
   "tabsCloseTab": "Chiudi scheda",
   "tabsCloseSubtree": "Chiudi la scheda e le schede aperte da essa",
   "tabsMoveUnder": "Sposta sotto {title}",

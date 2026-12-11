@@ -5138,9 +5138,9 @@
   "@tabsAllSites": {
     "description": "Tab-list filter showing the tabs of every site."
   },
-  "tabsMemoryNote": "One tab per site stays loaded; the others reload when opened",
+  "tabsMemoryNote": "A site's recent tabs stay loaded; the others reload when opened",
   "@tabsMemoryNote": {
-    "description": "Footer of the tab list. Each site keeps at most one tab loaded in memory (the one it is showing); every other tab is stored and its page loads again when the user opens it, so a long list costs little memory."
+    "description": "Footer of the tab list. Each site keeps its few most recently used tabs loaded in memory, so switching back to one of them shows it at once, as it was left; every other tab is stored and its page loads again when the user opens it, so a long list costs little memory."
   },
   "tabsCloseTab": "Close tab",
   "@tabsCloseTab": {

@@ -1057,7 +1057,7 @@
   "tabsNewTab": "አዲስ ትር",
   "tabsThisSite": "ይህ ጣቢያ",
   "tabsAllSites": "ሁሉም ጣቢያዎች",
-  "tabsMemoryNote": "ከእያንዳንዱ ጣቢያ አንድ ትር ብቻ ተጭኖ ይቆያል፤ ሌሎቹ ሲከፈቱ እንደገና ይጫናሉ",
+  "tabsMemoryNote": "የእያንዳንዱ ጣቢያ የቅርብ ጊዜ ትሮች ተጭነው ይቆያሉ፤ ሌሎቹ ሲከፈቱ እንደገና ይጫናሉ",
   "tabsCloseTab": "ትር ዝጋ",
   "tabsCloseSubtree": "ትሩንና ከእሱ የተከፈቱትን ትሮች ዝጋ",
   "tabsMoveUnder": "ከ{title} ስር አንቀሳቅስ",

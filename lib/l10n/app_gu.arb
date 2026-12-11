@@ -1057,7 +1057,7 @@
   "tabsNewTab": "નવું ટૅબ",
   "tabsThisSite": "આ સાઇટ",
   "tabsAllSites": "બધી સાઇટ્સ",
-  "tabsMemoryNote": "દરેક સાઇટનું એક જ ટૅબ લોડ રહે છે; બાકીના ખોલતાં ફરી લોડ થાય છે",
+  "tabsMemoryNote": "દરેક સાઇટના તાજેતરના ટૅબ લોડ રહે છે; બાકીના ખોલતાં ફરી લોડ થાય છે",
   "tabsCloseTab": "ટૅબ બંધ કરો",
   "tabsCloseSubtree": "ટૅબ અને તેમાંથી ખૂલેલાં ટૅબ્સ બંધ કરો",
   "tabsMoveUnder": "{title} હેઠળ ખસેડો",

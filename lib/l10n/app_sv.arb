@@ -1057,7 +1057,7 @@
   "tabsNewTab": "Ny flik",
   "tabsThisSite": "Denna webbplats",
   "tabsAllSites": "Alla webbplatser",
-  "tabsMemoryNote": "Varje webbplats håller bara en flik inläst; de andra läses in igen när de öppnas",
+  "tabsMemoryNote": "Varje webbplats håller sina senast använda flikar inlästa; de andra läses in igen när de öppnas",
   "tabsCloseTab": "Stäng fliken",
   "tabsCloseSubtree": "Stäng fliken och flikarna som öppnats från den",
   "tabsMoveUnder": "Flytta in under {title}",
