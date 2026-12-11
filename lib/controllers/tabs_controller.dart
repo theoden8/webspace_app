@@ -968,6 +968,7 @@ class TabsController {
     for (final t in closed.tabs) {
       t.history = flow.taken[t.tab.id];
     }
+    if (!flow.keepsClose) return;
     recentlyClosed
       ..keepOnly({for (final m in _sites.models) m.siteId})
       ..push(closed);
@@ -983,33 +984,116 @@ class TabsController {
     final model = _sites.byId(closed.site);
     if (model == null || !enabledFor(model)) return const {};
     if (!recentlyClosed.take(closed)) return const {};
+    return _land(closed.tabs, into: model, from: model.siteId);
+  }
+
+  /// [tabs], closed in [from]'s tree, each landed in [into]'s in tree order
+  /// as one [TabTable.tabInputs] reopen, waiting for a free gate: running
+  /// as the site it ran as while that may still host it, else as its own
+  /// ([TabLifecycleEngine.movedHosts]), with its history. Back in [from]
+  /// (a reopen) a tab returns where it stood and a child under its parent;
+  /// in another site (a move) the first lands as a root at the end and the
+  /// rest under their landed parents. Returns the id each landed tab took,
+  /// by the id it had.
+  Future<Map<TabId, TabId>> _land(List<ClosedTab> tabs,
+      {required WebViewModel into, required SiteId from}) async {
+    final back = into.siteId == from;
+    final hosts = TabLifecycleEngine.movedHosts(
+        [for (final t in tabs) t.tab], from: from, into: into.siteId);
     final ids = <TabId, TabId>{};
-    for (final entry in closed.tabs) {
+    for (final entry in tabs) {
       while (_gate.busy) {
         await _gate.idle();
       }
-      if (!_host.mounted || !_sites.models.holdsObject(model)) break;
+      if (!_host.mounted || !_sites.models.holdsObject(into)) break;
       final was = entry.tab;
-      final host = switch (was.hostSiteId) {
+      final host = switch (hosts[was.id]) {
         final id? => _sites.byId(id),
         null => null,
       };
       final fresh = SiteTab(
         url: was.url,
         title: was.title,
-        parentId: ids[was.parentId] ?? was.parentId,
-        hostSiteId: host != null && mayHost(host, owner: model) ? host.siteId : null,
+        parentId: ids[was.parentId] ?? (back ? was.parentId : null),
+        hostSiteId: host != null && mayHost(host, owner: into) ? host.siteId : null,
         createdAt: was.createdAt,
         lastActiveAt: was.lastActiveAt,
       );
-      final c = StepContext(TabFlow(this, site: model)
+      final c = StepContext(TabFlow(this, site: into)
         ..fresh = fresh
-        ..reopening = entry);
+        ..reopening = back
+            ? entry
+            : (ClosedTab(tab: was, index: into.tabs.length, adopt: const {})
+                ..history = entry.history));
       final next = _ask(c, from: TabPlace.reopenTab);
       await _gate.hold(() => _runTabFlow(c, from: next));
-      if (model.tabs.any((t) => t.id == fresh.id)) ids[was.id] = fresh.id;
+      if (into.tabs.any((t) => t.id == fresh.id)) ids[was.id] = fresh.id;
     }
     return ids;
+  }
+
+  /// The sites [tabId] of [owner] may move to with its subtree (LIR-025):
+  /// every other site with tabs, outside an archive and not incognito, that
+  /// may keep each moved tab running as the site it runs as now. None for
+  /// the site's first tab, on the shared jar, or from an archive's site.
+  List<WebViewModel> moveDestinations(WebViewModel owner,
+      {required TabId tabId}) {
+    final tab = owner.tabs.where((t) => t.id == tabId).firstOrNull;
+    if (tab == null ||
+        tabId == kPrimaryTabId ||
+        !_sites.useContainers ||
+        !enabledFor(owner) ||
+        owner.isArchiveTier) {
+      return const [];
+    }
+    final moved = [
+      tab,
+      ...TabLifecycleEngine.descendants(owner.tabs, id: tabId),
+    ];
+    bool keeps(WebViewModel into) => TabLifecycleEngine.movedHosts(moved,
+            from: owner.siteId, into: into.siteId)
+        .values
+        .every((id) => switch (id) {
+              null => true,
+              final id => switch (_sites.byId(id)) {
+                  final host? => mayHost(host, owner: into),
+                  null => false,
+                },
+            });
+    return [
+      for (final into in _sites.models)
+        if (!identical(into, owner) &&
+            enabledFor(into) &&
+            !into.isArchiveTier &&
+            !into.effectiveIncognito &&
+            keeps(into))
+          into,
+    ];
+  }
+
+  /// Move [tabId] of [owner] and its subtree to [into] as a root (LIR-025):
+  /// the subtree's close through the tab table, which re-binds [owner]'s
+  /// slot when its tab on screen goes, kept for no reopen; then each tab
+  /// landed in [into], parked, as a reopen lands one. The tab that was on
+  /// screen moves without its back stack, since its file holds only what
+  /// its last capture saved. Returns the id the moved tab took in [into],
+  /// or null where nothing moved.
+  Future<TabId?> moveToSite(WebViewModel owner,
+      {required TabId tabId, required WebViewModel into}) async {
+    if (!moveDestinations(owner, tabId: tabId).any((m) => identical(m, into))) {
+      return null;
+    }
+    final took = await _close(owner, tabId: tabId, subtree: true, keep: false);
+    if (took == null) return null;
+    for (final t in took.closed.tabs) {
+      if (t.tab.id == took.wasActive) t.history = null;
+    }
+    LogTag.tabs.debug(
+        'Moving ${took.closed.tabs.length} tab(s) of "${owner.name}" '
+        'to "${into.name}"',
+        sensitive: true);
+    final ids = await _land(took.closed.tabs, into: into, from: owner.siteId);
+    return ids[took.closed.first.id];
   }
 
   /// The newest close of the site on screen back, and the tab it was asked
@@ -1056,10 +1140,11 @@ class TabsController {
     required WebViewModel model,
     required TabCloseResult result,
     ClosedTabs? closed,
+    bool keep = true,
   }) async {
     if (result.closedIds.isEmpty) return;
     final c = StepContext(
-      TabFlow(this, site: model)
+      TabFlow(this, site: model, keepsClose: keep)
         ..result = result
         ..closed = closed
         ..dropped = {
@@ -1084,37 +1169,57 @@ class TabsController {
   /// Completes with what the close kept for a reopen (TAB-022), or null
   /// when it kept nothing or did not land.
   Future<ClosedTabs?> closeTab(WebViewModel model,
-      {required TabId tabId, bool subtree = false}) async {
+      {required TabId tabId, bool subtree = false}) async =>
+      _keptOf((await _close(model, tabId: tabId, subtree: subtree, keep: true))
+          ?.closed);
+
+  /// The close [closeTab] runs, kept for a reopen where [keep] says. Returns
+  /// what it took, each tab with its history, and the tab on screen as it
+  /// decided; null when it did not land.
+  Future<({ClosedTabs closed, TabId wasActive})?> _close(WebViewModel model,
+      {required TabId tabId,
+      required bool subtree,
+      required bool keep}) async {
     if (!model.tabs.any((t) => t.id == tabId)) return null;
+    ClosedTabs? closed;
+    late TabId wasActive;
     if (identical(model, _sites.shown)) {
-      final c = StepContext(
-        TabFlow(this, site: model, requested: tabId, subtree: subtree),
-      );
+      final c = StepContext(TabFlow(this,
+          site: model, requested: tabId, subtree: subtree, keepsClose: keep));
+      // The input decides the close in this turn, against this tab.
+      wasActive = model.activeTabId;
       final next = _ask(c, from: TabPlace.closeTab);
       if (next == TabPlace.done) return null;
       await _gate.hold(() => _runTabFlow(c, from: next));
-      return _keptOf(c.world.closed);
+      closed = c.world.closed;
+    } else {
+      if (_gate.busy) {
+        ActivationSteps.mark(ActivationStep.closeTab,
+            outcome: StepOutcome.busy, site: model);
+        return null;
+      }
+      await _gate.run(() async {
+        if (!_sites.models.holdsObject(model)) return;
+        wasActive = model.activeTabId;
+        final result = subtree
+            ? TabLifecycleEngine.closeSubtree(model.tabs,
+                activeTabId: model.activeTabId, closeId: tabId)
+            : TabLifecycleEngine.closeTab(model.tabs,
+                activeTabId: model.activeTabId, closeId: tabId);
+        ActivationSteps.mark(ActivationStep.closeTab,
+            outcome: StepOutcome.go, site: model);
+        closed = TabLifecycleEngine.closedFrom(model.tabs,
+            site: model.siteId, result: result);
+        await _applyTabClose(
+            model: model, result: result, closed: closed, keep: keep);
+      });
     }
-    if (_gate.busy) {
-      ActivationSteps.mark(ActivationStep.closeTab,
-          outcome: StepOutcome.busy, site: model);
+    final took = closed;
+    if (took == null ||
+        model.tabs.any((t) => took.tabs.any((c) => c.tab.id == t.id))) {
       return null;
     }
-    ClosedTabs? closed;
-    await _gate.run(() async {
-      if (!_sites.models.holdsObject(model)) return;
-      final result = subtree
-          ? TabLifecycleEngine.closeSubtree(model.tabs,
-              activeTabId: model.activeTabId, closeId: tabId)
-          : TabLifecycleEngine.closeTab(model.tabs,
-              activeTabId: model.activeTabId, closeId: tabId);
-      ActivationSteps.mark(ActivationStep.closeTab,
-          outcome: StepOutcome.go, site: model);
-      closed = TabLifecycleEngine.closedFrom(model.tabs,
-          site: model.siteId, result: result);
-      await _applyTabClose(model: model, result: result, closed: closed);
-    });
-    return _keptOf(closed);
+    return (closed: took, wasActive: wasActive);
   }
 
   ClosedTabs? _keptOf(ClosedTabs? closed) =>

@@ -848,6 +848,32 @@ const _runAsAlphabet = <SiteAction>[
   Pressure(),
 ];
 
+/// The reroute's setups and one whose link tab has a parked child running
+/// as site 3, so a move takes a subtree (LIR-025).
+const _moveSetups = <String, List<SiteAction>>{
+  ..._rerouteSetups,
+  'site 1 on its link tab, a child as site 3 under it': [
+    Tap(0),
+    OpenTab(0, tab: 1),
+    ParkChild(0, host: 2),
+  ],
+};
+
+/// The reroute's alphabet with the link tab moved to site 3 or site 2 in
+/// place of the reroute (LIR-025).
+const _moveAlphabet = <SiteAction>[
+  MoveToSite(),
+  MoveToSite(into: 2),
+  OpenTab(0, tab: 0),
+  OpenTab(0, tab: 1),
+  OpenTab(2, tab: 0),
+  OpenTab(2, tab: 1),
+  Tap(0),
+  Tap(2),
+  GoHome(),
+  Pressure(),
+];
+
 const _rerouteAlphabet = <SiteAction>[
   Reroute(),
   OwnerRun(0),
@@ -1743,6 +1769,26 @@ void main() {
               },
               rehosts: true,
             ),
+            setup: setup,
+            script: script,
+            preemptions: _preemptions,
+          );
+        }
+      }
+    });
+  }
+
+  // A move closes the link tab's subtree in site 1, re-binding its slot
+  // when the tab is on screen, then reopens it in another site (LIR-025).
+  for (final MapEntry(key: setupName, value: setup)
+      in _moveSetups.entries) {
+    _scheduleTest(
+        'move to site (LIR-025), containers, $setupName: every schedule holds',
+        body: () async {
+      for (var length = 1; length <= _rerouteLength; length++) {
+        for (final script in _scripts(length, alphabet: _moveAlphabet)) {
+          await _expectEvery(
+            world: () => ActivationWorld(_mixedContainers, rehosts: true),
             setup: setup,
             script: script,
             preemptions: _preemptions,

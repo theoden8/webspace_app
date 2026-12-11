@@ -145,6 +145,7 @@ final class TabFlow implements Capturing, TabState, SiteModels {
     this.landed,
     this.url,
     this.subtree = false,
+    this.keepsClose = true,
   }) : _started = site,
        _known = _c._sites.known();
 
@@ -204,6 +205,10 @@ final class TabFlow implements Capturing, TabState, SiteModels {
   /// Whether a close takes the tab's subtree with it.
   @override
   final bool subtree;
+
+  /// Whether what a close takes is kept for a reopen (TAB-022): not for a
+  /// move's, whose tabs land in another site (LIR-025).
+  final bool keepsClose;
 
   /// A tab this flow minted: a new tab, the home tab after the last close,
   /// a duplicate's copy.

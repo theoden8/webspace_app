@@ -58,6 +58,13 @@ extension _PageNavigation on _WebSpacePageState {
             return _tabs.sheetListing(scope: scope);
           },
         ),
+        moveTo: (
+          sites: _tabs.moveDestinations,
+          run: (site, {required tabId, required into}) async {
+            await _moveTabToSite(site, tabId: tabId, into: into);
+            return _tabs.sheetListing(scope: scope);
+          },
+        ),
         wayBack: wayBack,
       ),
     );
@@ -437,6 +444,14 @@ extension _PageNavigation on _WebSpacePageState {
         hosts: _tabs.runAsHosts,
         run: (site, {required tabId, required host}) async {
           await _tabs.runAs(site, tabId: tabId, host: host);
+          _rebuild();
+          return _tabs.sidebarListing();
+        },
+      ),
+      moveTo: _kioskLocked ? null : (
+        sites: _tabs.moveDestinations,
+        run: (site, {required tabId, required into}) async {
+          await _moveTabToSite(site, tabId: tabId, into: into);
           _rebuild();
           return _tabs.sidebarListing();
         },
