@@ -840,13 +840,21 @@ String _typed(
       if (RegExp('\\b$name\\b').hasMatch(value)) from,
   ].join(' ');
   final reads = _names(_closure(own, definitions: definitions), definitions: definitions);
-  final named = [
-    own,
+  final taken = [
     for (final g in given)
       if (_names(_closure(g, definitions: definitions), definitions: definitions)
           .intersection(reads)
           .isNotEmpty)
         g,
+  ];
+  // A primed variable's write can read a picked value the value itself
+  // does not name (run-as's `host'` reads its `rah`), whose bound then
+  // types it.
+  final named = [
+    own,
+    ...taken,
+    for (final MapEntry(key: name, value: from) in bound.entries)
+      if (!RegExp('\\b$name\\b').hasMatch(value) && taken.any((g) => RegExp('\\b$name\\b').hasMatch(g))) from,
   ].join(' ');
   final opened = _reached(named, definitions: definitions);
   final text = _closure(named, definitions: definitions);
@@ -921,7 +929,7 @@ List<_Held> _heldOf(Iterable<FlStep> steps, {required Map<String, String> defini
   for (final field in _heldFields)
     switch (field) {
       FlowField.site => (field: field, set: 'Sites', at: {'rLoad', 'tNav', 'tRebind', 'tDupRead', 'tClosed', 'tRemove', 'rFlip', 'raFlip', 'hLand', 'oLand', 'cLand', 'cOpen', 'pLand', 'reLand'}),
-      FlowField.tab => (field: field, set: 'TabIds', at: {'tNav', 'tRebind', 'tDupRead'}),
+      FlowField.tab => (field: field, set: 'TabIds', at: {'tNav', 'tRebind', 'tDupRead', 'raFlip'}),
       FlowField.kind => (
         field: field,
         set: _set([for (final k in _alone.keys) k.name]),
