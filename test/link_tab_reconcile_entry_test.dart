@@ -79,11 +79,15 @@ void main() {
       for (final pass in [
         tabsBody('List<LinkFlip> _linkFlips('),
         tabsBody('Map<TabId, String> _applyFlips('),
+        tabsBody('String _flipHost('),
+        tabsBody('void _letGoMoved('),
       ]) {
         expect(pass, isNot(contains('await')));
       }
       expect(tabsBody('Map<TabId, String> _applyFlips('),
-          contains('SiteTab.hostCell.write(at: tab, to: host, commit: commit);'));
+          contains('_flipHost(owner, tab: tab, to: host, commit: commit'));
+      expect(tabsBody('String _flipHost('),
+          contains('SiteTab.hostCell.write(at: tab, to: to, commit: commit);'));
       expect(tabsBody('SiteId _linkRunsAs('),
           contains('LinkIntentDispatchEngine.linkTabRunsAs('));
     });
@@ -103,13 +107,19 @@ void main() {
           contains('routes: opener.effectiveRouteOutboundLinks'));
     });
 
+    // A reroute's flips and a run as's (LIR-027) both write the host
+    // through `_flipHost`, which returns the key its removal takes.
     test('a flipped tab leaves nothing of its old container behind', () {
-      final apply = tabsBody('Map<TabId, String> _applyFlips(');
-      final flip = apply.indexOf('SiteTab.hostCell.write(at: tab, to: host, commit: commit);');
+      final apply = tabsBody('String _flipHost(');
+      final flip = apply.indexOf('SiteTab.hostCell.write(at: tab, to: to, commit: commit);');
+      expect(flip, isNot(-1));
       // The old key is read while the tab still runs as the old identity.
-      final key = apply.indexOf('dropped[tab.id] = owner.stateKeyForTab(tab.id);');
+      final key = apply.indexOf('final key = owner.stateKeyForTab(tab.id);');
       expect(key, isNot(-1));
       expect(key, lessThan(flip));
+      expect(apply, contains('return key;'));
+      expect(tabsBody('Map<TabId, String> _applyFlips('),
+          contains('dropped[tab.id] =\n          _flipHost('));
       expect(tabs, contains('_flow.from(c).dropped[_eachClosing.it.run(c)]!'),
           reason: "the reroute's removals take the keys the flips read");
       // A pending debounced capture would write the old page's bytes after.
@@ -123,10 +133,16 @@ void main() {
     test('a live slot lets go of its webview in the turn its identity moves '
         '(LIR-024)', () {
       final apply = tabsBody('Map<TabId, String> _applyFlips(');
-      expect(apply.indexOf('model.disposeWebView(commit: commit);'),
-          greaterThan(apply.indexOf('SiteTab.hostCell.write(')),
+      expect(apply.indexOf('_letGoMoved(movedFrom, commit: commit'),
+          greaterThan(apply.indexOf('_flipHost(')),
           reason: 'a plan between the two would read the new identity\'s '
               'route for a webview still on the old one');
+      expect(tabsBody('void _letGoMoved('),
+          contains('model.disposeWebView(commit: commit);'));
+      final runAs = tabsBody('void _runAs(CommitView<TabFlow> c)');
+      expect(runAs.indexOf('_letGoMoved(movedFrom'),
+          greaterThan(runAs.indexOf('_flipHost(')),
+          reason: 'a run as lets the slot go in the turn it moves too');
     });
 
     test('a vanished opener leaves the tab where it is', () {
