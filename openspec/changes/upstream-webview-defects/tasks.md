@@ -15,9 +15,9 @@
   Android parity: drop the pending window transport, do not load the request
   into the parent. Mark it `[WebSpace fork patch]`. Linux had the same
   default and is patched with them (fork commit `528ce4aa`).
-- [ ] 2.2 Re-tag the fork and bump the six `dependency_overrides` refs in
-  `pubspec.yaml` together. The refs name the commit `528ce4aa`; the tag
-  `v6.2.0-beta.3-privacy-v13.22` on it is owed.
+- [x] 2.2 Re-tag the fork and bump the six `dependency_overrides` refs in
+  `pubspec.yaml` together: tag `v6.2.0-beta.3-privacy-v14.21` carries
+  `528ce4aa`'s patch, rebased onto `v6.2.0-beta.3-container-v10`.
 - [ ] 2.3 Verify each of our four `onCreateWindow` return-`false` paths on iOS:
   blocked cross-domain, resolved intent, suppressed intent, unresolvable
   intent. Each must produce exactly the navigations the handler asked for and

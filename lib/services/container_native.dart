@@ -20,7 +20,7 @@ export 'package:webspace/services/container_names.dart';
 ///   - iOS 17+ / macOS 14+: `WKWebsiteDataStore(forIdentifier:)`.
 ///   - Linux (WPE WebKit 2.40+): per-container `WebKitNetworkSession`
 ///     with on-disk dirs under
-///     `[XDG_DATA_HOME]/flutter_inappwebview/containers/[id]/`. The
+///     `[XDG_DATA_HOME]/flutter_inappwebview/[app id]/containers/[id]/`. The
 ///     fork's `cookie_manager.cc` resolves the per-WebView session
 ///     via `webkit_web_view_get_network_session` when a
 ///     `webViewController:` is supplied, and global ops
