@@ -1172,9 +1172,9 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
 
   /// Flows the model takes no step of, so neither the replay nor a table's
   /// declarations hold them: a move into an archive, which the model starts
-  /// from (`Archive`), an archive's open up to the joins it lands, and a tab
-  /// input on a site off screen
-  /// ([_offScreenTabInput]).
+  /// from (`Archive`), an archive's open up to the joins it lands, a tab
+  /// input on a site off screen ([_offScreenTabInput]) and a move of a tab
+  /// to another site ([_moveInput]).
   final Set<int?> _unmodeled = {};
 
   /// A reset let go of the webview of the site on screen, which the next
@@ -2882,6 +2882,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
               if (_siteNumber(m) == into) m,
           ];
           if (to.isNotEmpty) {
+            _moveInput();
             _track(tabs.moveToSite(owner, tabId: tab, into: to.first));
           }
         }
@@ -2944,6 +2945,15 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
   /// replayed.
   void _offScreenTabInput(WebViewModel m) {
     if (identical(m, sites.shown)) return;
+    _recording = null;
+    _unmodeled.add(currentFlow());
+  }
+
+  /// A move runs a close and a reopen for each tab it carries in one
+  /// handler (LIR-025), where activation.tla numbers each input its own
+  /// flow: the script's steps are checked by the world's invariants, not
+  /// replayed. A move input in the model would lift it.
+  void _moveInput() {
     _recording = null;
     _unmodeled.add(currentFlow());
   }
