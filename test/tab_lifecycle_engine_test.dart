@@ -447,5 +447,64 @@ void main() {
       expect(ids(r.tabs), ['old', 'a', 'recent']);
       expect(r.activeTabId, 'recent');
     });
+
+    const dashboard = 'https://bank.test/dashboard';
+
+    test('a tab a redirect took off home still reads as home', () {
+      final t = tab(TabId('a'), url: dashboard)
+        ..homeArrival = (home: home, url: dashboard);
+      expect(TabLifecycleEngine.isAtHome(t, initUrl: home), isTrue);
+      expect(
+          TabLifecycleEngine.homeLanding([t],
+              activeTabId: TabId('a'), initUrl: home),
+          isNull);
+    });
+
+    test('a parked tab at the page home redirected to is reused', () {
+      final tabs = [
+        tab(TabId('home'), url: '$dashboard#inbox', activeAt: 2)
+          ..homeArrival = (home: home, url: dashboard),
+        tab(TabId('a'), url: 'https://bank.test/account/1', activeAt: 3),
+      ];
+      final r = TabLifecycleEngine.homeLanding(tabs,
+          activeTabId: TabId('a'), initUrl: home)!;
+      expect(ids(r.tabs), ['home', 'a']);
+      expect(r.activeTabId, 'home');
+    });
+
+    test('a redirect from an earlier home address does not count', () {
+      final t = tab(TabId('a'), url: dashboard)
+        ..homeArrival = (home: 'https://old-bank.test/', url: dashboard);
+      expect(TabLifecycleEngine.isAtHome(t, initUrl: home), isFalse);
+    });
+
+    test('a tab that left the page home redirected to is away', () {
+      final t = tab(TabId('a'), url: 'https://bank.test/account/1')
+        ..homeArrival = (home: home, url: dashboard);
+      expect(TabLifecycleEngine.isAtHome(t, initUrl: home), isFalse);
+    });
+
+    test('a load that stayed at home records no arrival', () {
+      expect(TabLifecycleEngine.arrivalAt('http://bank.test', home: home),
+          isNull);
+      expect(TabLifecycleEngine.arrivalAt(dashboard, home: home),
+          (home: home, url: dashboard));
+    });
+
+    test('a tab keeps where home redirected it across a save', () {
+      final t = tab(TabId('a'), url: dashboard)
+        ..homeArrival = (home: home, url: dashboard);
+      expect(SiteTab.fromJson(t.toJson())!.homeArrival,
+          (home: home, url: dashboard));
+      for (final bad in <Object?>[
+        'https://bank.test/',
+        {'home': home},
+        {'home': home, 'url': 3},
+        {'home': 'javascript:alert(1)', 'url': dashboard},
+      ]) {
+        final json = t.toJson()..['homeArrival'] = bad;
+        expect(SiteTab.fromJson(json)!.homeArrival, isNull, reason: '$bad');
+      }
+    });
   });
 }

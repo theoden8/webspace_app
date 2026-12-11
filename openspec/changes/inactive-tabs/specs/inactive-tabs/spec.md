@@ -572,7 +572,12 @@ decide where it lands:
   with its state, as for "New tab" (TAB-005), never closed or sent home.
 
 A URL is at `initUrl` when it differs only by an http to https upgrade, host
-case, a trailing slash or a fragment. The same rule SHALL apply to every flagged
+case, a trailing slash or a fragment. A tab is at home when its URL is at
+`initUrl`, or at the page a fresh load of `initUrl` in that tab first showed
+after its server redirects, while `initUrl` is still the address that load
+started from: a login page that forwards to the dashboard leaves its tab at
+home on the dashboard, and a later link off the dashboard does not. A page
+that moves itself by script after it has loaded is not followed. The same rule SHALL apply to every flagged
 site AOH-004 resets on a shortcut tap, and an offscreen site landed this way
 SHALL NOT change whether the app is in full screen. A cold start lands an Always
 open Home site when it is loaded, before any webview exists (AOH-002). A site
@@ -598,6 +603,12 @@ open Home on, its active tab is sent home in place.
 - **GIVEN** a bank site with tabs and Always open Home on, whose active tab is at `https://bank.example` and whose `initUrl` is `https://bank.example/`
 - **WHEN** the app is cold-started
 - **THEN** the bank stays on that tab and its tab count is unchanged
+
+#### Scenario: A home page that redirects
+
+- **GIVEN** a bank site with tabs and Always open Home on, whose `initUrl` `https://bank.example/` forwards a signed-in user to `https://bank.example/dashboard`, and whose active tab loaded `initUrl` and landed there
+- **WHEN** the user taps its shortcut, and later the app is cold-started
+- **THEN** the bank stays on the dashboard tab both times and its tab count is unchanged
 
 #### Scenario: A home tab is reused
 

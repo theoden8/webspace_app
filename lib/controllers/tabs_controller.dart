@@ -799,6 +799,7 @@ class TabsController {
       hostSiteId: source.hostSiteId,
       openerSiteId: source.openerSiteId,
       homeUrl: source.homeUrl,
+      homeArrival: source.homeArrival,
     );
   }
 
