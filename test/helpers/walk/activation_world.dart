@@ -281,6 +281,15 @@ final class RunAs extends SiteAction {
   String toString() => 'RunAs(host: $host)';
 }
 
+/// The user moves site 1's link tab to site [into] (LIR-025): its close
+/// in site 1, then its reopen in site [into], parked.
+final class MoveToSite extends SiteAction {
+  const MoveToSite({this.into = 3});
+  final int into;
+  @override
+  String toString() => 'MoveToSite(into: $into)';
+}
+
 /// The platform answers the call at [pick] among those waiting, taken
 /// modulo their number, so the next action lands when the work in flight
 /// has moved on by one reply.
@@ -1163,9 +1172,9 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
 
   /// Flows the model takes no step of, so neither the replay nor a table's
   /// declarations hold them: a move into an archive, which the model starts
-  /// from (`Archive`), an archive's open up to the joins it lands, and a tab
-  /// input on a site off screen
-  /// ([_offScreenTabInput]).
+  /// from (`Archive`), an archive's open up to the joins it lands, a tab
+  /// input on a site off screen ([_offScreenTabInput]) and a move of a tab
+  /// to another site ([_moveInput]).
   final Set<int?> _unmodeled = {};
 
   /// A reset let go of the webview of the site on screen, which the next
@@ -1441,7 +1450,8 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     ChildTab() ||
     ParkChild() ||
     Reroute() ||
-    RunAs() => false,
+    RunAs() ||
+    MoveToSite() => false,
     ArchiveSite() ||
     OpenArchive() ||
     Reply() ||
@@ -1887,11 +1897,13 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     return label;
   }
 
-  /// A duplicate writes its source's history under its copy's key, and a
-  /// reopen the closed tab's under the reopened one's (TAB-022).
+  /// A duplicate writes its source's history under its copy's key, a
+  /// reopen the closed tab's under the reopened one's (TAB-022), and a move
+  /// the moved tab's under the key it takes in its new site (LIR-025).
   void _onSave(String key, {required Uint8List state}) {
     if (_flowActions[currentFlow()] is! DuplicateTab &&
-        _flowActions[currentFlow()] is! ReopenTab) {
+        _flowActions[currentFlow()] is! ReopenTab &&
+        _flowActions[currentFlow()] is! MoveToSite) {
       return;
     }
     final label = _labelOf(state);
@@ -2142,6 +2154,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     ParkChild() => ActivationStep.parkChild,
     Reroute() => ActivationStep.reroute,
     RunAs() => ActivationStep.runAs,
+    MoveToSite() => ActivationStep.closeTab,
     // A move and a join are the environment's, a move into an archive the
     // model's setup, and the rest wait on the page.
     Move() ||
@@ -2861,6 +2874,18 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
             _track(tabs.runAs(owner, tabId: tab, host: runs.first));
           }
         }
+      case MoveToSite(:final into):
+        if (_linkTabId case final tab? when rehosts) {
+          final owner = sites.models.first;
+          final to = [
+            for (final m in sites.models)
+              if (_siteNumber(m) == into) m,
+          ];
+          if (to.isNotEmpty) {
+            _moveInput();
+            _track(tabs.moveToSite(owner, tabId: tab, into: to.first));
+          }
+        }
       // An open waits on the archive's storage, which formal/
       // archive_transfer.tla holds, and lands its sites as the model's
       // `Join` steps, which the replay holds.
@@ -2924,6 +2949,15 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
     _unmodeled.add(currentFlow());
   }
 
+  /// A move runs a close and a reopen for each tab it carries in one
+  /// handler (LIR-025), where activation.tla numbers each input its own
+  /// flow: the script's steps are checked by the world's invariants, not
+  /// replayed. A move input in the model would lift it.
+  void _moveInput() {
+    _recording = null;
+    _unmodeled.add(currentFlow());
+  }
+
   @override
   Future<void> apply(SiteAction action) async {
     // An action lands as an event does: only once every flow waits on the
@@ -2969,7 +3003,8 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
           Delete() ||
           ImportBackup() ||
           Reroute() ||
-          RunAs():
+          RunAs() ||
+          MoveToSite():
         start(action);
       case Reply(:final pick):
         final waiting = gate.pending.length;

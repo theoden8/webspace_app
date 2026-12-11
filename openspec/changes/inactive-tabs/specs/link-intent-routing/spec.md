@@ -194,7 +194,7 @@ A tab's navigation-state key SHALL be `webViewStateKey(hostSiteId ?? ownerSiteId
 - `removeStatesForSite(siteId)`, run by site delete, the per-site data wipe and archive close, SHALL drop every byte produced under that site's identity, including hosted tabs in other sites' trees.
 - The startup orphan sweep SHALL build its live-key set with the same key function.
 - Deleting an owner SHALL remove the bytes of its hosted tabs, which live under their hosts' keys, explicitly; the orphan sweep is the backstop.
-- Moving a tab between owners with its host unchanged SHALL NOT change its key (LIR-025).
+- A tab moved to another owner SHALL take a fresh id there, its bytes written under the key that id makes and the old key removed (LIR-025).
 
 Settings backup SHALL carry `hostSiteId` in the tab record and never state bytes; the site QR share never carries tabs (TAB-009).
 
@@ -309,47 +309,39 @@ Under router mode (PROXY-013) no slot is evicted for a mismatch, and a slot runn
 
 ### Requirement: LIR-025 - Move A Tab And Its Subtree To Another Site
 
-The tab list SHALL offer "Move to site..." on a tab row. It SHALL move the tab and its whole subtree from owner A's tree into owner C's tree, under a tab of C the user picks or as a root. The decision SHALL be a pure engine operation, `TabLifecycleEngine.moveSubtree(...)`, returning A's new tab list and the tab that takes over its slot (or none, meaning a new home tab), whether A's slot must be re-bound, C's new tab list, the state keys to rename, and the state keys to drop.
+The tab list SHALL offer "Move to site..." on a tab row, listing the sites the tab may move to. Choosing one SHALL move the tab and its whole subtree from owner A's tree into owner C's, the tab as one of C's roots and its subtree under it as it was. The move SHALL be A's close of the subtree through the tab table (TAB-007, TAB-008), kept for no reopen, then each tab landed in C in tree order as a reopen lands one (TAB-022), so the model has no step of its own for it.
 
-- Each moved tab SHALL keep the identity it ran as (`hostSiteId ?? A`), re-normalised against C: a tab A ran itself becomes hosted by A, and a tab hosted by C becomes C's own.
-- State bytes SHALL follow the tab. Keys are host-keyed (LIR-022), so a move with the host unchanged needs no rename, except that a moved tab whose id is already used in C's tree (always so for the primary tab id) SHALL get a fresh id and have its bytes renamed with a new storage operation, `WebViewStateStorage.renameState(oldKey, newKey)`. When C does not persist the moved tab's record (LIR-022), its bytes SHALL be dropped instead.
-- When A's active tab is in the moved subtree, its bytes SHALL be captured first, so they move with it, and A's slot SHALL be re-bound through TAB-003 to the tab the close rule of TAB-007 would pick, or to a new home tab when A's tree empties. The moved tabs SHALL arrive parked; C's active tab SHALL NOT change; a snackbar SHALL offer "Switch".
-- The move SHALL be refused on the legacy engine, when A or C is archive-tier, when any moved tab would end up hosted by a site that may not host it under LIR-019 (for example an incognito A moving its own tabs, which would make A their host), and when the chosen parent is not a tab of C.
+- Each moved tab SHALL keep the identity it ran as (`hostSiteId ?? A`), re-normalised against C (`TabLifecycleEngine.movedHosts`): a tab A ran itself becomes hosted by A, and a tab hosted by C becomes C's own.
+- Each moved tab SHALL take a fresh id in C, and the history its close took from its file SHALL be written under the key that id makes (LIR-022). The tab that was on screen in A SHALL move without its back stack, since its file holds only what its last capture saved.
+- When A's tab on screen is in the moved subtree, A's slot SHALL be re-bound as the close re-binds it (TAB-007). The moved tabs SHALL arrive parked; C's active tab SHALL NOT change; a snackbar SHALL offer "Switch".
+- The move SHALL NOT be offered for a site's first tab, on the legacy engine, from or into an archive-tier site, into an incognito site, into a site without tabs, nor where any moved tab would end up hosted by a site that may not host it under LIR-019 (for example an incognito A moving its own tabs, which would make A their host).
 
 #### Scenario: A subtree keeps its identities
 
 - **GIVEN** DuckDuckGo tab R (run by DuckDuckGo) with child K hosted by GitHub
-- **WHEN** the user moves R to Mastodon as a root
-- **THEN** Mastodon's tree gains R hosted by DuckDuckGo with child K hosted by GitHub
-- **AND** neither tab's state key changes
+- **WHEN** the user moves R to Mastodon
+- **THEN** Mastodon's tree gains R, a root, hosted by DuckDuckGo with child K hosted by GitHub
+- **AND** each tab's saved history is under the key of its new id
 
 #### Scenario: A tab hosted by the destination becomes its own
 
 - **GIVEN** DuckDuckGo owns tab K hosted by GitHub
-- **WHEN** the user moves K to GitHub under GitHub's tab G
-- **THEN** K is a child of G with no `hostSiteId`
-- **AND** its state key is unchanged
+- **WHEN** the user moves K to GitHub
+- **THEN** K is a root of GitHub's tree with no `hostSiteId`
 
-#### Scenario: The primary tab gets a fresh id
+#### Scenario: Moving the tab on screen re-binds the owner
 
-- **GIVEN** DuckDuckGo's primary tab has saved bytes
-- **WHEN** the user moves it to Mastodon, whose own primary tab uses the same id
-- **THEN** the moved tab gets a fresh id and its bytes are renamed to the new key
-- **AND** DuckDuckGo gets a new home tab in its place
-
-#### Scenario: Moving the active tab re-binds the owner
-
-- **GIVEN** DuckDuckGo's active tab A2 is a child of A1
-- **WHEN** the user moves A2 to Mastodon
-- **THEN** A2's bytes are captured before anything else
-- **AND** DuckDuckGo's slot is re-bound to A1 through the tab-switch path
+- **GIVEN** DuckDuckGo's tab on screen K is a child of R
+- **WHEN** the user moves K to Mastodon
+- **THEN** DuckDuckGo's slot is re-bound to R as a close of K re-binds it
+- **AND** K lands in Mastodon with no back stack
 - **AND** Mastodon's active tab is unchanged
 
-#### Scenario: A move that would make an incognito site a host is refused
+#### Scenario: A move that would make an incognito site a host is not offered
 
 - **GIVEN** an incognito Wikipedia site
-- **WHEN** the user tries to move one of its own tabs to Mastodon
-- **THEN** the move is refused with its reason and both trees are unchanged
+- **WHEN** the user opens the tab list on one of its own tabs
+- **THEN** "Move to site..." is not offered and both trees are unchanged
 
 ---
 

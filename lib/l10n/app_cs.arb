@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "Zavřeno „{title}“",
   "tabsUndoClose": "Zpět",
   "tabsWhereYouWere": "kde jste byli",
+  "tabsMoveToSite": "Přesunout na web…",
+  "tabsMovedToSite": "Přesunuto na {site}",
   "tabsRunAs": "Spustit jako…",
   "tabsRunsAs": "jako {site}",
   "tabsLinkOutsideSite": "{host} patří jinému webu, proto se otevře přes tento web, a ne v panelu",

@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "បានបិទ “{title}”",
   "tabsUndoClose": "មិនធ្វើវិញ",
   "tabsWhereYouWere": "កន្លែងដែលអ្នកនៅមុន",
+  "tabsMoveToSite": "ផ្លាស់ទីទៅគេហទំព័រ…",
+  "tabsMovedToSite": "បានផ្លាស់ទីទៅ {site}",
   "tabsRunAs": "ដំណើរការជា…",
   "tabsRunsAs": "ជា {site}",
   "tabsLinkOutsideSite": "{host} ជារបស់គេហទំព័រផ្សេង ដូច្នេះវាបើកនៅពីលើគេហទំព័រនេះ មិនមែនក្នុងផ្ទាំងទេ",

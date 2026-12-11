@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "Chiusa «{title}»",
   "tabsUndoClose": "Annulla",
   "tabsWhereYouWere": "dov'eri",
+  "tabsMoveToSite": "Sposta in un sito…",
+  "tabsMovedToSite": "Spostato in {site}",
   "tabsRunAs": "Esegui come…",
   "tabsRunsAs": "come {site}",
   "tabsLinkOutsideSite": "{host} appartiene a un altro sito, quindi si apre sopra questo invece che in una scheda",

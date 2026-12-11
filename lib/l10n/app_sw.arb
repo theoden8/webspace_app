@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "Imefungwa “{title}”",
   "tabsUndoClose": "Tendua",
   "tabsWhereYouWere": "ulipokuwa",
+  "tabsMoveToSite": "Hamishia kwenye tovuti…",
+  "tabsMovedToSite": "Imehamishiwa {site}",
   "tabsRunAs": "Endesha kama…",
   "tabsRunsAs": "kama {site}",
   "tabsLinkOutsideSite": "{host} ni ya tovuti nyingine, kwa hivyo hufunguliwa juu ya hii badala ya katika kichupo",

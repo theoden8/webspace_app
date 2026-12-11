@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "« {title} » fermé",
   "tabsUndoClose": "Annuler",
   "tabsWhereYouWere": "là où vous étiez",
+  "tabsMoveToSite": "Déplacer vers un site…",
+  "tabsMovedToSite": "Déplacé vers {site}",
   "tabsRunAs": "Exécuter en tant que…",
   "tabsRunsAs": "en tant que {site}",
   "tabsLinkOutsideSite": "{host} appartient à un autre site, il s'ouvre donc par-dessus celui-ci plutôt que dans un onglet",

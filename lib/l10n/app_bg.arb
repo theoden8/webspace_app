@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "Затворено „{title}“",
   "tabsUndoClose": "Отмяна",
   "tabsWhereYouWere": "където бяхте",
+  "tabsMoveToSite": "Преместване в сайт…",
+  "tabsMovedToSite": "Преместено в {site}",
   "tabsRunAs": "Изпълни като…",
   "tabsRunsAs": "като {site}",
   "tabsLinkOutsideSite": "{host} принадлежи на друг сайт, затова се отваря върху този, а не в раздел",

@@ -102,6 +102,15 @@ typedef TabsSheetRunAs = ({
       {required TabId tabId, required WebViewModel host}) run,
 });
 
+/// Moving a tab and its subtree to another site from the sheet (LIR-025):
+/// the sites it may move to (none hides the choice), and the move, which
+/// completes with the listing read afresh once it has landed.
+typedef TabsSheetMoveTo = ({
+  List<WebViewModel> Function(WebViewModel site, {required TabId tabId}) sites,
+  Future<TabsSheetListing> Function(WebViewModel site,
+      {required TabId tabId, required WebViewModel into}) run,
+});
+
 class TabsSheet extends StatefulWidget {
   const TabsSheet({
     super.key,
@@ -116,6 +125,7 @@ class TabsSheet extends StatefulWidget {
     this.onMoveTab,
     this.onMoveSite,
     this.runAs,
+    this.moveTo,
     this.wayBack,
     this.title,
     this.host = TabsSheetHost.sheet,
@@ -160,6 +170,9 @@ class TabsSheet extends StatefulWidget {
 
   /// Runs a tab as another site (LIR-027); null offers none.
   final TabsSheetRunAs? runAs;
+
+  /// Moves a tab and its subtree to another site (LIR-025); null offers none.
+  final TabsSheetMoveTo? moveTo;
 
   /// The jump Back would undo from the tab on screen (TAB-019): the tab it
   /// came from is marked as where the user was, and its tree is listed.
@@ -765,6 +778,34 @@ class _TabsSheetState extends State<TabsSheet> {
     if (mounted) setState(() => _listing = listing);
   }
 
+  /// Asks which of [sites] the tab and its subtree move to, and moves them
+  /// there.
+  Future<void> _moveTo(TabsSheetMoveTo moveTo,
+      {required WebViewModel site,
+      required TabId tabId,
+      required List<WebViewModel> sites}) async {
+    final loc = AppLocalizations.of(context);
+    final picked = await showDialog<WebViewModel>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(loc.tabsMoveToSite),
+        children: [
+          for (final into in sites)
+            ListTile(
+              leading: UnifiedFaviconImage.site(into, size: IconSizes.inline),
+              title: Text(into.getDisplayName(),
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+              trailing: ContainerMark(site: into),
+              onTap: () => Navigator.pop(ctx, into),
+            ),
+        ],
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final listing = await moveTo.run(site, tabId: tabId, into: picked);
+    if (mounted) setState(() => _listing = listing);
+  }
+
   /// [close] of [tabId] in [site], with the sheet left up: its rows redraw
   /// from the listing the host hands back once the close has landed.
   Future<void> _close(TabsSheetClose close,
@@ -1014,6 +1055,16 @@ class _TabsSheetState extends State<TabsSheet> {
                       tabId: tab.id,
                       hosts: hosts,
                       current: identity)),
+                ),
+            if (widget.moveTo case final moveTo? when site.tabsOn)
+              if (moveTo.sites(site.model, tabId: tab.id) case final sites
+                  when sites.isNotEmpty)
+                IconButton(
+                  iconSize: IconSizes.action,
+                  tooltip: loc.tabsMoveToSite,
+                  icon: const Icon(Icons.drive_file_move_outline),
+                  onPressed: () => unawaited(_moveTo(moveTo,
+                      site: site.model, tabId: tab.id, sites: sites)),
                 ),
             if (site.tabsOn && row.childCount > 0)
               close(loc.tabsCloseSubtree, icon: Icons.layers_clear_outlined,

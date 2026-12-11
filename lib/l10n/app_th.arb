@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "ปิด “{title}” แล้ว",
   "tabsUndoClose": "เลิกทำ",
   "tabsWhereYouWere": "ที่ที่คุณอยู่ก่อนหน้า",
+  "tabsMoveToSite": "ย้ายไปยังเว็บไซต์…",
+  "tabsMovedToSite": "ย้ายไปยัง {site} แล้ว",
   "tabsRunAs": "เรียกใช้ในฐานะ…",
   "tabsRunsAs": "ในฐานะ {site}",
   "tabsLinkOutsideSite": "{host} เป็นของเว็บไซต์อื่น จึงเปิดทับเว็บไซต์นี้แทนการเปิดในแท็บ",

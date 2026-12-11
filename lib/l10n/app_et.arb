@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "Suletud „{title}”",
   "tabsUndoClose": "Võta tagasi",
   "tabsWhereYouWere": "kus sa olid",
+  "tabsMoveToSite": "Teisalda saidile…",
+  "tabsMovedToSite": "Teisaldatud saidile {site}",
   "tabsRunAs": "Käivita kui…",
   "tabsRunsAs": "saidina {site}",
   "tabsLinkOutsideSite": "{host} kuulub teisele saidile, seega avaneb see selle peal, mitte kaardil",

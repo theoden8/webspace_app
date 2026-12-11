@@ -465,6 +465,22 @@ class TabLifecycleEngine {
     return out;
   }
 
+  /// The site each of [moved] runs as once it lands in [into]'s tree from
+  /// [from]'s (LIR-025): the one it ran as, so a tab [from] ran itself is
+  /// hosted by [from], and one hosted by [into] is [into]'s own (null). A
+  /// reopen is the move with [from] and [into] one site.
+  static Map<TabId, SiteId?> movedHosts(
+    List<SiteTab> moved, {
+    required SiteId from,
+    required SiteId into,
+  }) => {
+    for (final t in moved)
+      t.id: switch (t.hostSiteId ?? from) {
+        final h when h == into => null,
+        final h => h,
+      },
+  };
+
   /// Close one tab. Its children move up to its parent (TAB-007) so nothing is
   /// orphaned by a close, and the tab that takes over is its parent when it
   /// had one, else the most recently active survivor.

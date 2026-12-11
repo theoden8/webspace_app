@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "Затворено „{title}“",
   "tabsUndoClose": "Врати",
   "tabsWhereYouWere": "каде што бевте",
+  "tabsMoveToSite": "Премести на сајт…",
+  "tabsMovedToSite": "Преместено на {site}",
   "tabsRunAs": "Изврши како…",
   "tabsRunsAs": "како {site}",
   "tabsLinkOutsideSite": "{host} припаѓа на друг сајт, па затоа се отвора врз овој, а не во јазиче",

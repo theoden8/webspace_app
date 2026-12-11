@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "«{title}» itxi da",
   "tabsUndoClose": "Desegin",
   "tabsWhereYouWere": "zinen tokia",
+  "tabsMoveToSite": "Eraman gune batera…",
+  "tabsMovedToSite": "{site} gunera eraman da",
   "tabsRunAs": "Exekutatu honela…",
   "tabsRunsAs": "{site} gisa",
   "tabsLinkOutsideSite": "{host} beste gune batena da, beraz honen gainean irekitzen da, ez fitxa batean",

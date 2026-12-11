@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "「{title}」を閉じました",
   "tabsUndoClose": "元に戻す",
   "tabsWhereYouWere": "元の場所",
+  "tabsMoveToSite": "別のサイトへ移動…",
+  "tabsMovedToSite": "{site} に移動しました",
   "tabsRunAs": "別のサイトとして実行…",
   "tabsRunsAs": "{site} として",
   "tabsLinkOutsideSite": "{host} は別のサイトに属するため、タブではなくこのサイトの上に開きます",

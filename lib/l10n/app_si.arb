@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "“{title}” වසා ඇත",
   "tabsUndoClose": "අහෝසි කරන්න",
   "tabsWhereYouWere": "ඔබ සිටි තැන",
+  "tabsMoveToSite": "අඩවියකට ගෙන යන්න…",
+  "tabsMovedToSite": "{site} වෙත ගෙන ගියා",
   "tabsRunAs": "ලෙස ධාවනය කරන්න…",
   "tabsRunsAs": "{site} ලෙස",
   "tabsLinkOutsideSite": "{host} වෙනත් අඩවියකට අයත් නිසා එය ටැබ් එකක වෙනුවට මෙයට උඩින් විවෘත වේ",

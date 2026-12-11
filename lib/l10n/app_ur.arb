@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "“{title}” بند کر دیا گیا",
   "tabsUndoClose": "کالعدم کریں",
   "tabsWhereYouWere": "جہاں آپ تھے",
+  "tabsMoveToSite": "سائٹ پر منتقل کریں…",
+  "tabsMovedToSite": "{site} پر منتقل کر دیا گیا",
   "tabsRunAs": "بطور چلائیں…",
   "tabsRunsAs": "بطور {site}",
   "tabsLinkOutsideSite": "{host} کسی دوسری سائٹ سے تعلق رکھتا ہے، اس لیے یہ ٹیب کے بجائے اس کے اوپر کھلتا ہے",

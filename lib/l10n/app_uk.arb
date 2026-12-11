@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "Закрито «{title}»",
   "tabsUndoClose": "Скасувати",
   "tabsWhereYouWere": "де ви були",
+  "tabsMoveToSite": "Перемістити на сайт…",
+  "tabsMovedToSite": "Переміщено на {site}",
   "tabsRunAs": "Запустити як…",
   "tabsRunsAs": "як {site}",
   "tabsLinkOutsideSite": "{host} належить іншому сайту, тому відкривається поверх цього, а не у вкладці",

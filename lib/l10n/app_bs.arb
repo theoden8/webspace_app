@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "Zatvoreno „{title}”",
   "tabsUndoClose": "Poništi",
   "tabsWhereYouWere": "gdje ste bili",
+  "tabsMoveToSite": "Premjesti na stranicu…",
+  "tabsMovedToSite": "Premješteno na {site}",
   "tabsRunAs": "Pokreni kao…",
   "tabsRunsAs": "kao {site}",
   "tabsLinkOutsideSite": "{host} pripada drugom sajtu, pa se otvara preko ovog umjesto u kartici",

@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "Bezárva: „{title}”",
   "tabsUndoClose": "Visszavonás",
   "tabsWhereYouWere": "ahol volt",
+  "tabsMoveToSite": "Áthelyezés webhelyre…",
+  "tabsMovedToSite": "Áthelyezve ide: {site}",
   "tabsRunAs": "Futtatás másként…",
   "tabsRunsAs": "{site}-ként",
   "tabsLinkOutsideSite": "A(z) {host} másik webhelyhez tartozik, ezért nem lapon, hanem e fölött nyílik meg",

@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "“{title}” बंद किया गया",
   "tabsUndoClose": "पहले जैसा करें",
   "tabsWhereYouWere": "जहाँ आप थे",
+  "tabsMoveToSite": "साइट पर ले जाएँ…",
+  "tabsMovedToSite": "{site} पर ले जाया गया",
   "tabsRunAs": "इस रूप में चलाएँ…",
   "tabsRunsAs": "{site} के रूप में",
   "tabsLinkOutsideSite": "{host} दूसरी साइट का है, इसलिए यह टैब के बजाय इस साइट के ऊपर खुलता है",

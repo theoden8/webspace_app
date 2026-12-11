@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "U mbyll “{title}”",
   "tabsUndoClose": "Zhbëj",
   "tabsWhereYouWere": "ku ishit",
+  "tabsMoveToSite": "Zhvendos te një sajt…",
+  "tabsMovedToSite": "U zhvendos te {site}",
   "tabsRunAs": "Ekzekuto si…",
   "tabsRunsAs": "si {site}",
   "tabsLinkOutsideSite": "{host} i përket një faqeje tjetër, prandaj hapet mbi këtë në vend të një skede",

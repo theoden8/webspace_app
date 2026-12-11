@@ -13,9 +13,9 @@ Tasks for hosted tabs and reattach (LIR-018 to LIR-027). The tab model itself (T
 
 - [x] 2.1 `SiteTab.hostSiteId` (`String?`): `toJson` omits null; `fromJson` sanitises like `parentId`; `TabLifecycleEngine.normalize` stores a host equal to the owner as null. *The owner-equal normalisation is in the `WebViewModel` constructor.*
 - [x] 2.2 `WebViewModel.stateKeyForTab(tab)` = `webViewStateKey(tab.hostSiteId ?? siteId, tab.id)`; `activeStateKey` follows it. `_liveStateKeys` builds the orphan sweep's live set with it.
-- [ ] 2.3 `WebViewStateStorage.renameState(oldKey, newKey)` on the interface, `SecureWebViewStateStorage` (a file rename: the AES-GCM blob binds no associated data to its name today; if it ever does, rename becomes load and re-save) and `InMemoryWebViewStateStorage`; a missing source is a no-op; an existing destination is overwritten.
+- [x] 2.3 Not built: a move re-saves each tab's history under a fresh id (LIR-025), so no key is renamed. Was: `WebViewStateStorage.renameState(oldKey, newKey)` on the interface, `SecureWebViewStateStorage` (a file rename: the AES-GCM blob binds no associated data to its name today; if it ever does, rename becomes load and re-save) and `InMemoryWebViewStateStorage`; a missing source is a no-op; an existing destination is overwritten.
 - [x] 2.4 Persistence (LIR-022): `toJson` writes a hosted tab with the owner's list, an incognito owner's included (INC-008); the capture gate writes bytes only for a persisted record whose identity has `persistsNavState`.
-- [ ] 2.5 Tests: model round-trip with and without a host; normalisation; host-keyed keys; session-only records for an incognito owner; `renameState` on both storages; orphan sweep keeps host-keyed live keys. *Done except `renameState`, which waits for 2.3.*
+- [x] 2.5 Tests: model round-trip with and without a host; normalisation; host-keyed keys; session-only records for an incognito owner; orphan sweep keeps host-keyed live keys.
 
 ## 3. Hosted tabs: running as the host
 
@@ -50,14 +50,14 @@ Tasks for hosted tabs and reattach (LIR-018 to LIR-027). The tab model itself (T
 
 ## 7. Reattach instruments: engine
 
-- [ ] 7.1 `TabLifecycleEngine.moveSubtree(...)` returning `TabMovePlan` (design D15): identities preserved and re-normalised against the destination; id re-minted on collision with a rename; drops when the destination does not persist the record; refusals (legacy engine, archive tier, a resulting host that may not host, a parent not in the destination).
+- [x] 7.1 Move to site (LIR-025) as a close of the subtree, kept for no reopen, then one reopen per tab into the destination (`TabsController.moveToSite`, `moveDestinations`); hosts by `TabLifecycleEngine.movedHosts`. Tests in `test/tab_move_to_site_test.dart` and the move schedules in `test/activation_schedules_test.dart`.
 - [x] 7.2 `TabLifecycleEngine.reparent(tabs, tabId, newParentId)`: refuses a parent inside the subtree; moves the subtree to follow the new parent's last descendant. Built with dragging (TAB-015) on `TabLifecycleEngine.move` and `drop`.
 - [x] 7.3 Change a tab's host (LIR-027): built as the tab table's run-as step (`TabPlace.runAs`, `TabPlace.raFlip`) in place of a `TabLifecycleEngine.changeHost`: the host written, the opener cleared, the old key's file removed, children untouched; schedules in `test/activation_schedules_test.dart`, the world `tabsRunAsContainers`.
 - [ ] 7.4 `test/tab_lifecycle_engine_test.dart`: every rule above with in-memory fakes that model the host-keyed store (a moved tab's bytes are found under the same key afterwards; a renamed primary tab's bytes under the new one; a host change leaves nothing under either key).
 
 ## 8. Reattach instruments: UI and wiring
 
-- [ ] 8.1 Row overflow menu in `lib/widgets/tabs_sheet.dart`: "Move to site...", "Move under..."; hidden under a locked kiosk shell; "Move to site..." hidden on the legacy engine. "Run as..." is a row button of its own (LIR-027), offered only where another site may run the tab: never on the legacy engine, nor under a locked kiosk shell; its picker lists `LinkIntentDispatchEngine.runAsHosts` with the current one checked.
+- [ ] 8.1 Row overflow menu in `lib/widgets/tabs_sheet.dart`: "Move under..." ("Move to site..." is a row button of its own, LIR-025, offered where `moveDestinations` names a site); hidden under a locked kiosk shell; "Move to site..." hidden on the legacy engine. "Run as..." is a row button of its own (LIR-027), offered only where another site may run the tab: never on the legacy engine, nor under a locked kiosk shell; its picker lists `LinkIntentDispatchEngine.runAsHosts` with the current one checked.
 - [ ] 8.2 Pickers: eligible owners, then the destination tree with a "Top level" row; the same site's tree with the moved subtree greyed; hosts with the current one checked.
 - [ ] 8.3 Call sites: guard with `_isTabHandling`; capture a moving active tab before applying the plan; apply renames and drops; re-bind the source owner through `_switchActiveTab(captureOutgoing: false)`; run 6.2 for any rebind; persist once; snackbar with "Switch" after a move.
 - [ ] 8.4 Strings: code plus `lib/l10n/app_en.arb` (descriptions for every key: action labels, "Top level", "Open in new tab as {site}", "Keep as tab", "Keep as tab as {site}", refusal reasons) in one commit, the 66 translations in the next.

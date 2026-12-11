@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "„{title}” נסגר",
   "tabsUndoClose": "ביטול",
   "tabsWhereYouWere": "איפה שהיית",
+  "tabsMoveToSite": "העברה לאתר…",
+  "tabsMovedToSite": "הועבר אל {site}",
   "tabsRunAs": "הפעלה בתור…",
   "tabsRunsAs": "בתור {site}",
   "tabsLinkOutsideSite": "{host} שייך לאתר אחר, ולכן הוא נפתח מעל האתר הזה ולא בכרטיסייה",

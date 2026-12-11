@@ -34,6 +34,7 @@ Future<void> pumpSheet(
   Future<List<TabsSheetSite>?> Function(String siteId,
       {required String ontoSiteId})? onMoveSite,
   TabsSheetRunAs? runAs,
+  TabsSheetMoveTo? moveTo,
   TabReturn? wayBack,
   String? title,
   Locale? locale,
@@ -56,6 +57,7 @@ Future<void> pumpSheet(
       onMoveTab: onMoveTab,
       onMoveSite: onMoveSite,
       runAs: runAs,
+      moveTo: moveTo,
       wayBack: wayBack,
     ),
   ), locale: locale);
@@ -1554,6 +1556,89 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
             (sites: sites, wayBack: null),
       ));
       expect(find.byTooltip(runAsTip), findsNothing);
+    });
+  });
+
+  const moveTip = 'Move to site…';
+
+  group('LIR-025 — move a tab to another site', () {
+    late WebViewModel ddg;
+    late WebViewModel mastodon;
+    late WebViewModel github;
+
+    setUp(() {
+      mastodon = WebViewModel(
+          siteId: SiteId('mastodon'),
+          initUrl: 'https://mastodon.social/',
+          name: 'Mastodon');
+      github = WebViewModel(
+          siteId: SiteId('gh'),
+          initUrl: 'https://github.com/',
+          name: 'GitHub');
+      ddg = WebViewModel(
+        siteId: SiteId('ddg'),
+        initUrl: 'https://duckduckgo.com/',
+        name: 'DuckDuckGo',
+        tabs: [
+          SiteTab.primary(url: 'https://duckduckgo.com/'),
+          SiteTab(
+              id: TabId('r'),
+              url: 'https://duckduckgo.com/?q=x',
+              parentId: kPrimaryTabId),
+        ],
+      );
+      WebViewModel.siteLookup = (id) =>
+          [mastodon, github, ddg].where((m) => m.siteId == id).firstOrNull;
+    });
+
+    tearDown(() => WebViewModel.siteLookup = null);
+
+    testWidgets(
+        'LIR-025: a row lists the sites it may move to and moves it to the '
+        'one picked', (tester) async {
+      final moved = <(TabId, SiteId)>[];
+      final sites = [TabsSheetSite(model: ddg, isCurrent: true, isLoaded: true)];
+      await pumpSheet(tester, sites: sites, moveTo: (
+        sites: (site, {required tabId}) =>
+            tabId == TabId('r') ? [mastodon, github] : const [],
+        run: (site, {required tabId, required into}) async {
+          moved.add((tabId, into.siteId));
+          return (sites: sites, wayBack: null);
+        },
+      ));
+
+      expect(find.byTooltip(moveTip), findsOneWidget,
+          reason: 'offered for the tab with somewhere to go, not the first');
+      await tester.tap(find.byTooltip(moveTip));
+      await tester.pumpAndSettle();
+
+      final dialog = find.byType(SimpleDialog);
+      expect(find.descendant(of: dialog, matching: find.text('Mastodon')),
+          findsOneWidget);
+      expect(find.descendant(of: dialog, matching: find.text('DuckDuckGo')),
+          findsNothing);
+      await tester
+          .tap(find.descendant(of: dialog, matching: find.text('GitHub')));
+      await tester.pumpAndSettle();
+      expect(moved, [(TabId('r'), SiteId('gh'))]);
+    });
+
+    testWidgets('LIR-025: dismissing the list moves nothing', (tester) async {
+      final moved = <SiteId>[];
+      final sites = [TabsSheetSite(model: ddg, isCurrent: true, isLoaded: true)];
+      await pumpSheet(tester, sites: sites, moveTo: (
+        sites: (site, {required tabId}) =>
+            tabId == TabId('r') ? [mastodon] : const [],
+        run: (site, {required tabId, required into}) async {
+          moved.add(into.siteId);
+          return (sites: sites, wayBack: null);
+        },
+      ));
+      await tester.tap(find.byTooltip(moveTip));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
+      expect(moved, isEmpty);
     });
   });
 }

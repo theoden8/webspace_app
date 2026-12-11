@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "“{title}” gesluit",
   "tabsUndoClose": "Ontdoen",
   "tabsWhereYouWere": "waar jy was",
+  "tabsMoveToSite": "Skuif na werf…",
+  "tabsMovedToSite": "Na {site} geskuif",
   "tabsRunAs": "Laat loop as…",
   "tabsRunsAs": "as {site}",
   "tabsLinkOutsideSite": "{host} behoort aan 'n ander webwerf en open dus bo-op hierdie een in plaas van in 'n oortjie",

@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "Isinara ang “{title}”",
   "tabsUndoClose": "Bawiin",
   "tabsWhereYouWere": "kung saan ka galing",
+  "tabsMoveToSite": "Ilipat sa site…",
+  "tabsMovedToSite": "Inilipat sa {site}",
   "tabsRunAs": "Patakbuhin bilang…",
   "tabsRunsAs": "bilang {site}",
   "tabsLinkOutsideSite": "Pag-aari ng ibang site ang {host}, kaya bumubukas ito sa ibabaw nito sa halip na sa isang tab",
