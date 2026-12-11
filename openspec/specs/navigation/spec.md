@@ -154,23 +154,29 @@ The Home button SHALL navigate to the site's initial URL AND clear all navigatio
 
 ### Requirement: NAV-005 - Menu Back Button
 
-The menu back button (in both portrait and landscape layouts) SHALL navigate back in webview history.
+The menu back button (in both portrait and landscape layouts) and its key (NAV-014) SHALL take the back gesture's step through the page (NAV-002): on Android `canGoBack()` decides; elsewhere `goBack()` is tried and the URL compared after `kBackSettle`. At the start of the page's history it SHALL spend itself on the tabs as the gesture does (TAB-019, then TAB-007), and otherwise do nothing: it never opens the drawer or leaves the app (NAV-009).
 
 #### Scenario: Webview has back history
 
-**Given** a webview is visible and `canGoBack()` returns `true`
+**Given** a webview is visible with a page behind it
 **When** the user presses the back button in the menu
 **Then** the webview navigates back
 **And** the menu closes
 
 #### Scenario: Webview has no back history
 
-**Given** a webview is visible and `canGoBack()` returns `false`
+**Given** a webview is visible on a root tab with no page behind it
 **When** the user presses the back button in the menu
 **Then** nothing happens (no navigation)
 **And** the menu closes
 
-**Note:** Unlike the PopScope handler (NAV-002), the menu back button trusts `canGoBack()`. This is acceptable because the PopScope fallback remains available for SPA edge cases.
+#### Scenario: A link's tab at its start
+
+**Given** a child tab a link opened, with no page behind it
+**When** the user presses the back button in the menu
+**Then** the tab closes and the tab that opened it is shown (TAB-007)
+
+**Note:** The menu's Back once trusted `canGoBack()`, which misses `pushState` entries on WebKit and, at the start of a link's tab, left the user no way back on iOS, where no system back reaches the page.
 
 ---
 
