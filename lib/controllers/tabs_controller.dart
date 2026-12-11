@@ -17,6 +17,7 @@ import 'package:webspace/services/step_table.dart';
 import 'package:webspace/services/tab_leaves.dart';
 import 'package:webspace/services/link_intent_dispatch_engine.dart';
 import 'package:webspace/services/log_service.dart';
+import 'package:webspace/services/url_host.dart' show getNormalizedDomain;
 import 'package:webspace/services/site_lifecycle_promotion_engine.dart';
 import 'package:webspace/services/site_tab.dart';
 import 'package:webspace/services/site_unload_engine.dart';
@@ -238,6 +239,29 @@ class TabsController {
       !host.effectiveIncognito &&
       !host.isArchiveTier &&
       !owner.isArchiveTier;
+
+  /// The sites [tabId] of [owner]'s tree may run as (LIR-027), the one it
+  /// runs as now among them when it may run as it still; empty where tabs
+  /// cannot run as another site, or none but the current one can.
+  List<WebViewModel> runAsHosts(WebViewModel owner, {required TabId tabId}) {
+    final tab = owner.tabs.where((t) => t.id == tabId).firstOrNull;
+    if (tab == null || !_sites.useContainers || owner.isArchiveTier) {
+      return const [];
+    }
+    final ids = LinkIntentDispatchEngine.runAsHosts(
+      urlNavigationDomain: getNormalizedDomain(tab.url),
+      owner: SiteRoute(owner),
+      hosts: [
+        for (final m in _sites.models)
+          if (mayHost(m, owner: owner)) SiteRoute(m),
+      ],
+    );
+    final hosts = [
+      for (final id in ids) ?_sites.byId(id),
+    ];
+    final current = owner.hostOf(tab) ?? owner;
+    return hosts.any((m) => !identical(m, current)) ? hosts : const [];
+  }
 
   /// Land a site with tabs on a tab at its home page (TAB-014): the one it is
   /// on when that is home, else a parked tab at home, else a new one. The tab
@@ -461,11 +485,7 @@ class TabsController {
   ];
 
   /// [flips] written in [commit], each tab's old key returned for its file's
-  /// removal. A slot that runs as another site from this turn lets its
-  /// webview go in the same turn (LIR-024): a plan between the two would
-  /// read the new identity's route for a webview on the old one. Across a
-  /// rule another site shares ([TabCalls.movesRule]) the reroute's arm has
-  /// taken the slot out of the loaded sites, and its spawn opens it again.
+  /// removal.
   Map<TabId, String> _applyFlips(
     List<LinkFlip> flips, {
     required Commit commit,
@@ -474,18 +494,47 @@ class TabsController {
     final dropped = <TabId, String>{};
     final movedFrom = <WebViewModel, WebViewModel>{};
     for (final (:owner, :tab, :opener, :host) in flips) {
-      final identityBefore = owner.runningIdentity;
-      dropped[tab.id] = owner.stateKeyForTab(tab.id);
       LogTag.tabs.debug('Tab ${tab.id} of "${owner.name}" now runs as '
           '${host ?? owner.siteId} (opener ${opener.siteId})',
           sensitive: true);
-      if (tab.id == owner.activeTabId) _host.cancelPendingCapture(owner.siteId);
-      SiteTab.hostCell.write(at: tab, to: host, commit: commit);
-      owner.dropWarm(tab: tab.id, commit: commit);
-      if (!identical(identityBefore, owner.runningIdentity)) {
-        movedFrom.putIfAbsent(owner, () => identityBefore);
-      }
+      dropped[tab.id] =
+          _flipHost(owner, tab: tab, to: host, commit: commit, movedFrom: movedFrom);
     }
+    _letGoMoved(movedFrom, commit: commit, loadedBefore: loadedBefore);
+    return dropped;
+  }
+
+  /// [tab] of [owner] runs as [to] (null: its owner) from [commit] on, its
+  /// warm view gone; [owner]'s identity before is kept in [movedFrom] when
+  /// the slot moves. Returns the tab's old key, whose file its removal takes.
+  String _flipHost(
+    WebViewModel owner, {
+    required SiteTab tab,
+    required SiteId? to,
+    required Commit commit,
+    required Map<WebViewModel, WebViewModel> movedFrom,
+  }) {
+    final identityBefore = owner.runningIdentity;
+    final key = owner.stateKeyForTab(tab.id);
+    if (tab.id == owner.activeTabId) _host.cancelPendingCapture(owner.siteId);
+    SiteTab.hostCell.write(at: tab, to: to, commit: commit);
+    owner.dropWarm(tab: tab.id, commit: commit);
+    if (!identical(identityBefore, owner.runningIdentity)) {
+      movedFrom.putIfAbsent(owner, () => identityBefore);
+    }
+    return key;
+  }
+
+  /// A slot that runs as another site from this turn lets its webview go in
+  /// the same turn (LIR-024): a plan between the two would read the new
+  /// identity's route for a webview on the old one. Across a rule another
+  /// site shares ([TabCalls.movesRule]) the flip's arm has taken the slot
+  /// out of the loaded sites, and its spawn opens it again.
+  void _letGoMoved(
+    Map<WebViewModel, WebViewModel> movedFrom, {
+    required Commit commit,
+    required Set<WebViewModel> loadedBefore,
+  }) {
     for (final MapEntry(key: model, value: from) in movedFrom.entries) {
       final moves =
           TabCalls(this, sites: _sites).movesRule(from: from, to: model.runningIdentity);
@@ -494,7 +543,6 @@ class TabsController {
       }
       model.disposeWebView(commit: commit);
     }
-    return dropped;
   }
 
   /// The model's reroute in its input's turn ([TabTable.tabInputs]): the flips
@@ -510,6 +558,48 @@ class TabsController {
       )
       ..commitAfter = true;
     _host.rebuild();
+  }
+
+  /// The run as's flip ([TabPlace.raFlip], LIR-027): the tab runs as the
+  /// site its step picked (its table drops its opener, so no reroute takes
+  /// the user's choice back); a slot it moves lets its webview go as a
+  /// reroute's does.
+  void _runAs(CommitView<TabFlow> c) {
+    final flow = TabTable._flow.from(c);
+    final owner = flow.site;
+    final tabId = TabTable._tab.of(c);
+    final tab = owner.tabs.firstWhere((t) => t.id == tabId);
+    final host = TabTable._runAsHost.run(c);
+    LogTag.tabs.debug('Tab $tabId of "${owner.name}" run as $host',
+        sensitive: true);
+    final movedFrom = <WebViewModel, WebViewModel>{};
+    flow.dropped = {
+      tabId: _flipHost(owner,
+          tab: tab,
+          to: host == owner.siteId ? null : host,
+          commit: c.commit,
+          movedFrom: movedFrom),
+    };
+    _letGoMoved(movedFrom, commit: c.commit, loadedBefore: flow.loadedBefore);
+    flow.commitAfter = true;
+    _host.rebuild();
+  }
+
+  /// Run [model]'s tab [tabId] as [host] (LIR-027), from the tab list: the
+  /// [TabTable.tabInputs] input, then its flip and its old file's removal
+  /// under the gate. The tab keeps its URL and title; its back stack goes,
+  /// since it was saved as the site it ran as.
+  Future<void> runAs(WebViewModel model,
+      {required TabId tabId, required WebViewModel host}) async {
+    if (!_sites.models.holdsObject(model) ||
+        !model.tabs.any((t) => t.id == tabId)) {
+      return;
+    }
+    final c = StepContext(
+        TabFlow(this, site: model, requested: tabId, requestedHost: host.siteId));
+    final next = _ask(c, from: TabPlace.runAs);
+    if (next == TabPlace.done) return;
+    await _gate.hold(() => _runTabFlow(c, from: next));
   }
 
   /// Show [model]'s [tabId]. Used by the tab list, and by Back going back along

@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "„{title}“ geschlossen",
   "tabsUndoClose": "Rückgängig",
   "tabsWhereYouWere": "wo Sie waren",
+  "tabsRunAs": "Ausführen als…",
   "tabsRunsAs": "als {site}",
   "tabsLinkOutsideSite": "{host} gehört zu einer anderen Website und wird daher über dieser geöffnet statt in einem Tab",
   "httpAuthTitle": "Anmelden",

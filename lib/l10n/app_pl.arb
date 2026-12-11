@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Zamknięto „{title}”",
   "tabsUndoClose": "Cofnij",
   "tabsWhereYouWere": "poprzednia karta",
+  "tabsRunAs": "Uruchom jako…",
   "tabsRunsAs": "jako {site}",
   "tabsLinkOutsideSite": "{host} należy do innej strony, więc otworzy się na wierzchu tej, a nie w karcie",
   "httpAuthTitle": "Logowanie",

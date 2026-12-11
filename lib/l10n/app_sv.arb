@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Stängde ”{title}”",
   "tabsUndoClose": "Ångra",
   "tabsWhereYouWere": "där du var",
+  "tabsRunAs": "Kör som…",
   "tabsRunsAs": "som {site}",
   "tabsLinkOutsideSite": "{host} tillhör en annan webbplats och öppnas därför ovanpå denna i stället för i en flik",
   "httpAuthTitle": "Logga in",

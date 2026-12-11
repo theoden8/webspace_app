@@ -52,12 +52,12 @@ Tasks for hosted tabs and reattach (LIR-018 to LIR-027). The tab model itself (T
 
 - [ ] 7.1 `TabLifecycleEngine.moveSubtree(...)` returning `TabMovePlan` (design D15): identities preserved and re-normalised against the destination; id re-minted on collision with a rename; drops when the destination does not persist the record; refusals (legacy engine, archive tier, a resulting host that may not host, a parent not in the destination).
 - [x] 7.2 `TabLifecycleEngine.reparent(tabs, tabId, newParentId)`: refuses a parent inside the subtree; moves the subtree to follow the new parent's last descendant. Built with dragging (TAB-015) on `TabLifecycleEngine.move` and `drop`.
-- [ ] 7.3 `TabLifecycleEngine.changeHost(owner, tabId, newHostId)`: normalised host, the old key to drop, children untouched.
+- [x] 7.3 Change a tab's host (LIR-027): built as the tab table's run-as step (`TabPlace.runAs`, `TabPlace.raFlip`) in place of a `TabLifecycleEngine.changeHost`: the host written, the opener cleared, the old key's file removed, children untouched; schedules in `test/activation_schedules_test.dart`, the world `tabsRunAsContainers`.
 - [ ] 7.4 `test/tab_lifecycle_engine_test.dart`: every rule above with in-memory fakes that model the host-keyed store (a moved tab's bytes are found under the same key afterwards; a renamed primary tab's bytes under the new one; a host change leaves nothing under either key).
 
 ## 8. Reattach instruments: UI and wiring
 
-- [ ] 8.1 Row overflow menu in `lib/widgets/tabs_sheet.dart`: "Move to site...", "Move under...", "Run as..."; hidden under a locked kiosk shell; "Move to site..." and "Run as..." hidden on the legacy engine.
+- [ ] 8.1 Row overflow menu in `lib/widgets/tabs_sheet.dart`: "Move to site...", "Move under..."; hidden under a locked kiosk shell; "Move to site..." hidden on the legacy engine. "Run as..." is a row button of its own (LIR-027), offered only where another site may run the tab: never on the legacy engine, nor under a locked kiosk shell; its picker lists `LinkIntentDispatchEngine.runAsHosts` with the current one checked.
 - [ ] 8.2 Pickers: eligible owners, then the destination tree with a "Top level" row; the same site's tree with the moved subtree greyed; hosts with the current one checked.
 - [ ] 8.3 Call sites: guard with `_isTabHandling`; capture a moving active tab before applying the plan; apply renames and drops; re-bind the source owner through `_switchActiveTab(captureOutgoing: false)`; run 6.2 for any rebind; persist once; snackbar with "Switch" after a move.
 - [ ] 8.4 Strings: code plus `lib/l10n/app_en.arb` (descriptions for every key: action labels, "Top level", "Open in new tab as {site}", "Keep as tab", "Keep as tab as {site}", refusal reasons) in one commit, the 66 translations in the next.

@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Chiusa «{title}»",
   "tabsUndoClose": "Annulla",
   "tabsWhereYouWere": "dov'eri",
+  "tabsRunAs": "Esegui come…",
   "tabsRunsAs": "come {site}",
   "tabsLinkOutsideSite": "{host} appartiene a un altro sito, quindi si apre sopra questo invece che in una scheda",
   "httpAuthTitle": "Accedi",

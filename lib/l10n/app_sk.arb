@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Zatvorené „{title}“",
   "tabsUndoClose": "Späť",
   "tabsWhereYouWere": "kde ste boli",
+  "tabsRunAs": "Spustiť ako…",
   "tabsRunsAs": "ako {site}",
   "tabsLinkOutsideSite": "{host} patrí inej stránke, preto sa otvorí nad touto namiesto na karte",
   "httpAuthTitle": "Prihlásenie",

@@ -650,6 +650,44 @@ enum ActivationWorld {
         'site takes it out of the loaded sites and opens it again in the '
         'same turn (LIR-024, LIR-034)',
   ),
+  tabsRunAsContainers(
+    cookies: Cookies.containers,
+    coldStart: false,
+    // A run as on site 1's link tab, on screen, reopens the slot as the
+    // fourth input: a tap, the switch to the tab, the run as and the tap
+    // it spawns.
+    inputs: 4,
+    tabbed: {1},
+    maxTabs: 3,
+    env: {
+      Env.proxyGlobal,
+      Env.globalProxy,
+      Env.routeSplit,
+      Env.linkTab,
+    },
+    allowed: {'OpenTab', 'RunAs', 'Tap'},
+    invariants: [..._core, ..._tabs, Inv.oneRoute],
+    holds:
+        "site 1's tabs under one process-wide proxy: a run as that moves "
+        'the slot to a site on another route takes it out of the loaded '
+        'sites and opens it again in the same turn (LIR-027)',
+  ),
+  tabsRunAsInPlaceContainers(
+    cookies: Cookies.containers,
+    coldStart: false,
+    // With no process-wide proxy no site contends for a route, so a run as
+    // on the tab on screen rebinds the slot in place: a tap, the switch to
+    // the link tab and the run as.
+    inputs: 3,
+    tabbed: {1},
+    maxTabs: 3,
+    env: {Env.linkTab},
+    allowed: {'OpenTab', 'RunAs', 'Tap'},
+    invariants: [..._core, ..._tabs],
+    holds:
+        "site 1's tabs with no process-wide proxy: a run as rebinds the "
+        'slot on screen in place, as the site picked (LIR-027)',
+  ),
   tabsOwnerRunContainers(
     cookies: Cookies.containers,
     coldStart: false,
@@ -1278,6 +1316,16 @@ enum Witness {
     doc:
         'a reroute that moves the slot on screen starting its activation in '
         'the same turn is reachable',
+  ),
+  ranAs(
+    world: ActivationWorld.tabsRunAsContainers,
+    doc:
+        'a run as that moves the slot on screen to another route starting '
+        'its activation in the same turn is reachable',
+  ),
+  ranAsInPlace(
+    world: ActivationWorld.tabsRunAsInPlaceContainers,
+    doc: 'a run as that rebinds the slot on screen in place is reachable',
   ),
   ownerRan(
     world: ActivationWorld.tabsOwnerRunContainers,

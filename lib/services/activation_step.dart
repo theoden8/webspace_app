@@ -777,6 +777,22 @@ enum ActivationStep {
   /// built again.
   rerouteFlip(outcomes: {StepOutcome.none, StepOutcome.unload, StepOutcome.rebind}),
 
+  /// A tab asked to run as another site from the tab list (LIR-027);
+  /// dropped while a tab handler runs.
+  runAs(outcomes: {StepOutcome.go, StepOutcome.busy}),
+
+  /// The run as's flip under the gate: the tab runs as the site picked,
+  /// following no opener, or stays where the tab left or the site is the
+  /// one it runs as. A tab on screen moves its slot as a reroute's does.
+  runAsFlip(
+    outcomes: {
+      StepOutcome.stay,
+      StepOutcome.none,
+      StepOutcome.unload,
+      StepOutcome.rebind,
+    },
+  ),
+
   /// A flipped tab's saved back stack, the transcript of the site it left,
   /// removed; the last removal ends the reroute.
   rerouteRemoveReply(

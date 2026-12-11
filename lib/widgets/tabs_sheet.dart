@@ -93,6 +93,15 @@ typedef TabsSheetClose = Future<TabsSheetClosed> Function(WebViewModel site,
 /// back, with the listing read afresh.
 typedef TabsSheetReopen = Future<TabsSheetListing> Function(ClosedTabs closed);
 
+/// Running a tab as another site from the sheet (LIR-027): the sites a tab
+/// may run as (none hides the choice), and the change, which completes with
+/// the listing read afresh once it has landed.
+typedef TabsSheetRunAs = ({
+  List<WebViewModel> Function(WebViewModel site, {required TabId tabId}) hosts,
+  Future<TabsSheetListing> Function(WebViewModel site,
+      {required TabId tabId, required WebViewModel host}) run,
+});
+
 class TabsSheet extends StatefulWidget {
   const TabsSheet({
     super.key,
@@ -106,6 +115,7 @@ class TabsSheet extends StatefulWidget {
     this.onReopen,
     this.onMoveTab,
     this.onMoveSite,
+    this.runAs,
     this.wayBack,
     this.title,
     this.host = TabsSheetHost.sheet,
@@ -147,6 +157,9 @@ class TabsSheet extends StatefulWidget {
   /// the headings in place.
   final Future<List<TabsSheetSite>?> Function(SiteId siteId,
       {required SiteId ontoSiteId})? onMoveSite;
+
+  /// Runs a tab as another site (LIR-027); null offers none.
+  final TabsSheetRunAs? runAs;
 
   /// The jump Back would undo from the tab on screen (TAB-019): the tab it
   /// came from is marked as where the user was, and its tree is listed.
@@ -720,6 +733,38 @@ class _TabsSheetState extends State<TabsSheet> {
         action();
       };
 
+  /// Asks which of [hosts] the tab runs as, [current] marked, and runs it
+  /// as the one picked.
+  Future<void> _runAs(TabsSheetRunAs runAs,
+      {required WebViewModel site,
+      required TabId tabId,
+      required List<WebViewModel> hosts,
+      required WebViewModel current}) async {
+    final loc = AppLocalizations.of(context);
+    final picked = await showDialog<WebViewModel>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(loc.tabsRunAs),
+        children: [
+          for (final host in hosts)
+            ListTile(
+              leading: UnifiedFaviconImage.site(host, size: IconSizes.inline),
+              title: Text(host.getDisplayName(),
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+              trailing: identical(host, current)
+                  ? const Icon(Icons.check)
+                  : ContainerMark(site: host),
+              selected: identical(host, current),
+              onTap: () => Navigator.pop(ctx, host),
+            ),
+        ],
+      ),
+    );
+    if (picked == null || identical(picked, current) || !mounted) return;
+    final listing = await runAs.run(site, tabId: tabId, host: picked);
+    if (mounted) setState(() => _listing = listing);
+  }
+
   /// [close] of [tabId] in [site], with the sheet left up: its rows redraw
   /// from the listing the host hands back once the close has landed.
   Future<void> _close(TabsSheetClose close,
@@ -957,6 +1002,19 @@ class _TabsSheetState extends State<TabsSheet> {
                 ),
               ),
             ),
+            if (widget.runAs case final runAs? when site.tabsOn)
+              if (runAs.hosts(site.model, tabId: tab.id) case final hosts
+                  when hosts.isNotEmpty)
+                IconButton(
+                  iconSize: IconSizes.action,
+                  tooltip: loc.tabsRunAs,
+                  icon: const Icon(Icons.switch_account_outlined),
+                  onPressed: () => unawaited(_runAs(runAs,
+                      site: site.model,
+                      tabId: tab.id,
+                      hosts: hosts,
+                      current: identity)),
+                ),
             if (site.tabsOn && row.childCount > 0)
               close(loc.tabsCloseSubtree, icon: Icons.layers_clear_outlined,
                   onClose: widget.onCloseSubtree),

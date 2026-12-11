@@ -1,8 +1,15 @@
 import 'package:webspace/services/activation_step.dart';
 import 'package:webspace/services/step_table.dart';
 
-/// One alternative of a printed action, marking an exposed unconditional spawn.
-typedef StepAlternative = ({String tla, bool spawns});
+/// One alternative of a printed action, marking an exposed unconditional
+/// spawn; [picked] is its body with the step's pick bound, as a proof
+/// `PICK`s it, or null where the step picks nothing.
+typedef StepAlternative = ({String tla, bool spawns, PickedBody? picked});
+
+/// A step's pick as a proof binds it ([binds]) and the alternative's body
+/// under it.
+typedef PickedBody = ({String binds, String body});
+typedef _Side = ({String tla, bool spawns});
 
 /// The program counter can reject a step before TLC scans every flow for Calm.
 enum TlaGuardOrder {
@@ -352,7 +359,7 @@ extension TablePrint<W, P extends Enum> on StepTable<W, P> {
     // reply lands nothing: its arm writes none of the call's variables and
     // reads the field as it was.
     final replied = _replied(s);
-    ({String text, List<StepAlternative> sides}) branch(Arm<W, P> arm) {
+    ({String text, List<_Side> sides}) branch(Arm<W, P> arm) {
       final (:got, :callWrites, :ends, :acts, :written, :assigns) = _parts(
         s,
         arm: arm,
@@ -388,7 +395,7 @@ extension TablePrint<W, P extends Enum> on StepTable<W, P> {
       assert(spawns.length < 2, '${s.name} spawns twice in one arm');
       final plain = body();
       var text = plain;
-      var sides = [(tla: plain, spawns: false)];
+      var sides = <_Side>[(tla: plain, spawns: false)];
       if (spawns.firstOrNull case final spawn?) {
         final started = _start(
           spawn,
@@ -427,7 +434,7 @@ extension TablePrint<W, P extends Enum> on StepTable<W, P> {
     }
     // Branch i is taken when the ones before it do not hold and it does.
     final whens = [for (final b in s.branches) '(${replied(b.when.tla)})'];
-    var alternatives = [
+    var alternatives = <_Side>[
       for (final (i, arm) in [...arms, otherwise].indexed)
         for (final side in arm.sides)
           (
@@ -477,6 +484,19 @@ extension TablePrint<W, P extends Enum> on StepTable<W, P> {
               },
             ].join(' /\\ ').replaceAll(RegExp(r'\n\s*'), ' '),
             spawns: a.spawns,
+            picked: switch (s.pick) {
+              null => null,
+              final p => (
+                binds: '${p.name} \\in ${p.from.tla}',
+                body: [
+                  for (final g in guard) '($g)',
+                  switch (s.enabled) {
+                    null => '(${a.tla})',
+                    final e => '((${e.tla}) /\\ (${a.tla}))',
+                  },
+                ].join(' /\\ ').replaceAll(RegExp(r'\n\s*'), ' '),
+              ),
+            },
           ),
       ],
     );
@@ -542,6 +562,7 @@ extension TablePrint<W, P extends Enum> on StepTable<W, P> {
             '($body)',
           ].join(' /\\ ').replaceAll(RegExp(r'\n\s*'), ' '),
           spawns: false,
+          picked: null,
         ),
       ],
     );

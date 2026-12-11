@@ -833,6 +833,21 @@ const _rerouteSetups = <String, List<SiteAction>>{
   ],
 };
 
+/// The reroute's alphabet with the tab run as site 3 and back as site 1
+/// in place of the reroute (LIR-027).
+const _runAsAlphabet = <SiteAction>[
+  RunAs(),
+  RunAs(host: 1),
+  OwnerRun(0),
+  OpenTab(0, tab: 0),
+  OpenTab(0, tab: 1),
+  Tap(0),
+  Tap(1),
+  Tap(2),
+  GoHome(),
+  Pressure(),
+];
+
 const _rerouteAlphabet = <SiteAction>[
   Reroute(),
   OwnerRun(0),
@@ -1706,6 +1721,36 @@ void main() {
       }
     }
   });
+
+  // A run as names the tab's site itself (LIR-027): with no proxies it
+  // moves no rule, so it rebinds the slot on screen in place; under one
+  // process-wide proxy it unloads the site and opens it again.
+  for (final proxied in [null, 'mismatched proxies'])
+  for (final MapEntry(key: setupName, value: setup)
+      in _rerouteSetups.entries) {
+    _scheduleTest(
+        'run as (LIR-027), containers, ${proxied ?? 'no proxies'}, '
+        '$setupName: every schedule holds',
+        body: () async {
+      for (var length = 1; length <= _rerouteLength; length++) {
+        for (final script in _scripts(length, alphabet: _runAsAlphabet)) {
+          await _expectEvery(
+            world: () => ActivationWorld(
+              _mixedContainers,
+              proxies: switch (proxied) {
+                final p? => _proxied[p],
+                null => null,
+              },
+              rehosts: true,
+            ),
+            setup: setup,
+            script: script,
+            preemptions: _preemptions,
+          );
+        }
+      }
+    });
+  }
 
   for (final MapEntry(key: setupName, value: setup)
       in _childSetups.entries) {

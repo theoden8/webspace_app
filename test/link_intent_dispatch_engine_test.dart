@@ -483,6 +483,47 @@ void main() {
     });
   });
 
+  group('LinkIntentDispatchEngine.runAsHosts (LIR-027)', () {
+    final ddg = _Site(
+      siteId: SiteId('ddg'),
+      initUrl: 'https://duckduckgo.com/',
+      domainClaims: [DomainClaim.baseDomain('duckduckgo.com')],
+    );
+    final personal = _Site(
+      siteId: SiteId('personal-gh'),
+      initUrl: 'https://github.com/',
+      domainClaims: [DomainClaim.baseDomain('github.com')],
+    );
+    final work = _Site(
+      siteId: SiteId('work-gh'),
+      initUrl: 'https://github.com/work',
+      domainClaims: [DomainClaim.baseDomain('github.com')],
+    );
+    final mastodon = _Site(
+      siteId: SiteId('mastodon'),
+      initUrl: 'https://mastodon.social/',
+      domainClaims: [DomainClaim.baseDomain('mastodon.social')],
+    );
+
+    List<SiteId> hostsOf(String url, {required DispatchableSite owner}) =>
+        LinkIntentDispatchEngine.runAsHosts(
+          urlNavigationDomain: getNormalizedDomain(url),
+          owner: owner,
+          hosts: [personal, work, mastodon],
+        );
+
+    test('LIR-027: only sites that may host the URL are offered', () {
+      expect(hostsOf('https://github.com/x', owner: ddg),
+          ['personal-gh', 'work-gh']);
+    });
+
+    test('LIR-027: the owner is offered when the URL is in its domain', () {
+      expect(hostsOf('https://github.com/x', owner: personal),
+          ['personal-gh', 'work-gh']);
+      expect(hostsOf('https://duckduckgo.com/?q=x', owner: ddg), ['ddg']);
+    });
+  });
+
   group('LinkIntentDispatchEngine.keepAsTabHosts (LIR-021)', () {
     final ddg = _Site(
       siteId: SiteId('ddg'),

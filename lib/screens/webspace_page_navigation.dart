@@ -51,6 +51,13 @@ extension _PageNavigation on _WebSpacePageState {
         onReopen: (closed) => _tabs.reopenFromSheet(closed, scope: scope),
         onMoveTab: _tabs.moveTab,
         onMoveSite: shown != null && _webspaces.canReorderView ? _moveSiteInTabsSheet : null,
+        runAs: (
+          hosts: _tabs.runAsHosts,
+          run: (site, {required tabId, required host}) async {
+            await _tabs.runAs(site, tabId: tabId, host: host);
+            return _tabs.sheetListing(scope: scope);
+          },
+        ),
         wayBack: wayBack,
       ),
     );
@@ -419,6 +426,14 @@ extension _PageNavigation on _WebSpacePageState {
       },
       onMoveTab: _tabs.moveTab,
       onMoveSite: _webspaces.canReorderView ? _moveSiteInTabsSheet : null,
+      runAs: _kioskLocked ? null : (
+        hosts: _tabs.runAsHosts,
+        run: (site, {required tabId, required host}) async {
+          await _tabs.runAs(site, tabId: tabId, host: host);
+          _rebuild();
+          return _tabs.sidebarListing();
+        },
+      ),
       wayBack: wayBack,
     );
   }

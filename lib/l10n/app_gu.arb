@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "“{title}” બંધ કર્યું",
   "tabsUndoClose": "પૂર્વવત્ કરો",
   "tabsWhereYouWere": "તમે જ્યાં હતા",
+  "tabsRunAs": "તરીકે ચલાવો…",
   "tabsRunsAs": "{site} તરીકે",
   "tabsLinkOutsideSite": "{host} બીજી સાઇટનું છે, તેથી તે ટૅબમાં નહીં પણ આની ઉપર ખૂલે છે",
   "httpAuthTitle": "સાઇન ઇન",

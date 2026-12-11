@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "“{title}” ditutup",
   "tabsUndoClose": "Urungkan",
   "tabsWhereYouWere": "tempat Anda tadi",
+  "tabsRunAs": "Jalankan sebagai…",
   "tabsRunsAs": "sebagai {site}",
   "tabsLinkOutsideSite": "{host} milik situs lain, jadi terbuka di atas situs ini, bukan sebagai tab",
   "httpAuthTitle": "Masuk",

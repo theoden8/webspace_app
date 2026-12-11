@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "“{title}” gesloten",
   "tabsUndoClose": "Ongedaan maken",
   "tabsWhereYouWere": "waar je was",
+  "tabsRunAs": "Uitvoeren als…",
   "tabsRunsAs": "als {site}",
   "tabsLinkOutsideSite": "{host} hoort bij een andere site en wordt daarom boven op deze geopend in plaats van in een tabblad",
   "httpAuthTitle": "Inloggen",

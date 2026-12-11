@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "„{title}“ დაიხურა",
   "tabsUndoClose": "გაუქმება",
   "tabsWhereYouWere": "სადაც იყავით",
+  "tabsRunAs": "გაშვება როგორც…",
   "tabsRunsAs": "როგორც {site}",
   "tabsLinkOutsideSite": "{host} სხვა საიტს ეკუთვნის, ამიტომ ჩანართის ნაცვლად ამ საიტის თავზე იხსნება",
   "httpAuthTitle": "შესვლა",

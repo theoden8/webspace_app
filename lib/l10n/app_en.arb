@@ -5342,6 +5342,10 @@
   "@tabsWhereYouWere": {
     "description": "Added after a tab's web address in the tab list, on the tab the user was on before opening a tab of another site from this list. Tapping that tab, or pressing Back at the start of the new one, goes back to it. Lowercase unless the language requires otherwise."
   },
+  "tabsRunAs": "Run as…",
+  "@tabsRunAs": {
+    "description": "In the tab list, a button on a tab's row and the title of the list it opens: picks which of the user's sites the tab runs as, so the page loads with that site's sign-in and settings. The list shows only the sites that can open the tab's web address, with the one it runs as now ticked."
+  },
   "tabsRunsAs": "as {site}",
   "@tabsRunsAs": {
     "description": "In the tab list, beside a tab's web address: the tab belongs to the current site's list but runs as another of the user's sites, with that site's sign-in and settings. {site} is that site's name, for example 'as DuckDuckGo'. Lowercase unless the language requires otherwise.",

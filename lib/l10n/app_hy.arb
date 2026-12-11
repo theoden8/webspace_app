@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Փակվեց «{title}»",
   "tabsUndoClose": "Հետարկել",
   "tabsWhereYouWere": "որտեղ էիք",
+  "tabsRunAs": "Գործարկել որպես…",
   "tabsRunsAs": "որպես {site}",
   "tabsLinkOutsideSite": "{host}-ը պատկանում է այլ կայքի, ուստի բացվում է այս կայքի վրա, ոչ թե ներդիրում",
   "httpAuthTitle": "Մուտք",

@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Bezárva: „{title}”",
   "tabsUndoClose": "Visszavonás",
   "tabsWhereYouWere": "ahol volt",
+  "tabsRunAs": "Futtatás másként…",
   "tabsRunsAs": "{site}-ként",
   "tabsLinkOutsideSite": "A(z) {host} másik webhelyhez tartozik, ezért nem lapon, hanem e fölött nyílik meg",
   "httpAuthTitle": "Bejelentkezés",

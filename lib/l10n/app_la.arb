@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Clausum “{title}”",
   "tabsUndoClose": "Rescinde",
   "tabsWhereYouWere": "ubi eras",
+  "tabsRunAs": "Exsequere ut…",
   "tabsRunsAs": "ut {site}",
   "tabsLinkOutsideSite": "{host} ad alium situm pertinet, itaque super hunc aperitur, non in scheda",
   "httpAuthTitle": "Aditus",

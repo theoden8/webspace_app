@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "“{title}” kapatıldı",
   "tabsUndoClose": "Geri al",
   "tabsWhereYouWere": "bulunduğunuz yer",
+  "tabsRunAs": "Farklı site olarak çalıştır…",
   "tabsRunsAs": "{site} olarak",
   "tabsLinkOutsideSite": "{host} başka bir siteye ait, bu yüzden sekmede değil bunun üzerinde açılır",
   "httpAuthTitle": "Oturum açın",

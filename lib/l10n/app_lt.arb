@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Uždaryta „{title}“",
   "tabsUndoClose": "Anuliuoti",
   "tabsWhereYouWere": "kur buvote",
+  "tabsRunAs": "Vykdyti kaip…",
   "tabsRunsAs": "kaip {site}",
   "tabsLinkOutsideSite": "{host} priklauso kitai svetainei, todėl atveriamas ne kortelėje, o virš šios",
   "httpAuthTitle": "Prisijungimas",

@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Lukket «{title}»",
   "tabsUndoClose": "Angre",
   "tabsWhereYouWere": "der du var",
+  "tabsRunAs": "Kjør som…",
   "tabsRunsAs": "som {site}",
   "tabsLinkOutsideSite": "{host} tilhører et annet nettsted, så den åpnes over dette i stedet for i en fane",
   "httpAuthTitle": "Logg på",

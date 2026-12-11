@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "“{title}” അടച്ചു",
   "tabsUndoClose": "പഴയപടിയാക്കുക",
   "tabsWhereYouWere": "നിങ്ങൾ ഉണ്ടായിരുന്നിടം",
+  "tabsRunAs": "ആയി പ്രവർത്തിപ്പിക്കുക…",
   "tabsRunsAs": "{site} ആയി",
   "tabsLinkOutsideSite": "{host} മറ്റൊരു സൈറ്റിന്റേതാണ്, അതിനാൽ അത് ടാബിൽ അല്ല, ഇതിന് മുകളിൽ തുറക്കുന്നു",
   "httpAuthTitle": "സൈൻ ഇൻ",

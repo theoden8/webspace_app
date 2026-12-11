@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "Zavřeno „{title}“",
   "tabsUndoClose": "Zpět",
   "tabsWhereYouWere": "kde jste byli",
+  "tabsRunAs": "Spustit jako…",
   "tabsRunsAs": "jako {site}",
   "tabsLinkOutsideSite": "{host} patří jinému webu, proto se otevře přes tento web, a ne v panelu",
   "httpAuthTitle": "Přihlášení",

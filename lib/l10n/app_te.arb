@@ -1091,6 +1091,7 @@
   "tabsClosedNamed": "“{title}” మూసివేయబడింది",
   "tabsUndoClose": "చర్యరద్దు",
   "tabsWhereYouWere": "మీరు ఉన్న చోటు",
+  "tabsRunAs": "గా అమలు చేయి…",
   "tabsRunsAs": "{site} గా",
   "tabsLinkOutsideSite": "{host} వేరే సైట్‌కు చెందినది, కాబట్టి అది ట్యాబ్‌లో కాకుండా దీని పైన తెరవబడుతుంది",
   "httpAuthTitle": "సైన్ ఇన్",
