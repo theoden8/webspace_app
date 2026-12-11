@@ -174,9 +174,9 @@ void main() {
           RegExp(r'await _host\.backAtTabStart\(\)').allMatches(
               File('lib/controllers/back_gesture_controller.dart')
                   .readAsStringSync()),
-          hasLength(2),
+          hasLength(3),
           reason: 'Android\'s canGoBack path and the attempt-then-compare '
-              'path of every other host');
+              'path of every other host, and the menu\'s Back');
       expect(source,
           contains('Future<bool> backAtTabStart() => _s._tabs.backAtTabStart();'));
       expect(

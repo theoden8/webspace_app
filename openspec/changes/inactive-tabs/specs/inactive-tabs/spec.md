@@ -291,7 +291,11 @@ schedules in `test/activation_schedules_test.dart`.
 
 The system back gesture at the start of a child tab's history SHALL close the
 tab and activate its parent, unless the Tabs sheet jumped to it and Back goes
-back where the jump came from (TAB-019). On a root tab at history start the gesture SHALL
+back where the jump came from (TAB-019). So SHALL the site menu's Back and its
+key (NAV-014), which take the gesture's step through the page's history
+(NAV-002) and never open the drawer or leave the app: on iOS and macOS no
+system back reaches the page, so the menu's Back is the way out of a tab a
+link opened in another of the user's sites (LIR-032). On a root tab at history start the gesture SHALL
 remain a no-op (NAV-001). Closing a tab SHALL re-parent its children to its
 parent.
 
@@ -301,6 +305,12 @@ parent.
 - **WHEN** the user presses system back
 - **THEN** T3 is closed and its state file removed
 - **AND** T2 is active again
+
+#### Scenario: The menu's Back backs out too
+
+- **GIVEN** a link on DuckDuckGo opened in GitHub as a child tab, on iOS, with no history of its own
+- **WHEN** the user taps Back in the site menu
+- **THEN** the GitHub tab is closed and DuckDuckGo's tab is active again
 
 #### Scenario: Closing a parent keeps its children
 

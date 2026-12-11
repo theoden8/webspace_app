@@ -186,11 +186,22 @@ class BackGestureController {
     _surface.nudge('back');
   }
 
-  /// The menu's Back: one step back where the page has history.
+  /// The menu's Back and its key: one step back in the page's history, the
+  /// step the gesture takes (NAV-002), and at its start the tab's way back
+  /// (TAB-019, TAB-007). Never the drawer or leaving the app: those are the
+  /// gesture's alone (NAV-009).
   Future<void> goBackIfPossible() async {
-    final controller = _host.shownController;
-    if (controller == null || !await controller.canGoBack()) return;
-    await _goBackAndRepaint(controller);
+    await _backGuard.run(() async {
+      final controller = _host.shownController;
+      if (controller == null) return;
+      final step = await stepBack(controller,
+          trustsCanGoBack: hostIsAndroid,
+          goBack: () => _goBackAndRepaint(controller),
+          live: () => _host.mounted);
+      if (step != BackStep.atStart) return;
+      LogTag.navigation.debug('Back button: at the start of the page history');
+      await _host.backAtTabStart();
+    });
   }
 
   /// [_goBackAndRepaint]'s other way: a forward step restores from the same

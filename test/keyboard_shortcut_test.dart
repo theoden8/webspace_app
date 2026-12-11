@@ -14,6 +14,7 @@ import 'package:webspace/services/desktop_window.dart';
 import 'package:webspace/services/keyboard_input.dart';
 import 'package:webspace/services/keyboard_shortcuts.dart';
 import 'package:webspace/services/shortcut_menu.dart';
+import 'package:webspace/services/webview_back.dart' show kBackSettle;
 import 'package:webspace/settings/external_links.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
@@ -633,7 +634,10 @@ void main() {
 
       webViewCalls.clear();
       await goBack(tester);
-      expect(webViewCalls, contains(#canGoBack));
+      await tester.pump(kBackSettle);
+      expect(webViewCalls,
+          contains(hostIsAndroid ? #canGoBack : #goBack),
+          reason: 'the gesture\'s step through the page (NAV-002)');
     });
 
     testWidgets('the forward key goes forward', (tester) async {
