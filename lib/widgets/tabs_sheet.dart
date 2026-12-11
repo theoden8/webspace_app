@@ -733,8 +733,6 @@ class _TabsSheetState extends State<TabsSheet> {
         action();
       };
 
-  /// [close] of [tabId] in [site], with the sheet left up: its rows redraw
-  /// from the listing the host hands back once the close has landed.
   /// Asks which of [hosts] the tab runs as, [current] marked, and runs it
   /// as the one picked.
   Future<void> _runAs(TabsSheetRunAs runAs,
@@ -767,6 +765,8 @@ class _TabsSheetState extends State<TabsSheet> {
     if (mounted) setState(() => _listing = listing);
   }
 
+  /// [close] of [tabId] in [site], with the sheet left up: its rows redraw
+  /// from the listing the host hands back once the close has landed.
   Future<void> _close(TabsSheetClose close,
       {required WebViewModel site, required TabId tabId}) async {
     final (:listing, :kept) = await close(site, tabId: tabId);
