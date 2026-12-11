@@ -83,8 +83,12 @@ native per-site data-store primitives:
   store.
 - **Linux**, WPE WebKit 2.40+: per-container `WebKitNetworkSession`
   with on-disk roots under
-  `<XDG_DATA_HOME>/flutter_inappwebview/containers/ws-<siteId>/data`
-  and `<XDG_CACHE_HOME>/flutter_inappwebview/containers/ws-<siteId>/cache`.
+  `<XDG_DATA_HOME>/flutter_inappwebview/<app id>/containers/ws-<siteId>/data`
+  and `<XDG_CACHE_HOME>/flutter_inappwebview/<app id>/containers/ws-<siteId>/cache`,
+  where `<app id>` is the GApplication's id, so no other app on the plugin
+  shares the folder. A container an earlier build kept in the shared
+  `flutter_inappwebview/containers/` moves there the first time it is
+  used, so a site keeps its data across the update.
   The fork's `cookie_manager.cc` resolves cookie ops to the
   per-WebView session via `webkit_web_view_get_network_session(webview)`
   when a `webViewController:` is supplied; global ops fan out across

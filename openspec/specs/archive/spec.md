@@ -810,7 +810,7 @@ The archive-tier flag is a single boolean on `WebViewModel` (`isArchiveTier`), d
 - `Future<String> ensureArchiveContainer(WebViewModel site, Uint8List archiveKey)` — computes the opaque container id from `HMAC(archiveKey, "container:" + site.siteId)`, calls `getOrCreateContainer`, returns the id.
 - `Future<void> tearDownArchiveContainers(Iterable<String> containerIds)` — calls `deleteContainer` on each.
 
-The opaque id is formatted to match the app-tier siteId shape (radix-36 / dash / radix-36). The formatting helper is shared between the app-tier `_generateSiteId` and the archive opaque-id deriver — both produce strings of the same shape so a directory listing under `<XDG_DATA_HOME>/flutter_inappwebview/containers/` shows uniform-looking names.
+The opaque id is formatted to match the app-tier siteId shape (radix-36 / dash / radix-36). The formatting helper is shared between the app-tier `_generateSiteId` and the archive opaque-id deriver — both produce strings of the same shape so a directory listing under `<XDG_DATA_HOME>/flutter_inappwebview/<app id>/containers/` shows uniform-looking names.
 
 ### Cookie persistence
 
