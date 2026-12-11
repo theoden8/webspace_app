@@ -1,0 +1,74 @@
+// HSW-002: every kind of home screen widget the Kotlin `WidgetKind` names is
+// a receiver in the manifest with its own appwidget-provider descriptor, and
+// every descriptor asks its configure screen of WidgetConfigureActivity.
+// Rung 5: a provider missing from the manifest compiles, and the launcher
+// simply never offers it.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { read, exists } = require('./helpers/source');
+
+const KOTLIN = 'android/app/src/main/kotlin/org/codeberg/theoden8/webspace/homewidget/WidgetConfig.kt';
+const MANIFEST = 'android/app/src/main/AndroidManifest.xml';
+
+function providers() {
+  const src = read(KOTLIN);
+  const body = src.slice(src.indexOf('fun provider()'), src.indexOf('companion object'));
+  return [...body.matchAll(/(\w+) -> (\w+)::class\.java/g)].map((m) => ({ kind: m[1], cls: m[2] }));
+}
+
+test('HSW-002: WidgetKind names six providers', () => {
+  const found = providers();
+  assert.equal(found.length, 6, 'one provider per kind');
+  assert.equal(new Set(found.map((p) => p.cls)).size, 6, 'each kind its own provider');
+});
+
+test('HSW-002: each provider is a receiver with its descriptor', () => {
+  const manifest = read(MANIFEST);
+  for (const { cls } of providers()) {
+    const m = manifest.match(new RegExp(
+      `<receiver[^>]*android:name="\\.homewidget\\.${cls}"[\\s\\S]*?</receiver>`));
+    assert.ok(m, `${cls} is declared in the manifest`);
+    assert.match(m[0], /android\.appwidget\.action\.APPWIDGET_UPDATE/, `${cls} takes updates`);
+    const xml = m[0].match(/android:resource="@xml\/(\w+)"/);
+    assert.ok(xml, `${cls} names its appwidget-provider descriptor`);
+    const file = `android/app/src/main/res/xml/${xml[1]}.xml`;
+    assert.ok(exists(file), `${file} exists`);
+    assert.match(read(file), /android:configure="org\.codeberg\.theoden8\.webspace\.homewidget\.WidgetConfigureActivity"/,
+      `${file} configures through WidgetConfigureActivity`);
+  }
+});
+
+// HSW-009: every widget and control the iOS extension declares is in its
+// bundle, and the extension is a target the app embeds, sharing the app's
+// App Group, so the files the app writes are the files it reads. Rung 5: a
+// widget left out of the bundle compiles, and the gallery never offers it.
+const IOS_WIDGETS = 'ios/HomeWidgets/HomeWidgets.swift';
+const PBX = 'ios/Runner.xcodeproj/project.pbxproj';
+
+test('HSW-009: the iOS bundle offers every widget and control it declares', () => {
+  const src = read(IOS_WIDGETS);
+  const declared = [...src.matchAll(/^struct (\w+): (?:Widget|ControlWidget) \{/gm)].map((m) => m[1]);
+  assert.equal(declared.length, 8, 'six widgets and two controls');
+  const body = src.slice(src.indexOf('struct HomeWidgetsBundle'), src.indexOf('protocol PicksOne'));
+  for (const name of declared) {
+    assert.match(body, new RegExp(`\\b${name}\\(\\)`), `${name} is in the bundle`);
+  }
+});
+
+test('HSW-009: the extension is embedded and shares the App Group', () => {
+  const pbx = read(PBX);
+  assert.match(pbx, /\/\* HomeWidgets\.appex in Embed App Extensions \*\/,/, 'the app embeds it');
+  assert.match(pbx, /PRODUCT_BUNDLE_IDENTIFIER = org\.codeberg\.theoden8\.webspace\.HomeWidgets;/);
+  const group = (file) => [...read(file).matchAll(/<string>(group\.[^<]+)<\/string>/g)].map((m) => m[1]);
+  assert.deepEqual(group('ios/HomeWidgets/HomeWidgets.entitlements'), group('ios/Runner/Runner.entitlements'));
+  assert.ok(group('ios/Runner/Runner.entitlements').length > 0, 'the app has a group');
+});
+
+// HSW-008: the Kotlin reader's test runs in CI, beside the Dart and Swift
+// readers', or the shared fixture holds only two of the three.
+test('HSW-008: CI runs the Android JVM tests that read the shared fixture', () => {
+  assert.ok(exists('android/app/src/test/kotlin/org/codeberg/theoden8/webspace/homewidget/HomeWidgetSnapshotTest.kt'));
+  assert.match(read('.github/workflows/build-and-test.yml'), /\.\/gradlew :app:test\w*UnitTest/,
+    'the Android job runs the app\'s JVM tests');
+});

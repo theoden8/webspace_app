@@ -27,6 +27,11 @@ A11Y-016	process: reading the Play pre-launch report each release is a release s
 # external-scheme-handling
 # file-import-sites
 # fullscreen-mode
+# home-screen-widgets
+HSW-003	no check: the search screen is native Android views; no emulator tier places a widget yet (task 2.5 of home-screen-widgets)
+HSW-004	no check: the folder panel is native Android views; no emulator tier places a widget yet (task 2.5 of home-screen-widgets)
+HSW-005	no check: the configure screen is native Android views; no emulator tier places a widget yet (task 2.5 of home-screen-widgets)
+HSW-006	no check: nothing asserts FLAG_SECURE on the search screen or the demo-mode guard of the publisher (task 2.5 of home-screen-widgets)
 # home-shortcut
 # http-auth-prompt
 # icon-fetching

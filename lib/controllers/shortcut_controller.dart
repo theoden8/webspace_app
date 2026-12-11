@@ -301,6 +301,15 @@ class ShortcutController implements HomeShortcutsHost {
     if (tap.resolution is! LaunchNone) await _applyInteractive(tap);
   }
 
+  /// A home screen widget's site (HSW-007), opened as its pinned shortcut
+  /// would be. An archive-tier site never is: no widget names one.
+  Future<void> openFromWidget(SiteId id) async {
+    final site = _sites.byId(id);
+    if (site == null || site.isArchiveTier || !_host.mounted) return;
+    _host.resetForEntry();
+    await _open(site);
+  }
+
   Future<_Tap> _resolveLaunch({required bool warm}) async {
     const none = (resolution: LaunchNone<WebViewModel>(), tile: null);
     final launch = await ShortcutService.getLaunch();

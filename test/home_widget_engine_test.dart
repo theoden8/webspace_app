@@ -1,0 +1,218 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:webspace/services/home_widget_engine.dart';
+import 'package:webspace/settings/site_ids.dart';
+import 'package:webspace/webspace_model.dart' show WebspaceId;
+
+HomeWidgetSite _site(String id,
+        {String? name,
+        String? url,
+        bool incognito = false,
+        bool archived = false,
+        bool running = false,
+        int? unread}) =>
+    (
+      id: SiteId(id),
+      name: name ?? id.toUpperCase(),
+      url: url ?? 'https://$id.example/',
+      incognito: incognito,
+      archived: archived,
+      running: running,
+      unread: unread,
+    );
+
+Map<String, Object?> _snapshot({
+  List<HomeWidgetSite>? sites,
+  List<HomeWidgetSpace> spaces = const [],
+  List<HomeWidgetSearch> searches = const [],
+  SiteId? searchDefault,
+}) =>
+    homeWidgetSnapshot(
+      sites: sites ?? [_site('a'), _site('b')],
+      spaces: spaces,
+      searches: searches,
+      searchDefault: searchDefault,
+      selected: null,
+      theme: HomeWidgetTheme.system,
+      accent: 0xFF6B8DD6,
+    );
+
+List<Object?> _ids(Object? list) => [for (final e in list! as List) (e as Map)['id']];
+
+/// The snapshot every platform's reader is held to: the Kotlin and Swift
+/// tests parse this same file (HSW-008).
+const _fixture = 'test/fixtures/home_widget_snapshot.json';
+
+Map<String, Object?> _fixtureSnapshot() => homeWidgetSnapshot(
+      sites: [
+        _site('s-mastodon',
+            name: 'Mastodon',
+            url: 'https://mastodon.social/home',
+            running: true,
+            unread: 3),
+        _site('s-ddg', name: 'DuckDuckGo', url: 'https://www.duckduckgo.com/'),
+        _site('s-secret', name: 'Secret', incognito: true),
+        _site('s-vault', name: 'Vault', archived: true),
+      ],
+      spaces: [
+        (id: WebspaceId.all, name: 'All', siteIds: const [], all: true, archived: false),
+        (
+          id: WebspaceId('w-social'),
+          name: 'Social',
+          siteIds: [SiteId('s-mastodon'), SiteId('s-vault')],
+          all: false,
+          archived: false,
+        ),
+        (id: WebspaceId('w-hidden'), name: 'Hidden', siteIds: [SiteId('s-vault')], all: false, archived: true),
+      ],
+      searches: [
+        (id: SiteId('s-mastodon'), web: false),
+        (id: SiteId('s-ddg'), web: true),
+      ],
+      searchDefault: null,
+      selected: WebspaceId('w-social'),
+      theme: HomeWidgetTheme.dark,
+      accent: 0xFF6B8DD6,
+    );
+
+void main() {
+  group('home widget snapshot (HSW-001)', () {
+    test('an incognito site and an archived site are left out of everything', () {
+      final snap = _snapshot(
+        sites: [_site('a'), _site('inc', incognito: true), _site('arc', archived: true)],
+        spaces: [
+          (id: WebspaceId.all, name: 'All', siteIds: const [], all: true, archived: false),
+          (
+            id: WebspaceId('w'),
+            name: 'Work',
+            siteIds: [SiteId('arc'), SiteId('a'), SiteId('inc')],
+            all: false,
+            archived: false,
+          ),
+          (id: WebspaceId('x'), name: 'Vault', siteIds: [SiteId('arc')], all: false, archived: true),
+        ],
+        searches: [
+          (id: SiteId('inc'), web: true),
+          (id: SiteId('a'), web: false),
+        ],
+      );
+      expect(_ids(snap['sites']), ['a']);
+      final spaces = snap['webspaces']! as List;
+      expect(_ids(spaces), [WebspaceId.all, 'w'], reason: 'an archive-tier webspace stays off');
+      expect([for (final w in spaces) (w as Map)['sites']], [
+        ['a'],
+        ['a'],
+      ]);
+      expect(_ids(snap['search']), ['a']);
+    });
+
+    test('the default search site comes first, else a web search, else any', () {
+      final searches = <HomeWidgetSearch>[
+        (id: SiteId('a'), web: false),
+        (id: SiteId('b'), web: true),
+      ];
+      expect(_ids(_snapshot(searches: searches, searchDefault: SiteId('a'))['search']), ['a', 'b']);
+      expect(_ids(_snapshot(searches: searches)['search']), ['b', 'a']);
+      expect(_ids(_snapshot(searches: searches, searchDefault: SiteId('gone'))['search']), ['b', 'a']);
+    });
+
+    test('a site carries what a widget draws, decided here', () {
+      final snap = _snapshot(sites: [
+        _site('a', name: 'élan', url: 'https://www.a.example/x', running: true, unread: 4),
+      ]);
+      final site = (snap['sites']! as List).single as Map;
+      expect(site['host'], 'a.example');
+      expect(site['letter'], 'É');
+      expect(site['match'], 'élan a.example');
+      expect(site['color'], siteColor('a.example'));
+      expect(site['running'], isTrue);
+      expect(site['unread'], 4);
+      expect(site['link'], 'webspace://site?id=a');
+      expect(snap['v'], kHomeWidgetSnapshotVersion);
+    });
+
+    test('a site colour is opaque and the same for the same host', () {
+      expect(siteColor('example.org') >> 24, 0xff);
+      expect(siteColor('Example.org'), siteColor('example.org'));
+      expect(siteColor('example.org'), isNot(siteColor('example.com')));
+    });
+  });
+
+  group('one snapshot for every platform (HSW-008)', () {
+    test('the engine builds the committed fixture', () {
+      final committed = jsonDecode(File(_fixture).readAsStringSync());
+      expect(jsonDecode(jsonEncode(_fixtureSnapshot())), committed,
+          reason: 'the engine changed what the widgets read: update '
+              '$_fixture and the Kotlin and Swift readers with it');
+    });
+  });
+
+  group('widget links (HSW-007)', () {
+    test('each link the snapshot spells out reads back as its tap', () {
+      expect(parseWidgetLink(siteLink(SiteId('a'))),
+          isA<WidgetOpenSite>().having((l) => l.id, 'id', 'a'));
+      expect(parseWidgetLink(webspaceLink(WebspaceId('w'))),
+          isA<WidgetOpenWebspace>().having((l) => l.id, 'id', 'w'));
+      final search = parseWidgetLink(searchLink(query: 'a b&c', site: SiteId('s')));
+      expect(search, isA<WidgetSearch>());
+      search as WidgetSearch;
+      expect(search.query, 'a b&c');
+      expect(search.site, 's');
+      final bare = parseWidgetLink(Uri.parse('webspace://search'))! as WidgetSearch;
+      expect(bare.query, '');
+      expect(bare.site, isNull);
+    });
+
+    test('any other webspace link is not a widget link', () {
+      expect(parseWidgetLink(Uri.parse('webspace://open?url=https%3A%2F%2Fa.example')), isNull);
+      expect(parseWidgetLink(Uri.parse('webspace://qr/site/v1/x')), isNull);
+      expect(parseWidgetLink(Uri.parse('webspace://site')), isNull);
+      expect(parseWidgetLink(Uri.parse('https://site?id=a')), isNull);
+    });
+  });
+
+  group('a widget search (HSW-007)', () {
+    final sites = [SiteId('ddg'), SiteId('wiki')];
+    WidgetSearchPlan plan(String q, {String? site, bool shown = true}) =>
+        planWidgetSearch(WidgetSearch(query: q, site: SiteId.parse(site)),
+            searchSites: sites, siteShown: shown);
+
+    test('nothing typed asks, over the picked site', () {
+      expect(plan(''),
+          isA<SearchAsk>().having((p) => p.inSite, 'inSite', isNull));
+      expect(plan('', site: 'wiki'),
+          isA<SearchAsk>().having((p) => p.inSite, 'inSite', 'wiki'));
+      expect(plan('', shown: false),
+          isA<SearchAsk>().having((p) => p.inSite, 'inSite', 'ddg'));
+      expect(plan('', site: 'gone', shown: false),
+          isA<SearchAsk>().having((p) => p.inSite, 'inSite', 'ddg'));
+    });
+
+    test('a picked search site searches, even for an address', () {
+      expect(plan('example.org', site: 'wiki'),
+          isA<SearchIn>().having((p) => p.site, 'site', 'wiki'));
+    });
+
+    test('an address opens, by the URL bar\'s rule', () {
+      expect(plan('example.org/x'),
+          isA<SearchAddress>().having((p) => '${p.url}', 'url', 'https://example.org/x'));
+      expect(plan('localhost:8080'), isA<SearchAddress>());
+    });
+
+    test('words search in the first search site', () {
+      expect(plan('two words'),
+          isA<SearchIn>().having((p) => p.site, 'site', 'ddg'));
+      expect(plan('x', site: 'gone'),
+          isA<SearchIn>().having((p) => p.site, 'site', 'ddg'));
+    });
+
+    test('with no search site, the app asks on the words', () {
+      expect(
+          planWidgetSearch(const WidgetSearch(query: 'words', site: null),
+              searchSites: const [], siteShown: false),
+          isA<SearchAsk>().having((p) => p.query, 'query', 'words'));
+    });
+  });
+}

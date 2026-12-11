@@ -25,6 +25,12 @@ public class FlutterError: NSObject {
   public init(code: String, message: String?, details: Any?) {}
 }
 
+// @interface FlutterStandardTypedData : NSObject
+public class FlutterStandardTypedData: NSObject {
+  // @property(readonly, nonatomic, nonnull) NSData* data;
+  public var data: Data { Data() }
+}
+
 public class FlutterMethodCall: NSObject {
   public var method: String = ""
   public var arguments: Any?

@@ -404,6 +404,22 @@ jobs:
           path: build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
 
+      # The JVM tests under android/app/src/test, on the variant the build
+      # above compiled, so Gradle reuses its Kotlin. The home widgets' snapshot
+      # reader among them reads the fixture the Dart test writes (HSW-008).
+      - name: Android JVM tests
+        timeout-minutes: 20
+        working-directory: android
+        run: ./gradlew :app:testFdroidReleaseUnitTest --console=plain
+
+      - name: Upload JVM test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-jvm-test-reports
+          path: build/app/reports/tests/
+          if-no-files-found: ignore
+
       # The emulator refuses an AVD it has no room for, and on a snapshot
       # cache miss the AVD is made here, after the release build filled the
       # disk. The APKs are uploaded and the emulator runs x86_64 only, so the
