@@ -5798,9 +5798,9 @@
   "@networkInterfaceTitle": {
     "description": "Title of the row on a site's Network screen that picks which network interface (for example a VPN's tunnel, such as wg0) the site's traffic leaves the device by."
   },
-  "networkInterfaceHint": "Sends this site's traffic out through one network interface, such as a VPN's tunnel, and no other. While that interface is down the site loads nothing rather than use another connection. Host names are looked up through the interface's own DNS servers, so the system resolver (systemd-resolved) must know them. A proxy set above is reached through the interface. WebRTC calls do not use it.",
+  "networkInterfaceHint": "Sends this site's traffic out through one network interface, such as a VPN's tunnel, and no other. While that interface is down the site loads nothing rather than use another connection. Host names are looked up through the interface's own DNS servers, so the system resolver must know them. A proxy set above is reached through the interface. WebRTC calls do not use it.",
   "@networkInterfaceHint": {
-    "description": "Explanation behind the hint button of the Network interface row on a site's Network screen. systemd-resolved is the name of a Linux system service; keep it as written. WebRTC is a web standard's name; keep it as written."
+    "description": "Explanation behind the hint button of the Network interface row on a site's Network screen. WebRTC is a web standard's name; keep it as written."
   },
   "networkInterfaceSystem": "System routing",
   "@networkInterfaceSystem": {

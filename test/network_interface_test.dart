@@ -304,9 +304,10 @@ void main() {
           .setMockMethodCallHandler(channel, (call) async {
         if (call.method != 'links') return null;
         return [
-          {'name': 'lo', 'up': true, 'addresses': ['127.0.0.1']},
-          {'name': 'wg0', 'up': true, 'addresses': ['10.64.0.2']},
-          {'name': 'eth0', 'up': true, 'addresses': ['192.168.1.5']},
+          {'name': 'lo', 'up': true, 'loopback': true, 'addresses': ['127.0.0.1']},
+          {'name': 'lo0', 'up': true, 'loopback': true, 'addresses': ['::1']},
+          {'name': 'wg0', 'up': true, 'loopback': false, 'addresses': ['10.64.0.2']},
+          {'name': 'eth0', 'up': true, 'loopback': false, 'addresses': ['192.168.1.5']},
         ];
       });
     });
@@ -369,6 +370,7 @@ void main() {
       await tester.tap(dropdown);
       await tester.pumpAndSettle();
       expect(find.text('lo'), findsNothing);
+      expect(find.text('lo0'), findsNothing);
       expect(find.text('eth0'), findsWidgets);
       await tester.tap(find.text('wg0').last);
       await tester.pumpAndSettle();

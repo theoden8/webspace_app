@@ -8,16 +8,19 @@ import 'package:webspace/platform/host_platform.dart';
 import 'package:webspace/services/egress_route_engine.dart';
 import 'package:webspace/services/experimental_features_service.dart';
 import 'package:webspace/services/log_service.dart';
+import 'package:webspace/services/webview_proxy.dart' show PlatformInfo;
 import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/settings/network_interface.dart';
 
 /// An interface as the device reports it now, for the picker (NETIF-010).
 typedef NetworkLink = ({InterfaceName name, bool up, List<String> addresses});
 
-/// Dart side of the Linux runner's egress relay (`linux/egress_relay.cc`):
-/// whether this device can bind a socket to an interface, which interfaces
-/// it has, and the relay a site bound to one rides (network-interface
-/// NETIF-003, NETIF-004).
+/// Dart side of the egress relay (`native/egress_relay/`), which the Linux
+/// runner (`linux/egress_relay.cc`) and the macOS one
+/// (`macos/Runner/EgressRelayPlugin.swift`) serve over one channel: whether
+/// this device can bind a socket to an interface, which interfaces it has,
+/// and the relay a site bound to one rides (network-interface NETIF-003,
+/// NETIF-004).
 class EgressRelay {
   EgressRelay._();
   static final EgressRelay instance = EgressRelay._();
@@ -33,8 +36,9 @@ class EgressRelay {
   List<NetworkLink>? _pinnedLinks;
 
   /// Whether this platform binds an interface at all: Linux, with a kernel
-  /// that lets the app bind a socket to a device. The Experimental switch is
-  /// listed only here.
+  /// that lets the app bind a socket to a device, and macOS where a site's
+  /// store takes the relay as its proxy (macOS 14). The Experimental switch
+  /// is listed only here.
   bool get offered => _offered;
 
   /// What `OutboundProxy.resolved` applies a site's interface with.
@@ -49,7 +53,11 @@ class EgressRelay {
 
   /// After the experimental switches and developer mode have loaded.
   Future<void> initialize() async {
-    if (!hostIsLinux) return;
+    // A bound site's route is a SOCKS5 proxy to the relay, so only where a
+    // site's store takes one.
+    if (!(hostIsLinux || hostIsMacOS) || !PlatformInfo.isProxySupported) {
+      return;
+    }
     _offered = switch (await _channel.ask<bool>('probe')) {
       Answered(:final value) => value ?? false,
       PlatformRefused(:final error, :final stack) =>
@@ -57,7 +65,7 @@ class EgressRelay {
       NoPlugin() => false,
     };
     if (!_offered) {
-      LogTag.proxy.info('Network interfaces: this kernel binds no socket');
+      LogTag.proxy.info('Network interfaces: this host binds no socket');
       return;
     }
     void follow() => unawaited(_follow());
@@ -105,9 +113,10 @@ class EgressRelay {
         if (entry case {
           'name': final String name,
           'up': final bool up,
+          'loopback': final bool loopback,
           'addresses': final List<Object?> addresses,
         })
-          if (InterfaceName.parse(name) case final link? when name != 'lo')
+          if (InterfaceName.parse(name) case final link? when !loopback)
             (
               name: link,
               up: up,

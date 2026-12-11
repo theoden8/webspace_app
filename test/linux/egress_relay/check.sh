@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the Linux egress relay (network-interface NETIF-002 to NETIF-007,
-# linux/egress_relay_core.cc) over real sockets, driving it as a site's
+# native/egress_relay/egress_relay_core.cc) over real sockets, driving it as a site's
 # webview does (harness.cc), with a stand-in for systemd-resolved on a bus of
 # its own (mock_resolved.c). The Dart tiers never reach this code, and the
 # Linux build only compiles it.
@@ -59,9 +59,10 @@ cc -O1 -o "$work/mock_resolved" "$here/mock_resolved.c" $(pkg-config --cflags --
 build() {
   local source="$1" out="$2"
   "$cxx" "${flags[@]}" -o "$out" "$here/harness.cc" \
-    -DEGRESS_SOURCE="\"$source\"" -I"$root/linux" $deps
+    -DEGRESS_SOURCE="\"$source\"" -I"$root/native/egress_relay" $deps
 }
-build "$root/linux/egress_relay_core.cc" "$work/harness"
+core="$root/native/egress_relay/egress_relay_core.cc"
+build "$core" "$work/harness"
 
 "$work/mock_resolved" > "$work/resolved.log" 2>&1 & pids+=($!)
 sleep 0.5
@@ -133,8 +134,8 @@ plant() {
     return 0
   fi
   local planted="$work/$name.cc"
-  sed "$@" "$root/linux/egress_relay_core.cc" > "$planted"
-  if cmp -s "$planted" "$root/linux/egress_relay_core.cc"; then
+  sed "$@" "$core" > "$planted"
+  if cmp -s "$planted" "$core"; then
     echo "egress_relay check: the edit for $name no longer applies" >&2
     exit 1
   fi
@@ -148,12 +149,12 @@ plant() {
   grep '^FAIL' "$work/$name.log" | sed 's/^/  caught: /'
 }
 
-bind_line='^  if (setsockopt(fd, SOL_SOCKET, SO_BINDTODEVICE, link.c_str(),$'
+bind_line='^  return setsockopt(fd, SOL_SOCKET, SO_BINDTODEVICE, link.c_str(),$'
 plant unbound leaves_by \
-  -e "s/$bind_line/  if (false \&\& setsockopt(fd, SOL_SOCKET, SO_BINDTODEVICE, link.c_str(),/"
+  -e "s/$bind_line/  return false \&\& setsockopt(fd, SOL_SOCKET, SO_BINDTODEVICE, link.c_str(),/"
 plant source_bind leaves_by \
   -e "/^namespace {\$/r $here/source_bind.inc" \
-  -e "s/$bind_line/  if (BindSource(fd, link) != 0 \&\& setsockopt(fd, SOL_SOCKET, SO_BINDTODEVICE, link.c_str(),/"
+  -e "s/$bind_line/  return BindSource(fd, link) == 0 ? 0 : setsockopt(fd, SOL_SOCKET, SO_BINDTODEVICE, link.c_str(),/"
 plant any_secret bad_secret \
   -e 's/^  if (!SecretMatches(secret, given)) return false;/  if (!SecretMatches(secret, given) \&\& false) return false;/'
 plant any_link_dns dns_on_link \

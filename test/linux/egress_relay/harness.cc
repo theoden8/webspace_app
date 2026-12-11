@@ -1,4 +1,4 @@
-// Drives the egress relay (linux/egress_relay_core.cc, NETIF-002 to
+// Drives the egress relay (native/egress_relay/egress_relay_core.cc, NETIF-002 to
 // NETIF-007) as a site's webview does: a SOCKS5 client presenting the
 // credential lib/services/egress_route.dart writes. check.sh runs one
 // scenario per process, against the source it names, and reads the exit

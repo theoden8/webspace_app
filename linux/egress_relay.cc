@@ -21,6 +21,8 @@ FlMethodResponse* links() {
     fl_value_set_string_take(entry, "name",
                              fl_value_new_string(link.name.c_str()));
     fl_value_set_string_take(entry, "up", fl_value_new_bool(link.up));
+    fl_value_set_string_take(entry, "loopback",
+                             fl_value_new_bool(link.loopback));
     g_autoptr(FlValue) addresses = fl_value_new_list();
     for (const auto& a : link.addresses) {
       fl_value_append_take(addresses, fl_value_new_string(a.c_str()));
