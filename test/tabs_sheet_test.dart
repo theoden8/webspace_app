@@ -1363,7 +1363,7 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
       expect(
           find.descendant(
               of: find.byType(ListView),
-              matching: find.textContaining('One tab per site')),
+              matching: find.textContaining('recent tabs stay loaded')),
           findsOneWidget);
     });
   });
