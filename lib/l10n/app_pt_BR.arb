@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "“{title}” fechado",
   "tabsUndoClose": "Desfazer",
   "tabsWhereYouWere": "onde você estava",
+  "tabsMoveToSite": "Mover para um site…",
+  "tabsMovedToSite": "Movido para {site}",
   "tabsRunAs": "Executar como…",
   "tabsRunsAs": "como {site}",
   "tabsLinkOutsideSite": "{host} pertence a outro site, por isso abre sobre este em vez de em uma aba",

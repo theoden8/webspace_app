@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "Aizvērts “{title}”",
   "tabsUndoClose": "Atsaukt",
   "tabsWhereYouWere": "kur bijāt",
+  "tabsMoveToSite": "Pārvietot uz vietni…",
+  "tabsMovedToSite": "Pārvietots uz {site}",
   "tabsRunAs": "Palaist kā…",
   "tabsRunsAs": "kā {site}",
   "tabsLinkOutsideSite": "{host} pieder citai vietnei, tāpēc tas tiek atvērts virs šīs, nevis cilnē",

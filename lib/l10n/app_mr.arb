@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "“{title}” बंद केले",
   "tabsUndoClose": "पूर्ववत करा",
   "tabsWhereYouWere": "तुम्ही जिथे होता",
+  "tabsMoveToSite": "साइटवर हलवा…",
+  "tabsMovedToSite": "{site} वर हलवले",
   "tabsRunAs": "म्हणून चालवा…",
   "tabsRunsAs": "{site} म्हणून",
   "tabsLinkOutsideSite": "{host} दुसऱ्या साइटचा आहे, त्यामुळे तो टॅबमध्ये न उघडता याच्यावर उघडतो",

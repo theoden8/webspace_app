@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "“{title}” ಮುಚ್ಚಲಾಗಿದೆ",
   "tabsUndoClose": "ರದ್ದುಮಾಡಿ",
   "tabsWhereYouWere": "ನೀವು ಇದ್ದ ಸ್ಥಳ",
+  "tabsMoveToSite": "ಸೈಟ್‌ಗೆ ಸರಿಸಿ…",
+  "tabsMovedToSite": "{site} ಗೆ ಸರಿಸಲಾಗಿದೆ",
   "tabsRunAs": "ಆಗಿ ಚಲಾಯಿಸಿ…",
   "tabsRunsAs": "{site} ಆಗಿ",
   "tabsLinkOutsideSite": "{host} ಬೇರೆ ಸೈಟ್‌ಗೆ ಸೇರಿದೆ, ಆದ್ದರಿಂದ ಅದು ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಅಲ್ಲದೆ ಇದರ ಮೇಲೆ ತೆರೆಯುತ್ತದೆ",

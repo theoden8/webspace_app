@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "Lukkede »{title}«",
   "tabsUndoClose": "Fortryd",
   "tabsWhereYouWere": "hvor du var",
+  "tabsMoveToSite": "Flyt til websted…",
+  "tabsMovedToSite": "Flyttet til {site}",
   "tabsRunAs": "Kør som…",
   "tabsRunsAs": "som {site}",
   "tabsLinkOutsideSite": "{host} hører til et andet websted og åbnes derfor oven på dette i stedet for i et faneblad",

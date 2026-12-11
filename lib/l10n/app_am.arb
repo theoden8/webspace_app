@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "“{title}” ተዘግቷል",
   "tabsUndoClose": "ቀልብስ",
   "tabsWhereYouWere": "የነበሩበት",
+  "tabsMoveToSite": "ወደ ጣቢያ አንቀሳቅስ…",
+  "tabsMovedToSite": "ወደ {site} ተንቀሳቅሷል",
   "tabsRunAs": "እንደ… አሂድ",
   "tabsRunsAs": "እንደ {site}",
   "tabsLinkOutsideSite": "{host} የሌላ ጣቢያ ነው፤ ስለዚህ በትር ውስጥ ሳይሆን በዚህ ላይ ይከፈታል",

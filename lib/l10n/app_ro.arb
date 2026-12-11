@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "S-a închis „{title}”",
   "tabsUndoClose": "Anulează",
   "tabsWhereYouWere": "unde erai",
+  "tabsMoveToSite": "Mută pe un site…",
+  "tabsMovedToSite": "Mutat pe {site}",
   "tabsRunAs": "Rulează ca…",
   "tabsRunsAs": "ca {site}",
   "tabsLinkOutsideSite": "{host} aparține altui site, așa că se deschide peste acesta, nu într-o filă",

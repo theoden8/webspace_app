@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "Dúnadh “{title}”",
   "tabsUndoClose": "Cealaigh",
   "tabsWhereYouWere": "an áit a raibh tú",
+  "tabsMoveToSite": "Bog chuig suíomh…",
+  "tabsMovedToSite": "Bogtha chuig {site}",
   "tabsRunAs": "Rith mar…",
   "tabsRunsAs": "mar {site}",
   "tabsLinkOutsideSite": "Baineann {host} le suíomh eile, mar sin osclaítear é os cionn an chinn seo seachas i gcluaisín",

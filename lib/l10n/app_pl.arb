@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "Zamknięto „{title}”",
   "tabsUndoClose": "Cofnij",
   "tabsWhereYouWere": "poprzednia karta",
+  "tabsMoveToSite": "Przenieś do witryny…",
+  "tabsMovedToSite": "Przeniesiono do {site}",
   "tabsRunAs": "Uruchom jako…",
   "tabsRunsAs": "jako {site}",
   "tabsLinkOutsideSite": "{host} należy do innej strony, więc otworzy się na wierzchu tej, a nie w karcie",

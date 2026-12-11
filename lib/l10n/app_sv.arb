@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "Stängde ”{title}”",
   "tabsUndoClose": "Ångra",
   "tabsWhereYouWere": "där du var",
+  "tabsMoveToSite": "Flytta till webbplats…",
+  "tabsMovedToSite": "Flyttad till {site}",
   "tabsRunAs": "Kör som…",
   "tabsRunsAs": "som {site}",
   "tabsLinkOutsideSite": "{host} tillhör en annan webbplats och öppnas därför ovanpå denna i stället för i en flik",

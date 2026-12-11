@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "“{title}” kapatıldı",
   "tabsUndoClose": "Geri al",
   "tabsWhereYouWere": "bulunduğunuz yer",
+  "tabsMoveToSite": "Siteye taşı…",
+  "tabsMovedToSite": "{site} sitesine taşındı",
   "tabsRunAs": "Farklı site olarak çalıştır…",
   "tabsRunsAs": "{site} olarak",
   "tabsLinkOutsideSite": "{host} başka bir siteye ait, bu yüzden sekmede değil bunun üzerinde açılır",

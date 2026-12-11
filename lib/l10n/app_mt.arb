@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "Għalaqt “{title}”",
   "tabsUndoClose": "Erġa' lura",
   "tabsWhereYouWere": "fejn kont",
+  "tabsMoveToSite": "Mexxi għal sit…",
+  "tabsMovedToSite": "Imċaqlaq għal {site}",
   "tabsRunAs": "Ħaddem bħala…",
   "tabsRunsAs": "bħala {site}",
   "tabsLinkOutsideSite": "{host} jappartjeni għal sit ieħor, għalhekk jinfetaħ fuq dan minflok f'tab",

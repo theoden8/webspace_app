@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "S'ha tancat «{title}»",
   "tabsUndoClose": "Desfés",
   "tabsWhereYouWere": "on éreu",
+  "tabsMoveToSite": "Mou a un lloc…",
+  "tabsMovedToSite": "S'ha mogut a {site}",
   "tabsRunAs": "Executa com a…",
   "tabsRunsAs": "com a {site}",
   "tabsLinkOutsideSite": "{host} pertany a un altre lloc, per això s'obre damunt d'aquest en comptes d'en una pestanya",

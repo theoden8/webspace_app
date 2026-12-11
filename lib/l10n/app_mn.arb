@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "“{title}” хаагдлаа",
   "tabsUndoClose": "Буцаах",
   "tabsWhereYouWere": "таны байсан газар",
+  "tabsMoveToSite": "Сайт руу зөөх…",
+  "tabsMovedToSite": "{site} руу зөөлөө",
   "tabsRunAs": "Өөрөөр ажиллуулах…",
   "tabsRunsAs": "{site} сайтаар",
   "tabsLinkOutsideSite": "{host} өөр сайтад хамаарах тул табд биш, үүний дээр нээгдэнэ",

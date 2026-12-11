@@ -1091,6 +1091,8 @@
   "tabsClosedNamed": "Pechouse «{title}»",
   "tabsUndoClose": "Desfacer",
   "tabsWhereYouWere": "onde estabas",
+  "tabsMoveToSite": "Mover a un sitio…",
+  "tabsMovedToSite": "Moveuse a {site}",
   "tabsRunAs": "Executar como…",
   "tabsRunsAs": "como {site}",
   "tabsLinkOutsideSite": "{host} pertence a outro sitio, así que se abre enriba deste en lugar de nunha lapela",
