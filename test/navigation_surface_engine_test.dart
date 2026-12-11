@@ -159,11 +159,33 @@ void main() {
     });
   });
 
-  group('sidebar, iPhone', () {
+  group('sidebar, phone', () {
     test('TAB-033 an iOS phone docks no rail, so the page keeps the screen '
         'edge for its back swipe', () {
-      expect(railOnNarrow(screenEdgeBack: true), isFalse);
-      expect(railOnNarrow(screenEdgeBack: false), isTrue);
+      expect(railOnNarrow(screenEdgeBack: true, touchOnly: false), isFalse);
+      expect(railOnNarrow(screenEdgeBack: true, touchOnly: true), isFalse);
+    });
+
+    test('TAB-033 an Android phone or tablet driven by touch alone docks no '
+        'rail on a narrow window, as iOS', () {
+      expect(railOnNarrow(screenEdgeBack: false, touchOnly: true), isFalse);
+    });
+
+    test('TAB-033 a narrow window docks the rail where a pointer or a remote '
+        'drives the app: a desktop, an Android desktop window, a TV', () {
+      expect(railOnNarrow(screenEdgeBack: false, touchOnly: false), isTrue);
+    });
+
+    test('TAB-033 an Android device is touch-only unless a remote drives it '
+        'or a pointer is connected; no other host is', () {
+      expect(touchOnlyAndroid(android: true, remote: false, pointer: false),
+          isTrue);
+      expect(touchOnlyAndroid(android: true, remote: true, pointer: false),
+          isFalse, reason: 'a TV');
+      expect(touchOnlyAndroid(android: true, remote: false, pointer: true),
+          isFalse, reason: 'a desktop window\'s mouse or trackpad');
+      expect(touchOnlyAndroid(android: false, remote: false, pointer: false),
+          isFalse, reason: 'iOS and the desktops decide by their own rule');
     });
 
     test('TAB-033 with no rail on a narrow window the arrow tab stands for it, '

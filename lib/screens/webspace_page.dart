@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:webspace/services/activation_step.dart' show FlowKind;
+import 'package:webspace/services/remote_input.dart';
 import 'package:webspace/services/site_tab.dart';
 import 'package:webspace/services/connectivity_service.dart';
 import 'package:webspace/services/container_native.dart';
@@ -8,6 +9,7 @@ import 'package:webspace/settings/site_ids.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
 
@@ -356,6 +358,8 @@ class _WebSpacePageState extends State<WebSpacePage>
     _network.start();
     _fullscreen.start();
     _sidebar.addListener(_onSidebarChanged);
+    // A pointer connected or gone moves an Android window's rail (TAB-033).
+    RendererBinding.instance.mouseTracker.addListener(_onSidebarChanged);
     _keys.start();
     WebExtensionLibrary.instance.answerTabRequests(_openExtensionTab);
   }
@@ -466,6 +470,7 @@ class _WebSpacePageState extends State<WebSpacePage>
     _shortcuts.dispose();
     AppPref.anyChange.removeListener(_onAppPrefChanged);
     _fullscreen.dispose();
+    RendererBinding.instance.mouseTracker.removeListener(_onSidebarChanged);
     _sidebar
       ..removeListener(_onSidebarChanged)
       ..dispose();
