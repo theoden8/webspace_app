@@ -5881,10 +5881,6 @@
   "@extensionsImportSubtitle": {
     "description": "Subtitle under 'Import from a file': the kinds of file it takes. .crx, .xpi and .zip are file types; keep them as they are."
   },
-  "extensionsImportHint": "The app downloads no extension and updates none: you pick the file, and import it again for a newer version. A package's signature is not checked.",
-  "@extensionsImportHint": {
-    "description": "Explanation behind the hint button of the 'Import from a file' row on the Extensions screen."
-  },
   "extensionsAddFromLink": "Add from a link",
   "@extensionsAddFromLink": {
     "description": "Row on the Extensions screen, and title of its dialog: adds a browser extension from a link to its page on addons.mozilla.org or its GitHub repository."
@@ -5892,10 +5888,6 @@
   "extensionsAddFromLinkSubtitle": "addons.mozilla.org or GitHub",
   "@extensionsAddFromLinkSubtitle": {
     "description": "Subtitle of the Add from a link row: the two kinds of link it takes. Keep both names as they are."
-  },
-  "extensionsAddFromLinkHint": "Paste the link to an extension's page on addons.mozilla.org, or to a GitHub repository that publishes it in its releases. The app reads the latest release and shows what the extension asks for before adding it, and checks the same place for updates once a day.",
-  "@extensionsAddFromLinkHint": {
-    "description": "Explanation behind the hint button of the Add from a link row on the Extensions screen."
   },
   "extensionsLinkField": "Link",
   "@extensionsLinkField": {
@@ -6860,5 +6852,150 @@
         "example": "3"
       }
     }
+  },
+  "extensionsUpdateSettings": "Update settings",
+  "@extensionsUpdateSettings": {
+    "description": "Tooltip of the settings icon on the Extensions screen's updates strip, and title of the sheet it opens, which holds the switches for checking and installing extension updates."
+  },
+  "extensionsChecked": "Checked {date}",
+  "@extensionsChecked": {
+    "description": "Under the updates strip on the Extensions screen: when the app last asked the extensions' sources for updates. {date} is a formatted date.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "extensionsOnSite": "On {site}",
+  "@extensionsOnSite": {
+    "description": "Label on an extension's card in the library: the one site of the user's that runs it. {site} is the site's name.",
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "extensionsOnSites": "{count, plural, =1{On 1 site} other{On {count} sites}}",
+  "@extensionsOnSites": {
+    "description": "Label on an extension's card in the library: how many of the user's sites run it.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "extensionsOffEverywhere": "Off on every site",
+  "@extensionsOffEverywhere": {
+    "description": "Label on an extension's card in the library: no site of the user's runs it yet."
+  },
+  "extensionsAbilityChangesPages": "Read and change the pages of its sites",
+  "@extensionsAbilityChangesPages": {
+    "description": "One row of 'What it may do here' on an extension's page: it can run its scripts in pages, on each site only that site's pages."
+  },
+  "extensionsAbilityKeepsData": "Keep its settings and data",
+  "@extensionsAbilityKeepsData": {
+    "description": "One row of 'What it may do here' on an extension's page: it stores its own settings and data (the storage permission)."
+  },
+  "extensionsAbilitySeesTabs": "See the site's tabs",
+  "@extensionsAbilitySeesTabs": {
+    "description": "One row of 'What it may do here' on an extension's page: it can list and read the site's own tabs (the tabs permission)."
+  },
+  "extensionsAbilityRunsScripts": "Run scripts in pages when it chooses",
+  "@extensionsAbilityRunsScripts": {
+    "description": "One row of 'What it may do here' on an extension's page: it can inject scripts into the site's pages at a time it picks (the scripting permission)."
+  },
+  "extensionsAbilityAddsMenus": "Add items to menus",
+  "@extensionsAbilityAddsMenus": {
+    "description": "One row of 'What it may do here' on an extension's page: it may add items to context menus (the contextMenus permission)."
+  },
+  "extensionsAbilityUsesCookies": "Read and change the site's cookies",
+  "@extensionsAbilityUsesCookies": {
+    "description": "One row of 'What it may do here' on an extension's page: it can read and set the site's cookies (the cookies permission)."
+  },
+  "extensionsAbilityBlocksByRules": "Block requests by rules it lists",
+  "@extensionsAbilityBlocksByRules": {
+    "description": "One row of 'What it may do here' on an extension's page: it can block or redirect requests by declaring rules in advance (the declarativeNetRequest permission)."
+  },
+  "extensionsAbilityWatchesRequests": "See requests and page loads",
+  "@extensionsAbilityWatchesRequests": {
+    "description": "One row of 'What it may do here' on an extension's page: it is told about requests and navigations but cannot stop them (the webRequest and webNavigation permissions)."
+  },
+  "extensionsAbilityBlocksRequests": "Block or change requests as they happen",
+  "@extensionsAbilityBlocksRequests": {
+    "description": "One row of 'What it may do here' on an extension's page, shown crossed out: stopping or rewriting a request while it is made (the webRequestBlocking permission), which WebKit never gives an extension."
+  },
+  "extensionsAbilityRunsOnTimer": "Run on a timer",
+  "@extensionsAbilityRunsOnTimer": {
+    "description": "One row of 'What it may do here' on an extension's page: it can wake itself at set times (the alarms permission)."
+  },
+  "extensionsAbilityCopies": "Copy to the clipboard",
+  "@extensionsAbilityCopies": {
+    "description": "One row of 'What it may do here' on an extension's page: it can write to the clipboard (the clipboardWrite permission)."
+  },
+  "extensionsBlockerInstead": "WebKit never gives an extension this. The site's content blocker can block requests instead.",
+  "@extensionsBlockerInstead": {
+    "description": "Under the crossed-out row 'Block or change requests as they happen' on an extension's page: why it is missing, and what in the app does the job instead."
+  },
+  "extensionsMayDoSection": "What it may do here",
+  "@extensionsMayDoSection": {
+    "description": "Section title on an extension's page: what it is given and not given on the user's sites, in plain words, each row ticked or crossed out."
+  },
+  "extensionsRunsOnSection": "Runs on",
+  "@extensionsRunsOnSection": {
+    "description": "Section title on an extension's page: a switch for every site, and one for each of the user's sites."
+  },
+  "extensionsNoteShortcuts": "Some of its keyboard shortcuts were left out",
+  "@extensionsNoteShortcuts": {
+    "description": "A note WebKit gave on reading an extension, in plain words: an entry of its keyboard shortcuts could not be read, so WebKit skipped it."
+  },
+  "extensionsNoteIcon": "One of its icons could not be read",
+  "@extensionsNoteIcon": {
+    "description": "A note WebKit gave on reading an extension, in plain words: an icon image it names could not be loaded."
+  },
+  "extensionsNoteRestRuns": "The rest of it runs.",
+  "@extensionsNoteRestRuns": {
+    "description": "Under a harmless note from WebKit on an extension's page: everything but the named part still works."
+  },
+  "extensionsNoteHarmless": "Harmless",
+  "@extensionsNoteHarmless": {
+    "description": "A small label beside a note WebKit gave on reading an extension: the note changes nothing that matters."
+  },
+  "extensionsShowWebKitMessage": "Show WebKit's message",
+  "@extensionsShowWebKitMessage": {
+    "description": "Button under a note on an extension's page that shows WebKit's own wording of it, which is technical."
+  },
+  "extensionsRunsFullyInstead": "{name} runs fully here",
+  "@extensionsRunsFullyInstead": {
+    "description": "Shown for an extension that runs only in part here: another extension, by the same author, that runs fully. {name} is that extension's name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "extensionsSeeIt": "See it",
+  "@extensionsSeeIt": {
+    "description": "Button beside '{name} runs fully here': opens that other extension so the user can add it."
+  },
+  "extensionsTurnOnFor": "Turn it on for",
+  "@extensionsTurnOnFor": {
+    "description": "Heading of the list of the user's sites in the sheet shown before an extension is added: tick the sites it should run on."
+  },
+  "extensionsEverySiteAndLater": "Every site, and sites added later",
+  "@extensionsEverySiteAndLater": {
+    "description": "Check box in the sheet shown before an extension is added: run it on every site that makes no choice of its own, including sites added later."
+  },
+  "extensionsAddOnSites": "{count, plural, =1{Add for 1 site} other{Add for {count} sites}}",
+  "@extensionsAddOnSites": {
+    "description": "Button that adds an extension and switches it on for the sites ticked in the sheet above it.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "extensionsInLibrary": "In your library",
+  "@extensionsInLibrary": {
+    "description": "Label on an extension search result that is already added; tapping the result opens it rather than adding a second copy."
   }
 }

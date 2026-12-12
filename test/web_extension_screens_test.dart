@@ -40,7 +40,10 @@ Future<PackageRead> _readHere(Uint8List bytes) async =>
     readExtensionPackage(bytes);
 
 AppExtensionsScreen _library({required Uint8List? picked}) =>
-    AppExtensionsScreen(sites: const [], pick: () async => picked);
+    AppExtensionsScreen(
+      sites: ExtensionSiteSwitches.none,
+      pick: () async => picked,
+    );
 
 Future<WebExtensionEntry> _imported() async => WebExtensionLibrary.instance.add(
   switch (readExtensionPackage(sampleZip(manifest: _manifest))) {
@@ -50,7 +53,8 @@ Future<WebExtensionEntry> _imported() async => WebExtensionLibrary.instance.add(
 );
 
 Widget _appSettings() => localizedApp(
-  AppSettingsScreen(extensionSites: const [],
+  AppSettingsScreen(
+    extensionSites: ExtensionSiteSwitches.none,
     currentSettings: AppThemeSettings(),
     containersRunHere: true,
     externalTorRunsHere: false,
@@ -79,7 +83,10 @@ Future<void> _tapText(WidgetTester tester, {required String text}) async {
 /// The dialog's text, every line of it.
 String _dialogText(WidgetTester tester) => [
   for (final text in tester.widgetList<Text>(
-    find.descendant(of: find.byType(AlertDialog), matching: find.byType(Text)),
+    find.descendant(
+      of: find.byWidgetPredicate((w) => w is AlertDialog || w is BottomSheet),
+      matching: find.byType(Text),
+    ),
   ))
     text.data ?? '',
 ].join('\n');
@@ -290,8 +297,7 @@ void main() {
 
   group('WEBEXT-004 an extension on for every site, unless a site says '
       'otherwise', () {
-    setUp(() {
-    });
+    setUp(() {});
 
     testWidgets('switching the default on asks once, then every site that '
         'follows it runs it', (tester) async {
@@ -329,9 +335,7 @@ void main() {
     });
 
     testWidgets('a site follows the default dimmed; a long press keeps it '
-        'as its own, and a tap switches it off without asking', (
-      tester,
-    ) async {
+        'as its own, and a tap switches it off without asking', (tester) async {
       final entry = await _imported();
       await WebExtensionLibrary.instance.setEverySite(entry.id, on: true);
       final site = WebViewModel(initUrl: 'https://mail.example.com/');
@@ -348,8 +352,11 @@ void main() {
 
       await tester.longPress(find.text('Sample'));
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing,
-          reason: 'keeping the value it already runs asks nothing');
+      expect(
+        find.byType(AlertDialog),
+        findsNothing,
+        reason: 'keeping the value it already runs asks nothing',
+      );
       expect(site.webExtensionChoices, {entry.id: true});
 
       await tester.tap(find.byType(Switch));
@@ -359,8 +366,11 @@ void main() {
 
       await tester.longPress(find.text('Sample'));
       await tester.pumpAndSettle();
-      expect(find.text('Run Sample on this site?'), findsOneWidget,
-          reason: 'following again turns it on here, which asks');
+      expect(
+        find.text('Run Sample on this site?'),
+        findsOneWidget,
+        reason: 'following again turns it on here, which asks',
+      );
     });
   });
 
@@ -391,8 +401,7 @@ void main() {
       return (tester.widget<ListTile>(row).subtitle! as Text).data!;
     }
 
-    setUp(() async {
-    });
+    setUp(() async {});
 
     testWidgets('a site switched on counts what runs on it', (tester) async {
       final entry = await _imported();
@@ -460,46 +469,72 @@ void main() {
     });
   });
 
-  group('WEBEXT-015 what an extension asks for and is never given is named',
-      () {
-    testWidgets('in the summary before it is added', (tester) async {
-      await pumpLocalized(
-        tester,
-        home: _library(picked: crx3Of(sampleZip(manifest: _manifest))),
-      );
-      await tester.tap(find.text('Import from a file'));
-      await tester.pumpAndSettle();
-      expect(_dialogText(tester),
-          contains('Not given here: nativeMessaging. What needs them will not '
-              'work.'));
-    });
+  group(
+    'WEBEXT-015 what an extension asks for and is never given is named',
+    () {
+      testWidgets('in the summary before it is added', (tester) async {
+        await pumpLocalized(
+          tester,
+          home: _library(picked: crx3Of(sampleZip(manifest: _manifest))),
+        );
+        await tester.tap(find.text('Import from a file'));
+        await tester.pumpAndSettle();
+        expect(
+          _dialogText(tester),
+          contains(
+            'Not given here: nativeMessaging. What needs them will not '
+            'work.',
+          ),
+        );
+      });
 
-    testWidgets('on its page, and nothing for one that asks for what it gets',
+      testWidgets(
+        'on its page, and nothing for one that asks for what it gets',
         (tester) async {
-      final entry = await _imported();
-      await pumpLocalized(tester, home: ExtensionEntryScreen(id: entry.id));
-      expect(
-          find.text('Not given here: nativeMessaging. What needs them will '
-              'not work.'),
-          findsOneWidget);
+          final entry = await _imported();
+          await pumpLocalized(
+            tester,
+            home: ExtensionEntryScreen(
+              id: entry.id,
+              sites: ExtensionSiteSwitches.none,
+            ),
+          );
+          expect(
+            find.text(
+              'Not given here: nativeMessaging. What needs them will '
+              'not work.',
+            ),
+            findsOneWidget,
+          );
 
-      final plain = await WebExtensionLibrary.instance.add(
-        switch (readExtensionPackage(sampleZip(manifest: {
-          ..._manifest,
-          'name': 'Plain',
-          'permissions': ['storage'],
-        }))) {
-          final ExtensionPackage package => package,
-          PackageRefused(:final why) => fail('refused: $why'),
+          final plain = await WebExtensionLibrary.instance
+              .add(switch (readExtensionPackage(
+                sampleZip(
+                  manifest: {
+                    ..._manifest,
+                    'name': 'Plain',
+                    'permissions': ['storage'],
+                  },
+                ),
+              )) {
+                final ExtensionPackage package => package,
+                PackageRefused(:final why) => fail('refused: $why'),
+              });
+          await pumpLocalized(
+            tester,
+            home: ExtensionEntryScreen(
+              id: plain.id,
+              sites: ExtensionSiteSwitches.none,
+            ),
+          );
+          expect(find.textContaining('Not given here'), findsNothing);
         },
       );
-      await pumpLocalized(tester, home: ExtensionEntryScreen(id: plain.id));
-      expect(find.textContaining('Not given here'), findsNothing);
-    });
-  });
+    },
+  );
 
   group('WEBEXT-003 an entry lists what WebKit reported', () {
-    testWidgets('its problems are counted, and listed behind its hint', (
+    testWidgets('its problems are counted, and listed on its page', (
       tester,
     ) async {
       engine.anyFolder = (
@@ -514,11 +549,17 @@ void main() {
       await _imported();
       await pumpLocalized(tester, home: _library(picked: null));
       expect(find.text('Version 1.0 · 2 problems reported'), findsOneWidget);
-      await tester.tap(find.byTooltip('Sample'));
+      await tester.tap(find.text('Sample'));
       await tester.pumpAndSettle();
-      final hint = _dialogText(tester);
-      expect(hint, contains('Unsupported manifest entry: sidebar_action'));
-      expect(hint, contains('Unsupported permission: webRequestBlocking'));
+      await tester.scrollUntilVisible(
+        find.text('Unsupported permission: webRequestBlocking'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        find.text('Unsupported manifest entry: sidebar_action'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('an extension read cleanly shows its version alone', (
@@ -533,7 +574,9 @@ void main() {
       await _imported();
       await pumpLocalized(tester, home: _library(picked: null));
       expect(find.text('Version 1.0'), findsOneWidget);
-      expect(find.byTooltip('Sample'), findsNothing);
+      await tester.tap(find.text('Sample'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reported by WebKit'), findsNothing);
     });
   });
 
@@ -687,7 +730,11 @@ void main() {
 
     testWidgets('a page that cannot open says so', (tester) async {
       final entry = await _imported();
-      engine.reports[WebExtensionLibrary.instance.installed.value.single
+      engine.reports[WebExtensionLibrary
+          .instance
+          .installed
+          .value
+          .single
           .folder] = (
         problems: const <String>[],
         hasOptionsPage: false,
@@ -747,7 +794,10 @@ void main() {
                   tabsOn: false,
                   fullscreen: false,
                   offersShortcut: false,
-                  extensions: siteMenuExtensions(site, isolation: fakeContainers()),
+                  extensions: siteMenuExtensions(
+                    site,
+                    isolation: fakeContainers(),
+                  ),
                 ),
                 nav: (
                   back: () {},
@@ -772,8 +822,9 @@ void main() {
       expect(engine.shown.single.extension, entry.id);
     });
 
-    testWidgets('a site whose extensions keep nothing lists none in its menu',
-        (tester) async {
+    testWidgets('a site whose extensions keep nothing lists none in its menu', (
+      tester,
+    ) async {
       final entry = await _imported();
       final site = WebViewModel(
         initUrl: 'https://mail.example.com/',
@@ -793,7 +844,10 @@ void main() {
       );
       site.webview = const SizedBox.shrink();
       site.liveExtensions = site.extensionHome(fakeContainers());
-      expect(siteMenuExtensions(site, isolation: fakeContainers()), hasLength(1));
+      expect(
+        siteMenuExtensions(site, isolation: fakeContainers()),
+        hasLength(1),
+      );
       site.disposeWebView(commit: const Commit.fixture());
       expect(siteMenuExtensions(site, isolation: fakeContainers()), isEmpty);
     });
