@@ -44,7 +44,7 @@ requires emailing the source location to BIS and the ENC Encryption Request
 Coordinator, but only for source code that "provides or performs
 *non-standard cryptography*" — an EAR term of art for proprietary or
 unpublished algorithms. EXPORT-002 confines the app to published standards
-(FIPS 197, NIST SP 800-38D, RFC 9106, RFC 5869, RFC 2104, RFC 8446,
+(FIPS 197, FIPS 180-4, FIPS 202, NIST SP 800-38A, NIST SP 800-38D, RFC 9106, RFC 5869, RFC 2104, RFC 8446,
 RFC 7748/8032, RFC 9380), so 742.15(b)(2) does not reach it and there is nothing to
 file. This is the whole reason the app owes no paperwork despite shipping a
 lot of cryptography, and it is the first thing to re-check when EXPORT-002
@@ -104,7 +104,12 @@ gates the two keys against each other on the fastlane deploy lanes.
 
 Cryptography the app implements itself SHALL use published standard
 primitives: AES-GCM, HMAC-SHA-256, HKDF-SHA-256, Argon2id, X25519
-(RFC 7748) and Elligator 2 on Curve25519 (RFC 9380).
+(RFC 7748) and Elligator 2 on Curve25519 (RFC 9380). A digest that is none
+of these (a cache key, a certificate's fingerprint, an onion address's
+checksum) is SHA-256 or SHA3-256 (FIPS 180-4, FIPS 202). AES-CBC (NIST SP
+800-38A) only reads a blob `KeychainAead` sealed before it used GCM, so the
+blob can be sealed again; nothing writes it. Gate:
+[`test/js/export_primitives.test.js`](../../../test/js/export_primitives.test.js).
 
 #### Scenario: A feature adds encryption, key derivation, or a MAC
 

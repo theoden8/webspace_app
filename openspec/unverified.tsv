@@ -36,7 +36,6 @@ A11Y-014	open until the sidebar is redesigned: the sidebar squares' tab toggle (
 # language
 # lazy-webview-loading
 # legal
-EXPORT-002	no check: nothing fails a cryptographic primitive outside the listed ones; review is the gate
 # link-intent-routing
 # localcdn
 # localization
