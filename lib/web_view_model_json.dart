@@ -25,6 +25,7 @@ import 'package:webspace/web_view_model.dart';
 import 'package:webspace/services/page_zoom_shim.dart';
 import 'package:webspace/settings/origin_choices.dart';
 import 'package:webspace/settings/site_ids.dart';
+import 'package:webspace/webspace_model.dart';
 
 /// A site's JSON: the form it is saved in and the one a backup carries.
 extension WebViewModelJson on WebViewModel {
@@ -87,6 +88,7 @@ extension WebViewModelJson on WebViewModel {
       SiteField.containerColor => {
           if (containerColor != null) key: containerColor,
         },
+      SiteField.openedFrom => {if (openedFrom != null) key: openedFrom},
       SiteField.language => {key: language},
       SiteField.zoomPercent => {
           if (zoomPercent != kDefaultZoomPercent) key: zoomPercent,
@@ -359,6 +361,8 @@ class _SiteJson {
           final int i when i >= 0 => i,
           _ => null,
         };
+      case SiteField.openedFrom:
+        model.openedFrom = WebspaceId.parse(raw);
       case SiteField.language:
         model.language = sanitizedLanguageTag(raw);
       case SiteField.zoomPercent:

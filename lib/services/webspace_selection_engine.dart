@@ -65,6 +65,43 @@ class WebspaceSelectionEngine {
     return changed;
   }
 
+  /// Whether [webspace] lists [site]: All lists every site, none lists none.
+  static bool holdsSite({
+    required SiteId site,
+    required WebspaceId? webspace,
+    required List<Webspace> webspaces,
+  }) =>
+      webspace == WebspaceId.all ||
+      webspaces.any((ws) => ws.id == webspace && ws.siteIds.contains(site));
+
+  /// Where the list goes when [site] comes on screen other than from the
+  /// list (WEBSPACE-021), or null to stay: a named webspace holding it
+  /// stays; else the webspace it was last [openedFrom] while that holds it,
+  /// All among them; else All stays, and any other gives way to the first
+  /// named webspace holding it, else to All.
+  static WebspaceId? followSite({
+    required SiteId site,
+    required WebspaceId? selected,
+    required WebspaceId? openedFrom,
+    required List<Webspace> webspaces,
+  }) {
+    bool holds(WebspaceId? id) =>
+        holdsSite(site: site, webspace: id, webspaces: webspaces);
+    if (selected != WebspaceId.all && selected != null && holds(selected)) {
+      return null;
+    }
+    final target = holds(openedFrom)
+        ? openedFrom!
+        : selected == WebspaceId.all
+        ? WebspaceId.all
+        : webspaces
+                  .where((ws) => !ws.isAll && ws.siteIds.contains(site))
+                  .firstOrNull
+                  ?.id ??
+              WebspaceId.all;
+    return target == selected ? null : target;
+  }
+
   /// The indices displayed for `selectedWebspaceId`:
   ///
   ///   * `null`                        → empty list (home screen shows nothing)

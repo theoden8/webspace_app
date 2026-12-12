@@ -1,0 +1,123 @@
+// The list follows the site on screen (WEBSPACE-021), in the running app:
+// the header's selector, the webspace a site remembers, and a launch from a
+// notification.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:webspace/web_view_model.dart';
+import 'package:webspace/webspace_model.dart';
+import 'package:webspace/widgets/site_sidebar.dart';
+import 'package:webspace/widgets/webspace_picker.dart';
+
+import 'helpers/localized.dart';
+import 'helpers/real_app.dart';
+
+const wide = Size(1200, 900);
+
+Finder inSidebar(Finder matching) =>
+    find.descendant(of: find.byType(SiteSidebar).first, matching: matching);
+
+Future<String?> savedWebspace() async =>
+    (await SharedPreferences.getInstance()).getString('selectedWebspaceId');
+
+void main() {
+  late WebViewModel docs, mail;
+  late Webspace work, personal, travel;
+
+  setUp(() {
+    docs = WebViewModel(initUrl: 'https://docs.test', name: 'Docs');
+    mail = WebViewModel(initUrl: 'https://mail.test', name: 'Mail');
+    work = Webspace(name: 'Work', siteIds: [docs.siteId, mail.siteId]);
+    personal = Webspace(name: 'Personal', siteIds: [docs.siteId]);
+    travel = Webspace(name: 'Travel', siteIds: [mail.siteId]);
+  });
+
+  Future<void> start(WidgetTester tester,
+      {Map<String, Object> prefs = const {},
+      String? launchedByNotificationFor}) async {
+    setViewSize(tester, size: wide);
+    await pumpRealApp(
+      tester,
+      sites: [docs, mail],
+      webspaces: [work, personal, travel],
+      prefs: {
+        'legacyDesign': false,
+        'siteNavigation': 'sidebar',
+        'sidebarState': 'open',
+        ...prefs,
+      },
+      launchedByNotificationFor: launchedByNotificationFor,
+    );
+  }
+
+  testWidgets('WEBSPACE-021 the selector under the logo switches the '
+      'webspace in place and leaves the sidebar open', (tester) async {
+    await start(tester);
+    await openWebspace(tester, name: 'Work');
+    await openSiteFromDrawer(tester, name: 'Docs');
+
+    await tester.tap(inSidebar(find.byTooltip('Choose webspace')));
+    await settleRealApp(tester);
+    expect(find.byType(WebspacePicker), findsOneWidget);
+    expect(inSidebar(find.text('Add Site')), findsNothing,
+        reason: 'the webspaces stand in for the sites and their Add Site');
+
+    await tester.tap(find.byKey(Key('webspace_pick_${travel.id}')));
+    await settleRealApp(tester);
+    expect(find.byType(WebspacePicker), findsNothing);
+    expect(find.byType(SiteSidebar), findsWidgets);
+    expect(
+        find.descendant(
+            of: find.byKey(const Key('drawer_webspace_selector')),
+            matching: find.textContaining('Travel', findRichText: true)),
+        findsOneWidget);
+    expect(inSidebar(find.textContaining('Docs')), findsNothing,
+        reason: 'Travel lists Mail alone; Docs, on screen, is not in it');
+    expect(await savedWebspace(), travel.id);
+  });
+
+  testWidgets('WEBSPACE-021 the way back leaves the webspace as it was',
+      (tester) async {
+    await start(tester);
+    await openWebspace(tester, name: 'Work');
+    await openSiteFromDrawer(tester, name: 'Docs');
+    await tester.tap(inSidebar(find.byTooltip('Choose webspace')));
+    await settleRealApp(tester);
+    await tester.tap(find.byKey(const Key('webspace_picker_back')));
+    await settleRealApp(tester);
+    expect(find.byType(WebspacePicker), findsNothing);
+    expect(await savedWebspace(), work.id);
+  });
+
+  testWidgets('WEBSPACE-021 a site opened from the list remembers the '
+      'webspace it was opened from, and saves it', (tester) async {
+    await start(tester);
+    await openWebspace(tester, name: 'Travel');
+    await openSiteFromDrawer(tester, name: 'Mail');
+    expect(appSite('Mail').openedFrom, travel.id);
+    final saved = (await SharedPreferences.getInstance())
+        .getStringList('webViewModels')!
+        .singleWhere((raw) => raw.contains(mail.siteId));
+    expect(saved, contains('"openedFrom":"${travel.id}"'));
+  });
+
+  testWidgets('WEBSPACE-021 a notification brings the list to the webspace '
+      'the site was last opened from', (tester) async {
+    mail.openedFrom = travel.id;
+    await start(tester,
+        prefs: {'selectedWebspaceId': personal.id},
+        launchedByNotificationFor: mail.siteId);
+    expect(await savedWebspace(), travel.id);
+    expect(find.text('Switched to Travel to open in Mail'), findsOneWidget);
+  });
+
+  testWidgets('WEBSPACE-021 a named webspace that holds the site stays',
+      (tester) async {
+    mail.openedFrom = travel.id;
+    await start(tester,
+        prefs: {'selectedWebspaceId': work.id},
+        launchedByNotificationFor: mail.siteId);
+    expect(await savedWebspace(), work.id);
+  });
+}

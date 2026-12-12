@@ -55,10 +55,7 @@ void main() {
     await tapLink(tester, url: 'https://duckduckgo.com/?q=webspace');
     final id = appSite('GitHub').tabs.last.id;
     expect(appSite('GitHub').tabs.last.hostSiteId, isNull);
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await settleRealApp(tester);
-    await tester.tap(find.text('Back to Webspaces'));
-    await settleRealApp(tester);
+    await backToWebspacesFromDrawer(tester);
 
     Future<void> toggleAppRouting() async {
       await tester.tap(find.byTooltip('App Settings'));

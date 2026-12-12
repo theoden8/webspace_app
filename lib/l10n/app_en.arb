@@ -3133,6 +3133,22 @@
       }
     }
   },
+  "homeSwitchedToWebspaceToOpen": "Switched to {webspace} to open in {name}",
+  "@homeSwitchedToWebspaceToOpen": {
+    "description": "Snackbar shown when a site opens from outside the list (a link, a notification, a home screen shortcut) and the list moves to a webspace that holds it: the one the user last opened the site from, or the first that holds it. {webspace} is the webspace's name, {name} the site's name.",
+    "placeholders": {
+      "webspace": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sidebarChooseWebspace": "Choose webspace",
+  "@sidebarChooseWebspace": {
+    "description": "Accessibility label and tooltip of the selector at the top of the sidebar and the drawer that shows the current webspace's icon and name; tapping it lists every webspace to switch to."
+  },
   "homeSwitchedToAllToOpen": "Switched to All to open in {name}",
   "@homeSwitchedToAllToOpen": {
     "description": "Snackbar shown when the app switches to the All webspace to open a site",

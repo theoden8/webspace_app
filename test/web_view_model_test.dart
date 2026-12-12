@@ -14,6 +14,7 @@ import 'package:webspace/services/page_zoom_shim.dart';
 import 'package:webspace/web_view_model_json.dart';
 import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/settings/web_view_theme.dart';
+import 'package:webspace/webspace_model.dart';
 
 import 'helpers/no_shortcuts.dart';
 
@@ -1202,6 +1203,25 @@ int zoomOf(int zoom) =>
         // No 'cookies' key at all.
         final model = WebViewModel.fromJson(json, stateSetterF: null);
         expect(model.cookies, isEmpty);
+      });
+
+      test('the webspace a site was last opened from survives a save, and '
+          'a wrong type reads as none (WEBSPACE-021)', () {
+        final model = WebViewModel.fromJson(
+            baseJson()..['openedFrom'] = 'work', stateSetterF: null);
+        expect(model.openedFrom, WebspaceId('work'));
+        final again = WebViewModel.fromJson(model.toJson(), stateSetterF: null);
+        expect(again.openedFrom, WebspaceId('work'));
+        expect(
+            WebViewModel.fromJson(baseJson()..['openedFrom'] = 3,
+                    stateSetterF: null)
+                .openedFrom,
+            isNull);
+        expect(
+            WebViewModel.fromJson(baseJson(), stateSetterF: null)
+                .toJson()
+                .containsKey('openedFrom'),
+            isFalse);
       });
 
       test('null cookies value falls back to empty list', () {

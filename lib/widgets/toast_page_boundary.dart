@@ -8,6 +8,11 @@ class ToastPageBoundary {
   Object? _tab;
   Object? _scope;
   List<Object?> _tabs = const [];
+  Object? _spared;
+
+  /// The snackbar on screen announces a move to [site]: the next change of
+  /// page keeps it if it lands there (WEBSPACE-021).
+  void spare(Object site) => _spared = site;
 
   void follow({
     required Object? site,
@@ -27,6 +32,9 @@ class ToastPageBoundary {
     _tab = tab;
     _scope = scope;
     _tabs = nextTabs;
+    final announced = identical(site, _spared);
+    _spared = null;
+    if (announced) return;
     // A queued snackbar must not appear on the next page after the current
     // one disappears.
     messenger?.clearSnackBars();

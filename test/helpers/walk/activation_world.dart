@@ -8,6 +8,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:webspace/services/webspace_selection_engine.dart';
 import 'package:webspace/services/warm_tabs.dart';
 import 'package:webspace/services/proxy_binding_engine.dart';
 import 'package:webspace/settings/site_ids.dart';
@@ -3488,6 +3489,12 @@ final class _WalkHost implements ActivationHost, SurfaceHost, WebspacesHost {
   }) {}
 
   @override
+  void toastFor(
+    WebViewModel site, {
+    required String Function(AppLocalizations loc) message,
+  }) {}
+
+  @override
   Future<void> commitSites(FunnelChange change) => throw UnsupportedError(
     'activation committed $change; the walk models '
     'no site-set change from inside an activation',
@@ -3635,20 +3642,21 @@ final class _WalkNestedScreen implements NestedScreenHost {
 
   final ActivationWorld world;
 
-  /// `WebspacesController.revealSite`: a target outside the webspace on
-  /// screen shows All, and the choice is saved before the open goes on.
+  /// `WebspacesController.revealSite`: the list follows the target to the
+  /// webspace the engine picks (WEBSPACE-021), and the choice is saved
+  /// before the open goes on.
   @override
   Future<void> switchWebspaceFor(WebViewModel target) async {
     final sites = world.sites;
-    final shown = sites.selectedWebspaceId;
-    final row = sites.models.indexOfKey(target);
-    if (row < 0 || shown == null || shown == WebspaceId.all) return;
-    final ws = sites.webspaces.firstWhere(
-      (w) => w.id == shown,
-      orElse: () => sites.webspaces.first,
+    if (sites.models.indexOfKey(target) < 0) return;
+    final to = WebspaceSelectionEngine.followSite(
+      site: target.siteId,
+      selected: sites.selectedWebspaceId,
+      openedFrom: target.openedFrom,
+      webspaces: sites.webspaces,
     );
-    if (ws.siteIndices.contains(row)) return;
-    sites.selectedWebspaceId = WebspaceId.all;
+    if (to == null) return;
+    sites.selectedWebspaceId = to;
     await world.gate.pace(PlatformCall.webspaceSave);
   }
 

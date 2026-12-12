@@ -67,6 +67,9 @@ abstract interface class ShortcutHost implements PageHost {
 
   Future<void> activate(WebViewModel site);
 
+  /// WEBSPACE-021: the list follows [site] onto the screen from outside it.
+  Future<void> revealSite(WebViewModel site);
+
   /// Runs [show], which puts [site] on screen, under a cover from its first
   /// frame, so no other site is seen on the way in (HS-006).
   Future<void> enter(WebViewModel site, {required Future<void> Function() show});
@@ -351,6 +354,8 @@ class ShortcutController implements HomeShortcutsHost {
     await _host.enter(site, show: () async {
       await _host.resetHomeOnLaunch(site);
       if (!_host.mounted || site == _sites.shown) return;
+      await _host.revealSite(site);
+      if (!_host.mounted) return;
       await _host.activate(site);
       BackgroundLog.instance.record(LogTag.shortcut,
           message: 'Switch to the shortcut\'s site done, '
