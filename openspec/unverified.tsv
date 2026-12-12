@@ -49,7 +49,6 @@ EXPORT-002	no check: nothing fails a cryptographic primitive outside the listed 
 # per-site-cookie-isolation
 # per-site-location
 # platform-support
-PLATFORM-005	process: describes a future migration procedure, not current behaviour a test could run
 # popular-sites
 # proxy-password-secure-storage
 # screenshots
