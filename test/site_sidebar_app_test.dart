@@ -485,6 +485,30 @@ void main() {
     expect(find.widgetWithText(TabChip, 'Budget 2027'), findsOneWidget);
   });
 
+  testWidgets('TAB-034 squares show one site\'s tabs at a time, on a wide '
+      'window too: opening Mail\'s folds Docs\'', (tester) async {
+    await start(tester);
+    expect(find.widgetWithText(TabChip, 'Budget 2027'), findsOneWidget);
+    await tester.tap(find.byTooltip("Show Mail's tabs"));
+    await settleRealApp(tester);
+    expect(find.widgetWithText(TabChip, 'Inbox'), findsOneWidget);
+    expect(find.widgetWithText(TabChip, 'Budget 2027'), findsNothing,
+        reason: 'opening one site\'s tabs folds the other\'s');
+    await tester.tap(find.byTooltip("Show Docs's tabs"));
+    await settleRealApp(tester);
+    expect(find.widgetWithText(TabChip, 'Budget 2027'), findsOneWidget);
+    expect(find.widgetWithText(TabChip, 'Inbox'), findsNothing);
+  });
+
+  testWidgets('TAB-031 the strip on a wide window keeps several sites\' tabs '
+      'open', (tester) async {
+    await start(tester, prefs: {'siteNavigation': 'strip'});
+    await tester.tap(find.byTooltip("Show Mail's tabs"));
+    await settleRealApp(tester);
+    expect(find.widgetWithText(TabChip, 'Inbox'), findsOneWidget);
+    expect(find.widgetWithText(TabChip, 'Budget 2027'), findsOneWidget);
+  });
+
   testWidgets('the edge resizes it on release, within 200 to 420 (TAB-032)', (
     tester,
   ) async {
