@@ -603,6 +603,50 @@ its drag handle, which drags it at once. All SHALL stay first either way.
 **Given** the legacy design's webspace list on a desktop
 **Then** each webspace but All shows a drag handle, and dragging it moves the webspace
 
+### Requirement: WEBSPACE-021 - The List Follows the Site on Screen
+
+When a site comes on screen other than from the list (a link, a
+notification, a home screen shortcut, a launch), the list SHALL show a
+webspace that holds it: a selected named webspace that holds it SHALL stay;
+otherwise the list SHALL move to the webspace the user last opened that site
+from in the list, while that webspace still holds it, All included; with
+none remembered, All SHALL stay, and any other webspace SHALL give way to the
+first named webspace, in the library's order, that holds the site, else to
+All. A move SHALL be told in a snackbar naming the webspace. Each site SHALL
+remember the webspace the list showed when the user last opened it from the
+list, saved with the site and carried by a backup, never by a QR share. The
+header of the sidebar and of the drawer, in either design, SHALL show the
+logo, a way back to the webspaces, over a selector with the selected
+webspace's glyph and name; the selector SHALL open the webspaces in place of
+the sites, each with its glyph, name and site count, the current one marked,
+with a way back to the sites, and a pick SHALL switch the list there and
+leave the sidebar or drawer open.
+
+#### Scenario: A notification brings the list to where the site was last opened
+
+**Given** Mail is in Work and in Travel, was last opened from Travel, and Personal is selected
+**When** the user taps a notification from Mail
+**Then** Mail is on screen and the list shows Travel
+**And** a snackbar says the list switched to Travel
+
+#### Scenario: A webspace that holds the site stays
+
+**Given** Mail is in Work, Work is selected, and Mail was last opened from Travel
+**When** a link opens Mail
+**Then** the list still shows Work
+
+#### Scenario: All stays when the site was opened from All
+
+**Given** All is selected and Mail was last opened from All
+**When** a notification from Mail is tapped
+**Then** the list still shows All
+
+#### Scenario: The selector switches the webspace in place
+
+**Given** the sidebar shows Work
+**When** the user taps the selector under the logo and picks Personal
+**Then** the sidebar lists Personal's sites and stays open
+
 ---
 
 ## Data Model

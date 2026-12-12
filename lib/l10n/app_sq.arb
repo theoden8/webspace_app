@@ -618,6 +618,8 @@
   "homeOpenShortcuts": "Hap Shortcuts",
   "homeUnsupportedUrl": "URL e pambështetur",
   "homeUnsupportedShare": "Ndarje e pambështetur: {reason}",
+  "homeSwitchedToWebspaceToOpen": "U kalua te {webspace} për të hapur në {name}",
+  "sidebarChooseWebspace": "Zgjidhni webspace",
   "homeSwitchedToAllToOpen": "U kalua te All për të hapur në {name}",
   "homeMoveSiteToArchiveTitle": "Zhvendos faqen në arkiv",
   "homeArchivePassphraseHint": "Frazëkalimi i arkivit",

@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Відкрити Shortcuts",
   "homeUnsupportedUrl": "Непідтримуваний URL",
   "homeUnsupportedShare": "Непідтримуване поширення: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Перемкнено на «{webspace}», щоб відкрити в {name}",
+  "sidebarChooseWebspace": "Виберіть вебпростір",
   "homeSwitchedToAllToOpen": "Перемкнено на «Усі», щоб відкрити в {name}",
   "homeMoveSiteToArchiveTitle": "Перемістити сайт до архіву",
   "homeArchivePassphraseHint": "Пароль архіву",

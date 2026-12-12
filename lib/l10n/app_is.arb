@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Opna Shortcuts",
   "homeUnsupportedUrl": "Óstutt URL",
   "homeUnsupportedShare": "Óstudd deiling: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Skipti yfir í {webspace} til að opna í {name}",
+  "sidebarChooseWebspace": "Veldu webspace",
   "homeSwitchedToAllToOpen": "Skipti yfir í Öll til að opna í {name}",
   "homeMoveSiteToArchiveTitle": "Færa svæði í safn",
   "homeArchivePassphraseHint": "Aðgangsorð safns",

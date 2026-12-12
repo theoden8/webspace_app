@@ -191,6 +191,19 @@ Future<void> openSiteFromDrawer(
   await settleRealApp(tester);
 }
 
+/// Back to the webspaces from the drawer's or the sidebar's logo, opening
+/// the drawer first when it is shut.
+Future<void> backToWebspacesFromDrawer(WidgetTester tester) async {
+  final logo = find.byKey(const Key('drawer_back_to_webspaces'));
+  final menu = find.byTooltip('Open navigation menu');
+  if (logo.evaluate().isEmpty && menu.evaluate().isNotEmpty) {
+    await tester.tap(menu);
+    await settleRealApp(tester);
+  }
+  await tester.tap(logo.last);
+  await settleRealApp(tester);
+}
+
 Future<void> openTabsSheet(WidgetTester tester) async {
   await tester.tap(find.byTooltip('Tabs'));
   await settleRealApp(tester);

@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Shortcuts විවෘත කරන්න",
   "homeUnsupportedUrl": "සහාය නොදක්වන URL",
   "homeUnsupportedShare": "සහාය නොදක්වන බෙදාගැනීම: {reason}",
+  "homeSwitchedToWebspaceToOpen": "{name} හි විවෘත කිරීමට {webspace} වෙත මාරු විය",
+  "sidebarChooseWebspace": "වෙබ්ස්පේස් තෝරන්න",
   "homeSwitchedToAllToOpen": "{name} හි විවෘත කිරීමට All වෙත මාරු විය",
   "homeMoveSiteToArchiveTitle": "අඩවිය සංරක්ෂිතයට ගෙන යන්න",
   "homeArchivePassphraseHint": "සංරක්ෂිත මුරපදය",

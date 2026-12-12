@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Shortcuts öffnen",
   "homeUnsupportedUrl": "Nicht unterstützte URL",
   "homeUnsupportedShare": "Nicht unterstützte Freigabe: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Zu „{webspace}“ gewechselt, um in {name} zu öffnen",
+  "sidebarChooseWebspace": "Webspace wählen",
   "homeSwitchedToAllToOpen": "Zu „Alle“ gewechselt, um in {name} zu öffnen",
   "homeMoveSiteToArchiveTitle": "Seite ins Archiv verschieben",
   "homeArchivePassphraseHint": "Archiv-Passphrase",

@@ -48,6 +48,8 @@ enum SiteField {
   signInPopups('signInPopups', qr: QrShare.carried),
   // A scanned site is a new container, which gets its own colour (TAB-018).
   containerColor('containerColor', qr: QrShare.withheld),
+  // A webspace's id is this device's own.
+  openedFrom('openedFrom', qr: QrShare.withheld),
   language('language', qr: QrShare.carried),
   zoomPercent('zoomPercent', qr: QrShare.carried),
   theme('theme', qr: QrShare.carried),

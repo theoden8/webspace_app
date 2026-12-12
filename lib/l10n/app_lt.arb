@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Atidaryti Shortcuts",
   "homeUnsupportedUrl": "Nepalaikomas URL",
   "homeUnsupportedShare": "Nepalaikomas bendrinimas: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Perjungta į „{webspace}“, kad atidaryti svetainėje {name}",
+  "sidebarChooseWebspace": "Pasirinkite webspace",
   "homeSwitchedToAllToOpen": "Perjungta į „Visi“, kad atidaryti svetainėje {name}",
   "homeMoveSiteToArchiveTitle": "Perkelti svetainę į archyvą",
   "homeArchivePassphraseHint": "Archyvo slaptafrazė",

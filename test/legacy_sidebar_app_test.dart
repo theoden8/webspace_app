@@ -1,5 +1,5 @@
 // The legacy design with the sidebar chosen: the sidebar takes the drawer's
-// place, keeping its header (the logo, the webspace, Back to Webspaces) and
+// place, keeping its header (the logo, the way back, the webspace selector) and
 // Add Site, its sites as squares unless the tree is chosen.
 
 import 'package:flutter/material.dart';
@@ -55,7 +55,7 @@ void main() {
       findsOneWidget,
       reason: 'a picked webspace shows the sidebar, as it opened the drawer',
     );
-    expect(inSidebar(find.text('Back to Webspaces')), findsOneWidget);
+    expect(inSidebar(find.byTooltip('Back to Webspaces')), findsOneWidget);
     expect(inSidebar(find.byType(SidebarSquares)), findsOneWidget);
     expect(inSidebar(find.text('Add Site')), findsOneWidget);
 
@@ -77,7 +77,7 @@ void main() {
     );
     expect(find.byTooltip('Open navigation menu'), findsNothing);
 
-    await tester.tap(inSidebar(find.text('Back to Webspaces')));
+    await tester.tap(inSidebar(find.byTooltip('Back to Webspaces')));
     await settleRealApp(tester);
     expect(find.byType(WebspacesListScreen), findsOneWidget);
     expect(
@@ -136,7 +136,7 @@ void main() {
     await settleRealApp(tester);
     expect(drawer, findsOneWidget);
 
-    await tester.tap(inSidebar(find.text('Back to Webspaces')));
+    await tester.tap(inSidebar(find.byTooltip('Back to Webspaces')));
     await settleRealApp(tester);
     expect(find.byType(WebspacesListScreen), findsOneWidget);
     expect(drawer, findsNothing,
@@ -174,7 +174,7 @@ void main() {
     expect(sidebar.overlaps(appBar), isTrue);
     expect(tester.getCenter(inSidebar(find.byType(SiteDrawerHeader))).dx,
         closeTo(sidebar.center.dx, 1),
-        reason: 'the logo and Back to Webspaces are centred, not pushed '
+        reason: 'the logo and the webspace selector are centred, not pushed '
             'aside by the buttons');
   });
 }

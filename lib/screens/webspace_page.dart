@@ -75,6 +75,7 @@ import 'package:webspace/services/web_extension_attach_engine.dart';
 import 'package:webspace/services/web_extension_library.dart';
 import 'package:webspace/services/web_search_engine.dart';
 import 'package:webspace/widgets/site_drawer.dart';
+import 'package:webspace/widgets/webspace_picker.dart';
 import 'package:webspace/widgets/site_editing_prompts.dart';
 import 'package:webspace/widgets/site_info_sheet.dart';
 import 'package:webspace/widgets/site_list_menu.dart';
@@ -142,6 +143,7 @@ import 'package:webspace/services/cookie_commits.dart';
 import 'package:webspace/services/cookie_manager.dart';
 import 'package:webspace/services/webview_controller.dart';
 import 'package:webspace/services/step_table.dart';
+import 'package:webspace/services/webspace_selection_engine.dart';
 
 part 'webspace_page_residency.dart';
 part 'webspace_page_seams.dart';
@@ -920,6 +922,7 @@ class _WebSpacePageState extends State<WebSpacePage>
 
   /// Which sites show their tabs in the site strip and the squares, and the
   /// site on screen they last followed.
+  bool _pickingWebspace = false;
   OpenSites _openSites = const OpenSites();
   SiteId? _openSitesFor;
 
@@ -1303,22 +1306,6 @@ class _WebSpacePageState extends State<WebSpacePage>
     }
   }
 
-  /// The selected webspace, or null while none is selected.
-  Webspace? get _selectedWebspace => _sites.webspaces
-      .where((ws) => ws.id == _sites.selectedWebspaceId)
-      .firstOrNull;
-
-  /// Back to the webspaces: from the drawer, the grid button or a held card.
-  Future<void> _toLibrary() async {
-    _sidebar.closeDrawer();
-    await _activation.activate(null);
-    if (!mounted) return;
-    _rebuild();
-    await _shell.saveSelectedWebspaceId();
-    await _shell.saveCurrentIndex();
-    if (mounted) _scaffoldKey.currentState?.closeDrawer();
-  }
-
   /// The library [site]'s card returns to, landing in its icon there; the
   /// legacy design's webspace list has none, so the card fades there.
   CardLanding _library(WebViewModel site) => (
@@ -1334,6 +1321,8 @@ class _WebSpacePageState extends State<WebSpacePage>
     // won't pop the underlying page route once the drawer is already closing.
     _scaffoldKey.currentState?.closeDrawer();
     await _webspaces.switchInFlight;
+    _pickingWebspace = false;
+    unawaited(_webspaces.noteOpened(site));
     await _activation.activate(site);
     if (!mounted) return;
     _rebuild();
@@ -1600,6 +1589,7 @@ class _WebSpacePageState extends State<WebSpacePage>
       // opened by any other affordance therefore starts with the flag down.
       onDrawerChanged: (isOpen) {
         _back.drawerChanged(open: isOpen);
+        if (!isOpen) _pickingWebspace = false;
         if (isOpen) _keyboard.covered();
       },
       // Disable the drawer edge-swipe whenever a webview is active so the back
@@ -1616,6 +1606,8 @@ class _WebSpacePageState extends State<WebSpacePage>
         current: _sites.current,
         showsTabCount: _tabs.enabledFor,
         onBackToWebspaces: () => unawaited(_toLibrary()),
+        onPick: _openWebspacePicker,
+        picker: _webspacePicker(),
         onOpen: (site) => unawaited(_openSiteFromDrawer(site)),
         onMenu: _showSiteContextMenu,
         onReorder: _webspaces.canReorderView
@@ -1946,6 +1938,11 @@ class _PageHost
   @override
   Future<void> revealSite(WebViewModel model) =>
       _s._webspaces.revealSite(model);
+
+  @override
+  void toastFor(WebViewModel site,
+          {required Localized Function(AppLocalizations) message}) =>
+      _s._toastFor(site, message: message);
 
   @override
   void offerOpenTab(WebViewModel model, {required TabId tabId}) =>

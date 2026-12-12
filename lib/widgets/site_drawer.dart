@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/theme/app_theme.dart';
+import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
 import 'package:webspace/widgets/accent_logo.dart';
@@ -21,6 +22,8 @@ class SiteDrawer extends StatelessWidget {
     required this.current,
     required this.showsTabCount,
     required this.onBackToWebspaces,
+    required this.onPick,
+    required this.picker,
     required this.onOpen,
     required this.onMenu,
     required this.onReorder,
@@ -39,6 +42,11 @@ class SiteDrawer extends StatelessWidget {
   final int? current;
   final bool Function(WebViewModel site) showsTabCount;
   final VoidCallback onBackToWebspaces;
+  final VoidCallback onPick;
+
+  /// The webspaces to switch to, shown in place of the sites while the
+  /// header's selector has it open; null shows the sites.
+  final Widget? picker;
   final ValueChanged<WebViewModel> onOpen;
   final void Function(
     BuildContext context, {
@@ -63,10 +71,11 @@ class SiteDrawer extends StatelessWidget {
               accentColor: accentColor,
               webspace: webspace,
               onBackToWebspaces: onBackToWebspaces,
+              onPick: onPick,
             ),
           ),
           Expanded(
-            child: webspace == null
+            child: picker ?? (webspace == null
                 ? Center(child: Text(loc.homeSelectWebspaceToViewSites))
                 : () {
                     final filteredIndices = order;
@@ -167,9 +176,9 @@ class SiteDrawer extends StatelessWidget {
                         );
                       },
                     );
-                  }(),
+                  }()),
           ),
-          AddSiteButton(onAddSite: onAddSite),
+          if (picker == null) AddSiteButton(onAddSite: onAddSite),
           SizedBox(height: 8.0 + MediaQuery.of(context).padding.bottom),
         ],
       ),
@@ -177,80 +186,74 @@ class SiteDrawer extends StatelessWidget {
   }
 }
 
-/// The drawer's header: the logo over the webspace's name, both a way back
-/// to the webspaces, and Back to Webspaces under them. The legacy design's
-/// sidebar keeps it too.
+/// The drawer's header: the logo, a way back to the webspaces, over the
+/// selector, the webspace's glyph and name, which opens the list of
+/// webspaces to switch to (WEBSPACE-021). The legacy design's sidebar and
+/// the library's keep it too.
 class SiteDrawerHeader extends StatelessWidget {
   const SiteDrawerHeader({
     super.key,
     required this.accentColor,
     required this.webspace,
     required this.onBackToWebspaces,
+    required this.onPick,
   });
 
   final AccentColor accentColor;
   final Webspace? webspace;
   final VoidCallback onBackToWebspaces;
+  final VoidCallback onPick;
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
+    const bold = TextStyle(fontSize: 14, fontWeight: FontWeight.bold);
     return Padding(
-      padding: const EdgeInsets.only(top: 8.0),
+      padding: const EdgeInsets.only(top: 8.0, bottom: 4.0),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          InkWell(
-            onTap: onBackToWebspaces,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 8.0,
-                vertical: 4.0,
-              ),
-              child: Column(
-                children: [
-                  AccentLogo(
-                    accentColor: accentColor,
-                    size: 72,
-                    brightness: Theme.of(context).brightness,
-                  ),
-                  SizedBox(height: 4),
-                  webspace == null
-                      ? Text(
-                          loc.homeNoWebspace,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        )
-                      : WebspaceName(
-                          webspace!,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                ],
+          Tooltip(
+            message: loc.homeBackToWebspaces,
+            child: InkWell(
+              key: const Key('drawer_back_to_webspaces'),
+              customBorder: const CircleBorder(),
+              onTap: onBackToWebspaces,
+              child: Padding(
+                padding: const EdgeInsets.all(4.0),
+                child: AccentLogo(
+                  accentColor: accentColor,
+                  size: 72,
+                  brightness: Theme.of(context).brightness,
+                ),
               ),
             ),
           ),
-          Semantics(
-            label: loc.homeBackToWebspaces,
-            button: true,
-            enabled: true,
-            child: TextButton.icon(
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12.0,
-                  vertical: 0,
+          Tooltip(
+            message: loc.sidebarChooseWebspace,
+            child: InkWell(
+              key: const Key('drawer_webspace_selector'),
+              borderRadius: BorderRadius.circular(Radii.xl),
+              onTap: onPick,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: kMinInteractiveDimension,
                 ),
-                minimumSize: Size(0, 32),
-              ),
-              onPressed: onBackToWebspaces,
-              icon: Icon(Icons.arrow_back, size: 16),
-              label: Text(
-                loc.homeBackToWebspaces,
-                style: TextStyle(fontSize: 12),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: switch (webspace) {
+                          final ws? => WebspaceName(ws, style: bold),
+                          null => Text(loc.homeNoWebspace, style: bold),
+                        },
+                      ),
+                      const Icon(Icons.arrow_drop_down, size: 20),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

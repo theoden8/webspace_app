@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "開啟 Shortcuts",
   "homeUnsupportedUrl": "不支援的網址",
   "homeUnsupportedShare": "不支援的分享：{reason}",
+  "homeSwitchedToWebspaceToOpen": "已切換到「{webspace}」以在 {name} 中開啟",
+  "sidebarChooseWebspace": "選擇 Webspace",
   "homeSwitchedToAllToOpen": "已切換到「全部」以在 {name} 中開啟",
   "homeMoveSiteToArchiveTitle": "將網站移至封存",
   "homeArchivePassphraseHint": "封存通行密語",

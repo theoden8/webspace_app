@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Ava Shortcuts",
   "homeUnsupportedUrl": "Toetamata URL",
   "homeUnsupportedShare": "Toetamata jagamine: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Lülitati webspace’ile {webspace}, et avada saidis {name}",
+  "sidebarChooseWebspace": "Vali webspace",
   "homeSwitchedToAllToOpen": "Lülitati Kõik'ile, et avada saidis {name}",
   "homeMoveSiteToArchiveTitle": "Teisalda sait arhiivi",
   "homeArchivePassphraseHint": "Arhiivi parool",

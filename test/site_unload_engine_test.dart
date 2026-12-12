@@ -358,12 +358,16 @@ void main() {
       final webspaces = File(
         'lib/controllers/webspaces_controller.dart',
       ).readAsStringSync();
-      final select = webspaces.substring(
-        webspaces.indexOf('Future<void> select('),
+      final switchTo = webspaces.substring(
+        webspaces.indexOf('Future<void> _switchTo('),
       );
       expect(
-        select.substring(0, select.indexOf('\n  }\n')),
+        switchTo.substring(0, switchTo.indexOf('\n  }\n')),
         matches(RegExp(r'_activation\.switchWebspace\(')),
+      );
+      expect(
+        webspaces,
+        matches(RegExp(r'Future<void> select\(Webspace webspace\) =>\s*_switchTo\(')),
       );
     });
   });

@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Abrir Shortcuts",
   "homeUnsupportedUrl": "URL non admitido",
   "homeUnsupportedShare": "Compartición non admitida: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Cambiouse a {webspace} para abrir en {name}",
+  "sidebarChooseWebspace": "Escoller webspace",
   "homeSwitchedToAllToOpen": "Cambiouse a Todos para abrir en {name}",
   "homeMoveSiteToArchiveTitle": "Mover sitio ao arquivo",
   "homeArchivePassphraseHint": "Frase de paso do arquivo",

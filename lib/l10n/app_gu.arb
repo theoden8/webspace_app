@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Shortcuts ખોલો",
   "homeUnsupportedUrl": "અસમર્થિત URL",
   "homeUnsupportedShare": "અસમર્થિત શેર: {reason}",
+  "homeSwitchedToWebspaceToOpen": "{name} માં ખોલવા માટે {webspace} પર સ્વિચ કર્યું",
+  "sidebarChooseWebspace": "વેબસ્પેસ પસંદ કરો",
   "homeSwitchedToAllToOpen": "{name} માં ખોલવા માટે All પર સ્વિચ કર્યું",
   "homeMoveSiteToArchiveTitle": "સાઇટને આર્કાઇવમાં ખસેડો",
   "homeArchivePassphraseHint": "આર્કાઇવ પાસફ્રેઝ",

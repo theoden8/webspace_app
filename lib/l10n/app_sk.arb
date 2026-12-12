@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Otvoriť Shortcuts",
   "homeUnsupportedUrl": "Nepodporovaná URL",
   "homeUnsupportedShare": "Nepodporované zdieľanie: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Prepnuté na {webspace} na otvorenie v {name}",
+  "sidebarChooseWebspace": "Vyberte webspace",
   "homeSwitchedToAllToOpen": "Prepnuté na Všetky na otvorenie v {name}",
   "homeMoveSiteToArchiveTitle": "Presunúť stránku do archívu",
   "homeArchivePassphraseHint": "Prístupová fráza archívu",

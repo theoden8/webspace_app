@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Odpri Shortcuts",
   "homeUnsupportedUrl": "Nepodprt URL",
   "homeUnsupportedShare": "Nepodprto deljenje: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Preklopljeno na {webspace} za odpiranje v {name}",
+  "sidebarChooseWebspace": "Izberite webspace",
   "homeSwitchedToAllToOpen": "Preklopljeno na Vse za odpiranje v {name}",
   "homeMoveSiteToArchiveTitle": "Premakni stran v arhiv",
   "homeArchivePassphraseHint": "Geslo arhiva",

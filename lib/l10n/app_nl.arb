@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Shortcuts openen",
   "homeUnsupportedUrl": "Niet-ondersteunde URL",
   "homeUnsupportedShare": "Niet-ondersteund delen: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Overgeschakeld naar {webspace} om te openen in {name}",
+  "sidebarChooseWebspace": "Webspace kiezen",
   "homeSwitchedToAllToOpen": "Overgeschakeld naar Alles om te openen in {name}",
   "homeMoveSiteToArchiveTitle": "Site naar archief verplaatsen",
   "homeArchivePassphraseHint": "Archiefwachtwoordzin",

@@ -52,6 +52,9 @@ abstract interface class StartupHost implements PageHost {
   /// The launch opens [site], or the list for null: until now the page was
   /// covered, so a shortcut's site comes up with no list on the way (HS-006).
   void launching(WebViewModel? site);
+
+  /// WEBSPACE-021: the list follows [site] onto the screen from outside it.
+  Future<void> revealSite(WebViewModel site);
 }
 
 /// A fact of the launch, as a type: holding a [Reached] of one is the proof
@@ -327,6 +330,7 @@ class StartupController implements DeferredStartupHost {
       activatedDuringRestore:
           _sites.activationVersion != activationVersionAtRestore,
     )) {
+      if (launchAt != null) unawaited(_host.revealSite(launchAt));
       await _activation.activate(launchAt);
     }
     LaunchTimeline.reached(LaunchMark.activated);

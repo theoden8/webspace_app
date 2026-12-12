@@ -98,7 +98,7 @@ void main() {
     final one = pagesKept().single;
     expect(reachablePages(), {one});
 
-    await openSiteFromDrawer(tester, name: 'Back to Webspaces');
+    await backToWebspacesFromDrawer(tester);
     expect(pagesKept(), {one}, reason: 'One stays loaded behind the library');
     expect(reachablePages(), isEmpty,
         reason: 'the site behind the library is not read');

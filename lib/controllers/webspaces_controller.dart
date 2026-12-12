@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/controllers/page_host.dart';
+import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/controllers/shell_store.dart';
 import 'package:webspace/controllers/site_activation_controller.dart';
 import 'package:webspace/controllers/site_runtime.dart';
@@ -27,6 +28,12 @@ abstract interface class WebspacePrompts {
 /// What the webspace flows ask of the page.
 abstract interface class WebspacesHost implements PageHost {
   void openDrawer();
+
+  /// A snackbar that announces [site], kept when the page moves to it.
+  void toastFor(
+    WebViewModel site, {
+    required Localized Function(AppLocalizations loc) message,
+  });
 }
 
 /// Named webspaces (spec `webspaces`): adding, editing, deleting, selecting
@@ -55,24 +62,44 @@ class WebspacesController {
 
   Future<void>? get switchInFlight => _switchCompleter?.future;
 
-  /// WEBSPACE-012 helper: switch the active webspace to "All" if [model]
-  /// isn't a member of the current named webspace, with a snackbar.
+  /// WEBSPACE-021: the list follows [model] onto the screen from outside
+  /// it, to the webspace [WebspaceSelectionEngine.followSite] picks, and a
+  /// snackbar says where, both before its first await; only the save waits.
   Future<void> revealSite(WebViewModel model) async {
-    final index = _sites.models.indexOf(model);
-    if (index < 0 ||
-        _sites.selectedWebspaceId == null ||
-        _sites.selectedWebspaceId == WebspaceId.all) {
+    if (!_sites.models.contains(model)) return;
+    final to = WebspaceSelectionEngine.followSite(
+      site: model.siteId,
+      selected: _sites.selectedWebspaceId,
+      openedFrom: model.openedFrom,
+      webspaces: _sites.webspaces,
+    );
+    if (to == null) return;
+    final name = model.getDisplayName();
+    final space = _sites.webspaces.where((ws) => ws.id == to).firstOrNull;
+    final saved = _list(to);
+    _host.toastFor(
+      model,
+      message: (loc) => space == null || space.isAll
+          ? loc.homeSwitchedToAllToOpen(name)
+          : loc.homeSwitchedToWebspaceToOpen(space.name, name),
+    );
+    await saved;
+  }
+
+  /// WEBSPACE-021: [site], opened from the list, remembers the webspace the
+  /// list shows, when that lists it; a search's find outside it does not.
+  Future<void> noteOpened(WebViewModel site) async {
+    final shown = _sites.selectedWebspaceId;
+    if (site.openedFrom == shown ||
+        !WebspaceSelectionEngine.holdsSite(
+          site: site.siteId,
+          webspace: shown,
+          webspaces: _sites.webspaces,
+        )) {
       return;
     }
-    final ws = _sites.webspaces.firstWhere(
-      (w) => w.id == _sites.selectedWebspaceId,
-      orElse: () => _sites.webspaces.first,
-    );
-    if (ws.siteIndices.contains(index)) return;
-    _sites.selectedWebspaceId = WebspaceId.all;
-    _host.rebuild();
-    await _shell.saveSelectedWebspaceId();
-    _host.toast((loc) => loc.homeSwitchedToAllToOpen(model.getDisplayName()));
+    site.openedFrom = shown;
+    await _host.commitSites(const SitesEdited());
   }
 
   Future<void> add() async {
@@ -182,9 +209,31 @@ class WebspacesController {
     await _shell.saveCurrentIndex();
   }
 
-  Future<void> select(Webspace webspace) async {
+  Future<void> select(Webspace webspace) =>
+      _switchTo(webspace, shown: _host.openDrawer);
+
+  /// WEBSPACE-021: [webspace] picked in the list the sidebar's or the
+  /// drawer's selector opens, which stays where it is. Over a site it only
+  /// relists, as a reveal does: a switch's unloads run from the webspaces
+  /// alone (WEBSPACE-013).
+  Future<void> pick(Webspace webspace) => _sites.shown == null
+      ? _switchTo(webspace, shown: () {})
+      : _list(webspace.id);
+
+  /// The list shows [webspace], with nothing unloaded.
+  Future<void> _list(WebspaceId webspace) async {
+    _sites.selectedWebspaceId = webspace;
+    _host.rebuild();
+    await _shell.saveSelectedWebspaceId();
+  }
+
+  /// Selects [webspace], with [shown] run once the list shows it.
+  Future<void> _switchTo(
+    Webspace webspace, {
+    required void Function() shown,
+  }) async {
     if (_sites.selectedWebspaceId == webspace.id) {
-      _host.openDrawer();
+      shown();
       return;
     }
 
@@ -194,21 +243,20 @@ class WebspacesController {
     _switchCompleter = completer;
 
     try {
-      Set<SiteId> shown() =>
-          {for (final i in _sites.filteredIndices()) _sites.models[i].siteId};
-      final previous = shown();
+      Set<SiteId> listed() => {
+        for (final i in _sites.filteredIndices()) _sites.models[i].siteId,
+      };
+      final previous = listed();
 
       _sites.selectedWebspaceId = webspace.id;
       _host.rebuild();
 
-      // Open drawer immediately so the user sees instant feedback on tap
-      _host.openDrawer();
+      // Shown at once, so the tap answers before the unloads.
+      shown();
 
       // A newer input supersedes the switch's unloads, as it would an
       // activation's (WEBSPACE-013).
-      await _activation.switchWebspace(
-        leaving: previous.difference(shown()),
-      );
+      await _activation.switchWebspace(leaving: previous.difference(listed()));
       if (!_host.mounted) return;
 
       _host.rebuild();

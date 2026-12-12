@@ -188,4 +188,48 @@ void main() {
     await tester.pump();
     expect(find.byType(SnackBar), findsNothing);
   });
+
+  testWidgets('a message that announces a site stays when the page moves to '
+      'it, and only then (WEBSPACE-021)', (tester) async {
+    final boundary = ToastPageBoundary();
+    final from = Object(), target = Object(), other = Object();
+    late ScaffoldMessengerState messenger;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(builder: (context) {
+          messenger = ScaffoldMessenger.of(context);
+          return const SizedBox();
+        }),
+      ),
+    ));
+    void show(String message) => messenger.showSnackBar(
+          SnackBar(content: Text(message), duration: const Duration(minutes: 1)),
+        );
+    void follow(Object site) => boundary.follow(
+          site: site,
+          tab: 'tab',
+          scope: null,
+          tabs: const ['tab'],
+          messenger: messenger,
+        );
+
+    follow(from);
+    show('switched to open target');
+    boundary.spare(target);
+    follow(target);
+    await tester.pump();
+    expect(find.text('switched to open target'), findsOneWidget);
+
+    follow(other);
+    await tester.pump();
+    expect(find.byType(SnackBar), findsNothing,
+        reason: 'the spare is spent on the move it announced');
+
+    show('switched to open target');
+    boundary.spare(target);
+    follow(from);
+    await tester.pump();
+    expect(find.byType(SnackBar), findsNothing,
+        reason: 'a move elsewhere clears it as any other');
+  });
 }

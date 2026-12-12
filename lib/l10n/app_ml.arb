@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Shortcuts തുറക്കുക",
   "homeUnsupportedUrl": "പിന്തുണയ്ക്കാത്ത URL",
   "homeUnsupportedShare": "പിന്തുണയ്ക്കാത്ത പങ്കിടൽ: {reason}",
+  "homeSwitchedToWebspaceToOpen": "{name}-ൽ തുറക്കാൻ {webspace}-ലേക്ക് മാറി",
+  "sidebarChooseWebspace": "വെബ്‌സ്‌പേസ് തിരഞ്ഞെടുക്കുക",
   "homeSwitchedToAllToOpen": "{name}-ൽ തുറക്കാൻ All-ലേക്ക് മാറി",
   "homeMoveSiteToArchiveTitle": "സൈറ്റ് ആർക്കൈവിലേക്ക് മാറ്റുക",
   "homeArchivePassphraseHint": "ആർക്കൈവ് പാസ്‌ഫ്രെയ്സ്",

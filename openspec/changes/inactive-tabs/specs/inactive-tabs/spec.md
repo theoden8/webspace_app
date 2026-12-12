@@ -1312,8 +1312,8 @@ site, as in the library, and never give the old drawer back, which would
 leave no way to the sidebar. As the old drawer did, the sidebar SHALL span
 the window's height, its drawer over the app bar, which is the page's, beside
 the sidebar, in either design. In either design the sidebar SHALL keep the
-drawer's header, centred across it (the logo, the webspace's name, Back to
-Webspaces) and its Add Site, show the sites as squares unless the tree is
+drawer's header, centred across it (the logo, the way back to the
+webspaces, over the webspace selector, WEBSPACE-021) and its Add Site, show the sites as squares unless the tree is
 chosen, and show whenever a webspace is picked, with a site on screen or not.
 The app bar SHALL carry no drawer button and no webspaces button. Picking a
 webspace and the back gesture's navigation (NAV-009) SHALL open the sidebar

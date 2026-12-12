@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Ireki Shortcuts",
   "homeUnsupportedUrl": "URL onartu gabea",
   "homeUnsupportedShare": "Partekatze onartu gabea: {reason}",
+  "homeSwitchedToWebspaceToOpen": "{webspace}-era aldatuta {name}-(e)n irekitzeko",
+  "sidebarChooseWebspace": "Aukeratu webspace-a",
   "homeSwitchedToAllToOpen": "Denak-era aldatuta {name}-(e)n irekitzeko",
   "homeMoveSiteToArchiveTitle": "Eraman gunea artxibora",
   "homeArchivePassphraseHint": "Artxiboaren pasaesaldia",

@@ -391,15 +391,18 @@ extension _PageNavigation on _WebSpacePageState {
         accentColor: _shell.theme.accentColor,
         webspace: _selectedWebspace,
         onBackToWebspaces: () => unawaited(_toLibrary()),
+        onPick: _openWebspacePicker,
       ),
-      body: body,
+      body: _webspacePicker() ?? body,
       view: (
         style: currentSidebarStyle,
         onChanged: (style) => unawaited(AppPref.sidebarStyle.set(style.name)),
       ),
-      footer: AddSiteButton(
-        onAddSite: () => _addSite(into: _sites.selectedWebspaceId),
-      ),
+      footer: _pickingWebspace
+          ? null
+          : AddSiteButton(
+              onAddSite: () => _addSite(into: _sites.selectedWebspaceId),
+            ),
       onCollapse: floating ? _putFloatAway : _sidebar.collapse,
       collapseTooltip: floating ? loc.sidebarPutAway : loc.sidebarCollapse,
       onResize: floating ? null : (dx) => _frame.currentState?.resizeBy(dx),
@@ -470,4 +473,58 @@ extension _PageNavigation on _WebSpacePageState {
         onExpand: () => _sidebar.expand(wide: _wideNavigation),
         onHide: _sidebar.hide,
       );
+
+  /// The selected webspace, or null while none is selected.
+  Webspace? get _selectedWebspace => _sites.webspaces
+      .where((ws) => ws.id == _sites.selectedWebspaceId)
+      .firstOrNull;
+
+  void _openWebspacePicker() {
+    _pickingWebspace = true;
+    _rebuild();
+  }
+
+  /// The webspaces the header's selector lists (WEBSPACE-021), while it has
+  /// them open: a pick switches the list and goes back to its sites.
+  Widget? _webspacePicker() {
+    if (!_pickingWebspace) return null;
+    void back() {
+      _pickingWebspace = false;
+      _rebuild();
+    }
+
+    return WebspacePicker(
+      webspaces: _sites.webspaces,
+      current: _selectedWebspace,
+      siteCount: (ws) => WebspaceSelectionEngine.filteredSiteIndices(
+        selectedWebspaceId: ws.id,
+        webspaces: _sites.webspaces,
+        siteCount: _sites.models.length,
+      ).length,
+      onChoose: (ws) {
+        back();
+        unawaited(_webspaces.pick(ws));
+      },
+      onBack: back,
+    );
+  }
+
+  /// Back to the webspaces: from the drawer, the grid button or a held card.
+  Future<void> _toLibrary() async {
+    _sidebar.closeDrawer();
+    await _activation.activate(null);
+    if (!mounted) return;
+    _rebuild();
+    await _shell.saveSelectedWebspaceId();
+    await _shell.saveCurrentIndex();
+    if (mounted) _scaffoldKey.currentState?.closeDrawer();
+  }
+
+  void _toastFor(
+    WebViewModel site, {
+    required Localized Function(AppLocalizations) message,
+  }) {
+    _toast(message);
+    _toastBoundary.spare(site);
+  }
 }

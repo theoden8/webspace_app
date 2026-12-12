@@ -368,7 +368,7 @@ void main() {
     await settleRealApp(tester);
     await tester.tap(find.descendant(
       of: find.byType(SiteSidebar),
-      matching: find.text('Back to Webspaces'),
+      matching: find.byTooltip('Back to Webspaces'),
     ));
     await settleRealApp(tester);
     expect(find.byType(SiteSidebar), findsNothing);
@@ -687,12 +687,13 @@ void main() {
   });
 
   testWidgets('TAB-036 the library design\'s sidebar is the legacy one: the '
-      'logo, Back to Webspaces and Add Site', (tester) async {
+      'logo, the webspace selector and Add Site', (tester) async {
     await start(tester);
     Finder inSidebar(Finder matching) => find.descendant(
         of: docked(SiteSidebar).first, matching: matching);
     expect(inSidebar(find.byType(SiteDrawerHeader)), findsOneWidget);
-    expect(inSidebar(find.text('Back to Webspaces')), findsOneWidget);
+    expect(inSidebar(find.byTooltip('Back to Webspaces')), findsOneWidget);
+    expect(inSidebar(find.byTooltip('Choose webspace')), findsOneWidget);
     expect(inSidebar(find.text('Add Site')), findsOneWidget);
   });
 }

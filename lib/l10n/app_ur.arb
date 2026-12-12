@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Shortcuts کھولیں",
   "homeUnsupportedUrl": "غیر تعاون یافتہ URL",
   "homeUnsupportedShare": "غیر تعاون یافتہ شیئر: {reason}",
+  "homeSwitchedToWebspaceToOpen": "{name} میں کھولنے کے لیے {webspace} پر تبدیل ہو گیا",
+  "sidebarChooseWebspace": "ویب اسپیس منتخب کریں",
   "homeSwitchedToAllToOpen": "{name} میں کھولنے کے لیے All پر تبدیل ہو گیا",
   "homeMoveSiteToArchiveTitle": "سائٹ کو آرکائیو میں منتقل کریں",
   "homeArchivePassphraseHint": "آرکائیو پاس فریز",

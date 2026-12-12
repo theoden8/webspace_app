@@ -37,6 +37,9 @@ import 'package:webspace/services/headless_site_check.dart';
 abstract interface class BackgroundSitesHost implements PageHost {
   Future<void> activate(WebViewModel site);
 
+  /// WEBSPACE-021: the list follows [site] onto the screen from outside it.
+  Future<void> revealSite(WebViewModel site);
+
   /// A notification tap is an app entry point: the site it opens comes up
   /// with nothing over the page, neither a pushed route nor a revealed tab
   /// strip.
@@ -333,8 +336,14 @@ class BackgroundSitesController {
     final site = _siteTapped(siteId);
     if (site == null) return;
     _host.resetForEntry();
-    unawaited(_host.activate(site));
+    unawaited(_open(site));
     _host.rebuild();
+  }
+
+  Future<void> _open(WebViewModel site) async {
+    await _host.revealSite(site);
+    if (!_host.mounted) return;
+    await _host.activate(site);
   }
 
   WebViewModel? _siteTapped(SiteId siteId) {

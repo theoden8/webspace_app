@@ -618,6 +618,8 @@
   "homeOpenShortcuts": "បើក Shortcuts",
   "homeUnsupportedUrl": "URL មិនគាំទ្រ",
   "homeUnsupportedShare": "ការចែករំលែកមិនគាំទ្រ: {reason}",
+  "homeSwitchedToWebspaceToOpen": "ប្ដូរទៅ {webspace} ដើម្បីបើកក្នុង {name}",
+  "sidebarChooseWebspace": "ជ្រើសរើស webspace",
   "homeSwitchedToAllToOpen": "ប្ដូរទៅ All ដើម្បីបើកក្នុង {name}",
   "homeMoveSiteToArchiveTitle": "Move site ទៅ archive",
   "homeArchivePassphraseHint": "Passphrase archive",

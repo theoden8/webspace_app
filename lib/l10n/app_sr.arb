@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Отвори Shortcuts",
   "homeUnsupportedUrl": "Неподржан URL",
   "homeUnsupportedShare": "Неподржано дељење: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Прешло се на {webspace} ради отварања у {name}",
+  "sidebarChooseWebspace": "Изаберите веб-простор",
   "homeSwitchedToAllToOpen": "Прешло се на Сви ради отварања у {name}",
   "homeMoveSiteToArchiveTitle": "Премести сајт у архиву",
   "homeArchivePassphraseHint": "Лозинка архиве",

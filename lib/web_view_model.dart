@@ -15,7 +15,6 @@ import 'package:webspace/services/domain_claim.dart';
 import 'package:webspace/services/passkey_engine.dart';
 import 'package:webspace/services/http_auth_engine.dart';
 import 'package:webspace/services/log_service.dart';
-import 'package:webspace/services/screen_share.dart';
 import 'package:webspace/services/navigation_decision_engine.dart';
 import 'package:webspace/services/outbound_preference.dart';
 import 'package:webspace/services/popup_webview.dart' show PopupKind;
@@ -85,6 +84,7 @@ import 'package:webspace/settings/site_manifest.dart';
 import 'package:webspace/settings/site_theme_color.dart';
 import 'package:webspace/services/url_host.dart';
 import 'package:webspace/settings/blocked_cookie.dart';
+import 'package:webspace/webspace_model.dart';
 
 export 'package:webspace/web_view_model_domains.dart';
 export 'package:webspace/web_view_model_extensions.dart';
@@ -187,10 +187,12 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
   /// Null follows the app's Sign-in popups switch (NESTED-014).
   bool? signInPopups;
 
-  /// The colour this site's container is drawn in, as an index into the
-  /// container palette (TAB-018). Given once, when the site first needs one,
-  /// and kept; null until then.
+  /// The container's colour, an index into its palette (TAB-018): given once,
+  /// when the site first needs one, and kept; null until then.
   int? containerColor;
+
+  /// The webspace the list last opened this site from (WEBSPACE-021).
+  WebspaceId? openedFrom;
 
   /// The palette index the container is drawn in: [containerColor], or the
   /// one derived from the siteId until it is given.
@@ -369,8 +371,7 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
   TabBarCorner? tabBarButtonCorner;
   /// When true, every start takes the first page from the engine's own
   /// HTTP cache and then reloads it live once the network answers. When
-  /// false, only a start the last probe found offline does
-  /// (`loadsCacheFirst`).
+  /// false, only a start the last probe found offline does (`loadsCacheFirst`).
   bool htmlCachingEnabled;
   /// Allow this site to show system notifications. Implies background
   /// polling: the site is auto-loaded on startup, kept resident across

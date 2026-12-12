@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Otwórz Shortcuts",
   "homeUnsupportedUrl": "Nieobsługiwany adres URL",
   "homeUnsupportedShare": "Nieobsługiwane udostępnianie: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Przełączono na {webspace}, aby otworzyć w {name}",
+  "sidebarChooseWebspace": "Wybierz webspace",
   "homeSwitchedToAllToOpen": "Przełączono na Wszystkie, aby otworzyć w {name}",
   "homeMoveSiteToArchiveTitle": "Przenieś stronę do archiwum",
   "homeArchivePassphraseHint": "Hasło archiwum",

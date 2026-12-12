@@ -43,10 +43,7 @@ void main() {
         reason: 'both sites have a live webview');
     webViewUserScripts.clear();
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await settleRealApp(tester);
-    await tester.tap(find.text('Back to Webspaces'));
-    await settleRealApp(tester);
+    await backToWebspacesFromDrawer(tester);
     await tester.tap(find.byTooltip('App Settings'));
     await settleRealApp(tester);
     await tester.tap(find.text('Appearance'));

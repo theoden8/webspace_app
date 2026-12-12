@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Shortcuts ክፈት",
   "homeUnsupportedUrl": "ያልተደገፈ URL",
   "homeUnsupportedShare": "ያልተደገፈ ማጋሪያ: {reason}",
+  "homeSwitchedToWebspaceToOpen": "በ {name} ለመክፈት ወደ {webspace} ተቀይሯል",
+  "sidebarChooseWebspace": "ዌብስፔስ ይምረጡ",
   "homeSwitchedToAllToOpen": "በ {name} ለመክፈት ወደ ሁሉም ተቀይሯል",
   "homeMoveSiteToArchiveTitle": "ጣቢያ ወደ ማህደር አንቀሳቅስ",
   "homeArchivePassphraseHint": "የማህደር የይለፍ ሐረግ",

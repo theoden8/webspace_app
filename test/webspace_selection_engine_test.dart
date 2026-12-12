@@ -191,4 +191,68 @@ void main() {
     });
   });
 
+
+  group('WebspaceSelectionEngine.followSite (WEBSPACE-021)', () {
+    final mail = SiteId('mail'), docs = SiteId('docs'), forum = SiteId('forum');
+    final work = WebspaceId('work'),
+        travel = WebspaceId('travel'),
+        home = WebspaceId('home');
+    final webspaces = [
+      Webspace.all(),
+      Webspace(id: home, name: 'Personal', siteIds: [docs]),
+      Webspace(id: work, name: 'Work', siteIds: [mail, docs]),
+      Webspace(id: travel, name: 'Travel', siteIds: [mail]),
+    ];
+    WebspaceId? follow(SiteId site,
+            {required WebspaceId? selected, WebspaceId? openedFrom}) =>
+        WebspaceSelectionEngine.followSite(
+          site: site,
+          selected: selected,
+          openedFrom: openedFrom,
+          webspaces: webspaces,
+        );
+
+    test('a named webspace that holds the site stays', () {
+      expect(follow(mail, selected: work, openedFrom: travel), isNull);
+    });
+
+    test('elsewhere the site goes where it was last opened from', () {
+      expect(follow(mail, selected: home, openedFrom: travel), travel);
+      expect(follow(mail, selected: WebspaceId.all, openedFrom: travel),
+          travel);
+      expect(follow(mail, selected: null, openedFrom: travel), travel);
+    });
+
+    test('a site last opened from All goes to All, and All stays', () {
+      expect(follow(mail, selected: home, openedFrom: WebspaceId.all),
+          WebspaceId.all);
+      expect(follow(mail, selected: WebspaceId.all, openedFrom: WebspaceId.all),
+          isNull);
+    });
+
+    test('with nothing remembered All stays, and a webspace that leaves '
+        'the site out gives way to the first that holds it', () {
+      expect(follow(mail, selected: WebspaceId.all), isNull);
+      expect(follow(mail, selected: home), work);
+    });
+
+    test('a remembered webspace that no longer holds the site, or is gone, '
+        'is passed over', () {
+      expect(follow(mail, selected: home, openedFrom: home), work);
+      expect(follow(mail, selected: home, openedFrom: WebspaceId('gone')),
+          work);
+    });
+
+    test('a webspace holds its own sites, and All holds every one', () {
+      bool holds(WebspaceId? id) => WebspaceSelectionEngine.holdsSite(
+          site: mail, webspace: id, webspaces: webspaces);
+      expect([holds(work), holds(home), holds(WebspaceId.all), holds(null)],
+          [true, false, true, false]);
+    });
+
+    test('a site no named webspace holds goes to All', () {
+      expect(follow(forum, selected: home), WebspaceId.all);
+      expect(follow(forum, selected: WebspaceId.all), isNull);
+    });
+  });
 }

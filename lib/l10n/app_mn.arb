@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Shortcuts нээх",
   "homeUnsupportedUrl": "Дэмжигдээгүй URL",
   "homeUnsupportedShare": "Дэмжигдээгүй хуваалцалт: {reason}",
+  "homeSwitchedToWebspaceToOpen": "{name}-д нээхийн тулд {webspace} рүү шилжлээ",
+  "sidebarChooseWebspace": "Вэб орон зай сонгох",
   "homeSwitchedToAllToOpen": "{name}-д нээхийн тулд Бүгд рүү шилжлээ",
   "homeMoveSiteToArchiveTitle": "Сайтыг архивт шилжүүлэх",
   "homeArchivePassphraseHint": "Архивын нууц үг",

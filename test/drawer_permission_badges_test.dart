@@ -45,6 +45,8 @@ void main() {
               current: null,
               showsTabCount: (_) => false,
               onBackToWebspaces: () {},
+              onPick: () {},
+              picker: null,
               onOpen: (_) {},
               onMenu: (_, {required site, required position}) {},
               onReorder: reorderable ? (_, {required to}) {} : null,

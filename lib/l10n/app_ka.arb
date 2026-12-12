@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Shortcuts-ის გახსნა",
   "homeUnsupportedUrl": "მხარდაუჭერელი URL",
   "homeUnsupportedShare": "მხარდაუჭერელი გაზიარება: {reason}",
+  "homeSwitchedToWebspaceToOpen": "გადაირთო „{webspace}“-ზე, რომ {name}-ში გაიხსნას",
+  "sidebarChooseWebspace": "აირჩიეთ ვებსივრცე",
   "homeSwitchedToAllToOpen": "გადაირთო „ყველაზე“, რომ {name}-ში გაიხსნას",
   "homeMoveSiteToArchiveTitle": "საიტის გადატანა არქივში",
   "homeArchivePassphraseHint": "არქივის საიდუმლო ფრაზა",

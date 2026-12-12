@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Buka Shortcuts",
   "homeUnsupportedUrl": "URL tidak disokong",
   "homeUnsupportedShare": "Kongsi tidak disokong: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Bertukar ke {webspace} untuk membuka dalam {name}",
+  "sidebarChooseWebspace": "Pilih webspace",
   "homeSwitchedToAllToOpen": "Bertukar ke Semua untuk membuka dalam {name}",
   "homeMoveSiteToArchiveTitle": "Alihkan tapak ke arkib",
   "homeArchivePassphraseHint": "Frasa laluan arkib",

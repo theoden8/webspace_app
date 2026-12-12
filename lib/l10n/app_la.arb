@@ -618,6 +618,8 @@
   "homeOpenShortcuts": "Shortcuts aperire",
   "homeUnsupportedUrl": "URL non sustenta",
   "homeUnsupportedShare": "Communicatio non sustenta: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Ad {webspace} mutatum ut in {name} aperiretur",
+  "sidebarChooseWebspace": "Elige webspatium",
   "homeSwitchedToAllToOpen": "Ad Omnia mutatum ut in {name} aperiretur",
   "homeMoveSiteToArchiveTitle": "Locum ad tabularium movere",
   "homeArchivePassphraseHint": "Dictum tabularii",

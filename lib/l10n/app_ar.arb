@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "فتح Shortcuts",
   "homeUnsupportedUrl": "عنوان URL غير مدعوم",
   "homeUnsupportedShare": "مشاركة غير مدعومة: {reason}",
+  "homeSwitchedToWebspaceToOpen": "تم التبديل إلى {webspace} لفتحه في {name}",
+  "sidebarChooseWebspace": "اختر مساحة ويب",
   "homeSwitchedToAllToOpen": "تم التبديل إلى الكل لفتحه في {name}",
   "homeMoveSiteToArchiveTitle": "نقل الموقع إلى الأرشيف",
   "homeArchivePassphraseHint": "عبارة مرور الأرشيف",

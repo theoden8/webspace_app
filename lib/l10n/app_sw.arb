@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Fungua Shortcuts",
   "homeUnsupportedUrl": "URL isiyotumika",
   "homeUnsupportedShare": "Ushiriki usiotumika: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Imebadilishwa kwenda {webspace} ili kufungua katika {name}",
+  "sidebarChooseWebspace": "Chagua webspace",
   "homeSwitchedToAllToOpen": "Imebadilishwa kwenda Zote ili kufungua katika {name}",
   "homeMoveSiteToArchiveTitle": "Hamisha tovuti kwenye kumbukumbu",
   "homeArchivePassphraseHint": "Nenosiri la kumbukumbu",

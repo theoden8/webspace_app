@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Buksan ang Shortcuts",
   "homeUnsupportedUrl": "Hindi suportadong URL",
   "homeUnsupportedShare": "Hindi suportadong share: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Lumipat sa {webspace} para buksan sa {name}",
+  "sidebarChooseWebspace": "Pumili ng webspace",
   "homeSwitchedToAllToOpen": "Lumipat sa All para buksan sa {name}",
   "homeMoveSiteToArchiveTitle": "Ilipat ang site sa archive",
   "homeArchivePassphraseHint": "Passphrase ng archive",

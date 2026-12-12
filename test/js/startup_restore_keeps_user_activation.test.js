@@ -8,7 +8,9 @@
 // is null, so the site the user had just opened was quiesced and the app went
 // back home. The decision lives in `StartupRestoreEngine
 // .shouldActivateAfterRestore`; this gate keeps the restore asking it, with the
-// activation version captured before the first await.
+// activation version captured before the first await. Between the guard and
+// the activation nothing is awaited: the list's move to the launched site's
+// webspace (WEBSPACE-021) happens before its own first await, unawaited.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -35,7 +37,7 @@ test('every restore activation asks the engine first', () => {
   for (const call of calls) {
     const before = activate.slice(Math.max(0, call.index - 400), call.index);
     assert.match(before,
-      /if \(StartupRestoreEngine\.shouldActivateAfterRestore\(\s*opensSite: launchAt != null,\s*activatedDuringRestore:\s*_sites\.activationVersion != activationVersionAtRestore,\s*\)\) \{\s*$/,
+      /if \(StartupRestoreEngine\.shouldActivateAfterRestore\(\s*opensSite: launchAt != null,\s*activatedDuringRestore:\s*_sites\.activationVersion != activationVersionAtRestore,\s*\)\) \{\s*(?:if \(launchAt != null\) unawaited\(_host\.revealSite\(launchAt\)\);\s*)?$/,
       `activate(${call[1]}) in restore must be guarded by ` +
       'StartupRestoreEngine.shouldActivateAfterRestore, or a site opened during ' +
       'startup is closed again');

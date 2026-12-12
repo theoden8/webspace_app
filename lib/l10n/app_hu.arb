@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Shortcuts megnyitása",
   "homeUnsupportedUrl": "Nem támogatott URL",
   "homeUnsupportedShare": "Nem támogatott megosztás: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Átváltás a(z) {webspace} webspace-re a(z) {name} megnyitásához",
+  "sidebarChooseWebspace": "Webspace kiválasztása",
   "homeSwitchedToAllToOpen": "Átváltás a Mind nézetre a(z) {name} megnyitásához",
   "homeMoveSiteToArchiveTitle": "Webhely áthelyezése archívumba",
   "homeArchivePassphraseHint": "Archívum jelmondata",
