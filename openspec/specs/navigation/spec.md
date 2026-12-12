@@ -1023,6 +1023,26 @@ decision), [test/page_keyboard_test.dart](../../../test/page_keyboard_test.dart)
 drawer, routes and switches), [test/url_bar_sync_test.dart](../../../test/url_bar_sync_test.dart)
 (the URL bar's edit).
 
+### Requirement: NAV-023 - Find In Page Costs One Answer Per Search
+
+Find in page SHALL search only the text the page renders, never the text of a `<script>`,
+`<style>`, `<noscript>`, `<template>`, `<textarea>` or `<select>`, nor text hidden from
+view. A search SHALL change no node of the page, SHALL stop at 1000 matches, and SHALL
+reach the app as one answer, the count, whatever the number of matches. On Android the
+platform's own finder does this; on iOS, macOS and Linux `lib/js/find_in_page.js` does,
+since the plugin's find there wraps every match in a span and posts one message per
+match, so one letter on a page with large inline scripts posts tens of thousands and the
+OS kills the app.
+
+#### Scenario: One letter on a page full of script text
+
+- **GIVEN** a page whose inline scripts hold thousands of the letter "e"
+- **WHEN** the user types "e" in the find bar
+- **THEN** the count is the matches in the rendered text alone
+- **AND** the page's text nodes are as they were
+
+Test: [test/browser/find_in_page_real_engine.test.js](../../../test/browser/find_in_page_real_engine.test.js).
+
 ## Race Condition Guards
 
 ### Guard: RACE-002 - _backGuard

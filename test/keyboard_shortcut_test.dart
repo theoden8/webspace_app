@@ -626,7 +626,9 @@ void main() {
       webViewCalls.clear();
       await chord(tester, key: LogicalKeyboardKey.escape, holding: const []);
       expect(find.byType(FindToolbar), findsNothing);
-      expect(webViewCalls, contains(#clearMatches));
+      // Off Android the matches are the page script's to clear.
+      expect(webViewCalls,
+          contains(hostIsAndroid ? #clearMatches : #evaluateJavascript));
     });
 
     testWidgets('the back key goes back', (tester) async {

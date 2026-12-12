@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' as inapp;
+import 'package:webspace/services/page_js.dart';
 import 'package:webspace/services/page_shim.dart';
 import 'package:webspace/services/page_zoom_shim.dart';
 import 'package:webspace/services/page_backdrop.dart';
@@ -17,6 +18,21 @@ import 'package:webspace/services/webview.dart';
 import 'package:webspace/services/proxy_binding_engine.dart';
 import 'package:webspace/services/process_route.dart';
 import 'package:webspace/services/webview_proxy.dart' show ProxyManager;
+
+/// A find's matches: the 0-based ordinal of the one shown, and how many.
+typedef FindCount = ({int active, int total});
+
+/// Android finds with Chromium's own finder, which reports through
+/// `onFindResultReceived`. On WebKit the plugin's find posts one message per
+/// match, text in `<script>` included, enough on a large page for the OS to
+/// kill the app; on Linux it has none. There `find_in_page.js` finds.
+bool get _findsByScript => !hostIsAndroid;
+
+FindCount? _findCountOf(Object? reply) => switch (reply) {
+      {'active': final num active, 'total': final num total} =>
+        (active: active.toInt(), total: total.toInt()),
+      _ => null,
+    };
 
 /// A page in a webview's history: its address and the title it had.
 typedef HistoryEntry = ({String url, String? title});
@@ -74,8 +90,10 @@ abstract class WebViewController implements LeavingView {
   /// neutralize WebKit's "unsupported return type" errors and so
   /// always resolves to `null`.
   Future<Object?> evaluateJavascriptReturning(String source);
-  Future<void> findAllAsync({required String find});
-  Future<void> findNext({required bool forward});
+  /// Null where the platform reports matches through `onFindResultReceived`
+  /// (Android) or the webview is gone; else the matches, answered once.
+  Future<FindCount?> findAllAsync({required String find});
+  Future<FindCount?> findNext({required bool forward});
   Future<void> clearMatches();
   Future<void> setOptions({
     required bool javascriptEnabled,
@@ -496,16 +514,35 @@ class PlatformWebViewController implements WebViewController {
   Future<Object?> evaluateJavascriptReturning(String source) =>
       _native(() => _c.evaluateJavascript(source: source));
 
-  @override
-  Future<void> findAllAsync({required String find}) =>
-      _native(() => _c.findAllAsync(find: find));
+  Future<FindCount?> _find(
+      {required String op, String query = '', bool forward = true}) async {
+    final reply = await evaluateJavascriptReturning(PageJs.findInPage
+        .withConfig({'op': op, 'query': query, 'forward': forward}));
+    return _findCountOf(reply);
+  }
 
   @override
-  Future<void> findNext({required bool forward}) =>
-      _native(() => _c.findNext(forward: forward));
+  Future<FindCount?> findAllAsync({required String find}) async {
+    if (_findsByScript) return _find(op: 'search', query: find);
+    await _native(() => _c.findAllAsync(find: find));
+    return null;
+  }
 
   @override
-  Future<void> clearMatches() => _native(_c.clearMatches);
+  Future<FindCount?> findNext({required bool forward}) async {
+    if (_findsByScript) return _find(op: 'next', forward: forward);
+    await _native(() => _c.findNext(forward: forward));
+    return null;
+  }
+
+  @override
+  Future<void> clearMatches() async {
+    if (_findsByScript) {
+      await _find(op: 'clear');
+      return;
+    }
+    await _native(_c.clearMatches);
+  }
 
   @override
   Future<void> setOptions({

@@ -30,6 +30,7 @@ enum PageJs {
   displayMode('display_mode'),
   doNotTrack('do_not_track'),
   expirePageCookies('expire_page_cookies'),
+  findInPage('find_in_page'),
   genericCosmetic('generic_cosmetic'),
   iconLinkWatcher('icon_link_watcher'),
   language('language'),
