@@ -48,9 +48,12 @@ void main() {
         model: WebViewModel(
             initUrl: 'https://example.com/',
             trackingProtectionEnabled: false,
+            clearUrlEnabled: true,
+            dnsBlockEnabled: true,
+            contentBlockEnabled: true,
             javascriptEnabled: false));
     expect(_privacySummary(tester), startsWith('JavaScript off · '),
-        reason: 'the blockers a new site has on must not push it into the '
+        reason: 'the blockers a site turned on must not push it into the '
             'overflow');
   });
 
