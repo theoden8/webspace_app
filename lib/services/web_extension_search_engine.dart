@@ -86,6 +86,7 @@ final class AmoResult {
     required this.recommended,
     required this.asked,
     required this.listing,
+    required this.sourceCode,
   }) : assert(listing.isScheme('https'), 'a listing opens over https'),
        assert(
          icon == null || _isAmoMedia(icon),
@@ -118,6 +119,10 @@ final class AmoResult {
   /// host patterns together; null when its listing names nothing.
   final Set<String>? asked;
   final Uri listing;
+
+  /// The repository its homepage or support link names on a code host,
+  /// where its source can be read; null where neither names one.
+  final Uri? sourceCode;
 
   WebKitFit get fit => webKitFitOf(permissions: asked);
 
@@ -227,7 +232,47 @@ AmoResult? _result(Map<String, Object?> addon) {
     },
     asked: _asked(addon['current_version']),
     listing: _https(addon['url']) ?? Uri.https(_host, '/$_app/addon/$slug/'),
+    sourceCode: [
+      _linkOf(addon['homepage']),
+      _linkOf(addon['support_url']),
+    ].nonNulls.map(repositoryOf).nonNulls.firstOrNull,
   );
+}
+
+/// A host where a project's source is kept, and how deep a repository's
+/// path goes there: an owner and a name, or on GitLab, groups nested to the
+/// `-` that starts a page within it.
+enum CodeHost {
+  github('github.com', nests: false),
+  gitlab('gitlab.com', nests: true),
+  codeberg('codeberg.org', nests: false),
+  bitbucket('bitbucket.org', nests: false),
+  sourcehut('git.sr.ht', nests: false);
+
+  const CodeHost(this.host, {required this.nests});
+
+  final String host;
+  final bool nests;
+}
+
+/// [repository] as a page names it: its host and path, `github.com/a/b`.
+String repositoryLabel(Uri repository) =>
+    '${repository.host}${repository.path}';
+
+/// The repository [link] is in or on, as `https://<host>/<owner>/<name>`,
+/// where its host is a [CodeHost] and its path names one; null otherwise.
+Uri? repositoryOf(Uri link) {
+  if (!link.isScheme('https')) return null;
+  final code = CodeHost.values
+      .where((c) => c.host == link.host.toLowerCase())
+      .firstOrNull;
+  if (code == null) return null;
+  final segments = link.pathSegments.where((s) => s.isNotEmpty).toList();
+  final path = code.nests
+      ? segments.takeWhile((s) => s != '-').toList()
+      : segments.take(2).toList();
+  if (path.length < 2) return null;
+  return Uri.https(code.host, '/${path.join('/')}');
 }
 
 /// The largest icon [addon] names on addons.mozilla.org, up to 128 pixels.

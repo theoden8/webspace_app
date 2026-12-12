@@ -6202,6 +6202,10 @@
   "@extensionsSupport": {
     "description": "Row on a browser extension's page that opens where its developer answers questions."
   },
+  "extensionsSourceCode": "Source code",
+  "@extensionsSourceCode": {
+    "description": "Row on a browser extension's page, and the tooltip of a small label on each search result, that opens the repository on a code host (such as GitHub) where the extension's source code is kept."
+  },
   "extensionsOpenListing": "Open on addons.mozilla.org",
   "@extensionsOpenListing": {
     "description": "Button on a browser extension's page that opens its listing on addons.mozilla.org, Firefox's add-on site, in the browser. Keep addons.mozilla.org as it is."

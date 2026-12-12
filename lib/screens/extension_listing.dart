@@ -31,7 +31,12 @@ class ListingImages {
 /// An extension's icon from its listing, or the generic one while it loads
 /// or where it has none.
 class ListingIcon extends StatelessWidget {
-  const ListingIcon(this.url, {super.key, required this.images, required this.size});
+  const ListingIcon(
+    this.url, {
+    super.key,
+    required this.images,
+    required this.size,
+  });
 
   final Uri? url;
   final ListingImages images;
@@ -125,7 +130,10 @@ class ListingChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final (Color background, Color foreground) = switch (tone) {
-      ChipTone.works => (scheme.secondaryContainer, scheme.onSecondaryContainer),
+      ChipTone.works => (
+        scheme.secondaryContainer,
+        scheme.onSecondaryContainer,
+      ),
       ChipTone.partly => (
         scheme.warning.withValues(alpha: .18),
         scheme.onSurface,
@@ -152,9 +160,7 @@ class ListingChip extends StatelessWidget {
             Icon(
               icon,
               size: IconSizes.inline,
-              color: tone == ChipTone.partly
-                  ? scheme.warning
-                  : foreground,
+              color: tone == ChipTone.partly ? scheme.warning : foreground,
             ),
             const SizedBox(width: Spacing.xs),
             Flexible(
@@ -174,6 +180,29 @@ class ListingChip extends StatelessWidget {
 }
 
 enum ChipTone { works, partly, recommended, plain }
+
+/// Where [result] is listed, and where its source is kept when its listing
+/// names a repository on a code host, which opens it.
+List<Widget> sourceChips(AmoResult result, {required AppLocalizations loc}) => [
+  ListingChip(
+    icon: Icons.storefront_outlined,
+    label: Localized.verbatim(result.listing.host),
+    tone: ChipTone.plain,
+  ),
+  if (result.sourceCode case final code?)
+    Tooltip(
+      message: loc.extensionsSourceCode,
+      child: InkWell(
+        onTap: () =>
+            unawaited(launchUrl(code, mode: LaunchMode.externalApplication)),
+        child: ListingChip(
+          icon: Icons.code,
+          label: Localized.verbatim(repositoryLabel(code)),
+          tone: ChipTone.plain,
+        ),
+      ),
+    ),
+];
 
 /// An extension's page before it is added (WEBEXT-019): what its listing
 /// says, how it runs here and on which of the user's sites, and the button
@@ -200,6 +229,7 @@ class _ExtensionListingScreenState extends State<ExtensionListingScreen> {
   AmoListing? _listing;
   Localized? _failure;
   bool _wholeDescription = false;
+  bool _everyHost = false;
 
   @override
   void initState() {
@@ -281,8 +311,6 @@ class _ExtensionListingScreenState extends State<ExtensionListingScreen> {
             ),
           ),
           _FitCard(result: result),
-          SettingsSection(loc.extensionsOnYourSites),
-          ..._sitesRows(reach, loc: loc),
           if (listing == null && failure == null)
             Semantics(
               label: loc.extensionsReading,
@@ -309,9 +337,8 @@ class _ExtensionListingScreenState extends State<ExtensionListingScreen> {
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton(
-                  onPressed: () => setState(
-                    () => _wholeDescription = !_wholeDescription,
-                  ),
+                  onPressed: () =>
+                      setState(() => _wholeDescription = !_wholeDescription),
                   child: Text(
                     _wholeDescription
                         ? loc.extensionsShowLess
@@ -321,6 +348,8 @@ class _ExtensionListingScreenState extends State<ExtensionListingScreen> {
               ),
             ],
           ],
+          SettingsSection(loc.extensionsOnYourSites),
+          ..._sitesRows(reach, loc: loc),
           SettingsSection(loc.extensionsAsksSection),
           ..._asksRows(result, loc: loc),
           if (listing != null) ...[
@@ -358,13 +387,27 @@ class _ExtensionListingScreenState extends State<ExtensionListingScreen> {
         subtitle: Text(loc.extensionsCanRunHere),
         trailing: const Icon(Icons.check),
       ),
-    for (final host in reach.unclaimed)
+    for (final host in reach.unclaimed.take(
+      _everyHost ? reach.unclaimed.length : _hostsShown,
+    ))
       ListTile(
         leading: const Icon(Icons.public_off_outlined),
         title: Text(Localized.verbatim(host)),
         subtitle: Text(loc.extensionsNoSiteClaims),
       ),
+    if (reach.unclaimed.length > _hostsShown)
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton(
+          onPressed: () => setState(() => _everyHost = !_everyHost),
+          child: Text(
+            _everyHost ? loc.extensionsShowLess : loc.extensionsShowMore,
+          ),
+        ),
+      ),
   ];
+
+  static const _hostsShown = 3;
 
   List<Widget> _asksRows(AmoResult result, {required AppLocalizations loc}) {
     final hosts = result.hosts;
@@ -378,7 +421,10 @@ class _ExtensionListingScreenState extends State<ExtensionListingScreen> {
     ];
   }
 
-  List<Widget> _detailRows(AmoListing listing, {required AppLocalizations loc}) {
+  List<Widget> _detailRows(
+    AmoListing listing, {
+    required AppLocalizations loc,
+  }) {
     final dates = MaterialLocalizations.of(context);
     return [
       if (listing.version case final version?)
@@ -391,7 +437,15 @@ class _ExtensionListingScreenState extends State<ExtensionListingScreen> {
         ),
       if (listing.licence case final licence?)
         ListTile(title: Text(loc.extensionsLicence(licence))),
-      if (listing.homepage case final url?)
+      if (listing.result.sourceCode case final code?)
+        ListTile(
+          leading: const Icon(Icons.code),
+          title: Text(loc.extensionsSourceCode),
+          subtitle: Text(Localized.verbatim(repositoryLabel(code))),
+          onTap: () => unawaited(_open(code)),
+        ),
+      if (listing.homepage case final url?
+          when repositoryOf(url) != listing.result.sourceCode)
         ListTile(
           leading: const Icon(Icons.home_outlined),
           title: Text(loc.extensionsHomepage),
@@ -450,15 +504,22 @@ class _Header extends StatelessWidget {
                       color: theme.colorScheme.accentText,
                     ),
                   ),
-                if (result.recommended)
-                  Padding(
-                    padding: const EdgeInsets.only(top: Spacing.sm),
-                    child: ListingChip(
-                      icon: Icons.verified_outlined,
-                      label: loc.extensionsRecommendedBadge,
-                      tone: ChipTone.recommended,
-                    ),
+                Padding(
+                  padding: const EdgeInsets.only(top: Spacing.sm),
+                  child: Wrap(
+                    spacing: Spacing.xs,
+                    runSpacing: Spacing.xs,
+                    children: [
+                      if (result.recommended)
+                        ListingChip(
+                          icon: Icons.verified_outlined,
+                          label: loc.extensionsRecommendedBadge,
+                          tone: ChipTone.recommended,
+                        ),
+                      ...sourceChips(result, loc: loc),
+                    ],
                   ),
+                ),
               ],
             ),
           ),
@@ -505,12 +566,17 @@ class _Stats extends StatelessWidget {
       if (result.users case final users?)
         (
           Text(
-            Localized.verbatim(NumberFormat.compact(locale: locale).format(users)),
+            Localized.verbatim(
+              NumberFormat.compact(locale: locale).format(users),
+            ),
           ),
           loc.extensionsUsersADay,
         ),
       if (size case final bytes?)
-        (Text(Localized.verbatim(formatByteSize(bytes))), loc.extensionsSizeCaption),
+        (
+          Text(Localized.verbatim(formatByteSize(bytes))),
+          loc.extensionsSizeCaption,
+        ),
     ];
     if (columns.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
@@ -556,34 +622,33 @@ class _FitCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final (IconData icon, Color color, Localized title, Localized body) =
-        switch (result.fit) {
-          WebKitFit.works => (
-            Icons.check_circle_outline,
-            theme.colorScheme.secondary,
-            loc.extensionsFitWorksHere,
-            loc.extensionsFitWorksBody,
-          ),
-          WebKitFit.partly => (
-            Icons.warning_amber_outlined,
-            theme.colorScheme.warning,
-            loc.extensionsFitPartly,
-            loc.extensionsNotGiven(result.refused.join(', ')),
-          ),
-          WebKitFit.unknown => (
-            Icons.help_outline,
-            theme.colorScheme.onSurfaceVariant,
-            loc.extensionsFitUnknown,
-            loc.extensionsFitUnknownBody,
-          ),
-        };
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Spacing.lg,
-        Spacing.lg,
-        Spacing.lg,
-        0,
+    final (
+      IconData icon,
+      Color color,
+      Localized title,
+      Localized body,
+    ) = switch (result.fit) {
+      WebKitFit.works => (
+        Icons.check_circle_outline,
+        theme.colorScheme.secondary,
+        loc.extensionsFitWorksHere,
+        loc.extensionsFitWorksBody,
       ),
+      WebKitFit.partly => (
+        Icons.warning_amber_outlined,
+        theme.colorScheme.warning,
+        loc.extensionsFitPartly,
+        loc.extensionsNotGiven(result.refused.join(', ')),
+      ),
+      WebKitFit.unknown => (
+        Icons.help_outline,
+        theme.colorScheme.onSurfaceVariant,
+        loc.extensionsFitUnknown,
+        loc.extensionsFitUnknownBody,
+      ),
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Spacing.lg, Spacing.lg, Spacing.lg, 0),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: color.withValues(alpha: .12),
@@ -650,7 +715,9 @@ class _Screenshots extends StatelessWidget {
                     errorBuilder: (_, _, _) => const SizedBox.shrink(),
                   ),
                   null => ColoredBox(
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
                   ),
                 },
               ),

@@ -62,8 +62,10 @@ class AppExtensionsScreen extends StatefulWidget {
 
 class _AppExtensionsScreenState extends State<AppExtensionsScreen> {
   final _guard = ReentryGuard();
+  final _checkGuard = ReentryGuard();
   final _searchText = TextEditingController();
   bool _reading = false;
+  bool _checking = false;
 
   WebExtensionLibrary get _library => WebExtensionLibrary.instance;
 
@@ -82,11 +84,13 @@ class _AppExtensionsScreenState extends State<AppExtensionsScreen> {
   }
 
   /// Reads every extension's source now, as the user asked (WEBEXT-018).
+  /// It holds a guard of its own, so a search, a link or a file can be
+  /// added while it reads, as while the daily check reads.
   Future<void> _checkNow() async {
-    await _guard.run(() async {
+    await _checkGuard.run(() async {
       final loc = AppLocalizations.of(context);
       final messenger = ScaffoldMessenger.of(context);
-      setState(() => _reading = true);
+      setState(() => _checking = true);
       try {
         final (:updates, :unreachable) = await _library.checkUpdates(
           now: DateTime.now(),
@@ -99,7 +103,7 @@ class _AppExtensionsScreenState extends State<AppExtensionsScreen> {
           ], by: Joined.lines),
         );
       } finally {
-        if (mounted) setState(() => _reading = false);
+        if (mounted) setState(() => _checking = false);
       }
     });
   }
@@ -125,10 +129,8 @@ class _AppExtensionsScreenState extends State<AppExtensionsScreen> {
       final source = await Navigator.push<ExtensionSource>(
         context,
         MaterialPageRoute(
-          builder: (_) => ExtensionSearchScreen(
-            query: query.trim(),
-            sites: widget.sites,
-          ),
+          builder: (_) =>
+              ExtensionSearchScreen(query: query.trim(), sites: widget.sites),
         ),
       );
       if (source == null || !mounted) return;
@@ -342,7 +344,7 @@ class _AppExtensionsScreenState extends State<AppExtensionsScreen> {
                 hint: loc.extensionsAutoUpdateHint,
                 control: const PrefToggle(AppPref.webExtensionsAutoUpdate),
               ),
-            if (_reading)
+            if (_reading || _checking)
               Semantics(
                 label: loc.extensionsReading,
                 child: const LinearProgressIndicator(),
@@ -356,7 +358,7 @@ class _AppExtensionsScreenState extends State<AppExtensionsScreen> {
                 hint: null,
                 control: Trailing(
                   const Icon(Icons.refresh),
-                  onTap: _reading ? null : () => unawaited(_checkNow()),
+                  onTap: _checking ? null : () => unawaited(_checkNow()),
                 ),
               ),
             for (final (:entry, folder: _) in _library.installed.value)
