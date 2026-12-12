@@ -475,7 +475,7 @@ void main() {
     Act.of([
       _loaded.becomes(Expr.constant<Iterable<int>, _World>([3])),
       counted.becomes(
-        Expr.handPaired(
+        Expr.op(
           _Pairs.counted,
           tla: 'Cardinality(loaded)',
           run: (c) => _loaded.value.run(c).length,
@@ -595,7 +595,7 @@ void _definitions() {
   });
 
   test('a record\'s part reads the field the model names', () {
-    final marker = Expr.handPaired<({int t, int v}), _World>(
+    final marker = Expr.op<({int t, int v}), _World>(
       _Pairs.marker,
       tla: 'marker',
       run: (_) => (t: 2, v: 7),
@@ -738,7 +738,7 @@ void _definitions() {
             writes: [_loaded.becomes(Expr.constant<Set<int>, _World>({}, tla: '{}'))],
             reads: [
               got.becomes(
-                Expr.handPaired(
+                Expr.op(
                   _Pairs.sitePlusOne,
                   tla: 'fl[f].site + 1',
                   run: (c) => site.of(c) + 1,
