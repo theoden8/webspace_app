@@ -1273,6 +1273,7 @@
   "extensionsLicence": "లైసెన్స్: {licence}",
   "extensionsHomepage": "హోమ్‌పేజీ",
   "extensionsSupport": "మద్దతు",
+  "extensionsSourceCode": "సోర్స్ కోడ్",
   "extensionsOpenListing": "addons.mozilla.orgలో తెరువు",
   "extensionsSearchMore": "మరిన్ని ఫలితాలు",
   "extensionsSearchUsers": "{count, plural, =1{{users} వినియోగదారు} other{{users} వినియోగదారులు}}",

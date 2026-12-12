@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Ceadúnas: {licence}",
   "extensionsHomepage": "Leathanach baile",
   "extensionsSupport": "Tacaíocht",
+  "extensionsSourceCode": "Cód foinseach",
   "extensionsOpenListing": "Oscail ar addons.mozilla.org",
   "extensionsSearchMore": "Tuilleadh torthaí",
   "extensionsSearchUsers": "{count, plural, =1{{users} úsáideoir} other{{users} úsáideoir}}",

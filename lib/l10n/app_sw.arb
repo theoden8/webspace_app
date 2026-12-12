@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Leseni: {licence}",
   "extensionsHomepage": "Ukurasa wa nyumbani",
   "extensionsSupport": "Usaidizi",
+  "extensionsSourceCode": "Msimbo chanzo",
   "extensionsOpenListing": "Fungua kwenye addons.mozilla.org",
   "extensionsSearchMore": "Matokeo zaidi",
   "extensionsSearchUsers": "{count, plural, =1{mtumiaji {users}} other{watumiaji {users}}}",

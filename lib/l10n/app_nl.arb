@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Licentie: {licence}",
   "extensionsHomepage": "Website",
   "extensionsSupport": "Ondersteuning",
+  "extensionsSourceCode": "Broncode",
   "extensionsOpenListing": "Openen op addons.mozilla.org",
   "extensionsSearchMore": "Meer resultaten",
   "extensionsSearchUsers": "{count, plural, =1{{users} gebruiker} other{{users} gebruikers}}",

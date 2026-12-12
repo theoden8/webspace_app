@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Licență: {licence}",
   "extensionsHomepage": "Pagina principală",
   "extensionsSupport": "Asistență",
+  "extensionsSourceCode": "Cod sursă",
   "extensionsOpenListing": "Deschide pe addons.mozilla.org",
   "extensionsSearchMore": "Mai multe rezultate",
   "extensionsSearchUsers": "{count, plural, =1{{users} utilizator} few{{users} utilizatori} other{{users} de utilizatori}}",

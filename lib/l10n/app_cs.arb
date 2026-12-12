@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Licence: {licence}",
   "extensionsHomepage": "Domovská stránka",
   "extensionsSupport": "Podpora",
+  "extensionsSourceCode": "Zdrojový kód",
   "extensionsOpenListing": "Otevřít na addons.mozilla.org",
   "extensionsSearchMore": "Další výsledky",
   "extensionsSearchUsers": "{count, plural, =1{{users} uživatel} few{{users} uživatelé} other{{users} uživatelů}}",

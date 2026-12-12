@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Lisans: {licence}",
   "extensionsHomepage": "Ana sayfa",
   "extensionsSupport": "Destek",
+  "extensionsSourceCode": "Kaynak kodu",
   "extensionsOpenListing": "addons.mozilla.org'da aç",
   "extensionsSearchMore": "Daha fazla sonuç",
   "extensionsSearchUsers": "{count, plural, =1{{users} kullanıcı} other{{users} kullanıcı}}",

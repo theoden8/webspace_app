@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Licens: {licence}",
   "extensionsHomepage": "Hjemmeside",
   "extensionsSupport": "Support",
+  "extensionsSourceCode": "Kildekode",
   "extensionsOpenListing": "Åbn på addons.mozilla.org",
   "extensionsSearchMore": "Flere resultater",
   "extensionsSearchUsers": "{count, plural, =1{{users} bruger} other{{users} brugere}}",

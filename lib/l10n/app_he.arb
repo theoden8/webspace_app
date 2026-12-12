@@ -1273,6 +1273,7 @@
   "extensionsLicence": "רישיון: {licence}",
   "extensionsHomepage": "דף הבית",
   "extensionsSupport": "תמיכה",
+  "extensionsSourceCode": "קוד מקור",
   "extensionsOpenListing": "פתיחה ב-addons.mozilla.org",
   "extensionsSearchMore": "תוצאות נוספות",
   "extensionsSearchUsers": "{count, plural, =1{משתמש אחד} other{{users} משתמשים}}",

@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Ліцензія: {licence}",
   "extensionsHomepage": "Домашня сторінка",
   "extensionsSupport": "Підтримка",
+  "extensionsSourceCode": "Вихідний код",
   "extensionsOpenListing": "Відкрити на addons.mozilla.org",
   "extensionsSearchMore": "Більше результатів",
   "extensionsSearchUsers": "{count, plural, =1{{users} користувач} few{{users} користувачі} many{{users} користувачів} other{{users} користувача}}",

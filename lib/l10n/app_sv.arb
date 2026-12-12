@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Licens: {licence}",
   "extensionsHomepage": "Hemsida",
   "extensionsSupport": "Support",
+  "extensionsSourceCode": "Källkod",
   "extensionsOpenListing": "Öppna på addons.mozilla.org",
   "extensionsSearchMore": "Fler resultat",
   "extensionsSearchUsers": "{count, plural, =1{{users} användare} other{{users} användare}}",

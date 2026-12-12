@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Licencija: {licence}",
   "extensionsHomepage": "Pagrindinis puslapis",
   "extensionsSupport": "Pagalba",
+  "extensionsSourceCode": "Pirminis kodas",
   "extensionsOpenListing": "Atidaryti svetainėje addons.mozilla.org",
   "extensionsSearchMore": "Daugiau rezultatų",
   "extensionsSearchUsers": "{count, plural, =1{{users} naudotojas} few{{users} naudotojai} other{{users} naudotojų}}",

@@ -1273,6 +1273,7 @@
   "extensionsLicence": "इजाजतपत्र: {licence}",
   "extensionsHomepage": "गृहपृष्ठ",
   "extensionsSupport": "सहयोग",
+  "extensionsSourceCode": "स्रोत कोड",
   "extensionsOpenListing": "addons.mozilla.org मा खोल्नुहोस्",
   "extensionsSearchMore": "थप नतिजाहरू",
   "extensionsSearchUsers": "{count, plural, =1{{users} प्रयोगकर्ता} other{{users} प्रयोगकर्ता}}",

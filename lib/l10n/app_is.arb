@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Leyfi: {licence}",
   "extensionsHomepage": "Heimasíða",
   "extensionsSupport": "Aðstoð",
+  "extensionsSourceCode": "Frumkóði",
   "extensionsOpenListing": "Opna á addons.mozilla.org",
   "extensionsSearchMore": "Fleiri niðurstöður",
   "extensionsSearchUsers": "{count, plural, =1{{users} notandi} other{{users} notendur}}",

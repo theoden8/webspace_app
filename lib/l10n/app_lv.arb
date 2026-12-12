@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Licence: {licence}",
   "extensionsHomepage": "Mājaslapa",
   "extensionsSupport": "Atbalsts",
+  "extensionsSourceCode": "Pirmkods",
   "extensionsOpenListing": "Atvērt addons.mozilla.org",
   "extensionsSearchMore": "Vairāk rezultātu",
   "extensionsSearchUsers": "{count, plural, =1{{users} lietotājs} other{{users} lietotāji}}",

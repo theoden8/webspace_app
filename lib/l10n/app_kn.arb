@@ -1273,6 +1273,7 @@
   "extensionsLicence": "ಪರವಾನಗಿ: {licence}",
   "extensionsHomepage": "ಮುಖಪುಟ",
   "extensionsSupport": "ಬೆಂಬಲ",
+  "extensionsSourceCode": "ಮೂಲ ಕೋಡ್",
   "extensionsOpenListing": "addons.mozilla.org ನಲ್ಲಿ ತೆರೆಯಿರಿ",
   "extensionsSearchMore": "ಇನ್ನಷ್ಟು ಫಲಿತಾಂಶಗಳು",
   "extensionsSearchUsers": "{count, plural, =1{{users} ಬಳಕೆದಾರ} other{{users} ಬಳಕೆದಾರರು}}",

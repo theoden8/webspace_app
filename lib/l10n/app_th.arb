@@ -1273,6 +1273,7 @@
   "extensionsLicence": "สัญญาอนุญาต: {licence}",
   "extensionsHomepage": "หน้าแรก",
   "extensionsSupport": "การสนับสนุน",
+  "extensionsSourceCode": "ซอร์สโค้ด",
   "extensionsOpenListing": "เปิดใน addons.mozilla.org",
   "extensionsSearchMore": "ผลลัพธ์เพิ่มเติม",
   "extensionsSearchUsers": "{count, plural, =1{ผู้ใช้ {users} คน} other{ผู้ใช้ {users} คน}}",
