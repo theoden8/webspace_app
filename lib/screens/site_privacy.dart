@@ -29,10 +29,10 @@ import 'package:webspace/widgets/dirty_guard.dart' show ValueSet;
 /// comparison, which is how unsaved edits got dropped (BUG-006).
 typedef PrivacyChoices = ({
   bool trackingProtectionEnabled,
-  bool clearUrlEnabled,
-  bool dnsBlockEnabled,
+  Scoped<bool> clearUrls,
+  Scoped<bool> dnsBlock,
   Scoped<int> dnsBlockLevel,
-  bool contentBlockEnabled,
+  Scoped<bool> contentBlock,
   /// Filter list ids this site opts out of.
   ValueSet<FilterListId> disabledFilterLists,
   bool localCdnEnabled,
@@ -50,10 +50,10 @@ typedef PrivacyChoices = ({
 extension SitePrivacyChoices on WebViewModel {
   PrivacyChoices get privacyChoices => (
         trackingProtectionEnabled: trackingProtectionEnabled,
-        clearUrlEnabled: clearUrlEnabled,
-        dnsBlockEnabled: dnsBlockEnabled,
+        clearUrls: Scoped.fromStored(clearUrlEnabled),
+        dnsBlock: Scoped.fromStored(dnsBlockEnabled),
         dnsBlockLevel: Scoped.fromStored(dnsBlockLevel),
-        contentBlockEnabled: contentBlockEnabled,
+        contentBlock: Scoped.fromStored(contentBlockEnabled),
         disabledFilterLists: ValueSet(disabledFilterLists),
         localCdnEnabled: localCdnEnabled,
         thirdPartyCookiesEnabled: thirdPartyCookiesEnabled,
@@ -70,10 +70,10 @@ extension SitePrivacyChoices on WebViewModel {
   set privacyChoices(PrivacyChoices c) {
     final (
       :trackingProtectionEnabled,
-      :clearUrlEnabled,
-      :dnsBlockEnabled,
+      :clearUrls,
+      :dnsBlock,
       :dnsBlockLevel,
-      :contentBlockEnabled,
+      :contentBlock,
       :disabledFilterLists,
       :localCdnEnabled,
       :thirdPartyCookiesEnabled,
@@ -85,10 +85,10 @@ extension SitePrivacyChoices on WebViewModel {
       :javascriptEnabled,
     ) = c;
     this.trackingProtectionEnabled = trackingProtectionEnabled;
-    this.clearUrlEnabled = clearUrlEnabled;
-    this.dnsBlockEnabled = dnsBlockEnabled;
+    clearUrlEnabled = clearUrls.stored;
+    dnsBlockEnabled = dnsBlock.stored;
     this.dnsBlockLevel = dnsBlockLevel.stored;
-    this.contentBlockEnabled = contentBlockEnabled;
+    contentBlockEnabled = contentBlock.stored;
     this.disabledFilterLists = {...disabledFilterLists.items};
     this.localCdnEnabled = localCdnEnabled;
     this.thirdPartyCookiesEnabled = thirdPartyCookiesEnabled;
@@ -105,10 +105,10 @@ extension PrivacyChoicesEdit on PrivacyChoices {
   /// These choices with the given ones replaced.
   PrivacyChoices copyWith({
     bool? trackingProtectionEnabled,
-    bool? clearUrlEnabled,
-    bool? dnsBlockEnabled,
+    Scoped<bool>? clearUrls,
+    Scoped<bool>? dnsBlock,
     Scoped<int>? dnsBlockLevel,
-    bool? contentBlockEnabled,
+    Scoped<bool>? contentBlock,
     ValueSet<FilterListId>? disabledFilterLists,
     bool? localCdnEnabled,
     bool? thirdPartyCookiesEnabled,
@@ -122,10 +122,10 @@ extension PrivacyChoicesEdit on PrivacyChoices {
       (
         trackingProtectionEnabled:
             trackingProtectionEnabled ?? this.trackingProtectionEnabled,
-        clearUrlEnabled: clearUrlEnabled ?? this.clearUrlEnabled,
-        dnsBlockEnabled: dnsBlockEnabled ?? this.dnsBlockEnabled,
+        clearUrls: clearUrls ?? this.clearUrls,
+        dnsBlock: dnsBlock ?? this.dnsBlock,
         dnsBlockLevel: dnsBlockLevel ?? this.dnsBlockLevel,
-        contentBlockEnabled: contentBlockEnabled ?? this.contentBlockEnabled,
+        contentBlock: contentBlock ?? this.contentBlock,
         disabledFilterLists: disabledFilterLists ?? this.disabledFilterLists,
         localCdnEnabled: localCdnEnabled ?? this.localCdnEnabled,
         thirdPartyCookiesEnabled:
@@ -156,13 +156,12 @@ class SitePrivacyValues {
       force.resolve(
           stored: stored, trackingProtection: choices.trackingProtectionEnabled);
 
-  bool get effectiveClearUrl => _forced(TrackingProtectionForce.clearUrls,
-      stored: choices.clearUrlEnabled);
-  bool get effectiveDnsBlock => _forced(TrackingProtectionForce.dnsBlock,
-      stored: choices.dnsBlockEnabled);
-  bool get effectiveContentBlock =>
-      _forced(TrackingProtectionForce.contentBlock,
-          stored: choices.contentBlockEnabled);
+  bool _following(Scoped<bool> choice) => resolveFollowingTrackingProtection(
+      choice: choice, trackingProtection: choices.trackingProtectionEnabled);
+
+  bool get effectiveClearUrl => _following(choices.clearUrls);
+  bool get effectiveDnsBlock => _following(choices.dnsBlock);
+  bool get effectiveContentBlock => _following(choices.contentBlock);
   bool get effectiveLocalCdn => ArchiveFold.localCdn(
       stored: _forced(TrackingProtectionForce.localCdn,
           stored: choices.localCdnEnabled),
@@ -172,9 +171,7 @@ class SitePrivacyValues {
           stored: choices.thirdPartyCookiesEnabled);
   bool get effectiveHttpsUpgrade => _forced(TrackingProtectionForce.httpsUpgrade,
       stored: choices.httpsUpgrade.resolve(AppPref.httpsUpgradeEnabled.value));
-  bool get effectiveLockdownMode => resolveLockdownMode(
-      choice: choices.lockdownMode,
-      trackingProtection: choices.trackingProtectionEnabled);
+  bool get effectiveLockdownMode => _following(choices.lockdownMode);
   bool get effectiveIncognito =>
       ArchiveFold.incognito(stored: choices.incognito, archived: archived);
 
@@ -190,8 +187,8 @@ class SitePrivacyValues {
 }
 
 /// Per-site privacy screen: the tracking-protection umbrella, the settings it
-/// forces, the storage posture that decides what survives a session, and
-/// whether the site's pages run JavaScript at all.
+/// turns on or holds, the storage posture that decides what survives a
+/// session, and whether the site's pages run JavaScript at all.
 class SitePrivacyScreen extends StatefulWidget {
   const SitePrivacyScreen({
     super.key,
@@ -249,12 +246,17 @@ class _SitePrivacyScreenState extends State<SitePrivacyScreen>
   Widget _trackingProtectionCard(AppLocalizations loc) {
     final scheme = Theme.of(context).colorScheme;
     final on = _choices.trackingProtectionEnabled;
-    List<String> missing() => [
-          if (!DnsBlockService.instance.hasBlocklist)
-            loc.siteSettingsDnsBlocklist,
-          if (!ContentBlockerService.instance.hasRules)
-            loc.siteSettingsContentBlocker,
-        ];
+    // The blockers the umbrella would run with no data to act on.
+    List<String> missing({required bool umbrella}) {
+      final v = _values.withChoices(
+          _choices.copyWith(trackingProtectionEnabled: umbrella));
+      return [
+        if (v.effectiveDnsBlock && !DnsBlockService.instance.hasBlocklist)
+          loc.siteSettingsDnsBlocklist,
+        if (v.effectiveContentBlock && !ContentBlockerService.instance.hasRules)
+          loc.siteSettingsContentBlocker,
+      ];
+    }
     return Card(
       margin: const EdgeInsets.fromLTRB(12, 4, 12, 4),
       color: on ? scheme.secondaryContainer : null,
@@ -267,13 +269,13 @@ class _SitePrivacyScreenState extends State<SitePrivacyScreen>
           loc.siteSettingsTrackingProtection,
           hint: loc.siteSettingsTrackingProtectionHint,
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-          warn: on && missing().isNotEmpty,
+          warn: on && missing(umbrella: on).isNotEmpty,
         ),
         subtitle: Text(loc.siteSettingsTrackingProtectionSubtitle,
             style: const TextStyle(fontSize: 12.5)),
         value: on,
         onChanged: (value) {
-          final unconfigured = missing();
+          final unconfigured = missing(umbrella: value);
           if (value && unconfigured.isNotEmpty) {
             _warnNotConfigured(unconfigured.join(', '));
           }
@@ -294,11 +296,20 @@ class _SitePrivacyScreenState extends State<SitePrivacyScreen>
       subtitle: ready
           ? Localized.verbatim(dnsBlockLevelNames[_effectiveDnsLevel])
           : loc.siteSettingsNotConfigured,
-      lock: _umbrella(TrackingProtectionForce.dnsBlock),
-      control: Toggle(value: _values.effectiveDnsBlock, onChanged: (value) {
-        if (value && !ready) _warnNotConfigured(loc.siteSettingsDnsBlocklist);
-        _update(_choices.copyWith(dnsBlockEnabled: value));
-      }),
+      control: ScopedToggle(
+        value: _values.effectiveDnsBlock,
+        choice: _choices.dnsBlock,
+        source: FollowSource.trackingProtection,
+        onChoice: (choice) {
+          final next = _choices.copyWith(dnsBlock: choice);
+          if (!ready &&
+              !_values.effectiveDnsBlock &&
+              _values.withChoices(next).effectiveDnsBlock) {
+            _warnNotConfigured(loc.siteSettingsDnsBlocklist);
+          }
+          _update(next);
+        },
+      ),
     );
   }
 
@@ -312,11 +323,20 @@ class _SitePrivacyScreenState extends State<SitePrivacyScreen>
           ? loc.siteSettingsContentBlockerRuleCount(
               ContentBlockerService.instance.totalRuleCount)
           : loc.siteSettingsNotConfigured,
-      lock: _umbrella(TrackingProtectionForce.contentBlock),
-      control: Toggle(value: _values.effectiveContentBlock, onChanged: (value) {
-        if (value && !ready) _warnNotConfigured(loc.siteSettingsContentBlocker);
-        _update(_choices.copyWith(contentBlockEnabled: value));
-      }),
+      control: ScopedToggle(
+        value: _values.effectiveContentBlock,
+        choice: _choices.contentBlock,
+        source: FollowSource.trackingProtection,
+        onChoice: (choice) {
+          final next = _choices.copyWith(contentBlock: choice);
+          if (!ready &&
+              !_values.effectiveContentBlock &&
+              _values.withChoices(next).effectiveContentBlock) {
+            _warnNotConfigured(loc.siteSettingsContentBlocker);
+          }
+          _update(next);
+        },
+      ),
     );
   }
 
@@ -545,9 +565,13 @@ class _SitePrivacyScreenState extends State<SitePrivacyScreen>
             title: loc.siteSettingsClearUrls,
             hint: loc.siteSettingsClearUrlsHint,
             subtitle: loc.siteSettingsClearUrlsSubtitle,
-            lock: _umbrella(TrackingProtectionForce.clearUrls),
-            control: Toggle(value: _values.effectiveClearUrl,
-                onChanged: (value) => _update(_choices.copyWith(clearUrlEnabled: value))),
+            control: ScopedToggle(
+              value: _values.effectiveClearUrl,
+              choice: _choices.clearUrls,
+              source: FollowSource.trackingProtection,
+              onChoice: (choice) =>
+                  _update(_choices.copyWith(clearUrls: choice)),
+            ),
           ),
           _dnsBlocklist(loc),
           if (_values.effectiveDnsBlock && DnsBlockService.instance.hasBlocklist)

@@ -19,10 +19,10 @@ import 'helpers/localized.dart';
 SitePrivacyValues _values({
   bool archived = false,
   bool trackingProtection = false,
-  bool clearUrl = false,
-  bool dnsBlock = false,
+  Scoped<bool> clearUrls = const FollowApp(),
+  Scoped<bool> dnsBlock = const FollowApp(),
   int? dnsBlockLevel,
-  bool contentBlock = false,
+  Scoped<bool> contentBlock = const FollowApp(),
   bool localCdn = false,
   bool thirdPartyCookies = false,
   Scoped<bool> httpsUpgrade = const FollowApp(),
@@ -36,10 +36,10 @@ SitePrivacyValues _values({
       archived: archived,
       choices: (
         trackingProtectionEnabled: trackingProtection,
-        clearUrlEnabled: clearUrl,
-        dnsBlockEnabled: dnsBlock,
+        clearUrls: clearUrls,
+        dnsBlock: dnsBlock,
         dnsBlockLevel: Scoped.fromStored(dnsBlockLevel),
-        contentBlockEnabled: contentBlock,
+        contentBlock: contentBlock,
         disabledFilterLists: ValueSet(const <FilterListId>{}),
         localCdnEnabled: localCdn,
         thirdPartyCookiesEnabled: thirdPartyCookies,
@@ -88,14 +88,58 @@ SwitchListTile _switchTitled(WidgetTester tester, {required String title}) {
   return tester.widget<SwitchListTile>(tile);
 }
 
+/// The switch of a row that follows Tracking Protection until the site makes
+/// its own choice (a `ScopedToggle`), and how dimmed it is.
+({Switch toggle, double opacity}) _scopedTitled(WidgetTester tester,
+    {required String title}) {
+  final toggle = find.descendant(
+    of: find.ancestor(of: find.text(title), matching: find.byType(ListTile)),
+    matching: find.byType(Switch),
+  );
+  expect(toggle, findsOneWidget, reason: 'no scoped switch titled "$title"');
+  return (
+    toggle: tester.widget<Switch>(toggle),
+    opacity: tester
+        .widget<Opacity>(
+            find.ancestor(of: toggle, matching: find.byType(Opacity)).first)
+        .opacity,
+  );
+}
+
+const _listBlockers = ['ClearURLs', 'DNS Blocklist', 'Content Blocker'];
+
 void main() {
   group('SitePrivacyValues', () {
-    test('the umbrella forces the four list-based subordinates on', () {
-      final v = _values(trackingProtection: true);
-      expect(v.effectiveClearUrl, isTrue);
-      expect(v.effectiveDnsBlock, isTrue);
-      expect(v.effectiveContentBlock, isTrue);
-      expect(v.effectiveLocalCdn, isTrue);
+    test('the umbrella turns the list blockers on until the site chooses '
+        '(ETP-002)', () {
+      final following = _values(trackingProtection: true);
+      expect(following.effectiveClearUrl, isTrue);
+      expect(following.effectiveDnsBlock, isTrue);
+      expect(following.effectiveContentBlock, isTrue);
+      final off = _edited(following,
+          edit: (c) => c.copyWith(trackingProtectionEnabled: false));
+      expect(off.effectiveClearUrl, isFalse);
+      expect(off.effectiveDnsBlock, isFalse);
+      expect(off.effectiveContentBlock, isFalse);
+
+      final left = _values(
+        trackingProtection: true,
+        clearUrls: const Own(false),
+        dnsBlock: const Own(false),
+        contentBlock: const Own(false),
+      );
+      expect(left.effectiveClearUrl, isFalse,
+          reason: 'the site may leave one under the umbrella');
+      expect(left.effectiveDnsBlock, isFalse);
+      expect(left.effectiveContentBlock, isFalse);
+      final kept = _values(dnsBlock: const Own(true));
+      expect(kept.effectiveDnsBlock, isTrue,
+          reason: 'a kept value no longer follows the umbrella');
+    });
+
+    test('the umbrella still holds LocalCDN on (ETP-002)', () {
+      expect(_values(trackingProtection: true).effectiveLocalCdn, isTrue);
+      expect(_values().effectiveLocalCdn, isFalse);
     });
 
     test('the umbrella forces third-party cookies off (ETP-024)', () {
@@ -272,27 +316,51 @@ void main() {
     expect(find.text('Forced off by Tracking Protection'), findsOneWidget);
   });
 
-  testWidgets('the four list blockers read as forced on under the umbrella',
-      (tester) async {
+  testWidgets('the list blockers show on, dimmed and not locked under the '
+      'umbrella (ETP-017)', (tester) async {
     await _pump(tester, values: _values(trackingProtection: true));
-    for (final title in const ['ClearURLs', 'DNS Blocklist']) {
-      final tile = _switchTitled(tester, title: title);
-      expect(tile.value, isTrue, reason: title);
-      expect(tile.onChanged, isNull, reason: title);
+    for (final title in _listBlockers) {
+      final row = _scopedTitled(tester, title: title);
+      expect(row.toggle.value, isTrue, reason: title);
+      expect(row.toggle.onChanged, isNotNull, reason: title);
+      expect(row.opacity, lessThan(1), reason: '$title follows the umbrella');
     }
+  });
+
+  testWidgets('a tap leaves a blocker for the site under the umbrella '
+      '(ETP-002)', (tester) async {
+    DnsBlockService.instance
+        .loadLevelsFromStrings({2: 'normal.example'}, globalLevel: 2);
+    addTearDown(DnsBlockService.instance.resetForTest);
+    SitePrivacyValues? seen;
+    await _pump(tester,
+        values: _values(trackingProtection: true),
+        onChanged: (v) => seen = v);
+    expect(find.text('Blocklist level'), findsOneWidget);
+    await tester.tap(find.text('DNS Blocklist'));
+    await tester.pumpAndSettle();
+    expect(seen!.choices.dnsBlock, const Own(false));
+    expect(seen!.choices.trackingProtectionEnabled, isTrue);
+    expect(seen!.effectiveDnsBlock, isFalse);
+    final row = _scopedTitled(tester, title: 'DNS Blocklist');
+    expect(row.toggle.value, isFalse);
+    expect(row.opacity, 1, reason: 'the site chose');
+    expect(find.text('Blocklist level'), findsNothing,
+        reason: 'no level while the blocklist is off');
+    expect(seen!.effectiveClearUrl, isTrue,
+        reason: 'the other blockers stay with the umbrella');
   });
 
   testWidgets('every subordinate is interactive with the umbrella off',
       (tester) async {
     await _pump(tester, values: _values());
-    for (final title in const [
-      'ClearURLs',
-      'DNS Blocklist',
-      'Third-party cookies',
-    ]) {
-      expect(_switchTitled(tester, title: title).onChanged, isNotNull,
-          reason: title);
+    for (final title in _listBlockers) {
+      final row = _scopedTitled(tester, title: title);
+      expect(row.toggle.value, isFalse, reason: title);
+      expect(row.toggle.onChanged, isNotNull, reason: title);
     }
+    expect(_switchTitled(tester, title: 'Third-party cookies').onChanged,
+        isNotNull);
   });
 
   testWidgets('letterbox needs the umbrella; incognito does not',
@@ -310,9 +378,9 @@ void main() {
 
   testWidgets('the umbrella states its forcing once, not on every row',
       (tester) async {
-    // Four greyed-on switches each captioned "Forced on by Tracking
-    // Protection" buried the one thing those subtitles carry, which is
-    // whether the blocker has data. Taking third-party cookies away is the
+    // Greyed-on switches each captioned "Forced on by Tracking Protection"
+    // buried the one thing those subtitles carry, which is whether the
+    // blocker has data. Taking third-party cookies away is the
     // counterintuitive direction, so that row keeps its note.
     await _pump(
       tester,
@@ -406,7 +474,7 @@ void main() {
       stats.record('ok.example', verdict: const Allowed(), count: 3);
       stats.record('ads.example',
           verdict: const Blocked(BlockSource.dns));
-      await _pump(tester, values: _values(dnsBlock: true));
+      await _pump(tester, values: _values(dnsBlock: const Own(true)));
       expect(find.byType(DnsStatChips), findsOneWidget);
       expect(chip(tester, label: 'Total'), '4');
       expect(chip(tester, label: 'Allowed'), '3');
@@ -419,7 +487,7 @@ void main() {
       DnsBlockService.instance
           .statsForSite(SiteId('another-site'))
           .record('ok.example', verdict: const Allowed());
-      await _pump(tester, values: _values(dnsBlock: true));
+      await _pump(tester, values: _values(dnsBlock: const Own(true)));
       expect(find.byType(DnsStatChips), findsNothing);
       expect(find.byType(StatChip), findsNothing);
     });
@@ -444,7 +512,7 @@ void main() {
     }
 
     testWidgets('the leftmost stop is the app-wide setting', (tester) async {
-      await _pump(tester, values: _values(dnsBlock: true));
+      await _pump(tester, values: _values(dnsBlock: const Own(true)));
       final s = slider(tester);
       expect(s.value, 0);
       expect(s.labels, ['App', 'Light', 'Normal', 'Pro', 'Pro++', 'Ultimate']);
@@ -452,7 +520,8 @@ void main() {
     });
 
     testWidgets('a site level puts the thumb on that level', (tester) async {
-      await _pump(tester, values: _values(dnsBlock: true, dnsBlockLevel: 2));
+      await _pump(tester,
+          values: _values(dnsBlock: const Own(true), dnsBlockLevel: 2));
       expect(slider(tester).value, 2);
     });
 
@@ -461,7 +530,7 @@ void main() {
       SitePrivacyValues? seen;
       await _pump(
         tester,
-        values: _values(dnsBlock: true, dnsBlockLevel: 2),
+        values: _values(dnsBlock: const Own(true), dnsBlockLevel: 2),
         onChanged: (v) => seen = v,
       );
       slider(tester).onChanged!(3);
@@ -534,13 +603,13 @@ void main() {
     SitePrivacyValues? seen;
     await _pump(
       tester,
-      values: _values(incognito: true, clearUrl: true),
+      values: _values(incognito: true, clearUrls: const Own(true)),
       onChanged: (v) => seen = v,
     );
     await tester.tap(find.text('ClearURLs'));
     await tester.pumpAndSettle();
     expect(seen, isNotNull);
-    expect(seen!.choices.clearUrlEnabled, isFalse);
+    expect(seen!.choices.clearUrls, const Own(false));
     // Unrelated fields ride along untouched: the caller applies one value.
     expect(seen!.choices.incognito, isTrue);
   });

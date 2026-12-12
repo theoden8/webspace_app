@@ -107,7 +107,7 @@ class _SiteWebViewState extends State<_SiteWebView> {
           if (widget.showStatsBanner)
             StatsBanner(
               siteId: site.siteId,
-              dnsBlockEnabled: site.dnsBlockEnabled,
+              dnsBlockEnabled: site.effectiveDnsBlockEnabled,
             ),
           Expanded(
             // The site's warm views stay mounted, hidden and paused, so a

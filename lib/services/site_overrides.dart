@@ -14,10 +14,7 @@ import 'package:webspace/settings/scoped.dart';
 /// The stored value survives underneath, so turning the umbrella off restores
 /// the user's own choice rather than resetting it.
 enum TrackingProtectionForce {
-  /// ETP-002: the four list-based blockers.
-  clearUrls(forcedTo: true),
-  dnsBlock(forcedTo: true),
-  contentBlock(forcedTo: true),
+  /// ETP-002: the one list-based blocker it still holds on.
   localCdn(forcedTo: true),
 
   /// ETP-030: turning the umbrella off to make a site work must not be what
@@ -87,10 +84,12 @@ bool? resolveProtectedContent({
   required bool trackingProtection,
 }) => archived || trackingProtection ? false : stored;
 
-/// WebKit's Lockdown Mode follows the site's Tracking Protection until the
-/// site makes its own choice (ETP-032): the mode breaks some pages, so a site
-/// can leave it without giving up the rest of the umbrella.
-bool resolveLockdownMode({
+/// A setting Tracking Protection turns on without holding it there: a site
+/// with no choice of its own follows the umbrella, and a choice it makes wins
+/// either way, so a site can leave the one that breaks it and keep the rest.
+/// ClearURLs, the DNS blocklist and the content blocker (ETP-002), and
+/// WebKit's Lockdown Mode (ETP-032).
+bool resolveFollowingTrackingProtection({
   required Scoped<bool> choice,
   required bool trackingProtection,
 }) => choice.resolve(trackingProtection);
