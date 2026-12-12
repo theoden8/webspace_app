@@ -1112,6 +1112,17 @@ jobs:
           rm -rf build/macos/Build/Intermediates.noindex
           df -h .
 
+      # The egress relay a site bound to a network interface rides, as the
+      # macOS runner builds it (NETIF-003, NETIF-007): over two feth pairs
+      # made with sudo, a connection bound to one must leave by it, names go
+      # only to the interface's own resolver, and the planted mistakes must
+      # be caught. integration_test/network_interface_test.dart, in the tier
+      # below, drives the app's path to it.
+      - name: Egress relay on a bound interface (macOS)
+        if: needs.plan.outputs.integration == 'true'
+        timeout-minutes: 10
+        run: test/macos/egress_relay/check.sh
+
       # Integration tests on macOS desktop — the same cross-platform
       # integration_test/*.dart harness the Linux job runs, driven against
       # the native macOS (WKWebView + AppKit) runtime via `-d macos`. None

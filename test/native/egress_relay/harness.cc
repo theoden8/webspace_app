@@ -1,8 +1,9 @@
 // Drives the egress relay (native/egress_relay/egress_relay_core.cc, NETIF-002 to
 // NETIF-007) as a site's webview does: a SOCKS5 client presenting the
-// credential lib/services/egress_route.dart writes. check.sh runs one
-// scenario per process, against the source it names, and reads the exit
-// status: 0 when the relay did what the scenario requires.
+// credential lib/services/egress_route.dart writes. test/linux/egress_relay/
+// check.sh and test/macos/egress_relay/check.sh run one scenario per process,
+// against the source they name, and read the exit status: 0 when the relay
+// did what the scenario requires.
 #include EGRESS_SOURCE
 
 #include <arpa/inet.h>
@@ -29,7 +30,7 @@ int Fail(const std::string& why) {
 }
 
 int Listen(int* port) {
-  const int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+  const int fd = socket(AF_INET, SOCK_STREAM, 0);
   sockaddr_in a{};
   a.sin_family = AF_INET;
   a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
@@ -42,7 +43,7 @@ int Listen(int* port) {
 }
 
 int Connect(const std::string& host, int port) {
-  const int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+  const int fd = socket(AF_INET, SOCK_STREAM, 0);
   sockaddr_in a{};
   a.sin_family = AF_INET;
   a.sin_port = htons(static_cast<uint16_t>(port));
@@ -123,10 +124,7 @@ void HttpUpstream(int listener, Seen* seen) {
     if (line.compare(0, key.size(), key) != 0) continue;
     std::string encoded = line.substr(key.size());
     while (!encoded.empty() && encoded.back() == '\r') encoded.pop_back();
-    gsize length = 0;
-    guchar* raw = g_base64_decode(encoded.c_str(), &length);
-    seen->credential.assign(reinterpret_cast<char*>(raw), length);
-    g_free(raw);
+    seen->credential = encoded;
   }
   egress::WriteString(fd, "HTTP/1.1 200 Connection Established\r\n\r\n");
   Echo(fd);
@@ -203,9 +201,42 @@ std::string User(const std::string& link, const std::string& rest = "") {
   return std::string("ws-egress-1?if=") + link + rest;
 }
 
+#if defined(__APPLE__)
+std::string Env(const char* name, const char* fallback) {
+  const char* value = std::getenv(name);
+  return value == nullptr || *value == '\0' ? fallback : value;
+}
+#endif
+
+// The loopback interface's name: lo on Linux, lo0 on Darwin.
+#if defined(__APPLE__)
+const char kLoopback[] = "lo0";
+#else
+const char kLoopback[] = "lo";
+#endif
+
 // The device the kernel tried to reach [address] on, from the neighbour
 // table: a SYN that leaves by a link asks there who holds the address.
 std::string NeighbourDevice(const std::string& address) {
+#if defined(__APPLE__)
+  // `arp -an`: "? (198.51.100.7) at (incomplete) on feth4200 ifscope ...".
+  FILE* arp = popen("/usr/sbin/arp -an", "r");
+  if (arp == nullptr) return "";
+  const std::string wanted = "(" + address + ")";
+  std::string device;
+  char line[512];
+  while (std::fgets(line, sizeof(line), arp) != nullptr) {
+    const std::string text(line);
+    if (text.find(wanted) == std::string::npos) continue;
+    const size_t on = text.find(" on ");
+    if (on == std::string::npos) continue;
+    std::istringstream rest(text.substr(on + 4));
+    rest >> device;
+    break;
+  }
+  pclose(arp);
+  return device;
+#else
   std::ifstream arp("/proc/net/arp");
   std::string line;
   std::getline(arp, line);
@@ -216,6 +247,7 @@ std::string NeighbourDevice(const std::string& address) {
     if (ip == address) return device;
   }
   return "";
+#endif
 }
 
 }  // namespace
@@ -261,7 +293,11 @@ int Run(int argc, char** argv) {
   std::string error;
   auto relay = egress::Relay::Start(kSecret, &error);
   if (!relay) return Fail("the relay did not start: " + error);
+#if !defined(__APPLE__)
+  // Darwin's loopback holds 127.0.0.1 alone, so the relay falls back to it
+  // there; Linux's holds all of 127/8 (PROXY-024).
   if (relay->host() == "127.0.0.1") return Fail("the relay took 127.0.0.1");
+#endif
 
   int echo_port = 0;
   const int echo = Listen(&echo_port);
@@ -277,7 +313,7 @@ int Run(int argc, char** argv) {
   Request r;
   r.password = kSecret;
   if (scenario == "direct") {
-    r.user = User("lo");
+    r.user = User(kLoopback);
     r.address = "127.0.0.1";
     r.port = echo_port;
     const int reply = Ask(*relay, r, &tunnel);
@@ -285,7 +321,7 @@ int Run(int argc, char** argv) {
     return Echoes(tunnel) ? 0 : Fail("the tunnel did not carry the bytes");
   }
   if (scenario == "bad_secret") {
-    r.user = User("lo");
+    r.user = User(kLoopback);
     r.password = "fedcba9876543210fedcba9876543210";
     r.address = "127.0.0.1";
     r.port = echo_port;
@@ -298,8 +334,59 @@ int Run(int argc, char** argv) {
     const int reply = Ask(*relay, r, &tunnel);
     return reply == 0x03 ? 0 : Fail("an absent link answered " + std::to_string(reply));
   }
+#if defined(__APPLE__)
+  // Darwin: a public name, through the resolver the primary interface's own
+  // configuration names (mDNSResponder's scoped resolver), and the dial over
+  // that interface. check.sh names the interface and the name.
   if (scenario == "dns_on_link") {
-    r.user = User("lo");
+    const std::string link = Env("WS_LINK_PRIMARY", "");
+    const std::string name = Env("WS_DNS_NAME", "example.com");
+    if (link.empty()) return Fail("no primary link named");
+    egress::Candidates found;
+    if (!egress::ResolveOnLink(name, egress::StateOf(link), 80, &found)) {
+      return Fail(name + " did not resolve on " + link);
+    }
+    r.user = User(link);
+    r.name = name;
+    r.port = 80;
+    const int reply = Ask(*relay, r, &tunnel);
+    if (reply != 0) return Fail("did not reach " + name + " over " + link + ": " + std::to_string(reply));
+    close(tunnel);
+    return 0;
+  }
+  // Loopback has no resolver of its own, so a name the primary interface's
+  // resolver answers is not asked of it, nor of any other.
+  if (scenario == "no_resolver") {
+    const std::string name = Env("WS_DNS_NAME", "example.com");
+    egress::Candidates found;
+    if (egress::ResolveOnLink(name, egress::StateOf(kLoopback), 80, &found)) {
+      return Fail(name + " resolved on " + kLoopback + ", which has no resolver");
+    }
+    r.user = User(kLoopback);
+    r.name = name;
+    r.port = 80;
+    const int reply = Ask(*relay, r, &tunnel);
+    return reply == 0x04 ? 0 : Fail("a name with no resolver answered " + std::to_string(reply));
+  }
+  // A link the destination is not routed by refuses the dial rather than
+  // taking the route the system would: loopback's address over the primary
+  // interface.
+  if (scenario == "bound_elsewhere") {
+    const std::string link = Env("WS_LINK_PRIMARY", "");
+    if (link.empty()) return Fail("no primary link named");
+    r.user = User(link);
+    r.address = "127.0.0.1";
+    r.port = echo_port;
+    const int reply = Ask(*relay, r, &tunnel);
+    if (reply == 0) {
+      close(tunnel);
+      return Fail("reached 127.0.0.1 over " + link + ", so the dial was not bound to it");
+    }
+    return 0;
+  }
+#else
+  if (scenario == "dns_on_link") {
+    r.user = User(kLoopback);
     r.name = "echo.test";
     r.port = echo_port;
     const int reply = Ask(*relay, r, &tunnel);
@@ -307,17 +394,18 @@ int Run(int argc, char** argv) {
     return Echoes(tunnel) ? 0 : Fail("the resolved tunnel did not carry the bytes");
   }
   if (scenario == "no_resolver") {
-    r.user = User("lo");
+    r.user = User(kLoopback);
     r.name = "echo.test";
     r.port = echo_port;
     const int reply = Ask(*relay, r, &tunnel);
     return reply == 0x04 ? 0 : Fail("a name with no resolver answered " + std::to_string(reply));
   }
+#endif
   if (scenario == "overlay") {
     for (const char* name :
          {"expyuzz4wqqyqhjn.onion",
           "ukeu3k5oycgaauneqgtnvselmt4yemvoilkln7jpvamvfx7dnkdq.b32.i2p"}) {
-      r.user = User("lo");
+      r.user = User(kLoopback);
       r.name = name;
       r.port = 80;
       const int reply = Ask(*relay, r, &tunnel);
@@ -333,7 +421,7 @@ int Run(int argc, char** argv) {
     const int up = Listen(&up_port);
     Seen seen;
     std::thread serve(socks ? SocksUpstream : HttpUpstream, up, &seen);
-    r.user = User("lo", std::string("&t=") + (socks ? "socks5" : "http") +
+    r.user = User(kLoopback, std::string("&t=") + (socks ? "socks5" : "http") +
                             "&h=127.0.0.1&p=" + std::to_string(up_port) +
                             "&u=alice");
     r.password = std::string(kSecret) + ".s3cret%2Ex";
@@ -348,7 +436,9 @@ int Run(int argc, char** argv) {
     serve.join();
     const std::string target = socks ? "site.test:443" : "CONNECT site.test:443";
     if (seen.target != target) return Fail("the upstream was asked for " + seen.target);
-    if (seen.credential != "alice:s3cret.x") {
+    const std::string given =
+        socks ? "alice:s3cret.x" : egress::Base64("alice:s3cret.x");
+    if (seen.credential != given) {
       return Fail("the upstream was given " + seen.credential);
     }
     return carried ? 0 : Fail("the upstream tunnel did not carry the bytes");

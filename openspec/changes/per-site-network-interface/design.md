@@ -214,7 +214,10 @@ no new await in the activation for it to take.
 2. **macOS, built.** The Linux relay compiled for Darwin: `IP_BOUND_IF` for
    the bind, mDNSResponder scoped to the interface for names, 127.0.0.1 for
    the listener (lo0 holds no other 127/8 address), and its channel in
-   `EgressRelayPlugin.swift`. Measured on a device: still owed (task 4.1).
+   `EgressRelayPlugin.swift`. Its native check
+   (`test/macos/egress_relay/check.sh`) and the app's path
+   (`integration_test/network_interface_test.dart`) run in CI's Apple job;
+   a VPN's tunnel on a device is still owed (task 4.1).
 3. **Android and iOS.** The transport choice on Android in `ProxyRelay.kt`,
    and the VPN-versus-physical choice on iOS.
 4. **Built-in Tor over an interface**, app-wide (D7).
