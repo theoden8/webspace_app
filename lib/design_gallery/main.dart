@@ -706,8 +706,8 @@ Widget _hintButton(BuildContext _) => const Row(
     Text('Tracking protection'),
     HintButton(
       title: 'Tracking protection',
-      description: 'Forces ClearURLs, DNS blocklist, content blocker and LocalCDN on, '
-          'and injects the anti-fingerprinting shim.',
+      description: 'Turns on ClearURLs, DNS blocklist and content blocker, '
+          'forces LocalCDN on, and injects the anti-fingerprinting shim.',
     ),
   ],
 );

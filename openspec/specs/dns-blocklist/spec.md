@@ -166,10 +166,12 @@ The system SHALL block URLs whose host matches a domain in the blocklist, includ
 
 ### Requirement: DNS-005 - Per-Site Toggle
 
-Each site SHALL have a `dnsBlockEnabled` setting (default: `true`) that
-controls whether DNS blocking is applied, and a `dnsBlockLevel` setting
-(default: `null`) that controls how strict it is when applied. The toggle wins:
-with it off the site blocks nothing regardless of its level.
+Each site SHALL have a `dnsBlockEnabled` setting that controls whether DNS
+blocking is applied: the site's own choice, or null (the default) to follow
+its Tracking Protection, which is on for a new site (ETP-002). A
+`dnsBlockLevel` setting (default: `null`) controls how strict it is when
+applied. The toggle wins: with it off the site blocks nothing regardless of
+its level.
 
 Both settings SHALL apply to every request path the site drives — navigation,
 the iOS/macOS JS interceptor, and the Android native sub-resource interceptor
@@ -182,10 +184,11 @@ inherits them.
 **When** the site navigates to a blocked domain
 **Then** navigation is allowed
 
-#### Scenario: Default enabled
+#### Scenario: Default follows Tracking Protection
 
 **Given** a new site is created
-**Then** `dnsBlockEnabled` defaults to `true`
+**Then** `dnsBlockEnabled` is null
+**And** the site blocks, since its Tracking Protection is on
 
 #### Scenario: Default level follows the app-wide one
 
@@ -439,13 +442,13 @@ The system SHALL parse 522K domains (Ultimate list) in under 5 seconds and perfo
 
 ### Requirement: DNS-011 - Backward Compatibility
 
-Existing sites without `dnsBlockEnabled` in their stored JSON SHALL default to `true` on deserialization.
+Existing sites SHALL run DNS blocking on deserialization as they did when saved. A site with no value follows its Tracking Protection, which a site saved before the umbrella existed reads as on; the older `dnsBlockEnabled` key reads as ETP-002 says.
 
 #### Scenario: Upgrade from older version
 
 **Given** a user upgrades from a version without DNS blocking
 **When** their sites are loaded from SharedPreferences
-**Then** all sites have `dnsBlockEnabled: true`
+**Then** every site runs DNS blocking
 
 ---
 

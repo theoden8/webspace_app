@@ -321,14 +321,23 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
   /// tracks. Clamped to [kMinZoomPercent]..[kMaxZoomPercent].
   int zoomPercent;
   WebViewTheme? theme; // Color scheme pages are told to prefer, null = app's (HINTS-006)
-  bool clearUrlEnabled; // Strip tracking parameters from URLs via ClearURLs
-  bool dnsBlockEnabled; // Block navigation to domains on Hagezi DNS blocklist
+  /// The site's own ClearURLs choice (strip tracking parameters from URLs),
+  /// null following [trackingProtectionEnabled]; read
+  /// [effectiveClearUrlEnabled].
+  bool? clearUrlEnabled;
+
+  /// The site's own DNS blocklist choice, null following
+  /// [trackingProtectionEnabled]; read [effectiveDnsBlockEnabled].
+  bool? dnsBlockEnabled;
 
   /// Hagezi severity level this site blocks at, or null to follow the
   /// app-wide level. A level only takes effect once its list has been
   /// downloaded — see `DnsBlockService.effectiveLevelFor`.
   int? dnsBlockLevel;
-  bool contentBlockEnabled; // Block ads/trackers via ABP filter list rules
+  /// The site's own content blocker choice (ABP filter list rules), null
+  /// following [trackingProtectionEnabled]; read
+  /// [effectiveContentBlockEnabled].
+  bool? contentBlockEnabled;
 
   /// Filter lists this site opts out of, by list id. A mask over the
   /// app-wide selection: a list not enabled globally is not in the engine at
@@ -347,9 +356,8 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
       disabledFilterLists, archived: isArchiveTier);
   /// Umbrella per-site Enhanced Tracking Protection: when true, applies
   /// the anti-fingerprinting JS shim (Canvas/WebGL/audio/fonts/screen/
-  /// hardware/timing) AND forces clearUrlEnabled, dnsBlockEnabled, and
-  /// contentBlockEnabled to behave as on regardless of their own value.
-  /// When false, the three sub-toggles act independently.
+  /// hardware/timing) AND turns on clearUrlEnabled, dnsBlockEnabled and
+  /// contentBlockEnabled where the site has no choice of its own (ETP-002).
   bool trackingProtectionEnabled;
   /// Null follows [trackingProtectionEnabled]; read
   /// [effectiveLockdownModeEnabled].
@@ -666,9 +674,9 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
   /// Effective third-party cookie enable. Tracking Protection forces it off
   /// (ETP-024): third-party cookies are the oldest cross-site tracking
   /// channel, and leaving them on while the umbrella claims to block
-  /// trackers would be the umbrella's largest hole. Grouped with the four
-  /// list-based subordinates it already forces on, except that this one is
-  /// forced *off* rather than on.
+  /// trackers would be the umbrella's largest hole. Unlike the list
+  /// blockers, which it only turns on (ETP-002), the umbrella holds this one,
+  /// and holds it *off*.
   bool get effectiveThirdPartyCookiesEnabled =>
       _forcedByTrackingProtection(TrackingProtectionForce.thirdPartyCookies,
           stored: thirdPartyCookiesEnabled);
@@ -684,9 +692,22 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
           .resolve(AppPref.httpsUpgradeEnabled.value));
 
   /// WebKit's Lockdown Mode for this site's pages (ETP-032).
-  bool get effectiveLockdownModeEnabled => resolveLockdownMode(
-      choice: Scoped.fromStored(lockdownModeEnabled),
-      trackingProtection: trackingProtectionEnabled);
+  bool get effectiveLockdownModeEnabled =>
+      _followingTrackingProtection(stored: lockdownModeEnabled);
+
+  /// The list blockers Tracking Protection turns on until the site chooses
+  /// (ETP-002).
+  bool get effectiveClearUrlEnabled =>
+      _followingTrackingProtection(stored: clearUrlEnabled);
+  bool get effectiveDnsBlockEnabled =>
+      _followingTrackingProtection(stored: dnsBlockEnabled);
+  bool get effectiveContentBlockEnabled =>
+      _followingTrackingProtection(stored: contentBlockEnabled);
+
+  bool _followingTrackingProtection({required bool? stored}) =>
+      resolveFollowingTrackingProtection(
+          choice: Scoped.fromStored(stored),
+          trackingProtection: trackingProtectionEnabled);
 
   bool _forcedByTrackingProtection(TrackingProtectionForce force,
           {required bool stored}) =>
@@ -797,19 +818,16 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
   }) {
     assert(zoneLookedUp, 'a webview at the real zone: none was looked up');
     final tp = trackingProtectionEnabled;
-    bool forced(TrackingProtectionForce force, {required bool stored}) =>
-        _forcedByTrackingProtection(force, stored: stored);
     return SitePosture(
       siteId: siteId,
       origins: SiteOrigins(initUrl,
           claims: effectiveDomainClaims, onion: onionRoute?.endpoint),
       container: siteContainer(isolation),
       blocking: (
-        clearUrls: forced(TrackingProtectionForce.clearUrls, stored: clearUrlEnabled),
-        dns: forced(TrackingProtectionForce.dnsBlock, stored: dnsBlockEnabled),
+        clearUrls: effectiveClearUrlEnabled,
+        dns: effectiveDnsBlockEnabled,
         dnsLevel: effectiveDnsBlockLevel,
-        contentBlock:
-            forced(TrackingProtectionForce.contentBlock, stored: contentBlockEnabled),
+        contentBlock: effectiveContentBlockEnabled,
         localCdn: effectiveLocalCdnEnabled,
         httpsUpgrade: effectiveHttpsUpgradeEnabled,
         contributesStats: contributesBlockStats,
@@ -964,10 +982,10 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
     this.language,
     this.zoomPercent = kDefaultZoomPercent,
     this.theme,
-    this.clearUrlEnabled = true,
-    this.dnsBlockEnabled = true,
+    this.clearUrlEnabled,
+    this.dnsBlockEnabled,
     this.dnsBlockLevel,
-    this.contentBlockEnabled = true,
+    this.contentBlockEnabled,
     this.disabledFilterLists = const <FilterListId>{},
     this.trackingProtectionEnabled = true,
     this.lockdownModeEnabled,

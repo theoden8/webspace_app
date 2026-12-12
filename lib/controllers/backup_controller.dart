@@ -292,17 +292,16 @@ class BackupController {
   }
 
   /// uBO trusts a site by switching all filtering off on it; the per-site
-  /// content-blocker toggle is the equivalent here. Archive-tier sites are
-  /// left alone (ARCH-006), and so are sites whose Tracking Protection
-  /// would hold the blocker on regardless.
+  /// content-blocker toggle is the equivalent here, which the site's own
+  /// choice decides under Tracking Protection too (ETP-002). Archive-tier
+  /// sites are left alone (ARCH-006).
   Future<List<UboTrustedSite>> trustUboHosts(
     Set<String> hosts, {
     required bool apply,
   }) async {
     final matched = <WebViewModel>[];
     for (final m in _sites.models) {
-      if (m.isArchiveTier || !m.contentBlockEnabled) continue;
-      if (m.trackingProtectionEnabled) continue;
+      if (m.isArchiveTier || !m.effectiveContentBlockEnabled) continue;
       final host = Uri.tryParse(m.initUrl)?.host ?? '';
       if (host.isNotEmpty && hostTrustedBy(host, trustedHosts: hosts)) {
         matched.add(m);
