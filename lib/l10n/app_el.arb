@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Άνοιγμα Shortcuts",
   "homeUnsupportedUrl": "Μη υποστηριζόμενο URL",
   "homeUnsupportedShare": "Μη υποστηριζόμενη κοινή χρήση: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Έγινε εναλλαγή στο «{webspace}» για άνοιγμα στο {name}",
+  "sidebarChooseWebspace": "Επιλογή webspace",
   "homeSwitchedToAllToOpen": "Έγινε εναλλαγή στο «Όλα» για άνοιγμα στο {name}",
   "homeMoveSiteToArchiveTitle": "Μετακίνηση ιστότοπου στην αρχειοθήκη",
   "homeArchivePassphraseHint": "Συνθηματικό αρχειοθήκης",

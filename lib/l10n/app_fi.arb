@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Avaa Shortcuts",
   "homeUnsupportedUrl": "URL-osoitetta ei tueta",
   "homeUnsupportedShare": "Jakoa ei tueta: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Vaihdettiin webspaceen {webspace} avataksesi kohteessa {name}",
+  "sidebarChooseWebspace": "Valitse webspace",
   "homeSwitchedToAllToOpen": "Vaihdettiin Kaikki-tilaan avataksesi kohteessa {name}",
   "homeMoveSiteToArchiveTitle": "Siirrä sivusto arkistoon",
   "homeArchivePassphraseHint": "Arkiston tunnuslause",

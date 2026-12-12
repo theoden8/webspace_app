@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Öppna Shortcuts",
   "homeUnsupportedUrl": "URL stöds inte",
   "homeUnsupportedShare": "Delning stöds inte: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Bytte till {webspace} för att öppna i {name}",
+  "sidebarChooseWebspace": "Välj webspace",
   "homeSwitchedToAllToOpen": "Bytte till Alla för att öppna i {name}",
   "homeMoveSiteToArchiveTitle": "Flytta webbplats till arkiv",
   "homeArchivePassphraseHint": "Arkivlösenfras",

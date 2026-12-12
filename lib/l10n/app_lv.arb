@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Atvērt Shortcuts",
   "homeUnsupportedUrl": "Neatbalstīts URL",
   "homeUnsupportedShare": "Neatbalstīta kopīgošana: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Pārslēgts uz {webspace}, lai atvērtu {name}",
+  "sidebarChooseWebspace": "Izvēlieties webspace",
   "homeSwitchedToAllToOpen": "Pārslēgts uz Visi, lai atvērtu {name}",
   "homeMoveSiteToArchiveTitle": "Pārvietot vietni uz arhīvu",
   "homeArchivePassphraseHint": "Arhīva parole",

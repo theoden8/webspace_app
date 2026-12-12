@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Åpne Shortcuts",
   "homeUnsupportedUrl": "URL som ikke støttes",
   "homeUnsupportedShare": "Deling som ikke støttes: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Byttet til {webspace} for å åpne i {name}",
+  "sidebarChooseWebspace": "Velg webspace",
   "homeSwitchedToAllToOpen": "Byttet til Alle for å åpne i {name}",
   "homeMoveSiteToArchiveTitle": "Flytt nettsted til arkiv",
   "homeArchivePassphraseHint": "Arkiv-passordfrase",

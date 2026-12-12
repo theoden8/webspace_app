@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Ouvrir Shortcuts",
   "homeUnsupportedUrl": "URL non prise en charge",
   "homeUnsupportedShare": "Partage non pris en charge : {reason}",
+  "homeSwitchedToWebspaceToOpen": "Basculé sur {webspace} pour ouvrir dans {name}",
+  "sidebarChooseWebspace": "Choisir un webspace",
   "homeSwitchedToAllToOpen": "Basculé sur Tous pour ouvrir dans {name}",
   "homeMoveSiteToArchiveTitle": "Déplacer le site vers une archive",
   "homeArchivePassphraseHint": "Phrase secrète de l'archive",

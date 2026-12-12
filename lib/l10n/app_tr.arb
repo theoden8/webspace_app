@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Shortcuts'ı Aç",
   "homeUnsupportedUrl": "Desteklenmeyen URL",
   "homeUnsupportedShare": "Desteklenmeyen paylaşım: {reason}",
+  "homeSwitchedToWebspaceToOpen": "{name} içinde açmak için {webspace} alanına geçildi",
+  "sidebarChooseWebspace": "Webspace seç",
   "homeSwitchedToAllToOpen": "{name} içinde açmak için Tümü'ne geçildi",
   "homeMoveSiteToArchiveTitle": "Siteyi arşive taşı",
   "homeArchivePassphraseHint": "Arşiv parolası",

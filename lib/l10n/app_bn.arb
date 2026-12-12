@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Shortcuts খুলুন",
   "homeUnsupportedUrl": "অসমর্থিত URL",
   "homeUnsupportedShare": "অসমর্থিত শেয়ার: {reason}",
+  "homeSwitchedToWebspaceToOpen": "{name}-এ খুলতে {webspace}-এ পরিবর্তন করা হয়েছে",
+  "sidebarChooseWebspace": "ওয়েবস্পেস বেছে নিন",
   "homeSwitchedToAllToOpen": "{name}-এ খুলতে All-এ পরিবর্তন করা হয়েছে",
   "homeMoveSiteToArchiveTitle": "সাইটটি আর্কাইভে সরান",
   "homeArchivePassphraseHint": "আর্কাইভ পাসফ্রেজ",

@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Iftaħ Shortcuts",
   "homeUnsupportedUrl": "URL mhux appoġġjat",
   "homeUnsupportedShare": "Qsim mhux appoġġjat: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Inbidel għal {webspace} biex jinfetaħ f'{name}",
+  "sidebarChooseWebspace": "Agħżel webspace",
   "homeSwitchedToAllToOpen": "Inbidel għal Kollha biex jinfetaħ f'{name}",
   "homeMoveSiteToArchiveTitle": "Ċaqlaq is-sit lejn arkivju",
   "homeArchivePassphraseHint": "Passphrase tal-arkivju",

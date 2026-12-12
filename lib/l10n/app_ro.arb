@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Deschide Shortcuts",
   "homeUnsupportedUrl": "URL neacceptat",
   "homeUnsupportedShare": "Partajare neacceptată: {reason}",
+  "homeSwitchedToWebspaceToOpen": "S-a comutat la {webspace} pentru a deschide în {name}",
+  "sidebarChooseWebspace": "Alegeți webspace-ul",
   "homeSwitchedToAllToOpen": "S-a comutat la Toate pentru a deschide în {name}",
   "homeMoveSiteToArchiveTitle": "Mută site-ul în arhivă",
   "homeArchivePassphraseHint": "Frază de acces a arhivei",

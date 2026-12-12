@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Obre Shortcuts",
   "homeUnsupportedUrl": "URL no admès",
   "homeUnsupportedShare": "Compartició no admesa: {reason}",
+  "homeSwitchedToWebspaceToOpen": "S'ha canviat a {webspace} per obrir-ho a {name}",
+  "sidebarChooseWebspace": "Tria un webspace",
   "homeSwitchedToAllToOpen": "S'ha canviat a Tots per obrir-ho a {name}",
   "homeMoveSiteToArchiveTitle": "Mou el lloc a l'arxiu",
   "homeArchivePassphraseHint": "Frase de pas de l'arxiu",

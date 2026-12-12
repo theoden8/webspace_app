@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "פתח את Shortcuts",
   "homeUnsupportedUrl": "כתובת URL לא נתמכת",
   "homeUnsupportedShare": "שיתוף לא נתמך: {reason}",
+  "homeSwitchedToWebspaceToOpen": "עבר ל-{webspace} כדי לפתוח ב-{name}",
+  "sidebarChooseWebspace": "בחירת מרחב רשת",
   "homeSwitchedToAllToOpen": "עבר ל-All כדי לפתוח ב-{name}",
   "homeMoveSiteToArchiveTitle": "העבר אתר לארכיון",
   "homeArchivePassphraseHint": "משפט סיסמה לארכיון",

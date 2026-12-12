@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "เปิด Shortcuts",
   "homeUnsupportedUrl": "URL ที่ไม่รองรับ",
   "homeUnsupportedShare": "การแชร์ที่ไม่รองรับ: {reason}",
+  "homeSwitchedToWebspaceToOpen": "สลับไปยัง {webspace} เพื่อเปิดใน {name}",
+  "sidebarChooseWebspace": "เลือกเว็บสเปซ",
   "homeSwitchedToAllToOpen": "สลับไปยัง ทั้งหมด เพื่อเปิดใน {name}",
   "homeMoveSiteToArchiveTitle": "ย้ายเว็บไซต์ไปยังคลังเก็บ",
   "homeArchivePassphraseHint": "วลีรหัสผ่านคลังเก็บ",

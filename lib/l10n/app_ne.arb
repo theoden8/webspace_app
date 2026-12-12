@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Shortcuts खोल्नुहोस्",
   "homeUnsupportedUrl": "असमर्थित URL",
   "homeUnsupportedShare": "असमर्थित साझेदारी: {reason}",
+  "homeSwitchedToWebspaceToOpen": "{name} मा खोल्नका लागि {webspace} मा स्विच गरियो",
+  "sidebarChooseWebspace": "वेबस्पेस छान्नुहोस्",
   "homeSwitchedToAllToOpen": "{name} मा खोल्नका लागि All मा स्विच गरियो",
   "homeMoveSiteToArchiveTitle": "साइटलाई अभिलेखमा सार्नुहोस्",
   "homeArchivePassphraseHint": "अभिलेख पासफ्रेज",

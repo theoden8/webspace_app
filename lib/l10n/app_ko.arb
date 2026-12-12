@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Shortcuts 열기",
   "homeUnsupportedUrl": "지원되지 않는 URL",
   "homeUnsupportedShare": "지원되지 않는 공유: {reason}",
+  "homeSwitchedToWebspaceToOpen": "{name}에서 열기 위해 {webspace}(으)로 전환했습니다",
+  "sidebarChooseWebspace": "웹스페이스 선택",
   "homeSwitchedToAllToOpen": "{name}에서 열기 위해 전체로 전환했습니다",
   "homeMoveSiteToArchiveTitle": "사이트를 아카이브로 이동",
   "homeArchivePassphraseHint": "아카이브 암호",

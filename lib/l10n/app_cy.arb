@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Agor Shortcuts",
   "homeUnsupportedUrl": "URL heb ei gefnogi",
   "homeUnsupportedShare": "Rhannu heb ei gefnogi: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Newidiwyd i {webspace} i agor yn {name}",
+  "sidebarChooseWebspace": "Dewis webspace",
   "homeSwitchedToAllToOpen": "Newidiwyd i Pob un i agor yn {name}",
   "homeMoveSiteToArchiveTitle": "Symud safle i'r archif",
   "homeArchivePassphraseHint": "Cyfrinymadrodd archif",

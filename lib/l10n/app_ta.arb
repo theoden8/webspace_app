@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Shortcuts ஐத் திற",
   "homeUnsupportedUrl": "ஆதரிக்கப்படாத URL",
   "homeUnsupportedShare": "ஆதரிக்கப்படாத பகிர்வு: {reason}",
+  "homeSwitchedToWebspaceToOpen": "{name} இல் திறக்க {webspace} க்கு மாற்றப்பட்டது",
+  "sidebarChooseWebspace": "வெப்ஸ்பேஸைத் தேர்ந்தெடுக்கவும்",
   "homeSwitchedToAllToOpen": "{name} இல் திறக்க All க்கு மாற்றப்பட்டது",
   "homeMoveSiteToArchiveTitle": "தளத்தைக் காப்பகத்திற்கு நகர்த்து",
   "homeArchivePassphraseHint": "காப்பக கடவுச்சொல்",

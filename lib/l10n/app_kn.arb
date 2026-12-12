@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Shortcuts ತೆರೆಯಿರಿ",
   "homeUnsupportedUrl": "ಬೆಂಬಲಿಸದ URL",
   "homeUnsupportedShare": "ಬೆಂಬಲಿಸದ ಹಂಚಿಕೆ: {reason}",
+  "homeSwitchedToWebspaceToOpen": "{name} ನಲ್ಲಿ ತೆರೆಯಲು \"{webspace}\" ಗೆ ಬದಲಾಯಿಸಲಾಗಿದೆ",
+  "sidebarChooseWebspace": "ವೆಬ್‌ಸ್ಪೇಸ್ ಆಯ್ಕೆಮಾಡಿ",
   "homeSwitchedToAllToOpen": "{name} ನಲ್ಲಿ ತೆರೆಯಲು \"ಎಲ್ಲಾ\" ಗೆ ಬದಲಾಯಿಸಲಾಗಿದೆ",
   "homeMoveSiteToArchiveTitle": "ಸೈಟ್ ಅನ್ನು ಆರ್ಕೈವ್‌ಗೆ ಸ್ಥಳಾಂತರಿಸಿ",
   "homeArchivePassphraseHint": "ಆರ್ಕೈವ್ ಪಾಸ್‌ಫ್ರೇಸ್",

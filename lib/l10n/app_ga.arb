@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Oscail Shortcuts",
   "homeUnsupportedUrl": "URL gan tacaíocht",
   "homeUnsupportedShare": "Comhroinnt gan tacaíocht: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Aistríodh go {webspace} chun oscailt in {name}",
+  "sidebarChooseWebspace": "Roghnaigh webspace",
   "homeSwitchedToAllToOpen": "Aistríodh go Uile chun oscailt in {name}",
   "homeMoveSiteToArchiveTitle": "Bog suíomh chuig cartlann",
   "homeArchivePassphraseHint": "Pasfhrása cartlainne",

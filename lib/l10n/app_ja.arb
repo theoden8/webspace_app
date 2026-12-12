@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Shortcuts を開く",
   "homeUnsupportedUrl": "サポートされていないURL",
   "homeUnsupportedShare": "サポートされていない共有: {reason}",
+  "homeSwitchedToWebspaceToOpen": "{name} で開くために「{webspace}」に切り替えました",
+  "sidebarChooseWebspace": "Webspaceを選択",
   "homeSwitchedToAllToOpen": "{name} で開くために「すべて」に切り替えました",
   "homeMoveSiteToArchiveTitle": "サイトをアーカイブに移動",
   "homeArchivePassphraseHint": "アーカイブのパスフレーズ",

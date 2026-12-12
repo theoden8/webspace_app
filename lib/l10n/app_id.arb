@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Buka Shortcuts",
   "homeUnsupportedUrl": "URL tidak didukung",
   "homeUnsupportedShare": "Bagikan tidak didukung: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Beralih ke {webspace} untuk membuka di {name}",
+  "sidebarChooseWebspace": "Pilih webspace",
   "homeSwitchedToAllToOpen": "Beralih ke Semua untuk membuka di {name}",
   "homeMoveSiteToArchiveTitle": "Pindahkan situs ke arsip",
   "homeArchivePassphraseHint": "Frasa sandi arsip",

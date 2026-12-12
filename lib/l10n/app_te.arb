@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Shortcuts తెరువు",
   "homeUnsupportedUrl": "మద్దతు లేని URL",
   "homeUnsupportedShare": "మద్దతు లేని షేర్: {reason}",
+  "homeSwitchedToWebspaceToOpen": "{name}లో తెరవడానికి {webspace}కి మారింది",
+  "sidebarChooseWebspace": "వెబ్‌స్పేస్‌ను ఎంచుకోండి",
   "homeSwitchedToAllToOpen": "{name}లో తెరవడానికి Allకి మారింది",
   "homeMoveSiteToArchiveTitle": "సైట్‌ను ఆర్కైవ్‌కు తరలించు",
   "homeArchivePassphraseHint": "ఆర్కైవ్ పాస్‌ఫ్రేజ్",

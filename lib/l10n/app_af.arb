@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Maak Shortcuts oop",
   "homeUnsupportedUrl": "Ongesteunde URL",
   "homeUnsupportedShare": "Ongesteunde deel: {reason}",
+  "homeSwitchedToWebspaceToOpen": "Geskakel na {webspace} om in {name} oop te maak",
+  "sidebarChooseWebspace": "Kies webspace",
   "homeSwitchedToAllToOpen": "Geskakel na Almal om in {name} oop te maak",
   "homeMoveSiteToArchiveTitle": "Skuif webwerf na argief",
   "homeArchivePassphraseHint": "Argief-wagwoordfrase",

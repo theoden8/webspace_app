@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "باز کردن Shortcuts",
   "homeUnsupportedUrl": "URL پشتیبانی‌نشده",
   "homeUnsupportedShare": "اشتراک‌گذاری پشتیبانی‌نشده: {reason}",
+  "homeSwitchedToWebspaceToOpen": "برای باز کردن در {name} به «{webspace}» تغییر یافت",
+  "sidebarChooseWebspace": "انتخاب فضای وب",
   "homeSwitchedToAllToOpen": "برای باز کردن در {name} به «All» تغییر یافت",
   "homeMoveSiteToArchiveTitle": "انتقال سایت به بایگانی",
   "homeArchivePassphraseHint": "عبارت عبور بایگانی",

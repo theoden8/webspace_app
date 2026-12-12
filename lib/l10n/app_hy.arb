@@ -616,6 +616,8 @@
   "homeOpenShortcuts": "Բացել Shortcuts",
   "homeUnsupportedUrl": "Չաջակցվող URL",
   "homeUnsupportedShare": "Չաջակցվող կիսում՝ {reason}",
+  "homeSwitchedToWebspaceToOpen": "Անցում «{webspace}»-ին՝ {name}-ում բացելու համար",
+  "sidebarChooseWebspace": "Ընտրել վեբտարածք",
   "homeSwitchedToAllToOpen": "Անցում «Բոլորը»-ին՝ {name}-ում բացելու համար",
   "homeMoveSiteToArchiveTitle": "Տեղափոխել կայքը արխիվ",
   "homeArchivePassphraseHint": "Արխիվի գաղտնաբառ",
