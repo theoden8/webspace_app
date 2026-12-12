@@ -70,6 +70,25 @@ extension _PageNavigation on _WebSpacePageState {
     );
   }
 
+  /// [tabId] of [site] and its subtree moved to [into] (LIR-025), placed
+  /// there as [drop] says, with a toast that switches to it there.
+  Future<void> _moveTabToSite(WebViewModel site,
+      {required TabId tabId,
+      required WebViewModel into,
+      required TabDrop drop}) async {
+    final moved =
+        await _tabs.moveToSite(site, tabId: tabId, into: into, drop: drop);
+    if (moved == null || !mounted) return;
+    _toast(
+      (loc) => loc.tabsMovedToSite(into.getDisplayName()),
+      action: (loc) => SnackBarAction(
+        label: loc.tabsSwitchAction,
+        // Sites may have moved or gone by the time this is tapped.
+        onPressed: () => unawaited(_tabs.openTab(into, tabId: moved)),
+      ),
+    );
+  }
+
   Future<void> _showLibraryTabs(WebspaceId scope) async {
     if (_kioskLocked || _isShowingTabsSheet) return;
     _isShowingTabsSheet = true;
