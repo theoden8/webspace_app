@@ -67,6 +67,16 @@
   by `tool/swift_typecheck/check.sh`. One relay rather than a Swift one over
   Network.framework, so the handshake, the credential and the upstreams have
   one owner and the Linux check covers them.
+- [x] 4.5 `test/macos/egress_relay/check.sh`, run by CI's Apple job on an
+  integration run, over the shared harness
+  (`test/native/egress_relay/harness.cc`): two feth pairs made with sudo,
+  a dial bound to one leaves by it, loopback is not reached over the
+  primary interface, a name resolves through the primary interface's own
+  resolver and through none on `lo0`, with the Darwin bind and the scoped
+  lookup planted wrong and caught. `integration_test/network_interface_test.dart`
+  drives the app's path: a WebKit page whose site is bound to `lo0`
+  reaches its proxy through the relay, bound to the primary interface or an
+  absent one it reaches nothing, and the switch holds it off.
 - [ ] 4.3 Decide open question 2 (pin addresses as well as the name).
 - [ ] 4.4 Amend PROXY-026: a bound site's store names the egress relay.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the Linux egress relay (network-interface NETIF-002 to NETIF-007,
 # native/egress_relay/egress_relay_core.cc) over real sockets, driving it as a site's
-# webview does (harness.cc), with a stand-in for systemd-resolved on a bus of
+# webview does (test/native/egress_relay/harness.cc), with a stand-in for systemd-resolved on a bus of
 # its own (mock_resolved.c). The Dart tiers never reach this code, and the
 # Linux build only compiles it.
 #
@@ -58,7 +58,7 @@ deps=$(pkg-config --cflags --libs gio-2.0)
 cc -O1 -o "$work/mock_resolved" "$here/mock_resolved.c" $(pkg-config --cflags --libs gio-2.0)
 build() {
   local source="$1" out="$2"
-  "$cxx" "${flags[@]}" -o "$out" "$here/harness.cc" \
+  "$cxx" "${flags[@]}" -o "$out" "$root/test/native/egress_relay/harness.cc" \
     -DEGRESS_SOURCE="\"$source\"" -I"$root/native/egress_relay" $deps
 }
 core="$root/native/egress_relay/egress_relay_core.cc"
