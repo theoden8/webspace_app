@@ -65,6 +65,14 @@ that adds a pref or a site field without it.
 - `fvm flutter test test/settings_backup_compat_test.dart`,
   `node --test test/js/prefs_key_history.test.js` and
   `./scripts/validate_fastlane_metadata.sh` pass.
+- A release that changes the chrome: a person runs the A11Y-013 checks for
+  each accessibility label answered Yes, on each device it is answered for,
+  and the declaration table in `openspec/specs/accessibility/spec.md` still
+  matches App Store Connect.
+- A Play release: the accessibility section of the build's pre-launch report
+  is read and each warning on a common-task screen is fixed or recorded in
+  A11Y-016 with why it stays; where nothing reached the test track,
+  Accessibility Scanner over the common tasks on one device stands in.
 - CI on the release PR is green, integration tiers and screenshot jobs
   included: a PR that moves the version line runs every job with its
   integration steps, ignoring any `[ci-only: ...]` marker, and its `screenshots`

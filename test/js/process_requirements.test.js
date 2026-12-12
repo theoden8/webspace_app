@@ -95,6 +95,25 @@ function strayWebviews(pubspec, pkgs) {
   return [...stray, ...elsewhere];
 }
 
+/** The release steps the checklist's "Before merging" section leaves out (A11Y-013, A11Y-016). */
+function releaseStepsMissing(releasing, steps) {
+  const at = releasing.indexOf('## Before merging');
+  const end = releasing.indexOf('\n## ', at + 1);
+  const section = at < 0 ? '' : releasing.slice(at, end < 0 ? undefined : end);
+  return steps.filter((s) => !s.says.test(section)).map((s) => s.id);
+}
+
+const RELEASE_STEPS = [
+  { id: 'A11Y-013', says: /A11Y-013 checks for\s+each accessibility label answered Yes/ },
+  { id: 'A11Y-016', says: /pre-launch report[\s\S]*A11Y-016/ },
+];
+
+/** A reissue of every main-frame navigation with no spec saying what the destination sees (NESTED-012). */
+function provenanceUnstated(webview, specs) {
+  if (!/useShouldOverrideUrlLoading\s*=\s*true/.test(webview)) return false;
+  return !specs.some((s) => /Sec-Fetch-Site: none/.test(s) && /no `Referer`/.test(s));
+}
+
 const a11y = read('openspec/specs/accessibility/spec.md');
 const lock = read('pubspec.lock');
 const workflow = read('.github/workflows/build-and-test.yml');
@@ -141,6 +160,17 @@ test('PLATFORM-004: the only webview packages are flutter_inappwebview\'s, from 
     'whether a package is maintained is a reviewer\'s call; this holds which webview the app runs');
 });
 
+test('A11Y-013, A11Y-016: the release checklist carries the accessibility checks and the pre-launch report', () => {
+  assert.deepEqual(releaseStepsMissing(read('docs/releasing.md'), RELEASE_STEPS), [],
+    'a person runs them; this holds that every release is told to');
+});
+
+test('NESTED-012: while main-frame navigations are reissued, a spec says what the destination sees', () => {
+  const specs = files('openspec', /^spec\.md$/).filter((f) => f.includes('nested-url-blocking')).map(read);
+  assert.equal(provenanceUnstated(read('lib/services/webview.dart'), specs), false,
+    'a reissued navigation arrives with Sec-Fetch-Site: none and no Referer; say so where nested-url-blocking is read');
+});
+
 test('each rule catches the mistake it is for', () => {
   const rows = declaration(a11y);
   const yes = rows.map((r) => (r.label === 'VoiceOver' ? { ...r, phone: 'Yes' } : r));
@@ -172,4 +202,15 @@ ${tapExport}`));
   assert.deepEqual(unbuilt(workflow.replace(/flutter build ipa\b/g, 'flutter build ios-framework')), ['iOS']);
   assert.deepEqual(strayWebviews('dependencies:\n  webview_flutter: ^4.0.0\n', []), ['webview_flutter']);
   assert.deepEqual(strayWebviews('', [pkg({ url: 'https://github.com/someone/flutter_inappwebview' })]), ['flutter_inappwebview']);
+
+  const releasing = read('docs/releasing.md');
+  const dropped = releasing.replace(/- A Play release:[\s\S]*?stands in\.\n/, '');
+  assert.deepEqual(releaseStepsMissing(dropped, RELEASE_STEPS), ['A11Y-016']);
+  const moved = releasing.replace('## Before merging', '## Before merging\n\n## Elsewhere');
+  assert.equal(releaseStepsMissing(moved, RELEASE_STEPS).length, 2, 'a step outside the section');
+
+  const reissues = '..useShouldOverrideUrlLoading = true';
+  assert.ok(provenanceUnstated(reissues, ['no `Referer`, no `window.opener`']));
+  assert.ok(!provenanceUnstated(reissues, ['with no `Referer` and `Sec-Fetch-Site: none`']));
+  assert.ok(!provenanceUnstated('..useShouldOverrideUrlLoading = false', []));
 });
