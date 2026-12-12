@@ -98,9 +98,27 @@ run() {
       sudo -n arp -d 10.211.1.2 > /dev/null 2>&1 || true
       sudo -n arp -d 10.211.2.2 > /dev/null 2>&1 || true
       if [ "$scenario" = down ]; then sudo -n ifconfig "$link_a" down; fi
+      # What left by each link, for a reader of a red run.
+      local captures=()
+      for l in "$link_a" "$link_b"; do
+        sudo -n tcpdump -n -l -i "$l" -c 4 > "$work/$scenario-$l.cap" 2>&1 &
+        captures+=($!)
+      done
+      sleep 1
       local status=0
       WS_LINK_A="$link_a" WS_LINK_B="$link_b" WS_NEIGHBOURS="10.211.1.2 10.211.2.2" \
         limit "$harness" "$scenario" || status=$?
+      sleep 1
+      for pid in "${captures[@]}"; do sudo -n kill "$pid" 2> /dev/null || true; done
+      if [ "$status" != 0 ]; then
+        for l in "$link_a" "$link_b"; do
+          echo "-- $l:"
+          ifconfig "$l" | grep -E 'flags|status|inet ' || true
+          sed 's/^/   /' "$work/$scenario-$l.cap" || true
+        done
+        echo "-- arp:"; arp -an | grep 10.211 || true
+        echo "-- routes:"; netstat -rn -f inet | grep -E '198\.51\.100|10\.211' || true
+      fi
       sudo -n ifconfig "$link_a" up
       return "$status"
       ;;

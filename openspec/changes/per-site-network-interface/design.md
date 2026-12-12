@@ -216,7 +216,8 @@ no new await in the activation for it to take.
    the listener (lo0 holds no other 127/8 address), and its channel in
    `EgressRelayPlugin.swift`. Its native check
    (`test/macos/egress_relay/check.sh`) and the app's path
-   (`integration_test/network_interface_test.dart`) run in CI's Apple job;
+   (`integration_test/network_interface_test.dart`) run on CI's macOS
+   runners on an integration run;
    a VPN's tunnel on a device is still owed (task 4.1).
 3. **Android and iOS.** The transport choice on Android in `ProxyRelay.kt`,
    and the VPN-versus-physical choice on iOS.

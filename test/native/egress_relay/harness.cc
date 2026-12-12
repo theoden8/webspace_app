@@ -469,11 +469,14 @@ int Run(int argc, char** argv) {
       if (!device.empty()) return Fail("a down link sent towards " + device);
       return reply == 0x03 ? 0 : Fail("a down link answered " + std::to_string(reply));
     }
+    const int answered = reply;
     ask.detach();
     if (device != a) {
+      // -4: the relay had not answered, so its dial was still waiting.
       return Fail("the connection left by " +
                   (device.empty() ? std::string("no link") : device) +
-                  ", not " + a);
+                  ", not " + a + " (the relay had answered " +
+                  std::to_string(answered) + ")");
     }
     return 0;
   }

@@ -67,8 +67,8 @@
   by `tool/swift_typecheck/check.sh`. One relay rather than a Swift one over
   Network.framework, so the handshake, the credential and the upstreams have
   one owner and the Linux check covers them.
-- [x] 4.5 `test/macos/egress_relay/check.sh`, run by CI's Apple job on an
-  integration run, over the shared harness
+- [x] 4.5 `test/macos/egress_relay/check.sh`, run by CI's Egress relay
+  (macOS) job on an integration run, over the shared harness
   (`test/native/egress_relay/harness.cc`): two feth pairs made with sudo,
   a dial bound to one leaves by it, loopback is not reached over the
   primary interface, a name resolves through the primary interface's own

@@ -1518,18 +1518,6 @@ jobs:
           fi
           exit $rc
 
-      # The egress relay a site bound to a network interface rides, as the
-      # macOS runner builds it (NETIF-003, NETIF-007): over two feth pairs
-      # made with sudo, a connection bound to one must leave by it, names go
-      # only to the interface's own resolver, and the planted mistakes must
-      # be caught. integration_test/network_interface_test.dart, in the tier
-      # above, drives the app's path to it. After the tiers, so a red check
-      # here skips none of their set-up.
-      - name: Egress relay on a bound interface (macOS)
-        if: (success() || failure()) && needs.plan.outputs.integration == 'true'
-        timeout-minutes: 10
-        run: test/macos/egress_relay/check.sh
-
       # Last, so the tail of the job log always says how the Tor scenario
       # went even when its own step scrolled past behind the tier's summary.
       - name: Report the Tor scenario outcome
@@ -1544,6 +1532,28 @@ jobs:
           fi
           echo "=== Tor suspension probe: ${{ steps.tor_suspend.outcome }} ==="
           grep -F '[tor-suspend]' "${RUNNER_TEMP:-/tmp}/tor-suspend.log" || true
+
+  # The egress relay a site bound to a network interface rides, as the macOS
+  # runner builds it (NETIF-003, NETIF-007): over two feth pairs made with
+  # sudo, a connection bound to one must leave by it, names go only to the
+  # interface's own resolver, and the planted mistakes must be caught. A job
+  # of its own: it needs only clang, takes minutes, and a red check here skips
+  # nothing of the Apple job's. integration_test/network_interface_test.dart,
+  # in that job's macOS tier, drives the app's path to it.
+  egress-relay-macos:
+    name: Egress relay (macOS)
+    timeout-minutes: 15
+    runs-on: xcode-27
+    needs: plan
+    if: needs.plan.outputs.apple == 'true' && needs.plan.outputs.integration == 'true'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Egress relay on a bound interface
+        if: needs.plan.outputs.integration == 'true'
+        timeout-minutes: 10
+        run: test/macos/egress_relay/check.sh
 
   # The store screenshots, a job per device, so every set is taken at once
   # and none waits on a build or a test tier. The plan job decides which runs
