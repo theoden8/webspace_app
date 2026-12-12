@@ -235,19 +235,24 @@ class SiteDrawerHeader extends StatelessWidget {
               key: const Key('drawer_webspace_selector'),
               borderRadius: BorderRadius.circular(Radii.xl),
               onTap: onPick,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: switch (webspace) {
-                        final ws? => WebspaceName(ws, style: bold),
-                        null => Text(loc.homeNoWebspace, style: bold),
-                      },
-                    ),
-                    const Icon(Icons.arrow_drop_down, size: 20),
-                  ],
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: kMinInteractiveDimension,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: switch (webspace) {
+                          final ws? => WebspaceName(ws, style: bold),
+                          null => Text(loc.homeNoWebspace, style: bold),
+                        },
+                      ),
+                      const Icon(Icons.arrow_drop_down, size: 20),
+                    ],
+                  ),
                 ),
               ),
             ),
