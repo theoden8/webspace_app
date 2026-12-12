@@ -8,6 +8,7 @@ import 'package:webspace/services/container_names.dart';
 import 'package:webspace/services/domain_claim.dart';
 import 'package:webspace/services/web_extension_grants_engine.dart';
 import 'package:webspace/settings/web_extension.dart';
+import 'package:webspace/settings/scoped.dart';
 
 sealed class ExtensionAttach {
   const ExtensionAttach();
@@ -68,13 +69,32 @@ typedef ExtensionAttachInputs = ({
   List<DomainClaim> claims,
 });
 
+/// Whether a site whose own choices are [choices] runs [entry]: its own
+/// choice, else the extension's default for every site (WEBEXT-004).
+bool siteRuns(
+  WebExtensionEntry entry, {
+  required Map<WebExtensionId, bool> choices,
+}) => choices[entry.id] ?? entry.everySite;
+
+/// [choices] once the site's choice for [id] is [choice]: its own value, or
+/// none, so it follows the extension's default (WEBEXT-004).
+Map<WebExtensionId, bool> choicesWith(
+  Map<WebExtensionId, bool> choices, {
+  required WebExtensionId id,
+  required Scoped<bool> choice,
+}) => {
+  for (final MapEntry(:key, :value) in choices.entries)
+    if (key != id) key: value,
+  id: ?choice.stored,
+};
+
 ExtensionAttach planExtensionAttach(ExtensionAttachInputs inputs) {
   if (!inputs.offered) return const NoExtensions(NoExtensionsReason.notOffered);
   if (inputs.archived) return const NoExtensions(NoExtensionsReason.archive);
   if (inputs.kiosk) return const NoExtensions(NoExtensionsReason.kiosk);
   final loads = [
     for (final (:entry, :folder) in inputs.library)
-      if (inputs.choices[entry.id] ?? entry.everySite)
+      if (siteRuns(entry, choices: inputs.choices))
         (
           id: entry.id,
           folder: folder,

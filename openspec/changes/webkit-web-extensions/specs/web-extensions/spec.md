@@ -565,3 +565,49 @@ An extension's own pages (its background page, its options page and its popup) S
 - **GIVEN** an extension imported, and a site's Extensions screen open
 - **WHEN** the user opens the hint beside the extension's name
 - **THEN** it says the extension's own requests go through the site's proxy and are not blocked by the site's content blocker or DNS blocklist
+
+### Requirement: WEBEXT-023 - An extension says what it can do here and where it runs, and adding one asks where
+
+App Settings > Extensions SHALL list each imported extension with whether it loads here and runs fully or in part, where it is on (every site, no site, the one site by name, or how many), and whether an update waits for it. The updates found SHALL be one line whose button installs each of them, an update that asks for more asking first (WEBEXT-018); the daily check and installing without asking (WEBEXT-019) SHALL sit behind the screen's update settings.
+
+An extension's page SHALL say in plain words what it may do here, each thing given or not as WebKit gives the permissions that ask for it (WEBEXT-015). Every permission WebKit gives SHALL be counted in exactly one such thing, and one it never gives that none names SHALL be listed by name. Where WebKit never gives it a way to block requests as they happen, the page SHALL say the site's content blocker can. The page SHALL switch the extension on or off for each of the user's sites, as the site's own Extensions screen does (WEBEXT-004), asking the same before it first runs on a site. A note WebKit makes on reading it that the app knows to be harmless (a keyboard shortcut left out, an icon not read) SHALL be said in plain words, marked harmless and not counted as a problem, with WebKit's own words one tap away; any other note SHALL be shown as WebKit wrote it and counted.
+
+Adding an extension, from a file, a link or a search, SHALL first ask which sites to switch it on for, those claiming a host it asks to reach ticked, or every site. It SHALL be switched on for the sites ticked as it is added and for no other; every site ticked SHALL be its choice for every site (WEBEXT-004) and no site's own. Where it runs only in part and one known to run fully here does the same job, the sheet SHALL offer that one in its place. A search result already in the library SHALL say so and open the extension's page rather than add a second copy.
+
+#### Scenario: Adding asks where
+
+- **GIVEN** a site claiming youtube.com and a site claiming example.com
+- **WHEN** the user imports an extension asking to reach `*://*.youtube.com/*`
+- **THEN** the sheet shows the first site ticked and the second not, and nothing is added yet
+- **AND** once added, it is on for the first site alone
+
+#### Scenario: What it may do here
+
+- **GIVEN** an extension asking for `storage`, `webRequest`, `webRequestBlocking` and `nativeMessaging`
+- **WHEN** the user opens its page
+- **THEN** keeping its settings and data, and seeing requests, are given; blocking or changing requests as they happen is not, with the site's content blocker named in its place
+- **AND** `nativeMessaging` is named as not given
+
+#### Scenario: Switched on from its page
+
+- **GIVEN** an extension imported, off for a site
+- **WHEN** the user switches it on for the site from the extension's page
+- **THEN** the app asks to run it on the site, and switches it on only once the user agrees
+
+#### Scenario: A harmless note
+
+- **GIVEN** WebKit noted that a command in the extension's `commands` entry is invalid
+- **WHEN** the library lists the extension and the user opens its page
+- **THEN** the note is not counted as a problem, the page says some of its keyboard shortcuts were left out and that this is harmless, and WebKit's words show when asked
+
+#### Scenario: One that runs fully instead
+
+- **GIVEN** uBlock Origin, which asks for `webRequestBlocking`
+- **WHEN** the user adds it
+- **THEN** the sheet says it runs in part and offers uBlock Origin Lite, which runs fully here
+
+#### Scenario: Already in the library
+
+- **GIVEN** SponsorBlock added from its listing
+- **WHEN** a search lists SponsorBlock
+- **THEN** the result says it is in the library, and tapping it opens its page

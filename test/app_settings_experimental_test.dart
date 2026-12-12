@@ -40,6 +40,7 @@ import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/widgets/container_mark.dart';
 import 'package:webspace/widgets/proxy_choice_dropdown.dart';
 import 'package:webspace/widgets/tor_status_card.dart';
+import 'package:webspace/web_view_model_extensions.dart';
 
 import 'helpers/fake_tor_runtime.dart';
 import 'helpers/localized.dart';
@@ -54,7 +55,7 @@ void main() {
     List<PickableSearchSite> webSearchSites =
         const [],
   }) =>
-      localizedApp(AppSettingsScreen(extensionSites: const [],
+      localizedApp(AppSettingsScreen(extensionSites: ExtensionSiteSwitches.none,
           currentSettings: AppThemeSettings(),
           containersRunHere: true,
           externalTorRunsHere: externalTorRunsHere,

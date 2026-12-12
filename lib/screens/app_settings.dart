@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:webspace/theme/accent_theme.dart';
-import 'package:webspace/services/web_extension_grants_engine.dart'
-    show ExtensionSite;
 import 'package:webspace/services/outbound_http_types.dart' show OutboundProxy;
 import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/theme/app_theme.dart';
@@ -112,9 +110,9 @@ class AppSettingsScreen extends StatefulWidget {
   /// The sites the Tor status screen may list as using Tor.
   final Map<SiteId, TorSiteLabel> torSites;
 
-  /// The sites that can run extensions, which an extension's listing names
-  /// where it would run (WEBEXT-019).
-  final List<ExtensionSite> extensionSites;
+  /// The sites an extension is switched on and off for, and which its
+  /// listing names where it would run (WEBEXT-019, WEBEXT-023).
+  final ExtensionSiteSwitches extensionSites;
 
   const AppSettingsScreen({
     super.key,

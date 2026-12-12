@@ -14,6 +14,7 @@ import 'package:webspace/services/dns_block_service.dart';
 import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/settings/navigation_choices.dart';
 import 'package:webspace/widgets/setting_tile.dart';
+import 'package:webspace/web_view_model_extensions.dart';
 
 import 'helpers/no_shortcuts.dart';
 import 'helpers/localized.dart';
@@ -43,7 +44,7 @@ void main() {
   Widget settings({
     VoidCallback? onExportSettings,
     bool containersRunHere = true,
-  }) => AppSettingsScreen(extensionSites: const [],
+  }) => AppSettingsScreen(extensionSites: ExtensionSiteSwitches.none,
         currentSettings: AppThemeSettings(),
         containersRunHere: containersRunHere,
         onSettingsChanged: (_) {},

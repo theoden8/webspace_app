@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webspace/platform/app_distribution.dart';
 import 'package:webspace/platform/apple_os_floor.dart';
+import 'package:webspace/screens/app_extension_entry.dart';
 import 'package:webspace/screens/app_extensions.dart';
+import 'package:webspace/screens/extension_listing.dart';
 import 'package:webspace/services/developer_mode_service.dart';
 import 'package:webspace/services/domain_claim.dart';
 import 'package:webspace/services/web_extension_library.dart';
@@ -15,6 +17,7 @@ import 'package:webspace/services/web_extension_source_engine.dart';
 import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/settings/web_extension_source.dart';
+import 'package:webspace/web_view_model.dart';
 
 import 'helpers/amo_search_reply.dart';
 import 'helpers/extension_packages.dart';
@@ -104,11 +107,17 @@ void main() {
       debugHostDistribution = AppDistribution.appStore;
       await pumpLocalized(
         tester,
-        home: AppExtensionsScreen(sites: const [], pick: () async => null),
+        home: AppExtensionsScreen(
+          sites: ExtensionSiteSwitches.none,
+          pick: () async => null,
+        ),
       );
       expect(find.byType(SearchBar), findsNothing);
-      expect(find.text('Install updates without asking'), findsNothing);
       expect(find.text('Add from a link'), findsOneWidget);
+      await tester.tap(find.byTooltip('Update settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Check for updates daily'), findsOneWidget);
+      expect(find.text('Install updates without asking'), findsNothing);
     });
 
     testWidgets('a build made without the direct flavor carries no bar, '
@@ -117,9 +126,14 @@ void main() {
       debugHostDistribution = AppDistribution.direct;
       await pumpLocalized(
         tester,
-        home: AppExtensionsScreen(sites: const [], pick: () async => null),
+        home: AppExtensionsScreen(
+          sites: ExtensionSiteSwitches.none,
+          pick: () async => null,
+        ),
       );
       expect(find.byType(SearchBar), findsNothing);
+      await tester.tap(find.byTooltip('Update settings'));
+      await tester.pumpAndSettle();
       expect(find.text('Install updates without asking'), findsOneWidget);
     });
 
@@ -130,9 +144,14 @@ void main() {
       DeveloperModeService.instance.debugSet(on: false);
       await pumpLocalized(
         tester,
-        home: AppExtensionsScreen(sites: const [], pick: () async => null),
+        home: AppExtensionsScreen(
+          sites: ExtensionSiteSwitches.none,
+          pick: () async => null,
+        ),
       );
       expect(find.byType(SearchBar), findsOneWidget);
+      await tester.tap(find.byTooltip('Update settings'));
+      await tester.pumpAndSettle();
       expect(find.text('Install updates without asking'), findsOneWidget);
     });
 
@@ -145,9 +164,11 @@ void main() {
       );
       await pumpLocalized(
         tester,
-        home: AppExtensionsScreen(sites: const [], pick: () async => null),
+        home: AppExtensionsScreen(
+          sites: ExtensionSiteSwitches.none,
+          pick: () async => null,
+        ),
       );
-      expect(find.text('Install updates without asking'), findsOneWidget);
       await tester.enterText(
         find.descendant(
           of: find.byType(SearchBar),
@@ -179,7 +200,7 @@ void main() {
       await tester.tap(find.text('Add anyway'));
       await tester.pumpAndSettle();
       expect(find.text('Add AdNauseam?'), findsOneWidget);
-      await tester.tap(find.widgetWithText(TextButton, 'Add'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Add'));
       await tester.pumpAndSettle();
       final source = _library.installed.value.single.entry.source;
       expect(source, isA<AmoSource>());
@@ -211,14 +232,16 @@ void main() {
       tester.view.physicalSize = const Size(1200, 6000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final youTube = (
-        id: SiteId.parse('youtube')!,
+      final youTube = WebViewModel(
+        initUrl: 'https://www.youtube.com/',
         name: 'YouTube',
-        claims: [DomainClaim.baseDomain('youtube.com')],
       );
       await pumpLocalized(
         tester,
-        home: AppExtensionsScreen(sites: [youTube], pick: () async => null),
+        home: AppExtensionsScreen(
+          sites: ExtensionSiteSwitches(sites: [youTube], changed: (_) {}),
+          pick: () async => null,
+        ),
       );
       await tester.enterText(
         find.descendant(
@@ -274,9 +297,12 @@ void main() {
       fetch.held[_amoQuery] = hold;
       await pumpLocalized(
         tester,
-        home: AppExtensionsScreen(sites: const [], pick: () async => null),
+        home: AppExtensionsScreen(
+          sites: ExtensionSiteSwitches.none,
+          pick: () async => null,
+        ),
       );
-      await tester.tap(find.text('Check for updates'));
+      await tester.tap(find.byTooltip('Check for updates'));
       await tester.pump();
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
       await tester.enterText(
@@ -304,7 +330,10 @@ void main() {
       debugHostDistribution = AppDistribution.direct;
       await pumpLocalized(
         tester,
-        home: AppExtensionsScreen(sites: const [], pick: () async => null),
+        home: AppExtensionsScreen(
+          sites: ExtensionSiteSwitches.none,
+          pick: () async => null,
+        ),
       );
       await tester.enterText(
         find.descendant(
@@ -370,6 +399,50 @@ void main() {
       final entry = _library.installed.value.single.entry;
       expect(entry.version, '3.9');
       expect(entry.latest, '3.24.2');
+    });
+  });
+
+  group('WEBEXT-023 a search result already in the library opens it', () {
+    testWidgets('it says so, and opens its page rather than its listing', (
+      tester,
+    ) async {
+      debugHostDistribution = AppDistribution.direct;
+      tester.view.physicalSize = const Size(1200, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.runAsync(
+        () => _library.add(switch (readExtensionPackage(
+          sampleZip(manifest: {'name': 'SponsorBlock'}),
+        )) {
+          final ExtensionPackage package => package,
+          PackageRefused(:final why) => fail('refused: $why'),
+        }, source: AmoSource(slug: SourceName('sponsorblock'))),
+      );
+      await pumpLocalized(
+        tester,
+        home: AppExtensionsScreen(
+          sites: ExtensionSiteSwitches.none,
+          pick: () async => null,
+        ),
+      );
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(SearchBar),
+          matching: find.byType(TextField),
+        ),
+        'adblock',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(find.text('In your library'), findsOneWidget);
+
+      await tester.tap(
+        find.text('SponsorBlock - Skip Sponsorships on YouTube'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ExtensionEntryScreen), findsOneWidget);
+      expect(find.byType(ExtensionListingScreen), findsNothing);
+      expect(_library.installed.value, hasLength(1));
     });
   });
 }

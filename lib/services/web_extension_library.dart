@@ -421,6 +421,14 @@ class WebExtensionLibrary {
     LogTag.webExtension.debug('removed $id');
   }
 
+  /// The extension added from [source]'s listing, where one is: a search
+  /// shows it as in the library rather than adding it twice (WEBEXT-023).
+  WebExtensionEntry? addedFrom(AmoSource source) => [
+    for (final (:entry, folder: _) in _installed.value)
+      if (entry.source case AmoSource(:final slug) when slug == source.slug)
+        entry,
+  ].firstOrNull;
+
   /// Whether WebKit loads [id] on this device, as it reported reading it;
   /// one not read yet is taken to load (WEBEXT-003).
   bool loadsHere(WebExtensionId id) => _reports.value[id]?.loadsHere ?? true;

@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webspace/theme/app_theme.dart';
 import 'package:webspace/screens/app_settings.dart';
 import 'package:webspace/services/timezone_location_service.dart';
+import 'package:webspace/web_view_model_extensions.dart';
 
 import 'helpers/fake_path_provider.dart';
 import 'helpers/localized.dart';
@@ -35,7 +36,7 @@ void main() {
   late Directory docs;
   late File dataset;
 
-  Widget host() => localizedApp(AppSettingsScreen(extensionSites: const [],
+  Widget host() => localizedApp(AppSettingsScreen(extensionSites: ExtensionSiteSwitches.none,
           currentSettings: AppThemeSettings(),
           containersRunHere: true,
           onSettingsChanged: (_) {},

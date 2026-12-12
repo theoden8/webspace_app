@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import 'package:webspace/l10n/gen/localizations.dart';
+import 'package:webspace/screens/app_extension_entry.dart';
 import 'package:webspace/screens/extension_listing.dart';
 import 'package:webspace/services/reentry_guard.dart';
 import 'package:webspace/services/web_extension_grants_engine.dart'
@@ -12,6 +13,7 @@ import 'package:webspace/services/web_extension_library.dart';
 import 'package:webspace/services/web_extension_search_engine.dart';
 import 'package:webspace/settings/web_extension_source.dart';
 import 'package:webspace/theme/design_tokens.dart';
+import 'package:webspace/web_view_model.dart';
 
 /// A search of addons.mozilla.org (WEBEXT-019) for what was typed in the
 /// Extensions screen's search bar, offered only outside the App Store: each
@@ -29,8 +31,9 @@ class ExtensionSearchScreen extends StatefulWidget {
   /// What the search starts with; the field above the results refines it.
   final String query;
 
-  /// The user's sites that can run extensions.
-  final List<ExtensionSite> sites;
+  /// The user's sites: those a result would run on, and those an extension
+  /// already in the library is switched on for (WEBEXT-023).
+  final ExtensionSiteSwitches sites;
 
   @override
   State<ExtensionSearchScreen> createState() => _ExtensionSearchScreenState();
@@ -100,13 +103,32 @@ class _ExtensionSearchScreenState extends State<ExtensionSearchScreen> {
   }
 
   /// [result]'s page; its source when the user adds it there.
+  /// [result]'s page before it is added; for one already in the library,
+  /// its page there (WEBEXT-023).
   Future<void> _openListing(AmoResult result) async {
+    if (WebExtensionLibrary.instance.addedFrom(result.source)
+        case final entry?) {
+      final instead = await Navigator.push<ExtensionSource>(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              ExtensionEntryScreen(id: entry.id, sites: widget.sites),
+        ),
+      );
+      if (!mounted) return;
+      if (instead != null) {
+        Navigator.pop<ExtensionSource>(context, instead);
+      } else {
+        setState(() {});
+      }
+      return;
+    }
     final source = await Navigator.push<ExtensionSource>(
       context,
       MaterialPageRoute(
         builder: (_) => ExtensionListingScreen(
           result: result,
-          sites: widget.sites,
+          sites: widget.sites.reach,
           images: _images,
         ),
       ),
@@ -187,7 +209,9 @@ class _ExtensionSearchScreenState extends State<ExtensionSearchScreen> {
           for (final result in shown)
             _ResultTile(
               result,
-              sites: widget.sites,
+              sites: widget.sites.reach,
+              inLibrary:
+                  WebExtensionLibrary.instance.addedFrom(result.source) != null,
               images: _images,
               onOpen: () => unawaited(_openListing(result)),
             ),
@@ -244,12 +268,16 @@ class _ResultTile extends StatelessWidget {
   const _ResultTile(
     this.result, {
     required this.sites,
+    required this.inLibrary,
     required this.images,
     required this.onOpen,
   });
 
   final AmoResult result;
   final List<ExtensionSite> sites;
+
+  /// Whether it is already in the library, which opening it shows.
+  final bool inLibrary;
   final ListingImages images;
   final VoidCallback onOpen;
 
@@ -334,6 +362,12 @@ class _ResultTile extends StatelessWidget {
                     spacing: Spacing.xs,
                     runSpacing: Spacing.xs,
                     children: [
+                      if (inLibrary)
+                        ListingChip(
+                          icon: Icons.library_add_check_outlined,
+                          label: loc.extensionsInLibrary,
+                          tone: ChipTone.recommended,
+                        ),
                       ListingChip.fit(
                         result,
                         reach: siteReach(result.hosts, sites: sites),
