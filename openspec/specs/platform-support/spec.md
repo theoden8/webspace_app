@@ -81,21 +81,6 @@ The system SHALL only use official, stable packages:
 
 ---
 
-### Requirement: PLATFORM-005 - Future Linux Convergence
-
-When Flutter's webview_flutter adds Linux support, migration SHALL require:
-1. Update webview_flutter version
-2. Test on Linux
-3. Ship (no code changes needed)
-
-#### Scenario: Future Linux migration
-
-**Given** webview_flutter adds Linux support
-**When** the version is updated in pubspec.yaml
-**Then** the platform abstraction automatically uses the Linux implementation
-
----
-
 ### Requirement: PLATFORM-006 - macOS ships as a signed build
 
 macOS SHALL be distributed, not only developed on: a notarized Developer ID
