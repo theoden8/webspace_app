@@ -551,7 +551,11 @@ the platform's brightness (`toldScheme`), and a change of it under
 (`didChangePlatformBrightness`; `test/theme_reapply_test.dart`). A webview
 whose page is told dark is built with `transparentBackground` over the app's
 dark background, which follows each later telling (`PageBackdrop`;
-`test/page_backdrop_test.dart`). Open:
+`test/page_backdrop_test.dart`). On iOS a back swipe shows the previous page's
+snapshot, and WebKit paints a page it kept none of white, as for history
+restored into a rebuilt webview; told dark, the webview gets the fork's
+`navigationGestureBackdropColor`, black, for that pane, also set again at
+each later telling. Open:
 
 - **Unchecked flash.** Whether a white frame shows before a dark page paints,
   on creation and on site switch, is a device check. On macOS the fork's
@@ -567,6 +571,10 @@ dark background, which follows each later telling (`PageBackdrop`;
   `appearance` (macOS) in the fork, the fork's `darkMode` setting on Linux
   (a display-wide WPE setting, so one site's theme would set every view's),
   and the activity's night mode on Android.
+- **The swipe pane is unchecked.** The fork finds WebKit's pane by its layer
+  names (`SwipeTransitionContainer`, `SwipeSnapshot`); whether it turns black
+  under a restored history is a device check, and a WebKit that renames them
+  leaves it white. macOS has its own swipe and keeps the white.
 - **Warm tabs and the walk's edges.** A tab's warm webview is told a new
   scheme only when its page next loads; the walk does not reach the add-site
   screen, a nested screen or the archive screens.
