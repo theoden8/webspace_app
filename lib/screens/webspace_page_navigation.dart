@@ -60,8 +60,8 @@ extension _PageNavigation on _WebSpacePageState {
         ),
         moveTo: (
           sites: _tabs.moveDestinations,
-          run: (site, {required tabId, required into}) async {
-            await _moveTabToSite(site, tabId: tabId, into: into);
+          run: (site, {required tabId, required into, required drop}) async {
+            await _moveTabToSite(site, tabId: tabId, into: into, drop: drop);
             return _tabs.sheetListing(scope: scope);
           },
         ),
@@ -460,8 +460,8 @@ extension _PageNavigation on _WebSpacePageState {
       ),
       moveTo: _kioskLocked ? null : (
         sites: _tabs.moveDestinations,
-        run: (site, {required tabId, required into}) async {
-          await _moveTabToSite(site, tabId: tabId, into: into);
+        run: (site, {required tabId, required into, required drop}) async {
+          await _moveTabToSite(site, tabId: tabId, into: into, drop: drop);
           _rebuild();
           return _tabs.sidebarListing();
         },

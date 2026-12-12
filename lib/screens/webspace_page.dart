@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:webspace/services/activation_step.dart' show FlowKind;
 import 'package:webspace/services/remote_input.dart';
 import 'package:webspace/services/site_tab.dart';
+import 'package:webspace/services/tab_lifecycle_engine.dart';
 import 'package:webspace/services/connectivity_service.dart';
 import 'package:webspace/services/container_native.dart';
 import 'package:webspace/services/media_grant_engine.dart' show OriginMemory;
@@ -838,11 +839,14 @@ class _WebSpacePageState extends State<WebSpacePage>
         ),
       );
 
-  /// [tabId] of [site] and its subtree moved to [into] (LIR-025), with a
-  /// toast that switches to it there.
+  /// [tabId] of [site] and its subtree moved to [into] (LIR-025), placed
+  /// there as [drop] says, with a toast that switches to it there.
   Future<void> _moveTabToSite(WebViewModel site,
-      {required TabId tabId, required WebViewModel into}) async {
-    final moved = await _tabs.moveToSite(site, tabId: tabId, into: into);
+      {required TabId tabId,
+      required WebViewModel into,
+      required TabDrop drop}) async {
+    final moved =
+        await _tabs.moveToSite(site, tabId: tabId, into: into, drop: drop);
     if (moved == null || !mounted) return;
     _toast(
       (loc) => loc.tabsMovedToSite(into.getDisplayName()),

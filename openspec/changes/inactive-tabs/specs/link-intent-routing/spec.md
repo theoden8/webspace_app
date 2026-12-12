@@ -313,6 +313,7 @@ The tab list SHALL offer "Move to site..." on a tab row, listing the sites the t
 
 - Each moved tab SHALL keep the identity it ran as (`hostSiteId ?? A`), re-normalised against C (`TabLifecycleEngine.movedHosts`): a tab A ran itself becomes hosted by A, and a tab hosted by C becomes C's own.
 - Each moved tab SHALL take a fresh id in C, and the history its close took from its file SHALL be written under the key that id makes (LIR-022). The tab that was on screen in A SHALL move without its back stack, since its file holds only what its last capture saved.
+- A drag of the tab onto C's tree in the tab list SHALL make the same move, then place the tab where it was dropped as a drag within C's tree does (TAB-015); a place C no longer holds leaves it C's last root.
 - When A's tab on screen is in the moved subtree, A's slot SHALL be re-bound as the close re-binds it (TAB-007). The moved tabs SHALL arrive parked; C's active tab SHALL NOT change; a snackbar SHALL offer "Switch".
 - The move SHALL NOT be offered for a site's first tab, on the legacy engine, from or into an archive-tier site, into an incognito site, into a site without tabs, nor where any moved tab would end up hosted by a site that may not host it under LIR-019 (for example an incognito A moving its own tabs, which would make A their host).
 
@@ -336,6 +337,13 @@ The tab list SHALL offer "Move to site..." on a tab row, listing the sites the t
 - **THEN** DuckDuckGo's slot is re-bound to R as a close of K re-binds it
 - **AND** K lands in Mastodon with no back stack
 - **AND** Mastodon's active tab is unchanged
+
+#### Scenario: A drag places the moved tab in the destination's tree
+
+- **GIVEN** DuckDuckGo tab R with child K, and GitHub tabs F and G
+- **WHEN** the user drags R onto the middle of G's row
+- **THEN** G gains R as its last child, with K under R
+- **AND** DuckDuckGo's tree no longer holds R or K
 
 #### Scenario: A move that would make an incognito site a host is not offered
 
