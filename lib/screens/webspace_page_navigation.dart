@@ -196,7 +196,7 @@ extension _PageNavigation on _WebSpacePageState {
       open: _openSites,
       onToggleOpen: (id) {
         _openSites = _openSites.toggle(id,
-            current: _sites.shown?.siteId, single: !_wideNavigation);
+            current: _sites.shown?.siteId, single: _oneSiteOpen);
         _rebuild();
       },
       tabs: _tabChipActions,
@@ -209,21 +209,28 @@ extension _PageNavigation on _WebSpacePageState {
   }
 
 
+  /// Whether one site's tabs show at a time: on a phone, and in the
+  /// sidebar's squares on any window (TAB-034).
+  bool get _oneSiteOpen =>
+      !_wideNavigation ||
+      (currentSiteNavigation == SiteNavigation.sidebar &&
+          currentSidebarStyle == SidebarStyle.squares);
+
   /// A tap on the chip of the site on screen: its tabs open or close.
   void _toggleStripSite() {
     final shown = _sites.shown;
     if (shown == null || !_tabs.enabledFor(shown)) return;
     _openSites = _openSites.toggle(shown.siteId,
-        current: shown.siteId, single: !_wideNavigation);
+        current: shown.siteId, single: _oneSiteOpen);
     _rebuild();
   }
 
-  /// [_openSites] once [site] has come on screen: its tabs open, and on a
-  /// phone the others close.
+  /// [_openSites] once [site] has come on screen: its tabs open, and where
+  /// one site's show at a time the others close.
   void _stripFollows(WebViewModel? site) {
     if (site == null || site.siteId == _openSitesFor) return;
     _openSitesFor = site.siteId;
-    _openSites = _openSites.onSwitch(to: site.siteId, single: !_wideNavigation);
+    _openSites = _openSites.onSwitch(to: site.siteId, single: _oneSiteOpen);
   }
 
   /// What a tab chip in the strip or the squares asks: through the tabs
@@ -369,7 +376,7 @@ extension _PageNavigation on _WebSpacePageState {
           },
           onToggleOpen: (site) {
             _openSites = _openSites.toggle(site.siteId,
-                current: shown?.siteId, single: !_wideNavigation);
+                current: shown?.siteId, single: _oneSiteOpen);
             _rebuild();
           },
           actions: (

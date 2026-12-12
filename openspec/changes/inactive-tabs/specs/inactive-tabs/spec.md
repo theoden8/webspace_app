@@ -1274,7 +1274,9 @@ collapse button, named for the view it switches to; App Settings SHALL not
 offer the choice. Squares SHALL be the webspace's sites in a
 grid three wide, each square's icon and name centred in it, an open site's
 tabs as chips in a panel under its row, one to a line and as wide as the
-panel, then a + that adds one, the panel pointing at its square, opening as the strip's do (TAB-031). The tree SHALL be
+panel, then a + that adds one, the panel pointing at its square, opening as the strip's do (TAB-031)
+except that one site's tabs show at a time on any window: opening a site's
+folds the one open. The tree SHALL be
 the Tabs sheet's tree of every site in view (TAB-005), the site on screen
 first and the rest in their order, each subtree folding with
 a count of what it holds, each site folding shut, a site with tabs off one row
@@ -1284,6 +1286,12 @@ that opens it; a pick SHALL leave the sidebar where it is.
 
 - **GIVEN** the sidebar open with Squares and Docs on screen
 - **THEN** Docs' tabs show as chips under its row
+
+#### Scenario: Squares show one site's tabs at a time
+
+- **GIVEN** a wide window, the sidebar open with Squares and Docs' tabs showing
+- **WHEN** the user opens Mail's tabs from its square's arrow
+- **THEN** Mail's tabs show and Docs' fold
 
 #### Scenario: The tree leads with the site on screen
 
