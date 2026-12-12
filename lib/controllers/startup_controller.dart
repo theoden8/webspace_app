@@ -330,10 +330,7 @@ class StartupController implements DeferredStartupHost {
       activatedDuringRestore:
           _sites.activationVersion != activationVersionAtRestore,
     )) {
-      if (launchAt != null) {
-        await _host.revealSite(launchAt);
-        if (!_host.mounted) return null;
-      }
+      if (launchAt != null) unawaited(_host.revealSite(launchAt));
       await _activation.activate(launchAt);
     }
     LaunchTimeline.reached(LaunchMark.activated);

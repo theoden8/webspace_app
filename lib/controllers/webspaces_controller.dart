@@ -64,7 +64,7 @@ class WebspacesController {
 
   /// WEBSPACE-021: the list follows [model] onto the screen from outside
   /// it, to the webspace [WebspaceSelectionEngine.followSite] picks, and a
-  /// snackbar says where.
+  /// snackbar says where, both before its first await; only the save waits.
   Future<void> revealSite(WebViewModel model) async {
     if (!_sites.models.contains(model)) return;
     final to = WebspaceSelectionEngine.followSite(
@@ -74,15 +74,16 @@ class WebspacesController {
       webspaces: _sites.webspaces,
     );
     if (to == null) return;
-    await _list(to);
     final name = model.getDisplayName();
     final space = _sites.webspaces.where((ws) => ws.id == to).firstOrNull;
+    final saved = _list(to);
     _host.toastFor(
       model,
       message: (loc) => space == null || space.isAll
           ? loc.homeSwitchedToAllToOpen(name)
           : loc.homeSwitchedToWebspaceToOpen(space.name, name),
     );
+    await saved;
   }
 
   /// WEBSPACE-021: [site], opened from the list, remembers the webspace the
