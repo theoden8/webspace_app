@@ -1273,6 +1273,7 @@
   "extensionsLicence": "ലൈസൻസ്: {licence}",
   "extensionsHomepage": "ഹോംപേജ്",
   "extensionsSupport": "പിന്തുണ",
+  "extensionsSourceCode": "സോഴ്സ് കോഡ്",
   "extensionsOpenListing": "addons.mozilla.org-ൽ തുറക്കുക",
   "extensionsSearchMore": "കൂടുതൽ ഫലങ്ങൾ",
   "extensionsSearchUsers": "{count, plural, =1{{users} ഉപയോക്താവ്} other{{users} ഉപയോക്താക്കൾ}}",

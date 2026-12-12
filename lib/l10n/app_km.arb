@@ -1273,6 +1273,7 @@
   "extensionsLicence": "អាជ្ញាប័ណ្ណ៖ {licence}",
   "extensionsHomepage": "គេហទំព័រដើម",
   "extensionsSupport": "ជំនួយ",
+  "extensionsSourceCode": "កូដប្រភព",
   "extensionsOpenListing": "បើកនៅលើ addons.mozilla.org",
   "extensionsSearchMore": "លទ្ធផលច្រើនទៀត",
   "extensionsSearchUsers": "{count, plural, =1{អ្នកប្រើ {users} នាក់} other{អ្នកប្រើ {users} នាក់}}",

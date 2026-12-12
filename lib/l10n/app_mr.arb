@@ -1273,6 +1273,7 @@
   "extensionsLicence": "परवाना: {licence}",
   "extensionsHomepage": "मुख्यपृष्ठ",
   "extensionsSupport": "सहाय्य",
+  "extensionsSourceCode": "सोर्स कोड",
   "extensionsOpenListing": "addons.mozilla.org वर उघडा",
   "extensionsSearchMore": "आणखी निकाल",
   "extensionsSearchUsers": "{count, plural, =1{{users} वापरकर्ता} other{{users} वापरकर्ते}}",

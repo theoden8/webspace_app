@@ -1273,6 +1273,7 @@
   "extensionsLicence": "ライセンス: {licence}",
   "extensionsHomepage": "ホームページ",
   "extensionsSupport": "サポート",
+  "extensionsSourceCode": "ソースコード",
   "extensionsOpenListing": "addons.mozilla.org で開く",
   "extensionsSearchMore": "さらに表示",
   "extensionsSearchUsers": "{count, plural, =1{{users} 人のユーザー} other{{users} 人のユーザー}}",

@@ -1273,6 +1273,7 @@
   "extensionsLicence": "پروانه: {licence}",
   "extensionsHomepage": "صفحهٔ خانگی",
   "extensionsSupport": "پشتیبانی",
+  "extensionsSourceCode": "کد منبع",
   "extensionsOpenListing": "باز کردن در addons.mozilla.org",
   "extensionsSearchMore": "نتایج بیشتر",
   "extensionsSearchUsers": "{count, plural, =1{{users} کاربر} other{{users} کاربر}}",

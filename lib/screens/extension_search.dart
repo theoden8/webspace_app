@@ -345,6 +345,7 @@ class _ResultTile extends StatelessWidget {
                           label: loc.extensionsRecommendedBadge,
                           tone: ChipTone.recommended,
                         ),
+                      ...sourceChips(result, loc: loc),
                     ],
                   ),
                 ],

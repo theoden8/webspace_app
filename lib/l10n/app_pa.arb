@@ -1273,6 +1273,7 @@
   "extensionsLicence": "ਲਾਇਸੰਸ: {licence}",
   "extensionsHomepage": "ਮੁੱਖ ਪੰਨਾ",
   "extensionsSupport": "ਸਹਾਇਤਾ",
+  "extensionsSourceCode": "ਸਰੋਤ ਕੋਡ",
   "extensionsOpenListing": "addons.mozilla.org 'ਤੇ ਖੋਲ੍ਹੋ",
   "extensionsSearchMore": "ਹੋਰ ਨਤੀਜੇ",
   "extensionsSearchUsers": "{count, plural, =1{{users} ਵਰਤੋਂਕਾਰ} other{{users} ਵਰਤੋਂਕਾਰ}}",

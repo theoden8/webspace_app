@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Άδεια: {licence}",
   "extensionsHomepage": "Αρχική σελίδα",
   "extensionsSupport": "Υποστήριξη",
+  "extensionsSourceCode": "Πηγαίος κώδικας",
   "extensionsOpenListing": "Άνοιγμα στο addons.mozilla.org",
   "extensionsSearchMore": "Περισσότερα αποτελέσματα",
   "extensionsSearchUsers": "{count, plural, =1{{users} χρήστης} other{{users} χρήστες}}",

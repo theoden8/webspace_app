@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Liċenzja: {licence}",
   "extensionsHomepage": "Paġna ewlenija",
   "extensionsSupport": "Appoġġ",
+  "extensionsSourceCode": "Kodiċi tas-sors",
   "extensionsOpenListing": "Iftaħ fuq addons.mozilla.org",
   "extensionsSearchMore": "Aktar riżultati",
   "extensionsSearchUsers": "{count, plural, =1{utent wieħed} other{{users} utenti}}",

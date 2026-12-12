@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -162,10 +163,7 @@ void main() {
         reason: 'the results screen keeps the query to refine',
       );
       expect(find.text('uBlock Origin'), findsOneWidget);
-      expect(
-        find.text("Runs in part · can't block requests"),
-        findsWidgets,
-      );
+      expect(find.text("Runs in part · can't block requests"), findsWidgets);
       expect(find.text('Runs'), findsWidgets);
       expect(find.textContaining('Recommended by Mozilla'), findsWidgets);
       expect(find.textContaining('11,346,172 users'), findsOneWidget);
@@ -197,6 +195,9 @@ void main() {
       fetch.replies['https://addons.mozilla.org/api/v5/addons/addon/'
           'sponsorblock/'] = {
         ...sponsorBlock,
+        'homepage': {
+          'url': {'en-US': 'https://github.com/ajayyy/SponsorBlock/wiki'},
+        },
         'description': {
           'en-US': '<p>Skips sponsors.</p><ol><li>Crowdsourced</li></ol>',
         },
@@ -207,6 +208,9 @@ void main() {
           },
         },
       };
+      tester.view.physicalSize = const Size(1200, 6000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final youTube = (
         id: SiteId.parse('youtube')!,
         name: 'YouTube',
@@ -227,28 +231,71 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Runs · on YouTube'), findsOneWidget);
 
-      await tester.tap(find.text('SponsorBlock - Skip Sponsorships on YouTube'));
+      await tester.tap(
+        find.text('SponsorBlock - Skip Sponsorships on YouTube'),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Runs fully here'), findsOneWidget);
+      expect(find.text('addons.mozilla.org'), findsOneWidget);
+      expect(
+        find.text('github.com/ajayyy/SponsorBlock'),
+        findsWidgets,
+        reason: 'its homepage names its repository',
+      );
+      double top(String text) => tester.getTopLeft(find.text(text).first).dy;
+      expect(
+        top('Skips sponsors.\n• Crowdsourced'),
+        lessThan(top('On your sites')),
+        reason: 'what it does comes before where it runs',
+      );
       expect(find.text('It can run here'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('www.youtube-nocookie.com'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
       expect(find.text('sponsor.ajay.app'), findsOneWidget);
+      expect(find.text('www.youtube-nocookie.com'), findsOneWidget);
       expect(find.text('No site of yours claims it'), findsNWidgets(2));
-      await tester.scrollUntilVisible(
-        find.text('Skips sponsors.\n• Crowdsourced'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.scrollUntilVisible(
+      expect(
         find.text('Licence: GNU Lesser General Public License v3.0 only'),
-        200,
-        scrollable: find.byType(Scrollable).first,
+        findsOneWidget,
+      );
+      expect(find.text('Source code'), findsOneWidget);
+      expect(
+        find.text('Homepage'),
+        findsNothing,
+        reason: 'a homepage in its repository is the source code row',
       );
       expect(_library.installed.value, isEmpty);
+    });
+
+    testWidgets('the search opens while a check for updates still reads', (
+      tester,
+    ) async {
+      debugHostDistribution = AppDistribution.direct;
+      await tester.runAsync(() => addAt(version: '3.9'));
+      final hold = Completer<void>();
+      fetch.held[_amoQuery] = hold;
+      await pumpLocalized(
+        tester,
+        home: AppExtensionsScreen(sites: const [], pick: () async => null),
+      );
+      await tester.tap(find.text('Check for updates'));
+      await tester.pump();
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(SearchBar),
+          matching: find.byType(TextField),
+        ),
+        'adblock',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        find.text('uBlock Origin'),
+        findsOneWidget,
+        reason: 'a check reading its sources does not hold the search back',
+      );
+      hold.complete();
+      await tester.pumpAndSettle();
     });
 
     testWidgets('only those that run fully, when the user asks for them', (

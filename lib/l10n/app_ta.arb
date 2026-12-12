@@ -1273,6 +1273,7 @@
   "extensionsLicence": "உரிமம்: {licence}",
   "extensionsHomepage": "முகப்புப் பக்கம்",
   "extensionsSupport": "ஆதரவு",
+  "extensionsSourceCode": "மூலக் குறியீடு",
   "extensionsOpenListing": "addons.mozilla.org இல் திற",
   "extensionsSearchMore": "மேலும் முடிவுகள்",
   "extensionsSearchUsers": "{count, plural, =1{{users} பயனர்} other{{users} பயனர்கள்}}",

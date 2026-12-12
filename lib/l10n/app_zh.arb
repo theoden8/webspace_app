@@ -1273,6 +1273,7 @@
   "extensionsLicence": "授權：{licence}",
   "extensionsHomepage": "首頁",
   "extensionsSupport": "支援",
+  "extensionsSourceCode": "原始碼",
   "extensionsOpenListing": "在 addons.mozilla.org 開啟",
   "extensionsSearchMore": "更多結果",
   "extensionsSearchUsers": "{count, plural, =1{{users} 位使用者} other{{users} 位使用者}}",

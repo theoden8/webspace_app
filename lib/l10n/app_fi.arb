@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Lisenssi: {licence}",
   "extensionsHomepage": "Kotisivu",
   "extensionsSupport": "Tuki",
+  "extensionsSourceCode": "Lähdekoodi",
   "extensionsOpenListing": "Avaa addons.mozilla.orgissa",
   "extensionsSearchMore": "Lisää tuloksia",
   "extensionsSearchUsers": "{count, plural, =1{{users} käyttäjä} other{{users} käyttäjää}}",

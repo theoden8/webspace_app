@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Licença: {licence}",
   "extensionsHomepage": "Página inicial",
   "extensionsSupport": "Suporte",
+  "extensionsSourceCode": "Código-fonte",
   "extensionsOpenListing": "Abrir no addons.mozilla.org",
   "extensionsSearchMore": "Mais resultados",
   "extensionsSearchUsers": "{count, plural, =1{{users} usuário} other{{users} usuários}}",

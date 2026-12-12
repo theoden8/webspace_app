@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Llicència: {licence}",
   "extensionsHomepage": "Pàgina d'inici",
   "extensionsSupport": "Assistència",
+  "extensionsSourceCode": "Codi font",
   "extensionsOpenListing": "Obre a addons.mozilla.org",
   "extensionsSearchMore": "Més resultats",
   "extensionsSearchUsers": "{count, plural, =1{{users} usuari} other{{users} usuaris}}",

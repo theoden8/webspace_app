@@ -1273,6 +1273,7 @@
   "extensionsLicence": "لائسنس: {licence}",
   "extensionsHomepage": "ہوم پیج",
   "extensionsSupport": "معاونت",
+  "extensionsSourceCode": "سورس کوڈ",
   "extensionsOpenListing": "addons.mozilla.org پر کھولیں",
   "extensionsSearchMore": "مزید نتائج",
   "extensionsSearchUsers": "{count, plural, =1{{users} صارف} other{{users} صارفین}}",

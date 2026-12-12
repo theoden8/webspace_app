@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Licentia: {licence}",
   "extensionsHomepage": "Pagina principalis",
   "extensionsSupport": "Auxilium",
+  "extensionsSourceCode": "Codex fontis",
   "extensionsOpenListing": "In addons.mozilla.org aperire",
   "extensionsSearchMore": "Plures eventus",
   "extensionsSearchUsers": "{count, plural, =1{{users} usor} other{{users} usores}}",

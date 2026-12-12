@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Licenca: {licence}",
   "extensionsHomepage": "Faqja kryesore",
   "extensionsSupport": "Mbështetje",
+  "extensionsSourceCode": "Kodi burimor",
   "extensionsOpenListing": "Hape në addons.mozilla.org",
   "extensionsSearchMore": "Më shumë rezultate",
   "extensionsSearchUsers": "{count, plural, =1{{users} përdorues} other{{users} përdorues}}",

@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Lizentzia: {licence}",
   "extensionsHomepage": "Hasiera-orria",
   "extensionsSupport": "Laguntza",
+  "extensionsSourceCode": "Iturburu-kodea",
   "extensionsOpenListing": "Ireki addons.mozilla.org-en",
   "extensionsSearchMore": "Emaitza gehiago",
   "extensionsSearchUsers": "{count, plural, =1{{users} erabiltzaile} other{{users} erabiltzaile}}",

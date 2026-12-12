@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Lisensie: {licence}",
   "extensionsHomepage": "Tuisblad",
   "extensionsSupport": "Ondersteuning",
+  "extensionsSourceCode": "Bronkode",
   "extensionsOpenListing": "Maak oop op addons.mozilla.org",
   "extensionsSearchMore": "Meer resultate",
   "extensionsSearchUsers": "{count, plural, =1{{users} gebruiker} other{{users} gebruikers}}",

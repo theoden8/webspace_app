@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Лиценца: {licence}",
   "extensionsHomepage": "Почетна страница",
   "extensionsSupport": "Поддршка",
+  "extensionsSourceCode": "Изворен код",
   "extensionsOpenListing": "Отвори на addons.mozilla.org",
   "extensionsSearchMore": "Повеќе резултати",
   "extensionsSearchUsers": "{count, plural, =1{{users} корисник} other{{users} корисници}}",

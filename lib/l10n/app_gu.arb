@@ -1273,6 +1273,7 @@
   "extensionsLicence": "લાઇસન્સ: {licence}",
   "extensionsHomepage": "હોમપેજ",
   "extensionsSupport": "સહાય",
+  "extensionsSourceCode": "સોર્સ કોડ",
   "extensionsOpenListing": "addons.mozilla.org પર ખોલો",
   "extensionsSearchMore": "વધુ પરિણામો",
   "extensionsSearchUsers": "{count, plural, =1{{users} વપરાશકર્તા} other{{users} વપરાશકર્તાઓ}}",

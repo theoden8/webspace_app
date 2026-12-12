@@ -1273,6 +1273,7 @@
   "extensionsLicence": "ፍቃድ: {licence}",
   "extensionsHomepage": "መነሻ ገጽ",
   "extensionsSupport": "ድጋፍ",
+  "extensionsSourceCode": "የምንጭ ኮድ",
   "extensionsOpenListing": "በ addons.mozilla.org ላይ ክፈት",
   "extensionsSearchMore": "ተጨማሪ ውጤቶች",
   "extensionsSearchUsers": "{count, plural, =1{{users} ተጠቃሚ} other{{users} ተጠቃሚዎች}}",

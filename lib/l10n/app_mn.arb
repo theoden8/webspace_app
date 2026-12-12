@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Лиценз: {licence}",
   "extensionsHomepage": "Нүүр хуудас",
   "extensionsSupport": "Тусламж",
+  "extensionsSourceCode": "Эх код",
   "extensionsOpenListing": "addons.mozilla.org дээр нээх",
   "extensionsSearchMore": "Илүү олон үр дүн",
   "extensionsSearchUsers": "{count, plural, =1{{users} хэрэглэгч} other{{users} хэрэглэгч}}",

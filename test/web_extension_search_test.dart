@@ -883,6 +883,63 @@ void main() {
       expect(listing.support, Uri.parse('https://support.example'));
     });
 
+    test('its source code is the repository its homepage or support link '
+        'names on a code host, and nothing elsewhere', () {
+      const rows = <(String, String?)>[
+        (
+          'https://github.com/gorhill/uBlock#ublock-origin',
+          'https://github.com/gorhill/uBlock',
+        ),
+        (
+          'https://github.com/ajayyy/SponsorBlock/wiki/FAQ',
+          'https://github.com/ajayyy/SponsorBlock',
+        ),
+        ('https://GitHub.com/a/b', 'https://github.com/a/b'),
+        (
+          'https://gitlab.com/group/sub/project/-/issues',
+          'https://gitlab.com/group/sub/project',
+        ),
+        (
+          'https://codeberg.org/owner/repo/src/branch/main',
+          'https://codeberg.org/owner/repo',
+        ),
+        ('https://git.sr.ht/~owner/repo', 'https://git.sr.ht/~owner/repo'),
+        ('https://github.com/gorhill', null),
+        ('http://github.com/a/b', null),
+        ('https://adnauseam.io', null),
+        ('https://github.com.evil.example/a/b', null),
+      ];
+      for (final (link, repository) in rows) {
+        expect(
+          repositoryOf(Uri.parse(link))?.toString(),
+          repository,
+          reason: link,
+        );
+      }
+      Uri? sourceCodeOf({String? homepage, String? support}) {
+        final reply = {...amoAddonReply()! as Map<String, Object?>}
+          ..['homepage'] = {
+            'url': {'en-US': ?homepage},
+          }
+          ..['support_url'] = {
+            'url': {'en-US': ?support},
+          };
+        return (readAmoListing(reply) as ListingFound)
+            .listing
+            .result
+            .sourceCode;
+      }
+
+      expect(
+        sourceCodeOf(
+          homepage: 'https://adnauseam.io',
+          support: 'https://github.com/dhowe/AdNauseam/issues',
+        ),
+        Uri.parse('https://github.com/dhowe/AdNauseam'),
+      );
+      expect(sourceCodeOf(homepage: 'https://adnauseam.io'), isNull);
+    });
+
     test('a reply that is not a listing is refused', () {
       expect(readAmoListing(null), isA<ListingRefused>());
       expect(

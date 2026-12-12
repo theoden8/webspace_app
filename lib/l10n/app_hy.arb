@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Արտոնագիր՝ {licence}",
   "extensionsHomepage": "Գլխավոր էջ",
   "extensionsSupport": "Աջակցություն",
+  "extensionsSourceCode": "Ելակետային կոդ",
   "extensionsOpenListing": "Բացել addons.mozilla.org-ում",
   "extensionsSearchMore": "Ավելի շատ արդյունքներ",
   "extensionsSearchUsers": "{count, plural, =1{{users} օգտատեր} other{{users} օգտատեր}}",

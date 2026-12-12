@@ -1273,6 +1273,7 @@
   "extensionsLicence": "Lesen: {licence}",
   "extensionsHomepage": "Laman utama",
   "extensionsSupport": "Sokongan",
+  "extensionsSourceCode": "Kod sumber",
   "extensionsOpenListing": "Buka di addons.mozilla.org",
   "extensionsSearchMore": "Lagi hasil",
   "extensionsSearchUsers": "{count, plural, =1{{users} pengguna} other{{users} pengguna}}",
