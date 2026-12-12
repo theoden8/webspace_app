@@ -453,7 +453,17 @@ int Run(int argc, char** argv) {
     int reply = -4;
     std::thread ask([&] { reply = Ask(*relay, r, &tunnel); });
     std::this_thread::sleep_for(std::chrono::milliseconds(1500));
-    const std::string device = NeighbourDevice(r.address);
+    // The addresses a SYN to the destination asks for: the destination
+    // where its route is on the link (Linux), each link's gateway where it
+    // is through one (macOS, WS_NEIGHBOURS).
+    std::string device;
+    std::istringstream asked(std::getenv("WS_NEIGHBOURS") != nullptr
+                                 ? std::getenv("WS_NEIGHBOURS")
+                                 : r.address);
+    std::string neighbour;
+    while (device.empty() && asked >> neighbour) {
+      device = NeighbourDevice(neighbour);
+    }
     if (scenario == "down") {
       ask.join();
       if (!device.empty()) return Fail("a down link sent towards " + device);

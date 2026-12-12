@@ -7,9 +7,9 @@
 # Linux check builds the other arm of each, and the app build only compiles
 # them.
 #
-# Two feth pairs, A and B, with 198.51.100.0/24 routed by B and, scoped to A,
-# by A: a connection the relay binds to A must leave by A, which the neighbour
-# table names. Making them needs root (sudo), which CI's macOS runner has.
+# Two feth pairs, A and B, with 198.51.100.0/24 routed through a gateway on B
+# and, scoped to A, through one on A: a connection the relay binds to A must
+# leave by A, which the neighbour table names by the gateway it asked for. Making them needs root (sudo), which CI's macOS runner has.
 # Names resolve through the primary interface's own resolver, so the DNS
 # scenarios need the network, as the runner has.
 #
@@ -74,8 +74,16 @@ if sudo -n true 2> /dev/null && sudo -n ifconfig feth4200 create 2> /dev/null; t
   sudo -n ifconfig feth4201 up
   sudo -n ifconfig feth4202 inet 10.211.2.1 netmask 255.255.255.0 up
   sudo -n ifconfig feth4203 up
-  sudo -n route -n add -net 198.51.100.0/24 -interface "$link_b" > /dev/null
-  sudo -n route -n add -net 198.51.100.0/24 -interface "$link_a" -ifscope "$link_a" > /dev/null
+  # route(8) exits 0 when the kernel refuses a route, so each is read back.
+  sudo -n route -n add -net 198.51.100.0/24 10.211.2.2 > /dev/null
+  sudo -n route -n add -net 198.51.100.0/24 10.211.1.2 -ifscope "$link_a" > /dev/null
+  global="$(route -n get 198.51.100.7 | awk '/interface:/ { print $2 }')"
+  scoped="$(route -n get -ifscope "$link_a" 198.51.100.7 | awk '/interface:/ { print $2 }')"
+  if [ "$global" != "$link_b" ] || [ "$scoped" != "$link_a" ]; then
+    netstat -rn -f inet | grep -E '198\.51\.100|10\.211' || true
+    echo "egress_relay check: the test routes did not land (by $global, scoped $scoped)" >&2
+    exit 1
+  fi
   links=true
 elif [ "${CI:-}" = "true" ]; then
   echo "egress_relay check: no feth links without root" >&2
@@ -87,10 +95,12 @@ run() {
   local harness="$1" scenario="$2"
   case "$scenario" in
     leaves_by | down)
-      sudo -n arp -d 198.51.100.7 > /dev/null 2>&1 || true
+      sudo -n arp -d 10.211.1.2 > /dev/null 2>&1 || true
+      sudo -n arp -d 10.211.2.2 > /dev/null 2>&1 || true
       if [ "$scenario" = down ]; then sudo -n ifconfig "$link_a" down; fi
       local status=0
-      WS_LINK_A="$link_a" WS_LINK_B="$link_b" limit "$harness" "$scenario" || status=$?
+      WS_LINK_A="$link_a" WS_LINK_B="$link_b" WS_NEIGHBOURS="10.211.1.2 10.211.2.2" \
+        limit "$harness" "$scenario" || status=$?
       sudo -n ifconfig "$link_a" up
       return "$status"
       ;;
