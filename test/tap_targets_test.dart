@@ -6,6 +6,8 @@ import 'package:webspace/services/site_tab.dart';
 import 'package:webspace/settings/proxy.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/widgets/proxy_status_indicator.dart';
+import 'package:webspace/widgets/sidebar_rail.dart';
+import 'package:webspace/widgets/sidebar_squares.dart';
 import 'package:webspace/widgets/site_grid_tile.dart';
 import 'package:webspace/widgets/site_menu.dart';
 import 'package:webspace/widgets/tab_chips.dart';
@@ -18,8 +20,6 @@ import 'helpers/real_app.dart';
 /// chrome on screen is at least 48x48 (Android) and 44x44 (iOS), as Flutter's
 /// own guidelines measure it, while what is drawn inside may stay smaller.
 ///
-/// The sidebar's squares and rail, which no test here opens, are owed in
-/// openspec/unverified.tsv until the sidebar is redesigned.
 void main() {
   WebViewModel withTabs(String name, {required List<String> titles}) {
     final url = 'https://${name.toLowerCase()}.test';
@@ -62,6 +62,22 @@ void main() {
     await meetsFloors(tester);
     semantics.dispose();
   });
+
+  for (final state in ['open', 'collapsed']) {
+    testWidgets('A11Y-014 touch targets: the sidebar $state, its squares or '
+        'its rail and a site\'s tabs', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await start(tester, size: const Size(1200, 900), prefs: {
+        'legacyDesign': false,
+        'siteNavigation': 'sidebar',
+        'sidebarState': state,
+      });
+      expect(find.byType(state == 'open' ? SidebarSquares : SidebarRail),
+          findsOneWidget);
+      await meetsFloors(tester);
+      semantics.dispose();
+    });
+  }
 
   testWidgets('touch targets: the drawer', (tester) async {
     final semantics = tester.ensureSemantics();

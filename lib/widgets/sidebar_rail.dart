@@ -120,41 +120,45 @@ class _RailSite extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final count = site.effectiveTabsEnabled ? site.tabs.length : 1;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Center(
-        child: Tooltip(
-          message: site.getDisplayName(),
-          // The count outside the square's Material, which paints its border
-          // over its children.
+    final square = BorderRadius.circular(Radii.lg);
+    return Center(
+      child: Tooltip(
+        message: site.getDisplayName(),
+        // Drawn a 40 square, pressed across a whole tap target (A11Y-014):
+        // the ink sits over the drawing on a clear Material, and the count
+        // over both, outside the square's border.
+        child: SizedBox.square(
+          dimension: TapTargets.compact,
           child: Stack(
             clipBehavior: Clip.none,
+            alignment: Alignment.center,
             children: [
               Material(
                 color: on ? scheme.secondaryContainer : scheme.surface,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(Radii.lg),
+                  borderRadius: square,
                   side: BorderSide(
                     color: on ? scheme.accentIndicator : scheme.outlineVariant,
                     width: on ? 1.5 : Chrome.hairlineWidth,
                   ),
                 ),
-                child: InkWell(
-                  onTap: onOpen,
-                  borderRadius: BorderRadius.circular(Radii.lg),
-                  child: SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: Center(
-                      child: UnifiedFaviconImage.site(site, size: 22),
-                    ),
+                child: SizedBox.square(
+                  dimension: 40,
+                  child: Center(
+                    child: UnifiedFaviconImage.site(site, size: 22),
                   ),
+                ),
+              ),
+              Positioned.fill(
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(onTap: onOpen, borderRadius: square),
                 ),
               ),
               if (count > 1)
                 PositionedDirectional(
-                  top: -5,
-                  end: -5,
+                  top: -1,
+                  end: -1,
                   child: IgnorePointer(
                     child: TabCountPill(count: count, active: on),
                   ),
@@ -187,9 +191,11 @@ class _Stripes extends StatelessWidget {
                 : row.tab.url,
             child: InkWell(
               onTap: () => onOpenTab(site, tabId: row.tab.id),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Container(
+              // Drawn a stripe, pressed as a whole tap target (A11Y-014).
+              child: SizedBox.square(
+                dimension: TapTargets.compact,
+                child: Center(
+                  child: Container(
                   width: 24,
                   height: 6,
                   decoration: BoxDecoration(
@@ -198,6 +204,7 @@ class _Stripes extends StatelessWidget {
                         : scheme.outlineVariant,
                     borderRadius: BorderRadius.circular(Radii.sm),
                   ),
+                ),
                 ),
               ),
             ),

@@ -59,7 +59,9 @@ class SidebarSquares extends StatelessWidget {
     for (var r = 0; r < sites.length; r += columns) {
       final row = sites.sublist(r, (r + columns).clamp(0, sites.length));
       rows.add(
-        Row(
+        IntrinsicHeight(
+          child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var c = 0; c < columns; c++)
               Expanded(
@@ -81,6 +83,7 @@ class SidebarSquares extends StatelessWidget {
                     : const SizedBox.shrink(),
               ),
           ],
+        ),
         ),
       );
       for (var c = 0; c < row.length; c++) {
@@ -138,78 +141,113 @@ class _Square extends StatelessWidget {
           width: on ? 1.5 : Chrome.hairlineWidth,
         ),
       ),
-      child: GestureDetector(
-        // A semantic long press would open the menu at no position; the
-        // custom action below opens it at the square.
-        excludeFromSemantics: true,
-        onLongPressStart: (d) => onMenu(context, position: d.globalPosition),
-        onSecondaryTapUp: (d) => onMenu(context, position: d.globalPosition),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(Radii.lg),
-          child: Semantics(
-            selected: on,
-            customSemanticsActions: {
-              CustomSemanticsAction(label: loc.homeMenuTooltip): () {
-                final box = context.findRenderObject()! as RenderBox;
-                onMenu(context,
-                    position: box.localToGlobal(box.size.center(Offset.zero)));
-              },
-            },
-            child: Stack(
-              alignment: AlignmentDirectional.topCenter,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: Spacing.sm,
-                    horizontal: Spacing.xs,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      UnifiedFaviconImage.site(site, size: 28),
-                      const SizedBox(height: Spacing.xs),
-                      Text(
-                        site.getDisplayName(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          fontWeight: on ? FontWeight.w600 : null,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: GestureDetector(
+              // A semantic long press would open the menu at no position;
+              // the custom action below opens it at the square.
+              excludeFromSemantics: true,
+              onLongPressStart: (d) =>
+                  onMenu(context, position: d.globalPosition),
+              onSecondaryTapUp: (d) =>
+                  onMenu(context, position: d.globalPosition),
+              child: InkWell(
+                onTap: onTap,
+                child: Semantics(
+                  selected: on,
+                  customSemanticsActions: {
+                    CustomSemanticsAction(label: loc.homeMenuTooltip): () {
+                      final box = context.findRenderObject()! as RenderBox;
+                      onMenu(context,
+                          position:
+                              box.localToGlobal(box.size.center(Offset.zero)));
+                    },
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: Spacing.sm,
+                      horizontal: Spacing.xs,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        UnifiedFaviconImage.site(site, size: 28),
+                        const SizedBox(height: Spacing.xs),
+                        Text(
+                          site.getDisplayName(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontWeight: on ? FontWeight.w600 : null,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (onToggle case final toggle?)
-                  PositionedDirectional(
-                    top: 0,
-                    start: 0,
-                    child: IconButton(
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 24,
-                        height: 24,
-                      ),
-                      iconSize: IconSizes.inline,
-                      tooltip: opened
-                          ? loc.stripHideSiteTabs(site.getDisplayName())
-                          : loc.stripShowSiteTabs(site.getDisplayName()),
-                      icon: Icon(
-                        opened
-                            ? Icons.keyboard_arrow_up
-                            : Icons.keyboard_arrow_down,
-                      ),
-                      onPressed: toggle,
+                      ],
                     ),
                   ),
-                if (count > 1 && !opened)
-                  PositionedDirectional(
-                    top: Spacing.xs,
-                    end: Spacing.xs,
-                    child: TabCountPill(count: count, active: on),
-                  ),
+                ),
+              ),
+            ),
+          ),
+          if (onToggle case final toggle?)
+            _TabsBar(
+              site: site,
+              on: on,
+              opened: opened,
+              count: count,
+              onTap: toggle,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A square's bar along its bottom: its tabs open or close without switching
+/// site, a whole tap target wide and tall (A11Y-014), with the tab count.
+class _TabsBar extends StatelessWidget {
+  const _TabsBar({
+    required this.site,
+    required this.on,
+    required this.opened,
+    required this.count,
+    required this.onTap,
+  });
+
+  final WebViewModel site;
+  final bool on;
+  final bool opened;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context);
+    final name = opened
+        ? loc.stripHideSiteTabs(site.getDisplayName())
+        : loc.stripShowSiteTabs(site.getDisplayName());
+    return Tooltip(
+      message: name,
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        expanded: opened,
+        label: name,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: TapTargets.compact,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  opened ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                  size: IconSizes.inline,
+                ),
+                if (count > 1) TabCountPill(count: count, active: on),
               ],
             ),
           ),

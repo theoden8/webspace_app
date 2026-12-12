@@ -812,15 +812,14 @@ corner menu, a 48 target, only where the tile is wide enough for it beside the
 icon (`SiteGridTile.cornerMenuFits`); a narrower tile has none, and its long
 press and right-click open the same menu.
 
-Open, so the requirement stays owed in `openspec/unverified.tsv`: the sidebar
-is left as it is until it is redesigned.
+The sidebar's controls meet the floor too, and `test/tap_targets_test.dart`
+runs both guidelines over it open and collapsed:
 
-- The sidebar squares' tab toggle: 24 drawn and 40 hit, over the square's
-  icon.
-- The sidebar rail's tab bars: 24x10 each.
-
-Gate to add: the same guidelines over the sidebar's squares and rail, once
-the sidebar is redesigned.
+- each square that has tabs opens or closes them by a bar along its bottom,
+  a whole tap target tall, holding its arrow and its tab count; the squares in
+  a row share one height;
+- the rail draws each site a 40 square and presses it across 48, and gives
+  each tab's stripe a row 48 tall.
 
 #### Scenario: Pre-launch report
 
