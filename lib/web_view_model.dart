@@ -321,23 +321,14 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
   /// tracks. Clamped to [kMinZoomPercent]..[kMaxZoomPercent].
   int zoomPercent;
   WebViewTheme? theme; // Color scheme pages are told to prefer, null = app's (HINTS-006)
-  /// The site's own ClearURLs choice (strip tracking parameters from URLs),
-  /// null following [trackingProtectionEnabled]; read
-  /// [effectiveClearUrlEnabled].
-  bool? clearUrlEnabled;
-
-  /// The site's own DNS blocklist choice, null following
-  /// [trackingProtectionEnabled]; read [effectiveDnsBlockEnabled].
-  bool? dnsBlockEnabled;
+  bool? clearUrlEnabled; // ClearURLs; null follows Tracking Protection (ETP-002)
+  bool? dnsBlockEnabled; // Hagezi DNS blocklist; null follows Tracking Protection
 
   /// Hagezi severity level this site blocks at, or null to follow the
   /// app-wide level. A level only takes effect once its list has been
   /// downloaded — see `DnsBlockService.effectiveLevelFor`.
   int? dnsBlockLevel;
-  /// The site's own content blocker choice (ABP filter list rules), null
-  /// following [trackingProtectionEnabled]; read
-  /// [effectiveContentBlockEnabled].
-  bool? contentBlockEnabled;
+  bool? contentBlockEnabled; // ABP filter list rules; null follows Tracking Protection
 
   /// Filter lists this site opts out of, by list id. A mask over the
   /// app-wide selection: a list not enabled globally is not in the engine at
@@ -692,22 +683,13 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
           .resolve(AppPref.httpsUpgradeEnabled.value));
 
   /// WebKit's Lockdown Mode for this site's pages (ETP-032).
-  bool get effectiveLockdownModeEnabled =>
-      _followingTrackingProtection(stored: lockdownModeEnabled);
-
-  /// The list blockers Tracking Protection turns on until the site chooses
-  /// (ETP-002).
-  bool get effectiveClearUrlEnabled =>
-      _followingTrackingProtection(stored: clearUrlEnabled);
-  bool get effectiveDnsBlockEnabled =>
-      _followingTrackingProtection(stored: dnsBlockEnabled);
-  bool get effectiveContentBlockEnabled =>
-      _followingTrackingProtection(stored: contentBlockEnabled);
-
-  bool _followingTrackingProtection({required bool? stored}) =>
-      resolveFollowingTrackingProtection(
-          choice: Scoped.fromStored(stored),
-          trackingProtection: trackingProtectionEnabled);
+  bool get effectiveLockdownModeEnabled => _followsTp(own: lockdownModeEnabled);
+  /// The list blockers Tracking Protection turns on until the site chooses (ETP-002).
+  bool get effectiveClearUrlEnabled => _followsTp(own: clearUrlEnabled);
+  bool get effectiveDnsBlockEnabled => _followsTp(own: dnsBlockEnabled);
+  bool get effectiveContentBlockEnabled => _followsTp(own: contentBlockEnabled);
+  bool _followsTp({required bool? own}) => resolveFollowingTrackingProtection(
+      choice: Scoped.fromStored(own), trackingProtection: trackingProtectionEnabled);
 
   bool _forcedByTrackingProtection(TrackingProtectionForce force,
           {required bool stored}) =>
