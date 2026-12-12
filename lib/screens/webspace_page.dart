@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:webspace/services/activation_step.dart' show FlowKind;
 import 'package:webspace/services/remote_input.dart';
 import 'package:webspace/services/site_tab.dart';
+import 'package:webspace/services/tab_lifecycle_engine.dart';
 import 'package:webspace/services/connectivity_service.dart';
 import 'package:webspace/services/container_native.dart';
 import 'package:webspace/services/media_grant_engine.dart' show OriginMemory;
@@ -837,22 +838,6 @@ class _WebSpacePageState extends State<WebSpacePage>
           onPressed: () => unawaited(_tabs.openTab(model, tabId: tabId)),
         ),
       );
-
-  /// [tabId] of [site] and its subtree moved to [into] (LIR-025), with a
-  /// toast that switches to it there.
-  Future<void> _moveTabToSite(WebViewModel site,
-      {required TabId tabId, required WebViewModel into}) async {
-    final moved = await _tabs.moveToSite(site, tabId: tabId, into: into);
-    if (moved == null || !mounted) return;
-    _toast(
-      (loc) => loc.tabsMovedToSite(into.getDisplayName()),
-      action: (loc) => SnackBarAction(
-        label: loc.tabsSwitchAction,
-        // Sites may have moved or gone by the time this is tapped.
-        onPressed: () => unawaited(_tabs.openTab(into, tabId: moved)),
-      ),
-    );
-  }
 
   void _toggleFind() {
     setState(() {

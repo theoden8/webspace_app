@@ -60,12 +60,31 @@ extension _PageNavigation on _WebSpacePageState {
         ),
         moveTo: (
           sites: _tabs.moveDestinations,
-          run: (site, {required tabId, required into}) async {
-            await _moveTabToSite(site, tabId: tabId, into: into);
+          run: (site, {required tabId, required into, required drop}) async {
+            await _moveTabToSite(site, tabId: tabId, into: into, drop: drop);
             return _tabs.sheetListing(scope: scope);
           },
         ),
         wayBack: wayBack,
+      ),
+    );
+  }
+
+  /// [tabId] of [site] and its subtree moved to [into] (LIR-025), placed
+  /// there as [drop] says, with a toast that switches to it there.
+  Future<void> _moveTabToSite(WebViewModel site,
+      {required TabId tabId,
+      required WebViewModel into,
+      required TabDrop drop}) async {
+    final moved =
+        await _tabs.moveToSite(site, tabId: tabId, into: into, drop: drop);
+    if (moved == null || !mounted) return;
+    _toast(
+      (loc) => loc.tabsMovedToSite(into.getDisplayName()),
+      action: (loc) => SnackBarAction(
+        label: loc.tabsSwitchAction,
+        // Sites may have moved or gone by the time this is tapped.
+        onPressed: () => unawaited(_tabs.openTab(into, tabId: moved)),
       ),
     );
   }
@@ -460,8 +479,8 @@ extension _PageNavigation on _WebSpacePageState {
       ),
       moveTo: _kioskLocked ? null : (
         sites: _tabs.moveDestinations,
-        run: (site, {required tabId, required into}) async {
-          await _moveTabToSite(site, tabId: tabId, into: into);
+        run: (site, {required tabId, required into, required drop}) async {
+          await _moveTabToSite(site, tabId: tabId, into: into, drop: drop);
           _rebuild();
           return _tabs.sidebarListing();
         },

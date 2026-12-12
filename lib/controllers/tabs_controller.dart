@@ -1076,10 +1076,14 @@ class TabsController {
   /// slot when its tab on screen goes, kept for no reopen; then each tab
   /// landed in [into], parked, as a reopen lands one. The tab that was on
   /// screen moves without its back stack, since its file holds only what
-  /// its last capture saved. Returns the id the moved tab took in [into],
-  /// or null where nothing moved.
+  /// its last capture saved. The moved tab is then placed in [into]'s tree
+  /// as [drop] says, as a drag within it places one (TAB-015); a placement
+  /// [into] no longer allows leaves it the last root. Returns the id the
+  /// moved tab took in [into], or null where nothing moved.
   Future<TabId?> moveToSite(WebViewModel owner,
-      {required TabId tabId, required WebViewModel into}) async {
+      {required TabId tabId,
+      required WebViewModel into,
+      TabDrop drop = const TabDrop.toEnd()}) async {
     if (!moveDestinations(owner, tabId: tabId).any((m) => identical(m, into))) {
       return null;
     }
@@ -1093,7 +1097,11 @@ class TabsController {
         'to "${into.name}"',
         sensitive: true);
     final ids = await _land(took.closed.tabs, into: into, from: owner.siteId);
-    return ids[took.closed.first.id];
+    final moved = ids[took.closed.first.id];
+    if (moved != null && drop.targetId != null) {
+      moveTab(into, tabId: moved, drop: drop);
+    }
+    return moved;
   }
 
   /// The newest close of the site on screen back, and the tab it was asked

@@ -1601,7 +1601,7 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
       await pumpSheet(tester, sites: sites, moveTo: (
         sites: (site, {required tabId}) =>
             tabId == TabId('r') ? [mastodon, github] : const [],
-        run: (site, {required tabId, required into}) async {
+        run: (site, {required tabId, required into, required drop}) async {
           moved.add((tabId, into.siteId));
           return (sites: sites, wayBack: null);
         },
@@ -1629,7 +1629,7 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
       await pumpSheet(tester, sites: sites, moveTo: (
         sites: (site, {required tabId}) =>
             tabId == TabId('r') ? [mastodon] : const [],
-        run: (site, {required tabId, required into}) async {
+        run: (site, {required tabId, required into, required drop}) async {
           moved.add(into.siteId);
           return (sites: sites, wayBack: null);
         },
@@ -1639,6 +1639,79 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
       await tester.tapAt(const Offset(4, 4));
       await tester.pumpAndSettle();
       expect(moved, isEmpty);
+    });
+
+    group('a drag onto another site\'s tree', () {
+      const ddgR = 'https://duckduckgo.com/?q=x';
+      const ghA = 'https://github.com/a';
+      const ghB = 'https://github.com/b';
+
+      Future<List<(TabId, SiteId, TabDrop)>> pumpTwo(WidgetTester tester,
+          {List<WebViewModel> Function(WebViewModel site, {required TabId tabId})?
+              destinations}) async {
+        github.setTabs([
+          SiteTab.primary(url: ghA),
+          SiteTab(id: TabId('b'), url: ghB),
+        ]);
+        mastodon.setTabs([SiteTab.primary(url: 'https://mastodon.social/')]);
+        final moved = <(TabId, SiteId, TabDrop)>[];
+        final sites = [
+          TabsSheetSite(model: ddg, isCurrent: true, isLoaded: true),
+          TabsSheetSite(model: github, isCurrent: false, isLoaded: false),
+          TabsSheetSite(model: mastodon, isCurrent: false, isLoaded: false),
+        ];
+        await pumpSheet(tester,
+            sites: sites,
+            title: 'All sites',
+            onMoveTab: (site, {required tabId, required drop}) => false,
+            moveTo: (
+              sites: destinations ??
+                  (site, {required tabId}) => identical(site, ddg) &&
+                          tabId == TabId('r')
+                      ? [github, mastodon]
+                      : const [],
+              run: (site, {required tabId, required into, required drop}) async {
+                moved.add((tabId, into.siteId, drop));
+                return (sites: sites, wayBack: null);
+              },
+            ));
+        return moved;
+      }
+
+      testWidgets('LIR-025, TAB-015: the middle of a row of the site it may '
+          'move to nests it there', (tester) async {
+        final moved = await pumpTwo(tester);
+        await dragRow(tester, from: ddgR, to: ghA);
+        expect(moved.single.$1, TabId('r'));
+        expect(moved.single.$2, github.siteId);
+        expect(moved.single.$3.targetId, kPrimaryTabId);
+        expect(moved.single.$3.zone, TabDropZone.into);
+      });
+
+      testWidgets('LIR-025, TAB-015: the top of a row puts it before that '
+          'row', (tester) async {
+        final moved = await pumpTwo(tester);
+        await dragRow(tester, from: ddgR, to: ghB, fraction: 0.1);
+        expect(moved.single.$3.targetId, TabId('b'));
+        expect(moved.single.$3.zone, TabDropZone.before);
+      });
+
+      testWidgets('LIR-025: a one-tab site\'s row takes it as its last root',
+          (tester) async {
+        final moved = await pumpTwo(tester);
+        await dragRow(tester, from: ddgR, to: 'Mastodon');
+        expect(moved.single.$2, mastodon.siteId);
+        expect(moved.single.$3.targetId, isNull);
+      });
+
+      testWidgets('LIR-025, TAB-015: a site it may not move to refuses the '
+          'drop', (tester) async {
+        final moved = await pumpTwo(tester,
+            destinations: (site, {required tabId}) => const []);
+        await dragRow(tester, from: ddgR, to: ghA);
+        await dragRow(tester, from: ddgR, to: 'Mastodon');
+        expect(moved, isEmpty);
+      });
     });
   });
 }

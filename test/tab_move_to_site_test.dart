@@ -173,6 +173,38 @@ void main() {
     });
   });
 
+  group('LIR-025, TAB-015 — a move placed where a drag dropped it', () {
+    test('dropped on the middle of a row, the subtree lands under it',
+        () async {
+      tabs = controllerOver([duck, github, mastodon]);
+      final moved = await tabs.moveToSite(duck,
+          tabId: TabId('r'),
+          into: github,
+          drop: TabDrop.onto(TabId('g'), zone: TabDropZone.into));
+      expect(titles(github), ['first', 'g', '  r', '    k']);
+      expect(github.tabs.firstWhere((t) => t.id == moved).parentId, TabId('g'));
+      expect(titles(duck), ['first']);
+    });
+
+    test('dropped on the top of a row, it lands before it', () async {
+      tabs = controllerOver([duck, github, mastodon]);
+      await tabs.moveToSite(duck,
+          tabId: TabId('r'),
+          into: github,
+          drop: TabDrop.onto(github.tabs.first.id, zone: TabDropZone.before));
+      expect(titles(github), ['r', '  k', 'first', 'g']);
+    });
+
+    test('a row gone by the time it lands leaves it the last root', () async {
+      tabs = controllerOver([duck, github, mastodon]);
+      await tabs.moveToSite(duck,
+          tabId: TabId('r'),
+          into: github,
+          drop: TabDrop.onto(TabId('gone'), zone: TabDropZone.into));
+      expect(titles(github), ['first', 'g', 'r', '  k']);
+    });
+  });
+
   group('LIR-025 — where a move is offered', () {
     test('every other site with tabs that may keep the subtree\'s hosts', () {
       tabs = controllerOver([duck, github, mastodon]);

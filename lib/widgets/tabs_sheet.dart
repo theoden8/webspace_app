@@ -103,12 +103,16 @@ typedef TabsSheetRunAs = ({
 });
 
 /// Moving a tab and its subtree to another site from the sheet (LIR-025):
-/// the sites it may move to (none hides the choice), and the move, which
-/// completes with the listing read afresh once it has landed.
+/// the sites it may move to (none hides the choice and refuses a drag onto
+/// another site's tree), and the move, placed in the destination's tree as
+/// [TabDrop] says, which completes with the listing read afresh once it has
+/// landed.
 typedef TabsSheetMoveTo = ({
   List<WebViewModel> Function(WebViewModel site, {required TabId tabId}) sites,
   Future<TabsSheetListing> Function(WebViewModel site,
-      {required TabId tabId, required WebViewModel into}) run,
+      {required TabId tabId,
+      required WebViewModel into,
+      required TabDrop drop}) run,
 });
 
 class TabsSheet extends StatefulWidget {
@@ -528,10 +532,13 @@ class _TabsSheetState extends State<TabsSheet> {
             loc: loc,
             theme: theme,
             shape: (draggable: false, gutter: false, asSite: true));
-        out.add(widget.onMoveSite == null
+        final site = widget.onMoveSite == null
             ? row
             : _siteDragAndDrop(s,
-                drawn: row, label: s.model.getDisplayName(), theme: theme));
+                drawn: row, label: s.model.getDisplayName(), theme: theme);
+        out.add(widget.onMoveTab == null
+            ? site
+            : _siteTabTarget(s, drawn: site, theme: theme));
         afterTree = false;
         continue;
       }
@@ -726,6 +733,37 @@ class _TabsSheetState extends State<TabsSheet> {
     );
   }
 
+  /// A one-tab site's row (TAB-021) as a place a tab of another site may
+  /// land: as that site's last root, as past a tree's last row (LIR-025).
+  Widget _siteTabTarget(TabsSheetSite site,
+          {required Widget drawn, required ThemeData theme}) =>
+      DragTarget<_DraggedTab>(
+        onWillAcceptWithDetails: (d) => !identical(d.data.site, site.model) &&
+            _movesTo(d.data, into: site.model),
+        onAcceptWithDetails: (d) =>
+            _drop(d.data, into: site.model, drop: const TabDrop.toEnd()),
+        builder: (context, candidates, _) => Stack(
+          children: [
+            drawn,
+            if (candidates.isNotEmpty)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.accentIndicator
+                          .withValues(alpha: 0.08),
+                      border: Border.all(
+                          color: theme.colorScheme.accentIndicator,
+                          width: TabRows.dropLineWidth),
+                      borderRadius: BorderRadius.circular(Radii.lg),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+
   /// Marks [key], and [zone] in it, as where the drag in progress would land.
   void _hover(String key, {TabDropZone? zone}) {
     if (_dropKey == key && _dropZone == zone) return;
@@ -802,7 +840,8 @@ class _TabsSheetState extends State<TabsSheet> {
       ),
     );
     if (picked == null || !mounted) return;
-    final listing = await moveTo.run(site, tabId: tabId, into: picked);
+    final listing = await moveTo.run(site,
+        tabId: tabId, into: picked, drop: const TabDrop.toEnd());
     if (mounted) setState(() => _listing = listing);
   }
 
@@ -1120,8 +1159,9 @@ class _TabsSheetState extends State<TabsSheet> {
       return TabDropZone.into;
     }
 
-    bool accepts(_DraggedTab d) =>
-        identical(d.site, site.model) && !d.subtree.contains(tab.id);
+    bool accepts(_DraggedTab d) => identical(d.site, site.model)
+        ? !d.subtree.contains(tab.id)
+        : _movesTo(d, into: site.model);
 
     return DragTarget<_DraggedTab>(
       onWillAcceptWithDetails: (d) => accepts(d.data),
@@ -1131,7 +1171,9 @@ class _TabsSheetState extends State<TabsSheet> {
       onLeave: (_) => _unhover(key),
       onAcceptWithDetails: (d) {
         final zone = zoneAt(d.offset);
-        _drop(d.data, drop: TabDrop.onto(tab.id, zone: zone, targetExpanded: expanded),
+        _drop(d.data,
+            into: site.model,
+            drop: TabDrop.onto(tab.id, zone: zone, targetExpanded: expanded),
             expand: zone == TabDropZone.into ? key : null);
       },
       builder: (context, candidates, _) {
@@ -1207,7 +1249,7 @@ class _TabsSheetState extends State<TabsSheet> {
     final parent =
         site.model.tabs.where((t) => t.id == row.tab.parentId).firstOrNull;
     void drop(TabDrop to, {String? expand}) =>
-        _drop(dragged, drop: to, expand: expand);
+        _drop(dragged, into: site.model, drop: to, expand: expand);
     return {
       if (above != null)
         CustomSemanticsAction(label: words.reorderItemUp): () =>
@@ -1237,10 +1279,12 @@ class _TabsSheetState extends State<TabsSheet> {
   Widget _endTarget(TabsSheetSite site, {required ThemeData theme}) {
     final key = 'end:${site.model.siteId}';
     return DragTarget<_DraggedTab>(
-      onWillAcceptWithDetails: (d) => identical(d.data.site, site.model),
+      onWillAcceptWithDetails: (d) => identical(d.data.site, site.model) ||
+          _movesTo(d.data, into: site.model),
       onMove: (_) => _hover(key),
       onLeave: (_) => _unhover(key),
-      onAcceptWithDetails: (d) => _drop(d.data, drop: const TabDrop.toEnd()),
+      onAcceptWithDetails: (d) =>
+          _drop(d.data, into: site.model, drop: const TabDrop.toEnd()),
       builder: (context, candidates, _) => SizedBox(
         height: _rows.endTarget,
         child: candidates.isNotEmpty
@@ -1257,14 +1301,43 @@ class _TabsSheetState extends State<TabsSheet> {
     );
   }
 
-  void _drop(_DraggedTab d, {required TabDrop drop,String? expand}) {
+  /// Whether a drag of [d] may land in [into], another site's tree: where
+  /// "Move to site..." would offer it (LIR-025).
+  bool _movesTo(_DraggedTab d, {required WebViewModel into}) =>
+      widget.moveTo?.sites(d.site, tabId: d.tabId).any((m) => identical(m, into)) ??
+          false;
+
+  /// [d] dropped in [into]'s tree: a move within its own tree (TAB-015), or
+  /// a move to another site placed where it was dropped (LIR-025).
+  void _drop(_DraggedTab d,
+      {required WebViewModel into, required TabDrop drop, String? expand}) {
     _stopAutoScroll();
+    if (!identical(d.site, into)) {
+      setState(() => _dropKey = _dropZone = null);
+      unawaited(_dropAcross(d, into: into, drop: drop, expand: expand));
+      return;
+    }
     final moved =
         widget.onMoveTab?.call(d.site, tabId: d.tabId, drop: drop) ??
             false;
     setState(() {
       _dropKey = _dropZone = null;
       if (moved && expand != null) _collapsed.remove(expand);
+    });
+  }
+
+  Future<void> _dropAcross(_DraggedTab d,
+      {required WebViewModel into,
+      required TabDrop drop,
+      required String? expand}) async {
+    final moveTo = widget.moveTo;
+    if (moveTo == null || !_movesTo(d, into: into)) return;
+    final listing =
+        await moveTo.run(d.site, tabId: d.tabId, into: into, drop: drop);
+    if (!mounted) return;
+    setState(() {
+      _listing = listing;
+      if (expand != null) _collapsed.remove(expand);
     });
   }
 
