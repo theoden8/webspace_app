@@ -90,7 +90,7 @@ const PAGES = [
     path: 'screens/site-settings.html',
     group: 'Screens',
     title: 'Site settings',
-    blurb: 'The real per-site SettingsScreen against a seeded site. Tracking Protection is on, so the features it forces (ClearURLs, DNS blocklist) render disabled with their explanatory subtitles, and DNS blocklist additionally shows the amber not-configured warning for missing downloaded data.',
+    blurb: 'The real per-site SettingsScreen against a seeded site. Tracking Protection is on, so the blockers it turns on (ClearURLs, DNS blocklist) render dimmed as following it, and DNS blocklist additionally shows the amber not-configured warning for missing downloaded data.',
     source: 'lib/screens/settings.dart',
     shots: [['Light', 'site-settings__light.png'], ['Dark', 'site-settings__dark.png']],
   },

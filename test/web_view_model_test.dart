@@ -87,9 +87,13 @@ void main() {
       expect(model.proxySettings.type, equals(ProxyType.DEFAULT));
       expect(model.siteId, isNotEmpty); // Auto-generated siteId
       expect(model.incognito, isFalse);
-      expect(model.clearUrlEnabled, isTrue);
-      expect(model.dnsBlockEnabled, isTrue);
-      expect(model.contentBlockEnabled, isTrue);
+      // The list blockers follow Tracking Protection, which is on.
+      expect(model.clearUrlEnabled, isNull);
+      expect(model.dnsBlockEnabled, isNull);
+      expect(model.contentBlockEnabled, isNull);
+      expect(model.effectiveClearUrlEnabled, isTrue);
+      expect(model.effectiveDnsBlockEnabled, isTrue);
+      expect(model.effectiveContentBlockEnabled, isTrue);
       expect(model.trackingProtectionEnabled, isTrue);
       expect(model.localCdnEnabled, isTrue);
       expect(model.fullscreenMode, isFalse);
@@ -115,9 +119,9 @@ void main() {
       expect(json['userAgent'], equals('TestAgent/1.0'));
       expect(json['thirdPartyCookiesEnabled'], equals(true));
       expect(json['incognito'], equals(false));
-      expect(json['clearUrlEnabled'], equals(true));
-      expect(json['dnsBlockEnabled'], equals(true));
-      expect(json['contentBlockEnabled'], equals(true));
+      for (final following in ['clearUrls', 'dnsBlock', 'contentBlock']) {
+        expect(json.containsKey(following), isFalse, reason: following);
+      }
       expect(json['trackingProtectionEnabled'], equals(true));
       expect(json['localCdnEnabled'], equals(true));
       expect(json['fullscreenMode'], equals(false));
@@ -569,12 +573,6 @@ void main() {
       bool Function(WebViewModel),
       WebViewModel Function({required bool enabled}),
     )>[
-      ('clearUrlEnabled', true, (m) => m.clearUrlEnabled,
-          ({required enabled}) => WebViewModel(initUrl: _url, clearUrlEnabled: enabled)),
-      ('dnsBlockEnabled', true, (m) => m.dnsBlockEnabled,
-          ({required enabled}) => WebViewModel(initUrl: _url, dnsBlockEnabled: enabled)),
-      ('contentBlockEnabled', true, (m) => m.contentBlockEnabled,
-          ({required enabled}) => WebViewModel(initUrl: _url, contentBlockEnabled: enabled)),
       // Backward-compat: existing sites stored before this field was
       // added must opt INTO Enhanced Tracking Protection on next launch
       // (default true) so anti-fingerprinting + forced tracker blocking

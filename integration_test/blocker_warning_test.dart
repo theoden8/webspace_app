@@ -78,10 +78,10 @@ void main() {
         'richTexts=${find.byType(RichText).evaluate().length}');
   }
 
+  /// The blockers follow Tracking Protection, which is off, so they are off
+  /// until the umbrella or the site turns one on.
   WebViewModel freshModel() => WebViewModel(
         initUrl: 'https://example.com',
-        dnsBlockEnabled: false,
-        contentBlockEnabled: false,
         trackingProtectionEnabled: false,
       );
 
@@ -102,10 +102,12 @@ void main() {
   }
 
 Future<Finder> revealTile(WidgetTester tester, {required String title}) async {
+  // A ListTile: the blockers' rows follow Tracking Protection through a
+  // plain ListTile with a Switch, the umbrella's is a SwitchListTile.
   final tile = find.descendant(
     of: find.byType(SitePrivacyScreen),
-    matching: find.widgetWithText(SwitchListTile, title),
-  );
+    matching: find.widgetWithText(ListTile, title),
+  ).first;
   // Scope to the Privacy screen's own ListView: the pushed route leaves
   // the settings ListView in the tree underneath, and a bare
   // find.byType(Scrollable).first can also land on a nested horizontal
@@ -130,6 +132,10 @@ Future<void> tapTile(WidgetTester tester,
   await tester.pump();
 }
 
+  bool switchedOn(WidgetTester tester, {required Finder tile}) => tester
+      .widget<Switch>(find.descendant(of: tile, matching: find.byType(Switch)))
+      .value;
+
   final warnIcon = find.byIcon(Icons.warning_amber_rounded);
   final warnSnack = find.textContaining('has no data downloaded yet');
 
@@ -149,7 +155,7 @@ Future<void> tapTile(WidgetTester tester,
 
     await tapTile(tester, tile: tile, title: 'Content Blocker');
 
-    expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+    expect(switchedOn(tester, tile: tile), isTrue);
     expect(warnSnack, findsOneWidget);
     expect(find.descendant(of: tile, matching: warnIcon), findsOneWidget);
   });
@@ -166,12 +172,12 @@ Future<void> tapTile(WidgetTester tester,
     final tile = await revealTile(tester, title: 'DNS Blocklist');
     await tapTile(tester, tile: tile, title: 'DNS Blocklist');
 
-    expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+    expect(switchedOn(tester, tile: tile), isTrue);
     expect(warnSnack, findsOneWidget);
     expect(find.descendant(of: tile, matching: warnIcon), findsOneWidget);
   });
 
-  testWidgets('enabling Tracking Protection warns for both forced deps',
+  testWidgets('enabling Tracking Protection warns for both blockers it turns on',
       (tester) async {
     await pump(tester, home: SettingsScreen(
         webViewModel: freshModel(),
@@ -186,9 +192,9 @@ Future<void> tapTile(WidgetTester tester,
     expect(warnSnack, findsOneWidget);
     expect(find.textContaining('DNS Blocklist, Content Blocker'),
         findsOneWidget);
-    // ETP tile itself plus both forced blocker tiles carry the icon
+    // ETP tile itself plus both blocker tiles it turns on carry the icon
     // (the blocker tiles may sit below the fold; assert at least the
-    // ETP one and the forced-subtitle join on the DNS tile).
+    // ETP one and the amber subtitle on the DNS tile).
     expect(find.descendant(of: tile, matching: warnIcon), findsOneWidget);
 
     final dnsTile = await revealTile(tester, title: 'DNS Blocklist');

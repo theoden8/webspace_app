@@ -58,13 +58,10 @@ void main() {
         edits: {
           'trackingProtectionEnabled': (c) => c.copyWith(
               trackingProtectionEnabled: !c.trackingProtectionEnabled),
-          'clearUrlEnabled': (c) =>
-              c.copyWith(clearUrlEnabled: !c.clearUrlEnabled),
-          'dnsBlockEnabled': (c) =>
-              c.copyWith(dnsBlockEnabled: !c.dnsBlockEnabled),
+          'clearUrls': (c) => c.copyWith(clearUrls: const Own(false)),
+          'dnsBlock': (c) => c.copyWith(dnsBlock: const Own(false)),
           'dnsBlockLevel': (c) => c.copyWith(dnsBlockLevel: const Own(3)),
-          'contentBlockEnabled': (c) =>
-              c.copyWith(contentBlockEnabled: !c.contentBlockEnabled),
+          'contentBlock': (c) => c.copyWith(contentBlock: const Own(false)),
           'disabledFilterLists': (c) => c.copyWith(
               disabledFilterLists: ValueSet({FilterListId('easylist')})),
           'localCdnEnabled': (c) =>

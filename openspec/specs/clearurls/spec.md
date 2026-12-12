@@ -186,7 +186,7 @@ The system SHALL skip cleaning for URLs matching a provider's exception patterns
 
 ### Requirement: CURL-008 - Per-Site Toggle
 
-Each site SHALL have a `clearUrlEnabled` setting (default: true) that controls whether ClearURLs cleaning is applied.
+Each site SHALL have a `clearUrlEnabled` setting that controls whether ClearURLs cleaning is applied: the site's own choice, or null (the default) to follow its Tracking Protection, which is on for a new site (ETP-002).
 
 #### Scenario: Disable ClearURLs for a site
 
@@ -194,10 +194,11 @@ Each site SHALL have a `clearUrlEnabled` setting (default: true) that controls w
 **When** the site navigates to a URL with tracking parameters
 **Then** the URL is loaded as-is (no cleaning applied)
 
-#### Scenario: Default enabled
+#### Scenario: Default follows Tracking Protection
 
 **Given** a new site is created
-**Then** `clearUrlEnabled` defaults to `true`
+**Then** `clearUrlEnabled` is null
+**And** the site cleans URLs, since its Tracking Protection is on
 
 #### Scenario: Setting persists
 
@@ -295,13 +296,13 @@ The ClearURLs rules data SHALL be credited under LGPL-3.0 in the app's license p
 
 ### Requirement: CURL-012 - Backward Compatibility
 
-Existing sites without `clearUrlEnabled` in their stored JSON SHALL default to `true` on deserialization.
+Existing sites SHALL run ClearURLs on deserialization as they did when saved. A site with no value follows its Tracking Protection, which a site saved before the umbrella existed reads as on; the older `clearUrlEnabled` key reads as ETP-002 says.
 
 #### Scenario: Upgrade from older version
 
 **Given** a user upgrades from a version without ClearURLs
 **When** their sites are loaded from SharedPreferences
-**Then** all sites have `clearUrlEnabled: true`
+**Then** every site cleans URLs
 
 ---
 

@@ -20,9 +20,9 @@ import 'package:webspace/widgets/confirm_dialog.dart';
 /// asserts that correspondence, so a marked field without a label fails there.
 Map<SiteField, String> qrReviewLabels(AppLocalizations loc) => {
       SiteField.trackingProtectionEnabled: loc.siteSettingsTrackingProtection,
-      SiteField.clearUrlEnabled: loc.siteSettingsClearUrls,
-      SiteField.dnsBlockEnabled: loc.siteSettingsDnsBlocklist,
-      SiteField.contentBlockEnabled: loc.siteSettingsContentBlocker,
+      SiteField.clearUrls: loc.siteSettingsClearUrls,
+      SiteField.dnsBlock: loc.siteSettingsDnsBlocklist,
+      SiteField.contentBlock: loc.siteSettingsContentBlocker,
       SiteField.localCdnEnabled: loc.siteSettingsLocalCdn,
       SiteField.httpsUpgradeEnabled: loc.siteSettingsHttpsUpgrade,
       SiteField.lockdownModeEnabled: loc.siteSettingsLockdownMode,

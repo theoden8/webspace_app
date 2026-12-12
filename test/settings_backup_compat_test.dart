@@ -142,6 +142,31 @@ const Map<String, String> _renamedKeys = {
   // The per-site set of switched-on extensions (never in a release) became
   // the site's own choices, each read as on (WEBEXT-004).
   'enabledWebExtensions': 'webExtensionChoices',
+  // The list blockers' switches, which Tracking Protection held on, became
+  // the site's own choices, which it only turns on (ETP-002).
+  'clearUrlEnabled': 'clearUrls',
+  'dnsBlockEnabled': 'dnsBlock',
+  'contentBlockEnabled': 'contentBlock',
+};
+
+/// A list blocker's switch, saved under [oldKey], as the site's own choice
+/// (ETP-002): it ran as `switch || umbrella`, so only one on without the
+/// umbrella was the site's own, and the rest ran as following it does.
+Object? _followingUmbrella(Map<String, dynamic> site,
+        {required String oldKey}) =>
+    site[oldKey] == true && site['trackingProtectionEnabled'] == false
+        ? true
+        : null;
+
+/// Renames in [_renamedKeys] that also changed what a value means, and what
+/// a site saved under the old name reads as now. The others carry the
+/// superset's value over as it is.
+const Map<String,
+        Object? Function(Map<String, dynamic> site, {required String oldKey})>
+    _renamedMeaning = {
+  'clearUrlEnabled': _followingUmbrella,
+  'dnsBlockEnabled': _followingUmbrella,
+  'contentBlockEnabled': _followingUmbrella,
 };
 
 /// A key a release wrote that HEAD deliberately stops reading, and why losing
@@ -509,11 +534,14 @@ void main() {
                     for (final e in _renamedKeys.entries)
                       if (e.value == key && written.containsKey(e.key)) e.key,
                   ].firstOrNull;
-            final expected = writtenAs != null
-                ? _expectedImported(key,
-                    value: _asWritten(key,
-                        value: want[key], written: written[writtenAs]))
-                : fresh[key];
+            final meaning = _renamedMeaning[writtenAs];
+            final expected = writtenAs == null
+                ? fresh[key]
+                : meaning != null
+                    ? meaning(written, oldKey: writtenAs)
+                    : _expectedImported(key,
+                        value: _asWritten(key,
+                            value: want[key], written: written[writtenAs]));
             expect(got[key], expected,
                 reason: writtenAs != null
                     ? '$where: "$writtenAs" did not survive import as "$key"'
