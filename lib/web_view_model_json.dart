@@ -94,13 +94,17 @@ extension WebViewModelJson on WebViewModel {
           if (zoomPercent != kDefaultZoomPercent) key: zoomPercent,
         },
       SiteField.theme => {if (theme != null) key: theme!.name},
-      SiteField.clearUrlEnabled => {key: clearUrlEnabled},
-      SiteField.dnsBlockEnabled => {key: dnsBlockEnabled},
+      SiteField.clearUrls => {
+          if (clearUrlEnabled != null) key: clearUrlEnabled,
+        },
+      SiteField.dnsBlock => {if (dnsBlockEnabled != null) key: dnsBlockEnabled},
       SiteField.dnsBlockLevel => {key: dnsBlockLevel},
       SiteField.disabledFilterLists => {
           key: disabledFilterLists.toList()..sort(),
         },
-      SiteField.contentBlockEnabled => {key: contentBlockEnabled},
+      SiteField.contentBlock => {
+          if (contentBlockEnabled != null) key: contentBlockEnabled,
+        },
       SiteField.trackingProtectionEnabled => {key: trackingProtectionEnabled},
       SiteField.lockdownModeEnabled => {
           if (lockdownModeEnabled != null) key: lockdownModeEnabled,
@@ -273,6 +277,8 @@ class _SiteJson {
   _SiteJson(this.json, {required bool isArchiveTier}) {
     incognito = value<bool>(SiteField.incognito) ?? false;
     alwaysOpenHome = value<bool>(SiteField.alwaysOpenHome) ?? false;
+    trackingProtection =
+        value<bool>(SiteField.trackingProtectionEnabled) ?? true;
     // Either flag drops persisted currentUrl/pageTitle on rehydrate; only
     // incognito additionally clears cookies. Defends against legacy JSON
     // written by older builds that didn't strip on toJson. An archive keeps
@@ -283,6 +289,7 @@ class _SiteJson {
   final Map<String, dynamic> json;
   late final bool incognito;
   late final bool alwaysOpenHome;
+  late final bool trackingProtection;
   late final bool dropUrl;
 
   T? value<T>(SiteField field) => switch (json[field.key]) {
@@ -292,6 +299,17 @@ class _SiteJson {
 
   /// [field]'s one older name, as a read still takes it.
   Object? legacy(SiteField field) => json[field.legacyKeys.single];
+
+  /// A choice Tracking Protection turns on until the site makes one
+  /// (ETP-002). The older name held the switch itself, which ran as
+  /// `switch || umbrella`: under the umbrella either value ran as following
+  /// it does, and without it only an on switch is the site's own.
+  bool? followingUmbrella(SiteField field) =>
+      value<bool>(field) ??
+      switch (legacy(field)) {
+        true when !trackingProtection => true,
+        _ => null,
+      };
 
   num? finite(SiteField field) => switch (json[field.key]) {
         final num v when v.isFinite => v,
@@ -371,20 +389,20 @@ class _SiteJson {
       case SiteField.theme:
         // A name this build does not know follows the app.
         model.theme = WebViewTheme.values.asNameMap()[raw];
-      case SiteField.clearUrlEnabled:
-        model.clearUrlEnabled = value<bool>(field) ?? true;
-      case SiteField.dnsBlockEnabled:
-        model.dnsBlockEnabled = value<bool>(field) ?? true;
+      case SiteField.clearUrls:
+        model.clearUrlEnabled = followingUmbrella(field);
+      case SiteField.dnsBlock:
+        model.dnsBlockEnabled = followingUmbrella(field);
       case SiteField.dnsBlockLevel:
         model.dnsBlockLevel = _readDnsBlockLevel(raw);
       case SiteField.disabledFilterLists:
         model.disabledFilterLists = {
           ...?value<List>(field)?.map(FilterListId.parse).nonNulls,
         };
-      case SiteField.contentBlockEnabled:
-        model.contentBlockEnabled = value<bool>(field) ?? true;
+      case SiteField.contentBlock:
+        model.contentBlockEnabled = followingUmbrella(field);
       case SiteField.trackingProtectionEnabled:
-        model.trackingProtectionEnabled = value<bool>(field) ?? true;
+        model.trackingProtectionEnabled = trackingProtection;
       case SiteField.lockdownModeEnabled:
         model.lockdownModeEnabled = value<bool>(field);
       case SiteField.localCdnEnabled:

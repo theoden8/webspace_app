@@ -25,16 +25,14 @@ const _micSrc = VirtualAudioSource(
 
 /// A site whose every stored choice differs from what Tracking Protection or
 /// the archive tier would force, so each forced field shows up as a change.
+/// The list blockers make no choice: they follow Tracking Protection.
 WebViewModel _site({required bool tp, required bool archived}) {
   final m = WebViewModel(
     initUrl: 'https://bank.example',
     siteId: SiteId('site-a'),
     trackingProtectionEnabled: tp,
     isArchiveTier: archived,
-    clearUrlEnabled: false,
-    dnsBlockEnabled: false,
     dnsBlockLevel: 2,
-    contentBlockEnabled: false,
     localCdnEnabled: false,
     thirdPartyCookiesEnabled: true,
     httpsUpgradeEnabled: false,
@@ -70,7 +68,8 @@ void main() {
       for (final archived in [false, true]) {
         final cell = 'tp=$tp archived=$archived';
 
-        test('$cell: blockers are forced on by TP only (ETP-002, ETP-030)', () {
+        test('$cell: blockers follow TP, which holds LocalCDN and HTTPS '
+            'upgrade on (ETP-002, ETP-030)', () {
           final b = _posture(_site(tp: tp, archived: archived)).blocking;
           expect(b.clearUrls, tp, reason: cell);
           expect(b.dns, tp, reason: cell);

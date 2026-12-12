@@ -9,9 +9,10 @@ Bundle the per-site tracker-blocking surfaces (`clearUrlEnabled`,
 `dnsBlockEnabled`, `contentBlockEnabled`, `localCdnEnabled`) and an
 anti-fingerprinting JS shim under one umbrella per-site toggle, modelled
 on Firefox's "Enhanced Tracking Protection". When the umbrella is on,
-the site is forced into the strongest-supported posture without users
-having to enable each axis separately; when it's off, the four sub-
-toggles fall back to their independent values.
+the site runs in the strongest-supported posture without users having
+to enable each axis separately, and a list blocker that breaks the site
+can still be switched off on its own without giving up the rest of the
+umbrella (ETP-002).
 
 ## Problem Statement
 
@@ -40,11 +41,12 @@ The umbrella addresses both: one switch, both behaviours.
 Add a per-site `trackingProtectionEnabled` boolean (default true) to
 `WebViewModel`. When true:
 
-* The four pre-existing toggles (`clearUrlEnabled`, `dnsBlockEnabled`,
-  `contentBlockEnabled`, `localCdnEnabled`) behave as ON regardless of
-  their stored value — `WebViewModel.sitePosture` computes `effective =
-  stored || trackingProtectionEnabled` once, into the `SitePosture` every
-  webview of the site is built from, the nested and popup ones included.
+* ClearURLs, the DNS blocklist and the content blocker are on unless the
+  site made its own choice for one (`clearUrlEnabled`, `dnsBlockEnabled`,
+  `contentBlockEnabled`, each null while it follows the umbrella), and
+  LocalCDN is on regardless of its stored value. `WebViewModel.sitePosture`
+  resolves them once, into the `SitePosture` every webview of the site is
+  built from, the nested and popup ones included.
 * When a static spoof location is set, the timezone is forced to
   "from picked location" so `Date` / `Intl` match the spoofed geo.
   The geolocation mode itself (`off` / `spoof` / `live`) is NOT
@@ -58,9 +60,10 @@ Add a per-site `trackingProtectionEnabled` boolean (default true) to
   `siteId`. Per-site stability + cross-site uniqueness is delivered by
   a Mulberry32 PRNG keyed off an FNV-1a hash of the seed.
 
-When false, the four sub-toggles act independently as they did pre-
-umbrella, the anti-fingerprinting shim is not injected, any stored
-timezone is honoured, and per-site fingerprinting protection is off.
+When false, a list blocker runs only where the site switched it on,
+LocalCDN takes its stored value, the anti-fingerprinting shim is not
+injected, any stored timezone is honoured, and per-site fingerprinting
+protection is off.
 
 ---
 
@@ -91,19 +94,49 @@ true) controlling the umbrella.
 
 ---
 
-### Requirement: ETP-002 - Subordinate toggles forced on under umbrella
+### Requirement: ETP-002 - List blockers follow the umbrella, LocalCDN forced on
 
-The umbrella SHALL force ClearURLs, DNS blocklist, content blocker, and LocalCDN to behave as on whenever `trackingProtectionEnabled` is true, regardless of their stored per-site values.
+The umbrella SHALL turn ClearURLs, the DNS blocklist and the content blocker
+on without holding them there. Each is a per-site choice stored as `bool?`
+(`clearUrlEnabled`, `dnsBlockEnabled`, `contentBlockEnabled`): null, the
+default, follows `trackingProtectionEnabled`, so a site under the umbrella runs
+the blocker and a site without does not; a value the site sets SHALL win over
+the umbrella either way. A list blocker's worst case is a page element that
+does not load, which is also why a site needs to leave one: a site the DNS
+blocklist breaks can switch it off and keep the rest of the umbrella. The rule
+is `resolveFollowingTrackingProtection` in `site_overrides.dart`, the one
+Lockdown Mode follows too (ETP-032), and the model and the Privacy screen both
+read it.
 
-#### Scenario: Stored ClearURLs disabled, umbrella on
+The umbrella SHALL force LocalCDN on whenever `trackingProtectionEnabled` is
+true, regardless of its stored per-site value, which survives underneath.
 
-**Given** `clearUrlEnabled` is false and `trackingProtectionEnabled` is
-true
-**When** the webview is constructed
-**Then** the `WebViewConfig` passed to `WebViewFactory.createWebView`
-has `clearUrlEnabled: true`
-**And** the same forcing applies to nested webviews opened by
-`launchUrl`
+The three choices SHALL be saved under `clearUrls`, `dnsBlock` and
+`contentBlock`, each only when the site set one, so a following site saves no
+value. Earlier builds saved the switch itself under `clearUrlEnabled`,
+`dnsBlockEnabled` and `contentBlockEnabled`, always, and ran it as `switch ||
+umbrella`. A read SHALL still take the older key: an on switch on a site
+without the umbrella is the site's own choice, and every other value reads as
+following, which is how it ran. A site therefore runs as it did before the
+upgrade, and one an earlier build saved at its defaults reads as a new site
+does.
+
+#### Scenario: A following site takes the umbrella's value
+
+**Given** a site with no ClearURLs choice of its own
+**When** its Tracking Protection is on
+**Then** its posture has `blocking.clearUrls: true`
+**And** the same holds for nested webviews opened by `launchUrl`
+**When** its Tracking Protection is off
+**Then** its posture has `blocking.clearUrls: false`
+
+#### Scenario: The site's own choice wins either way
+
+**Given** a site with Tracking Protection on and `dnsBlockEnabled: false`
+**Then** its posture has `blocking.dns: false`
+**And** ClearURLs and the content blocker still follow the umbrella
+**Given** a site with Tracking Protection off and `contentBlockEnabled: true`
+**Then** its posture has `blocking.contentBlock: true`
 
 #### Scenario: Stored LocalCDN disabled, umbrella on
 
@@ -115,22 +148,26 @@ has `localCdnEnabled: true`
 **And** the same forcing applies to nested webviews opened by
 `launchUrl`
 
-#### Scenario: Umbrella off restores subordinate values
+#### Scenario: An earlier save runs as it did
 
-**Given** `clearUrlEnabled` is false and `trackingProtectionEnabled` is
-false
-**When** the webview is constructed
-**Then** the `WebViewConfig` has `clearUrlEnabled: false`
+**Given** a site an earlier build saved with `dnsBlockEnabled: false` and
+`trackingProtectionEnabled: true`
+**When** it is read
+**Then** it follows the umbrella, and its posture has `blocking.dns: true`
+**Given** one saved with `dnsBlockEnabled: true` and
+`trackingProtectionEnabled: false`
+**Then** `dnsBlockEnabled` is the site's own true
 
-#### Scenario: Privacy UI reflects forcing
+#### Scenario: Privacy UI lets the site leave a blocker
 
 **Given** `trackingProtectionEnabled` is true on the site Privacy screen
-(ETP-017)
-**Then** the ClearURLs / DNS / Content Blocker / LocalCDN
-`SwitchListTile`s show `value: true`
-**And** their `onChanged: null` (visually disabled)
-**And** their subtitle keeps describing the setting rather than repeating
-the forcing, which the disabled switch already shows
+(ETP-017) and the site follows it
+**Then** the ClearURLs / DNS Blocklist / Content Blocker switches show on,
+dimmed, and can be changed
+**When** the user taps the DNS Blocklist row
+**Then** the site stores `dnsBlockEnabled: false` and the switch shows off,
+fully opaque
+**And** the LocalCDN switch still shows `value: true` with `onChanged: null`
 
 ---
 
@@ -1189,30 +1226,38 @@ Everything that decides what a site can learn SHALL live on one per-site
 Privacy screen (`SitePrivacyScreen`), reached from a single row in site
 settings. The screen SHALL present, in order: Incognito mode as a
 prominent card; the umbrella as a second prominent card labeled "Tracking
-Protection" with subtitle "Anti-fingerprinting + force tracker blocking";
+Protection" with subtitle "Anti-fingerprinting + tracker blocking";
 a "Trackers and ads" group holding ClearURLs, DNS Blocklist, Content
 Blocker, LocalCDN (Android only) and Third-party cookies; and a
 "Fingerprinting" group holding the letterbox switch; and a "Security"
 group holding the JavaScript switch and, where WebKit has a per-site
 Lockdown Mode, that switch below it (ETP-032).
 
-Subordinates SHALL render `onChanged: null` while the umbrella is on,
-with `value: true` for ETP-002's four and `value: false` for third-party
-cookies (ETP-024). Only the third-party cookies row SHALL caption the
-forcing ("Forced off by Tracking Protection"): a locked switch already
-reads as locked, and repeating the reason on all five rows displaced the
-one fact those subtitles carry, which is whether a blocker's data has
-been downloaded. Forcing something *off* is the direction a reader does
-not predict, so that row keeps its note. The LocalCDN subordinate is
-gated additionally by `LocalCdnService.instance.hasCache` — its effective
-value is `(stored || umbrella) && hasCache`, since it has no effect
-without a populated cache.
+ClearURLs, DNS Blocklist and Content Blocker SHALL each be a `ScopedToggle`
+following Tracking Protection (BEHAV-007), as Lockdown Mode is (ETP-032):
+showing what the site runs with, dimmed while the site follows the umbrella,
+a tap giving the site the other value, and a long press moving between
+following and keeping the shown value. They are never locked. Their
+subtitles keep the blocker's own state (its level, its rule count, or "Not
+configured"), so the dimmed switch alone says they follow.
+
+The subordinates the umbrella holds SHALL render `onChanged: null` while it
+is on, with `value: true` for LocalCDN (ETP-002) and the HTTPS upgrade
+(ETP-030) and `value: false` for third-party cookies (ETP-024). Only the
+third-party cookies row SHALL caption the forcing ("Forced off by Tracking
+Protection"): a locked switch already reads as locked, and a caption on
+every row displaced the one fact those subtitles carry, which is whether a
+blocker's data has been downloaded. Forcing something *off* is the
+direction a reader does not predict, so that row keeps its note. The
+LocalCDN subordinate is gated additionally by
+`LocalCdnService.instance.hasCache` — its effective value is `(stored ||
+umbrella) && hasCache`, since it has no effect without a populated cache.
 
 Incognito mode leads the screen and SHALL NOT be forced by the umbrella:
 a block-list turning itself on costs the user nothing, whereas incognito
-discards their session on every restart. Grouping is by topic; forcing is
-reserved for settings whose worst case is a missing page element or a
-closed tracking channel.
+discards their session on every restart. Grouping is by topic; the
+umbrella turns the list blockers on for a site to leave (ETP-002) and holds
+only LocalCDN, the HTTPS upgrade and third-party cookies.
 
 The JavaScript switch SHALL NOT be forced by the umbrella or by an
 archive: turning scripts off breaks most pages, so like incognito it
@@ -1252,18 +1297,24 @@ Protection" switch
 **And** both are rendered above the ClearURLs / DNS Blocklist / Content
 Blocker / LocalCDN / Third-party cookies switches
 
-#### Scenario: Subordinates disabled while umbrella is on
+#### Scenario: List blockers follow the umbrella dimmed, not locked
+
+**Given** the umbrella is on and the site makes no choice of its own
+**Then** the ClearURLs, DNS Blocklist, and Content Blocker switches show
+on, dimmed, and can be changed
+**When** the user taps one
+**Then** the site stores its own off for that blocker alone
+
+#### Scenario: Held subordinates disabled while umbrella is on
 
 **Given** the umbrella is on
-**Then** the ClearURLs, DNS Blocklist, and Content Blocker switches show
-`value: true`
-**And** the LocalCDN switch shows `value: true` when
+**Then** the LocalCDN switch shows `value: true` when
 `LocalCdnService.instance.hasCache` is true (otherwise `false`, since
 the cache is empty)
 **And** the Third-party cookies switch shows `value: false`
 **And** their `onChanged` is `null` (Material renders the switch grey)
 
-#### Scenario: The forcing is captioned once, not five times
+#### Scenario: The forcing is captioned once, not on every row
 
 **Given** the umbrella is on
 **Then** no "Forced on by Tracking Protection" subtitle is rendered
@@ -1274,8 +1325,8 @@ Protection"
 #### Scenario: Subordinates editable while umbrella is off
 
 **Given** the umbrella is off
-**Then** the five subordinate switches are tappable
-**And** their values reflect the per-site stored booleans
+**Then** every subordinate switch is tappable
+**And** a list blocker the site makes no choice for shows off
 
 #### Scenario: Incognito stays the user's own decision
 
@@ -1393,10 +1444,11 @@ requests, strips tracking parameters and randomises fingerprints would
 be the umbrella's largest remaining hole.
 
 This is the one subordinate the umbrella forces *off* rather than on.
-ETP-002's four subordinates are block-lists whose failure mode is a
-missing page element; third-party cookies additionally carry sign-in
-redirects and embedded checkouts, so the stored value SHALL be preserved
-and restored when the umbrella goes off (mirroring ETP-002 and ETP-023).
+ETP-002's list blockers are block-lists whose failure mode is a missing
+page element; third-party cookies additionally carry sign-in redirects and
+embedded checkouts, so the stored value SHALL be preserved and restored
+when the umbrella goes off (mirroring LocalCDN under ETP-002, and
+ETP-023).
 
 The forcing SHALL be derived on `WebViewModel` as
 `effectiveThirdPartyCookiesEnabled`, and every path that hands the value
@@ -1404,7 +1456,7 @@ to a webview SHALL read that getter rather than the stored field:
 `WebViewConfig` construction, `WebViewController.setOptions`, the
 third-party cookie sweep in `onCookiesChanged`, and both `launchUrl`
 call sites. The nested `InAppWebViewScreen` SHALL apply the same forcing
-to the config it builds, as it already does for ETP-002's four.
+to the config it builds, as it already does for ETP-002's blockers.
 
 #### Scenario: Stored enabled, umbrella on
 
@@ -1543,10 +1595,10 @@ and macOS 13+): JavaScript runs without its JIT and the features attacks and
 fingerprinting go through (WebGL, WebAssembly and others WebKit chooses) are
 off. Null, the default, SHALL follow the site's `trackingProtectionEnabled`, so
 a site under the umbrella runs it and a site without does not. A value the
-site sets SHALL win over the umbrella either way: unlike ETP-002's blockers,
-the mode breaks pages, so a site can leave it without giving up the rest of the
-umbrella. The rule is `resolveLockdownMode` in `site_overrides.dart`, which the
-model and the Privacy screen both read.
+site sets SHALL win over the umbrella either way: the mode breaks pages, so a
+site can leave it without giving up the rest of the umbrella, as it can leave
+ETP-002's list blockers. The rule is `resolveFollowingTrackingProtection` in
+`site_overrides.dart`, which the model and the Privacy screen both read.
 
 The decision SHALL be resolved once, as `WebViewModel.effectiveLockdownModeEnabled`
 into `SitePosture.page.lockdownMode`, so the site's webview, a nested screen,
@@ -1675,13 +1727,17 @@ In `WebViewModel.getWebView` (and mirrored in `InAppWebViewScreen.initState`
 for nested webviews), the effective values are:
 
 ```dart
-clearUrlEnabled: clearUrlEnabled || trackingProtectionEnabled,
-dnsBlockEnabled: dnsBlockEnabled || trackingProtectionEnabled,
-contentBlockEnabled: contentBlockEnabled || trackingProtectionEnabled,
+clearUrlEnabled: clearUrlEnabled ?? trackingProtectionEnabled,
+dnsBlockEnabled: dnsBlockEnabled ?? trackingProtectionEnabled,
+contentBlockEnabled: contentBlockEnabled ?? trackingProtectionEnabled,
 localCdnEnabled: localCdnEnabled || trackingProtectionEnabled,
 thirdPartyCookiesEnabled: effectiveThirdPartyCookiesEnabled,
 trackingProtectionEnabled: trackingProtectionEnabled,
 ```
+
+The first three are `effectiveClearUrlEnabled`, `effectiveDnsBlockEnabled`
+and `effectiveContentBlockEnabled`, each `resolveFollowingTrackingProtection`
+over the site's own choice (ETP-002).
 
 `effectiveThirdPartyCookiesEnabled` inverts (ETP-024):
 

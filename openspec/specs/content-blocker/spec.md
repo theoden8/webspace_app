@@ -414,8 +414,10 @@ Generic `##.x` cosmetic rules (no domain prefix) SHALL be looked up on demand vi
 
 ### Requirement: CB-006 - Per-Site Toggle
 
-Each site SHALL have a `contentBlockEnabled` setting (default: `true`) that
-controls whether ABP filtering is applied, and a `disabledFilterLists` setting
+Each site SHALL have a `contentBlockEnabled` setting that controls whether ABP
+filtering is applied: the site's own choice, or null (the default) to follow
+its Tracking Protection, which is on for a new site (ETP-002). A
+`disabledFilterLists` setting
 (default: empty) that controls *which* lists apply when it is (CB-015). The
 toggle wins: with it off the site runs no filter list.
 
@@ -430,17 +432,18 @@ inherits them.
 
 #### Scenario: A site with the blocker off fetches a listed sub-resource on Android
 
-**Given** a site has the content blocker off, and Tracking Protection does not force it on
+**Given** a site runs with the content blocker off
 **When** its page fetches a sub-resource a filter list blocks, on Android
 **Then** the request is allowed: the attach tells the native interceptor the site runs no list, and the interceptor consults the app-wide engine only for a site that does
 **And** an interceptor attached before the site's settings are known judges by the lists, as an unknown site's level is the strongest
 
 Test: `test/webview_controller_lifetime_test.dart` ("a site with its content blocker off attaches without the lists").
 
-#### Scenario: Default enabled
+#### Scenario: Default follows Tracking Protection
 
 **Given** a new site is created
-**Then** `contentBlockEnabled` defaults to `true`
+**Then** `contentBlockEnabled` is null
+**And** the site runs its filter lists, since its Tracking Protection is on
 
 #### Scenario: Default list selection is every app-wide list
 
@@ -464,12 +467,13 @@ Test: `test/webview_controller_lifetime_test.dart` ("a site with its content blo
 
 #### Scenario: Enabling Tracking Protection with unconfigured blockers warns
 
-**Given** Tracking Protection forces the DNS blocklist and Content Blocker on
+**Given** a site that follows Tracking Protection for the DNS blocklist and Content Blocker
 **And** at least one of them has no downloaded data
 **When** the user enables the Tracking Protection toggle
-**Then** the same SnackBar warning fires, naming each unconfigured feature
-**And** the Tracking Protection tile carries the warning icon while a forced blocker is unconfigured
-**And** the forced blocker's subtitle joins the forced text with "Not configured"
+**Then** the same SnackBar warning fires, naming each unconfigured feature the umbrella turns on
+**And** the Tracking Protection tile carries the warning icon while a blocker it runs is unconfigured
+**And** that blocker's subtitle reads "Not configured" in amber
+**And** a blocker the site switched off is not named
 
 #### Scenario: Propagates to nested webviews
 
@@ -541,13 +545,13 @@ Whenever the engine is rebuilt (download, toggle, remove, add custom list, uBO t
 
 ### Requirement: CB-009 - Backward Compatibility
 
-Existing sites without `contentBlockEnabled` in their stored JSON SHALL default to `true` on deserialization.
+Existing sites SHALL run the content blocker on deserialization as they did when saved. A site with no value follows its Tracking Protection, which a site saved before the umbrella existed reads as on; the older `contentBlockEnabled` key reads as ETP-002 says.
 
 #### Scenario: Upgrade from older version
 
 **Given** a user upgrades from a version without content blocking
 **When** their sites are loaded from SharedPreferences
-**Then** all sites have `contentBlockEnabled: true`
+**Then** every site runs the content blocker
 
 ---
 
@@ -1108,9 +1112,10 @@ What maps:
 - **Trusted sites** that name a whole host (`example.com`,
   `https://example.com/*`) switch the content blocker off on the app-tier
   sites on that host or its subdomains, as uBO's hostname directive covers
-  subdomains. A site whose Tracking Protection holds the blocker on is left
-  alone, and so is every archive-tier site (ARCH-006). The affected
-  webviews are recreated so the change applies at once.
+  subdomains: each becomes the site's own off, which wins over its
+  Tracking Protection (ETP-002). Every archive-tier site is left alone
+  (ARCH-006). The affected webviews are recreated so the change applies at
+  once.
 
 What does not map, and is counted in the confirmation dialog: trusted-site
 directives narrower or wider than a host (a path, a regex), trusted hosts

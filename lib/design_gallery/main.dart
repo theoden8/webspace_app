@@ -73,6 +73,7 @@ import 'package:webspace/services/block_stats_engine.dart';
 import 'package:webspace/screens/location_picker.dart';
 import 'package:webspace/screens/link_handling_settings.dart';
 import 'package:webspace/screens/settings.dart';
+import 'package:webspace/screens/site_privacy.dart';
 import 'package:webspace/screens/site_behaviour.dart';
 import 'package:webspace/screens/site_network.dart';
 import 'package:webspace/screens/trusted_certificates.dart';
@@ -127,6 +128,8 @@ final List<GalleryCard> galleryCards = [
   GalleryCard(id: 'site-groups', label: 'Alternative design', fullBleed: true, builder: (c) => const _SiteGroupsCard()),
   GalleryCard(id: 'webspace-detail', label: 'Webspace detail screen', fullBleed: true, builder: _webspaceDetail),
   GalleryCard(id: 'site-settings', label: 'Site settings screen', fullBleed: true, builder: _siteSettings),
+  GalleryCard(id: 'site-privacy', label: 'Site privacy screen, blockers following Tracking Protection', fullBleed: true, builder: (c) => _sitePrivacyOf(_codeberg())),
+  GalleryCard(id: 'site-privacy-own', label: 'Site privacy screen, the DNS blocklist switched off by the site', fullBleed: true, builder: (c) => _sitePrivacyOf(_codeberg()..dnsBlockEnabled = false)),
   GalleryCard(id: 'site-behaviour', label: 'Site behaviour screen', fullBleed: true, builder: _siteBehaviour),
   GalleryCard(id: 'site-network', label: 'Site network screen', fullBleed: true, builder: (c) => const _SiteNetworkCard()),
   GalleryCard(id: 'site-network-saved', label: 'Site network screen, saved proxy', fullBleed: true, builder: (c) => const _SiteNetworkSavedCard()),
@@ -707,8 +710,8 @@ Widget _hintButton(BuildContext _) => const Row(
     Text('Tracking protection'),
     HintButton(
       title: 'Tracking protection',
-      description: 'Forces ClearURLs, DNS blocklist, content blocker and LocalCDN on, '
-          'and injects the anti-fingerprinting shim.',
+      description: 'Turns on ClearURLs, DNS blocklist and content blocker, '
+          'forces LocalCDN on, and injects the anti-fingerprinting shim.',
     ),
   ],
 );
@@ -1143,6 +1146,20 @@ Widget _siteSettings(BuildContext _) {
     ),
   );
 }
+
+WebViewModel _codeberg() => WebViewModel(
+      initUrl: 'https://codeberg.org/theoden8/webspace',
+      name: 'Codeberg',
+    );
+
+/// The real per-site Privacy screen. Under Tracking Protection the list
+/// blockers follow it, dimmed, until the site picks its own (ETP-002).
+Widget _sitePrivacyOf(WebViewModel site) => SitePrivacyScreen(
+      host: 'codeberg.org',
+      siteId: site.siteId,
+      values: SitePrivacyValues(archived: false, choices: site.privacyChoices),
+      onChanged: (_) {},
+    );
 
 /// The real LocationPickerScreen, opened on a seeded coordinate. The map tiles
 /// come from the network, so an offline gallery shows the grid and the pin
