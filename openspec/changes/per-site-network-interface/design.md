@@ -36,8 +36,11 @@ drops sends the site out by the default route.
 The relay speaks **SOCKS5**, not CONNECT: WPE's network session and the Dart
 outbound client already take a SOCKS5 proxy with credentials (the per-site
 SOCKS5 path), so a bound site's route is an ordinary SOCKS5 route and no
-consumer changes. On Linux it is `linux/egress_relay_core.cc`, a thread per
-connection behind the `egress_relay` channel (`linux/egress_relay.cc`).
+consumer changes. It is `native/egress_relay/egress_relay_core.cc`, a thread
+per connection behind the `egress_relay` channel, which the Linux runner
+serves from `linux/egress_relay.cc` and the macOS one from
+`macos/Runner/EgressRelayPlugin.swift` (through `egress_relay_c.h`). The two
+differ only in how a socket is bound and how a name is resolved on the link.
 
 ### D2. The choice rides `UserProxySettings`, as the Tor exit country does
 
@@ -110,7 +113,8 @@ direct dial the relay resolves them itself:
 |---|---|---|
 | Linux (built) | systemd-resolved's `ResolveHostname(ifindex, name, family, flags)` with the interface's index, which asks only that link's servers; a user-named server is open question 4 | refuse |
 | Android | `Network.getAllByName`, which resolves on that network | (always available) |
-| macOS, iOS | `NWConnection` to a host endpoint under `requiredInterface` | to be measured (open question 1); until then, refuse direct dials and allow only a proxy upstream |
+| macOS | mDNSResponder's `DNSServiceGetAddrInfo(interfaceIndex)`, which asks only the resolvers scoped to that interface (`scutil --dns` lists them); an interface with none answers nothing | refuse |
+| iOS | `NWConnection` to a host endpoint under `requiredInterface` | to be measured (open question 1); until then, refuse direct dials and allow only a proxy upstream |
 
 Behind a proxy the target hostname goes to the proxy, which resolves it
 (LEAK-006). Only the proxy's own hostname is resolved locally, through the
@@ -121,10 +125,10 @@ interface, by the same rule.
 | | Linux | macOS | iOS | Android |
 |---|---|---|---|---|
 | The choice names | an interface (`wg0`, `tun0`) | an interface (`utun4`, `en0`) | an interface (Wi-Fi, cellular, the VPN's tunnel) | a transport (VPN, Wi-Fi, cellular, Ethernet) |
-| Binds with | `SO_BINDTODEVICE` before `connect` | `requiredInterface`, or `IP_BOUND_IF` / `IPV6_BOUND_IF` | `requiredInterface` | `Network.bindSocket` in `ProxyRelay.kt` |
+| Binds with | `SO_BINDTODEVICE` before `connect` | `IP_BOUND_IF` / `IPV6_BOUND_IF` before `connect` (the same scoping `requiredInterface` applies), in the shared relay | `requiredInterface` | `Network.bindSocket` in `ProxyRelay.kt` |
 | Several tunnels at once | yes | yes | one VPN | one VPN |
 | Offered when | the kernel takes the option unprivileged (Linux 5.7 and later; earlier needs `CAP_NET_RAW`) | a store takes a proxy (macOS 14) | a store takes a proxy (iOS 17) | the relay runs (router mode, or the PROXY-021 relay as the one process rule) |
-| Listed from | `getifaddrs`, over the relay's channel (it reports whether a link is up, which `NetworkInterface.list()` does not) | `NWPathMonitor` | `NWPathMonitor` | `ConnectivityManager` networks, over the relay plugin's channel |
+| Listed from | `getifaddrs`, over the relay's channel (it reports whether a link is up, which `NetworkInterface.list()` does not) | `getifaddrs`, as Linux | `NWPathMonitor` | `ConnectivityManager` networks, over the relay plugin's channel |
 
 - **Linux:** a socket bound to a tunnel device sends through it even where no
   route names the device, and its sends fail once the device is gone. Probe at
@@ -207,8 +211,13 @@ no new await in the activation for it to take.
 1. **Linux, built.** The type, the route rule, the relay with its native
    check (`test/linux/egress_relay/check.sh`, in CI's Linux job), DNS through
    resolved, the row and the Experimental switch.
-2. **macOS.** `EgressRelay.swift` over Network.framework, after open
-   question 1 is measured.
+2. **macOS, built.** The Linux relay compiled for Darwin: `IP_BOUND_IF` for
+   the bind, mDNSResponder scoped to the interface for names, 127.0.0.1 for
+   the listener (lo0 holds no other 127/8 address), and its channel in
+   `EgressRelayPlugin.swift`. Its native check
+   (`test/macos/egress_relay/check.sh`) and the app's path
+   (`integration_test/network_interface_test.dart`) run in CI's Apple job;
+   a VPN's tunnel on a device is still owed (task 4.1).
 3. **Android and iOS.** The transport choice on Android in `ProxyRelay.kt`,
    and the VPN-versus-physical choice on iOS.
 4. **Built-in Tor over an interface**, app-wide (D7).
@@ -217,9 +226,12 @@ no new await in the activation for it to take.
 
 1. **Does `requiredInterface` scope name resolution on Apple?** Apple's
    reference for `NWParameters.requiredInterface` says connections use the
-   interface. It does not say whether the resolver's queries do too. Measure
-   it on a device, capturing on the tunnel and on `en0`, before phase 2 allows
-   a direct dial.
+   interface. It does not say whether the resolver's queries do too. macOS
+   sidesteps it: the relay resolves through `DNSServiceGetAddrInfo` with the
+   interface's index, whose reference says the query is issued on that
+   interface, then dials the address. iOS still needs the answer. A capture on
+   the tunnel and on `en0` during a macOS direct dial confirms the macOS
+   path.
 2. **Pin more than the name?** Record the addresses the interface held when
    chosen and refuse a same-named interface holding none of them. This catches
    a reused name, but some providers hand out a new address on each connect.

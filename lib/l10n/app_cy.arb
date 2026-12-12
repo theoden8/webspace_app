@@ -1200,7 +1200,7 @@
     }
   },
   "networkInterfaceTitle": "Rhyngwyneb rhwydwaith",
-  "networkInterfaceHint": "Yn anfon traffig y wefan hon drwy un rhyngwyneb rhwydwaith yn unig, fel twnnel VPN, a dim un arall. Tra bo'r rhyngwyneb hwnnw i lawr, nid yw'r wefan yn llwytho dim yn hytrach na defnyddio cysylltiad arall. Caiff enwau gwesteiwyr eu chwilio drwy weinyddion DNS y rhyngwyneb ei hun, felly rhaid i ddatryswr y system (systemd-resolved) eu hadnabod. Cyrhaeddir dirprwy a osodwyd uchod drwy'r rhyngwyneb. Nid yw galwadau WebRTC yn ei ddefnyddio.",
+  "networkInterfaceHint": "Yn anfon traffig y wefan hon drwy un rhyngwyneb rhwydwaith yn unig, fel twnnel VPN, a dim un arall. Tra bo'r rhyngwyneb hwnnw i lawr, nid yw'r wefan yn llwytho dim yn hytrach na defnyddio cysylltiad arall. Caiff enwau gwesteiwyr eu chwilio drwy weinyddion DNS y rhyngwyneb ei hun, felly rhaid i ddatryswr y system eu hadnabod. Cyrhaeddir dirprwy a osodwyd uchod drwy'r rhyngwyneb. Nid yw galwadau WebRTC yn ei ddefnyddio.",
   "networkInterfaceSystem": "Llwybro'r system",
   "networkInterfaceNotConnected": "{name}, heb gysylltiad",
   "networkInterfaceTorLock": "Mae Tor yn agor ei gysylltiadau ei hun",

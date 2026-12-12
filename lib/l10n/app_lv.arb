@@ -1200,7 +1200,7 @@
     }
   },
   "networkInterfaceTitle": "Tīkla saskarne",
-  "networkInterfaceHint": "Sūta šīs vietnes datplūsmu tikai caur vienu tīkla saskarni, piemēram, VPN tuneli, un ne caur citu. Kamēr šī saskarne nedarbojas, vietne neko neielādē, nevis izmanto citu savienojumu. Resursdatoru nosaukumi tiek meklēti caur pašas saskarnes DNS serveriem, tāpēc sistēmas atrisinātājam (systemd-resolved) tie jāzina. Augstāk iestatītais starpniekserveris tiek sasniegts caur saskarni. WebRTC zvani to neizmanto.",
+  "networkInterfaceHint": "Sūta šīs vietnes datplūsmu tikai caur vienu tīkla saskarni, piemēram, VPN tuneli, un ne caur citu. Kamēr šī saskarne nedarbojas, vietne neko neielādē, nevis izmanto citu savienojumu. Resursdatoru nosaukumi tiek meklēti caur pašas saskarnes DNS serveriem, tāpēc sistēmas atrisinātājam tie jāzina. Augstāk iestatītais starpniekserveris tiek sasniegts caur saskarni. WebRTC zvani to neizmanto.",
   "networkInterfaceSystem": "Sistēmas maršrutēšana",
   "networkInterfaceNotConnected": "{name}, nav savienota",
   "networkInterfaceTorLock": "Tor pats atver savus savienojumus",

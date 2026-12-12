@@ -1200,7 +1200,7 @@
     }
   },
   "networkInterfaceTitle": "Síťové rozhraní",
-  "networkInterfaceHint": "Posílá provoz tohoto webu jen jedním síťovým rozhraním, například tunelem VPN, a žádným jiným. Dokud je toto rozhraní mimo provoz, web nenačte nic, místo aby použil jiné připojení. Názvy hostitelů se vyhledávají přes vlastní servery DNS rozhraní, takže je systémový resolver (systemd-resolved) musí znát. Proxy nastavená výše se dosahuje přes rozhraní. Hovory WebRTC ho nepoužívají.",
+  "networkInterfaceHint": "Posílá provoz tohoto webu jen jedním síťovým rozhraním, například tunelem VPN, a žádným jiným. Dokud je toto rozhraní mimo provoz, web nenačte nic, místo aby použil jiné připojení. Názvy hostitelů se vyhledávají přes vlastní servery DNS rozhraní, takže je systémový resolver musí znát. Proxy nastavená výše se dosahuje přes rozhraní. Hovory WebRTC ho nepoužívají.",
   "networkInterfaceSystem": "Směrování systému",
   "networkInterfaceNotConnected": "{name}, nepřipojeno",
   "networkInterfaceTorLock": "Tor si otevírá vlastní spojení",

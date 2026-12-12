@@ -3,16 +3,24 @@
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <gio/gio.h>
 #include <ifaddrs.h>
 #include <net/if.h>
 #include <netinet/in.h>
 #include <poll.h>
-#include <sys/random.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
+#if defined(__APPLE__)
+#include <dns_sd.h>
+#include <stdlib.h>
+#include <sys/select.h>
+#else
+#include <gio/gio.h>
+#include <sys/random.h>
+#endif
+
 #include <atomic>
+#include <chrono>
 #include <cstring>
 #include <map>
 #include <mutex>
@@ -76,6 +84,69 @@ struct LinkState {
   unsigned index = 0;
 };
 
+// A stream socket that is closed on exec and never raises SIGPIPE: Linux
+// takes both as flags, Darwin as a descriptor flag and a socket option.
+int NewSocket(int family) {
+#if defined(__APPLE__)
+  const int fd = socket(family, SOCK_STREAM, 0);
+  if (fd < 0) return -1;
+  fcntl(fd, F_SETFD, FD_CLOEXEC);
+  const int on = 1;
+  setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
+  return fd;
+#else
+  return socket(family, SOCK_STREAM | SOCK_CLOEXEC, 0);
+#endif
+}
+
+int AcceptOne(int listener) {
+#if defined(__APPLE__)
+  const int fd = accept(listener, nullptr, nullptr);
+  if (fd < 0) return -1;
+  fcntl(fd, F_SETFD, FD_CLOEXEC);
+  const int on = 1;
+  setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
+  return fd;
+#else
+  return accept4(listener, nullptr, nullptr, SOCK_CLOEXEC);
+#endif
+}
+
+#if defined(__APPLE__)
+constexpr int kSendFlags = 0;
+#else
+constexpr int kSendFlags = MSG_NOSIGNAL;
+#endif
+
+bool RandomBytes(unsigned char* out, size_t length) {
+#if defined(__APPLE__)
+  arc4random_buf(out, length);
+  return true;
+#else
+  return getrandom(out, length, 0) == static_cast<ssize_t>(length);
+#endif
+}
+
+// Binds [fd], of [family], to [link] before it connects (NETIF-003): Linux
+// by the device's name, Darwin by its index for the family. Either way the
+// kernel then routes the socket by that interface's routes alone, and a send
+// fails once the interface is gone rather than leaving by another.
+int BindToLink(int fd, const std::string& link, unsigned index, int family) {
+#if defined(__APPLE__)
+  (void)link;
+  const int scope = static_cast<int>(index);
+  return family == AF_INET6
+             ? setsockopt(fd, IPPROTO_IPV6, IPV6_BOUND_IF, &scope,
+                          sizeof(scope))
+             : setsockopt(fd, IPPROTO_IP, IP_BOUND_IF, &scope, sizeof(scope));
+#else
+  (void)index;
+  (void)family;
+  return setsockopt(fd, SOL_SOCKET, SO_BINDTODEVICE, link.c_str(),
+                    static_cast<socklen_t>(link.size()));
+#endif
+}
+
 bool ValidLinkName(const std::string& name) {
   if (name.empty() || name.size() >= IFNAMSIZ) return false;
   for (char c : name) {
@@ -133,7 +204,7 @@ bool ReadFull(int fd, void* buffer, size_t length) {
 bool WriteFull(int fd, const void* buffer, size_t length) {
   const auto* at = static_cast<const unsigned char*>(buffer);
   while (length > 0) {
-    const ssize_t n = send(fd, at, length, MSG_NOSIGNAL);
+    const ssize_t n = send(fd, at, length, kSendFlags);
     if (n < 0 && errno == EINTR) continue;
     if (n <= 0) return false;
     at += n;
@@ -168,11 +239,89 @@ bool SecretMatches(const std::string& secret, const std::string& given) {
   return diff == 0;
 }
 
+int HexDigit(char c) {
+  if (c >= '0' && c <= '9') return c - '0';
+  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+  return -1;
+}
+
+// [text] percent-decoded, or false for a malformed escape or an escaped NUL,
+// which no value the Dart writer encodes holds.
+bool PercentDecode(const std::string& text, std::string* out) {
+  out->clear();
+  for (size_t i = 0; i < text.size(); i++) {
+    if (text[i] != '%') {
+      out->push_back(text[i]);
+      continue;
+    }
+    if (i + 2 >= text.size()) return false;
+    const int high = HexDigit(text[i + 1]);
+    const int low = HexDigit(text[i + 2]);
+    if (high < 0 || low < 0) return false;
+    const char c = static_cast<char>((high << 4) | low);
+    if (c == '\0') return false;
+    out->push_back(c);
+    i += 2;
+  }
+  return true;
+}
+
 std::string Unescape(const std::string& text) {
-  char* raw = g_uri_unescape_string(text.c_str(), nullptr);
-  if (raw == nullptr) return std::string();
-  std::string out(raw);
-  g_free(raw);
+  std::string out;
+  if (!PercentDecode(text, &out)) return std::string();
+  return out;
+}
+
+// `key=value` pairs joined by `&`, each side percent-decoded; false for a
+// pair without `=` or with a malformed escape.
+bool ParseParams(const std::string& text,
+                 std::map<std::string, std::string>* fields) {
+  size_t at = 0;
+  while (at <= text.size()) {
+    size_t end = text.find('&', at);
+    if (end == std::string::npos) end = text.size();
+    const std::string pair = text.substr(at, end - at);
+    const size_t eq = pair.find('=');
+    if (eq == std::string::npos) return false;
+    std::string key, value;
+    if (!PercentDecode(pair.substr(0, eq), &key) ||
+        !PercentDecode(pair.substr(eq + 1), &value)) {
+      return false;
+    }
+    (*fields)[key] = value;
+    at = end + 1;
+  }
+  return true;
+}
+
+std::string Base64(const std::string& raw) {
+  static const char kAlphabet[] =
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  std::string out;
+  size_t i = 0;
+  for (; i + 2 < raw.size(); i += 3) {
+    const unsigned v = (static_cast<unsigned char>(raw[i]) << 16) |
+                       (static_cast<unsigned char>(raw[i + 1]) << 8) |
+                       static_cast<unsigned char>(raw[i + 2]);
+    out += kAlphabet[(v >> 18) & 63];
+    out += kAlphabet[(v >> 12) & 63];
+    out += kAlphabet[(v >> 6) & 63];
+    out += kAlphabet[v & 63];
+  }
+  if (i + 1 == raw.size()) {
+    const unsigned v = static_cast<unsigned char>(raw[i]) << 16;
+    out += kAlphabet[(v >> 18) & 63];
+    out += kAlphabet[(v >> 12) & 63];
+    out += "==";
+  } else if (i + 2 == raw.size()) {
+    const unsigned v = (static_cast<unsigned char>(raw[i]) << 16) |
+                       (static_cast<unsigned char>(raw[i + 1]) << 8);
+    out += kAlphabet[(v >> 18) & 63];
+    out += kAlphabet[(v >> 12) & 63];
+    out += kAlphabet[(v >> 6) & 63];
+    out += '=';
+  }
   return out;
 }
 
@@ -188,22 +337,8 @@ bool ParseRoute(const std::string& secret, const std::string& username,
   }
   const size_t prefix = sizeof(kPrefix) - 1;
   if (username.compare(0, prefix, kPrefix) != 0) return false;
-  GError* error = nullptr;
-  GHashTable* params =
-      g_uri_parse_params(username.c_str() + prefix, -1, "&",
-                         G_URI_PARAMS_NONE, &error);
-  if (params == nullptr) {
-    g_clear_error(&error);
-    return false;
-  }
   std::map<std::string, std::string> fields;
-  GHashTableIter it;
-  gpointer key, value;
-  g_hash_table_iter_init(&it, params);
-  while (g_hash_table_iter_next(&it, &key, &value)) {
-    fields[static_cast<const char*>(key)] = static_cast<const char*>(value);
-  }
-  g_hash_table_unref(params);
+  if (!ParseParams(username.substr(prefix), &fields)) return false;
   route->link = fields["if"];
   if (!ValidLinkName(route->link)) return false;
   const std::string kind = fields["t"];
@@ -249,7 +384,9 @@ bool Literal(const std::string& host, int port, sockaddr_storage* out,
 // `OverlayNetwork.tld` in lib/services/url_host.dart, kept in step by hand.
 bool IsOverlay(const std::string& name) {
   std::string lower(name);
-  for (char& c : lower) c = static_cast<char>(g_ascii_tolower(c));
+  for (char& c : lower) {
+    if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+  }
   while (!lower.empty() && lower.back() == '.') lower.pop_back();
   for (const std::string tld : {"onion", "i2p"}) {
     if (lower == tld) return true;
@@ -263,10 +400,109 @@ bool IsOverlay(const std::string& name) {
   return false;
 }
 
+using Candidates = std::vector<std::pair<sockaddr_storage, socklen_t>>;
+
+// An address of [family] for [port], or false where [link] holds none of
+// that family to carry it.
+bool Candidate(int family, const void* raw, const LinkState& link, int port,
+               Candidates* out) {
+  sockaddr_storage address{};
+  socklen_t length = 0;
+  if (family == AF_INET && link.v4) {
+    auto* in4 = reinterpret_cast<sockaddr_in*>(&address);
+    in4->sin_family = AF_INET;
+    in4->sin_port = htons(static_cast<uint16_t>(port));
+    std::memcpy(&in4->sin_addr, raw, 4);
+    length = sizeof(sockaddr_in);
+  } else if (family == AF_INET6 && link.v6) {
+    auto* in6 = reinterpret_cast<sockaddr_in6*>(&address);
+    in6->sin6_family = AF_INET6;
+    in6->sin6_port = htons(static_cast<uint16_t>(port));
+    std::memcpy(&in6->sin6_addr, raw, 16);
+    length = sizeof(sockaddr_in6);
+  } else {
+    return false;
+  }
+  out->emplace_back(address, length);
+  return true;
+}
+
+#if defined(__APPLE__)
+
+struct Lookup {
+  const LinkState* link;
+  int port;
+  Candidates* out;
+  bool want_v4;
+  bool want_v6;
+  bool failed = false;
+  bool more = false;
+};
+
+void OnAddress(DNSServiceRef, DNSServiceFlags flags, uint32_t interface,
+               DNSServiceErrorType error, const char*,
+               const struct sockaddr* address, uint32_t, void* context) {
+  auto* lookup = static_cast<Lookup*>(context);
+  lookup->more = (flags & kDNSServiceFlagsMoreComing) != 0;
+  if (error != kDNSServiceErr_NoError && error != kDNSServiceErr_NoSuchRecord) {
+    lookup->failed = true;
+    return;
+  }
+  if (address == nullptr) return;
+  const int family = address->sa_family;
+  // A negative answer carries its family too; either way that family is
+  // answered.
+  if (family == AF_INET) lookup->want_v4 = false;
+  if (family == AF_INET6) lookup->want_v6 = false;
+  if (error != kDNSServiceErr_NoError || !(flags & kDNSServiceFlagsAdd)) return;
+  if (interface != lookup->link->index && interface != 0) return;
+  if (family == AF_INET) {
+    Candidate(AF_INET, &reinterpret_cast<const sockaddr_in*>(address)->sin_addr,
+              *lookup->link, lookup->port, lookup->out);
+  } else if (family == AF_INET6) {
+    Candidate(AF_INET6,
+              &reinterpret_cast<const sockaddr_in6*>(address)->sin6_addr,
+              *lookup->link, lookup->port, lookup->out);
+  }
+}
+
+// [name] through mDNSResponder scoped to [link]'s index, which asks only the
+// resolvers that interface's configuration names (NETIF-007): an unscoped
+// lookup would ask whichever the primary service names. An interface with
+// no resolver of its own answers nothing, and the dial is refused.
+bool ResolveOnLink(const std::string& name, const LinkState& link, int port,
+                   Candidates* out) {
+  Lookup lookup{&link, port, out, link.v4, link.v6};
+  const DNSServiceProtocol protocols =
+      (link.v4 ? kDNSServiceProtocol_IPv4 : 0) |
+      (link.v6 ? kDNSServiceProtocol_IPv6 : 0);
+  DNSServiceRef ref = nullptr;
+  if (DNSServiceGetAddrInfo(&ref, kDNSServiceFlagsReturnIntermediates,
+                            link.index, protocols, name.c_str(), OnAddress,
+                            &lookup) != kDNSServiceErr_NoError) {
+    return false;
+  }
+  const int fd = DNSServiceRefSockFD(ref);
+  const auto deadline =
+      std::chrono::steady_clock::now() + std::chrono::milliseconds(kResolveMs);
+  while (!lookup.failed &&
+         (lookup.want_v4 || lookup.want_v6 || lookup.more)) {
+    const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
+                          deadline - std::chrono::steady_clock::now())
+                          .count();
+    if (left <= 0 || !Wait(fd, POLLIN, static_cast<int>(left))) break;
+    if (DNSServiceProcessResult(ref) != kDNSServiceErr_NoError) break;
+  }
+  DNSServiceRefDeallocate(ref);
+  return !out->empty();
+}
+
+#else
+
 // [name] through systemd-resolved, asking only [link]'s servers (NETIF-007):
 // the system resolver would ask whichever link the default route names.
 bool ResolveOnLink(const std::string& name, const LinkState& link, int port,
-                   std::vector<std::pair<sockaddr_storage, socklen_t>>* out) {
+                   Candidates* out) {
   GError* error = nullptr;
   GDBusConnection* bus = g_bus_get_sync(G_BUS_TYPE_SYSTEM, nullptr, &error);
   if (bus == nullptr) {
@@ -298,29 +534,17 @@ bool ResolveOnLink(const std::string& name, const LinkState& link, int port,
     while (g_variant_iter_next(bytes, "y", &b)) raw.push_back(b);
     g_variant_iter_free(bytes);
     if (index != static_cast<gint32>(link.index) && index != 0) continue;
-    sockaddr_storage address{};
-    socklen_t length = 0;
-    if (af == AF_INET && link.v4 && raw.size() == 4) {
-      auto* in4 = reinterpret_cast<sockaddr_in*>(&address);
-      in4->sin_family = AF_INET;
-      in4->sin_port = htons(static_cast<uint16_t>(port));
-      std::memcpy(&in4->sin_addr, raw.data(), 4);
-      length = sizeof(sockaddr_in);
-    } else if (af == AF_INET6 && link.v6 && raw.size() == 16) {
-      auto* in6 = reinterpret_cast<sockaddr_in6*>(&address);
-      in6->sin6_family = AF_INET6;
-      in6->sin6_port = htons(static_cast<uint16_t>(port));
-      std::memcpy(&in6->sin6_addr, raw.data(), 16);
-      length = sizeof(sockaddr_in6);
-    } else {
-      continue;
+    if ((af == AF_INET && raw.size() == 4) ||
+        (af == AF_INET6 && raw.size() == 16)) {
+      Candidate(af, raw.data(), link, port, out);
     }
-    out->emplace_back(address, length);
   }
   g_variant_iter_free(addresses);
   g_variant_unref(reply);
   return !out->empty();
 }
+
+#endif
 
 void Track(Shared* shared, int fd) {
   std::lock_guard<std::mutex> lock(shared->mu);
@@ -338,17 +562,16 @@ void Release(Shared* shared, int fd) {
 
 // A socket to [to] that leaves by [link] and by nothing else (NETIF-003),
 // or -1 with [reply] saying why.
-int DialOnLink(Shared* shared, const std::string& link,
+int DialOnLink(Shared* shared, const std::string& link, unsigned index,
                const sockaddr_storage& to, socklen_t length,
                unsigned char* reply) {
-  const int fd = socket(to.ss_family, SOCK_STREAM | SOCK_CLOEXEC, 0);
+  const int fd = NewSocket(to.ss_family);
   if (fd < 0) {
     *reply = kGeneralFailure;
     return -1;
   }
   Track(shared, fd);
-  if (setsockopt(fd, SOL_SOCKET, SO_BINDTODEVICE, link.c_str(),
-                 static_cast<socklen_t>(link.size())) != 0) {
+  if (BindToLink(fd, link, index, to.ss_family) != 0) {
     *reply = kNetworkUnreachable;
     Release(shared, fd);
     return -1;
@@ -382,7 +605,7 @@ int DialOnLink(Shared* shared, const std::string& link,
 int DialHost(Shared* shared, const std::string& host, int port,
              const std::string& link, const LinkState& state,
              unsigned char* reply) {
-  std::vector<std::pair<sockaddr_storage, socklen_t>> candidates;
+  Candidates candidates;
   sockaddr_storage literal{};
   socklen_t length = 0;
   if (Literal(host, port, &literal, &length)) {
@@ -403,7 +626,8 @@ int DialHost(Shared* shared, const std::string& host, int port,
   }
   *reply = kHostUnreachable;
   for (const auto& c : candidates) {
-    const int fd = DialOnLink(shared, link, c.first, c.second, reply);
+    const int fd =
+        DialOnLink(shared, link, state.index, c.first, c.second, reply);
     if (fd >= 0) return fd;
   }
   return -1;
@@ -455,11 +679,8 @@ bool ThroughUpstream(int fd, const Route& route, const Target& target,
     std::string request = "CONNECT " + authority + " HTTP/1.1\r\nHost: " +
                           authority + "\r\n";
     if (!route.user.empty()) {
-      const std::string pair = route.user + ":" + route.password;
-      gchar* encoded = g_base64_encode(
-          reinterpret_cast<const guchar*>(pair.data()), pair.size());
-      request += std::string("Proxy-Authorization: Basic ") + encoded + "\r\n";
-      g_free(encoded);
+      request += "Proxy-Authorization: Basic " +
+                 Base64(route.user + ":" + route.password) + "\r\n";
     }
     request += "\r\n";
     std::string head;
@@ -665,9 +886,19 @@ void Serve(std::shared_ptr<Shared> shared, int client) {
   Release(shared.get(), client);
 }
 
+// [fd] listening on [address], or false.
+bool ListenOn(int fd, sockaddr_in* address) {
+  return bind(fd, reinterpret_cast<sockaddr*>(address), sizeof(*address)) ==
+             0 &&
+         listen(fd, 64) == 0;
+}
+
 void AcceptLoop(std::shared_ptr<Shared> shared) {
   while (!shared->stopping.load()) {
-    const int client = accept4(shared->listener, nullptr, nullptr, SOCK_CLOEXEC);
+    // A bounded wait, so Stop is seen: Darwin's shutdown of a listening
+    // socket does not wake a blocked accept.
+    if (!Wait(shared->listener, POLLIN, 500)) continue;
+    const int client = AcceptOne(shared->listener);
     if (client < 0) {
       if (errno == EINTR || errno == ECONNABORTED) continue;
       return;
@@ -693,10 +924,11 @@ std::vector<Link> Links() {
     auto found = at.find(a->ifa_name);
     if (found == at.end()) {
       found = at.emplace(a->ifa_name, out.size()).first;
-      out.push_back(Link{a->ifa_name, false, {}});
+      out.push_back(Link{a->ifa_name, false, false, {}});
     }
     Link& link = out[found->second];
     if (a->ifa_flags & IFF_UP) link.up = true;
+    if (a->ifa_flags & IFF_LOOPBACK) link.loopback = true;
     if (a->ifa_addr == nullptr) continue;
     char text[INET6_ADDRSTRLEN] = {0};
     if (a->ifa_addr->sa_family == AF_INET) {
@@ -715,12 +947,20 @@ std::vector<Link> Links() {
 }
 
 bool CanBindDevice() {
-  const int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+  const int fd = NewSocket(AF_INET);
   if (fd < 0) return false;
-  const bool ok = setsockopt(fd, SOL_SOCKET, SO_BINDTODEVICE, "lo", 2) == 0;
+#if defined(__APPLE__)
+  const std::string loopback = "lo0";
+#else
+  const std::string loopback = "lo";
+#endif
+  const unsigned index = if_nametoindex(loopback.c_str());
+  const bool ok =
+      index != 0 && BindToLink(fd, loopback, index, AF_INET) == 0;
   close(fd);
   return ok;
 }
+
 
 std::unique_ptr<Relay> Relay::Start(const std::string& secret,
                                     std::string* error) {
@@ -730,15 +970,18 @@ std::unique_ptr<Relay> Relay::Start(const std::string& secret,
   }
   auto shared = std::make_shared<Shared>();
   shared->secret = secret;
-  const int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+  int fd = NewSocket(AF_INET);
   if (fd < 0) {
     *error = strerror(errno);
     return nullptr;
   }
   // Not 127.0.0.1: an unguessable address in 127/8 is not one something else
-  // on the machine already listens on (PROXY-024).
+  // on the machine already listens on (PROXY-024). Darwin's lo0 holds
+  // 127.0.0.1 alone, so there the bind fails and the relay falls back to it,
+  // as PROXY-024 does on a device that will not route the address; the
+  // per-run secret still refuses every caller without it.
   unsigned char random[3] = {0, 0, 1};
-  if (getrandom(random, sizeof(random), 0) != sizeof(random)) {
+  if (!RandomBytes(random, sizeof(random))) {
     close(fd);
     *error = "no randomness for the address";
     return nullptr;
@@ -748,11 +991,16 @@ std::unique_ptr<Relay> Relay::Start(const std::string& secret,
   address.sin_family = AF_INET;
   address.sin_addr.s_addr =
       htonl((127u << 24) | (random[0] << 16) | (random[1] << 8) | random[2]);
-  if (bind(fd, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0 ||
-      listen(fd, 64) != 0) {
-    *error = strerror(errno);
+  if (!ListenOn(fd, &address)) {
     close(fd);
-    return nullptr;
+    fd = NewSocket(AF_INET);
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    address.sin_port = 0;
+    if (fd < 0 || !ListenOn(fd, &address)) {
+      *error = strerror(errno);
+      if (fd >= 0) close(fd);
+      return nullptr;
+    }
   }
   socklen_t length = sizeof(address);
   getsockname(fd, reinterpret_cast<sockaddr*>(&address), &length);

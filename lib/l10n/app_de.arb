@@ -1200,7 +1200,7 @@
     }
   },
   "networkInterfaceTitle": "Netzwerkschnittstelle",
-  "networkInterfaceHint": "Leitet den Verkehr dieser Website nur über eine Netzwerkschnittstelle, etwa den Tunnel eines VPN, und über keine andere. Solange diese Schnittstelle nicht verfügbar ist, lädt die Website nichts, statt eine andere Verbindung zu nutzen. Hostnamen werden über die eigenen DNS-Server der Schnittstelle aufgelöst, daher muss der Systemresolver (systemd-resolved) sie kennen. Ein oben eingestellter Proxy wird über die Schnittstelle erreicht. WebRTC-Anrufe nutzen sie nicht.",
+  "networkInterfaceHint": "Leitet den Verkehr dieser Website nur über eine Netzwerkschnittstelle, etwa den Tunnel eines VPN, und über keine andere. Solange diese Schnittstelle nicht verfügbar ist, lädt die Website nichts, statt eine andere Verbindung zu nutzen. Hostnamen werden über die eigenen DNS-Server der Schnittstelle aufgelöst, daher muss der Systemresolver sie kennen. Ein oben eingestellter Proxy wird über die Schnittstelle erreicht. WebRTC-Anrufe nutzen sie nicht.",
   "networkInterfaceSystem": "Systemrouting",
   "networkInterfaceNotConnected": "{name}, nicht verbunden",
   "networkInterfaceTorLock": "Tor baut eigene Verbindungen auf",

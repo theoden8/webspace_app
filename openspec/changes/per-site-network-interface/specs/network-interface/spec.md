@@ -68,16 +68,18 @@ system's routing table.
 ### Requirement: NETIF-003 - The binding is the platform's interface primitive, never a source address
 
 The relay SHALL bind each outbound socket to the interface before it connects,
-with the platform's interface primitive: `SO_BINDTODEVICE` on Linux
-(`linux/egress_relay_core.cc`), Network.framework's `requiredInterface` (or
-`IP_BOUND_IF`) on macOS and iOS, `Network.bindSocket` on Android. Binding only
+with the platform's interface primitive: `SO_BINDTODEVICE` on Linux,
+`IP_BOUND_IF` / `IPV6_BOUND_IF` on macOS (one relay,
+`native/egress_relay/egress_relay_core.cc`, serves both), Network.framework's
+`requiredInterface` on iOS, `Network.bindSocket` on Android. Binding only
 the source address SHALL NOT be used: on Linux's weak host model a packet
 carrying the tunnel's address as its source still leaves by the route its
 destination selects.
 
-The choice SHALL be offered only where the primitive works. On Linux the app
-SHALL probe once per run by binding a socket to the loopback device; a refusal
-(`EPERM`, a kernel before 5.7 without `CAP_NET_RAW`) SHALL leave the
+The choice SHALL be offered only where the primitive works and a site's store
+takes the relay as its proxy (on macOS, 14 and later). The app SHALL probe
+once per run by binding a socket to the loopback interface; a refusal
+(`EPERM`, a Linux kernel before 5.7 without `CAP_NET_RAW`) SHALL leave the
 Experimental switch and the row absent.
 
 #### Scenario: Another link carries the route
@@ -172,9 +174,11 @@ interface. The app SHALL NOT configure an external Tor daemon (TOR-025).
 
 When the relay dials a bound site's destination itself, it SHALL resolve the
 name through the interface: on Linux, systemd-resolved's `ResolveHostname`
-with the interface's index, which asks only that link's servers. Where that is
-unavailable, the connection SHALL be refused; the system resolver SHALL NOT be
-asked. An overlay name (onion or I2P) SHALL be refused without asking any
+with the interface's index, which asks only that link's servers; on macOS,
+mDNSResponder's `DNSServiceGetAddrInfo` with the interface's index, which asks
+only the resolvers scoped to that interface. Where that is unavailable, or the
+interface has no resolver of its own, the connection SHALL be refused; the
+unscoped system resolver SHALL NOT be asked. An overlay name (onion or I2P) SHALL be refused without asking any
 resolver (LEAK-016).
 
 #### Scenario: The link's own servers

@@ -1200,7 +1200,7 @@
     }
   },
   "networkInterfaceTitle": "Interface réseau",
-  "networkInterfaceHint": "Envoie le trafic de ce site uniquement par une interface réseau, comme le tunnel d'un VPN, et par aucune autre. Tant que cette interface est hors service, le site ne charge rien au lieu d'utiliser une autre connexion. Les noms d'hôte sont résolus par les serveurs DNS propres à l'interface : le résolveur du système (systemd-resolved) doit donc les connaître. Un proxy défini plus haut est joint par l'interface. Les appels WebRTC ne l'utilisent pas.",
+  "networkInterfaceHint": "Envoie le trafic de ce site uniquement par une interface réseau, comme le tunnel d'un VPN, et par aucune autre. Tant que cette interface est hors service, le site ne charge rien au lieu d'utiliser une autre connexion. Les noms d'hôte sont résolus par les serveurs DNS propres à l'interface : le résolveur du système doit donc les connaître. Un proxy défini plus haut est joint par l'interface. Les appels WebRTC ne l'utilisent pas.",
   "networkInterfaceSystem": "Routage du système",
   "networkInterfaceNotConnected": "{name}, non connectée",
   "networkInterfaceTorLock": "Tor ouvre ses propres connexions",

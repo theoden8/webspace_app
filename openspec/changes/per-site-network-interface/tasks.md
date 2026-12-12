@@ -27,7 +27,7 @@
 
 ## 3. Linux (phase 1)
 
-- [x] 3.1 `linux/egress_relay_core.cc`: a SOCKS5 relay on a random 127/8
+- [x] 3.1 `native/egress_relay/egress_relay_core.cc`: a SOCKS5 relay on a random 127/8
   address, a thread per connection, `SO_BINDTODEVICE` before `connect`, the
   link checked at each dial; `linux/egress_relay.cc`: the `egress_relay`
   channel (`probe`, `links`, `start`, `stop`).
@@ -56,11 +56,27 @@
 
 ## 4. macOS (phase 2)
 
-- [ ] 4.1 Measure open question 1 on a device: a direct dial under
-  `requiredInterface`, captured on the tunnel and on `en0`.
-- [ ] 4.2 `macos/Runner/EgressRelay.swift`: `NWListener` and `NWConnection`
-  with `requiredInterface`. Treat `.waiting` as refused after the dial
-  timeout. Run `tool/swift_typecheck/check.sh`.
+- [ ] 4.1 On a Mac with a VPN up: a site bound to its `utun` leaves by it
+  (a capture on the tunnel and on `en0`), its names are asked of the
+  tunnel's resolver only, and with the tunnel down it loads nothing.
+- [x] 4.2 The Linux relay compiled for Darwin
+  (`native/egress_relay/egress_relay_core.cc`): `IP_BOUND_IF` /
+  `IPV6_BOUND_IF` before `connect`, names through `DNSServiceGetAddrInfo`
+  scoped to the interface, and its channel in
+  `macos/Runner/EgressRelayPlugin.swift` over `egress_relay_c.h`, type-checked
+  by `tool/swift_typecheck/check.sh`. One relay rather than a Swift one over
+  Network.framework, so the handshake, the credential and the upstreams have
+  one owner and the Linux check covers them.
+- [x] 4.5 `test/macos/egress_relay/check.sh`, run by CI's Apple job on an
+  integration run, over the shared harness
+  (`test/native/egress_relay/harness.cc`): two feth pairs made with sudo,
+  a dial bound to one leaves by it, loopback is not reached over the
+  primary interface, a name resolves through the primary interface's own
+  resolver and through none on `lo0`, with the Darwin bind and the scoped
+  lookup planted wrong and caught. `integration_test/network_interface_test.dart`
+  drives the app's path: a WebKit page whose site is bound to `lo0`
+  reaches its proxy through the relay, bound to the primary interface or an
+  absent one it reaches nothing, and the switch holds it off.
 - [ ] 4.3 Decide open question 2 (pin addresses as well as the name).
 - [ ] 4.4 Amend PROXY-026: a bound site's store names the egress relay.
 

@@ -1200,7 +1200,7 @@
     }
   },
   "networkInterfaceTitle": "Netværksgrænseflade",
-  "networkInterfaceHint": "Sender dette websteds trafik ud gennem én netværksgrænseflade, f.eks. en VPN-tunnel, og ingen anden. Mens grænsefladen er nede, indlæser webstedet intet i stedet for at bruge en anden forbindelse. Værtsnavne slås op via grænsefladens egne DNS-servere, så systemets resolver (systemd-resolved) skal kende dem. En proxy angivet ovenfor nås gennem grænsefladen. WebRTC-opkald bruger den ikke.",
+  "networkInterfaceHint": "Sender dette websteds trafik ud gennem én netværksgrænseflade, f.eks. en VPN-tunnel, og ingen anden. Mens grænsefladen er nede, indlæser webstedet intet i stedet for at bruge en anden forbindelse. Værtsnavne slås op via grænsefladens egne DNS-servere, så systemets resolver skal kende dem. En proxy angivet ovenfor nås gennem grænsefladen. WebRTC-opkald bruger den ikke.",
   "networkInterfaceSystem": "Systemets routing",
   "networkInterfaceNotConnected": "{name}, ikke forbundet",
   "networkInterfaceTorLock": "Tor opretter sine egne forbindelser",

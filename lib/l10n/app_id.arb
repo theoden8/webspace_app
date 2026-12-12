@@ -1200,7 +1200,7 @@
     }
   },
   "networkInterfaceTitle": "Antarmuka jaringan",
-  "networkInterfaceHint": "Mengirim lalu lintas situs ini hanya melalui satu antarmuka jaringan, seperti terowongan VPN, dan tidak melalui yang lain. Selama antarmuka itu mati, situs tidak memuat apa pun alih-alih memakai koneksi lain. Nama host dicari melalui server DNS milik antarmuka itu sendiri, jadi resolver sistem (systemd-resolved) harus mengenalnya. Proxy yang diatur di atas dicapai melalui antarmuka. Panggilan WebRTC tidak memakainya.",
+  "networkInterfaceHint": "Mengirim lalu lintas situs ini hanya melalui satu antarmuka jaringan, seperti terowongan VPN, dan tidak melalui yang lain. Selama antarmuka itu mati, situs tidak memuat apa pun alih-alih memakai koneksi lain. Nama host dicari melalui server DNS milik antarmuka itu sendiri, jadi resolver sistem harus mengenalnya. Proxy yang diatur di atas dicapai melalui antarmuka. Panggilan WebRTC tidak memakainya.",
   "networkInterfaceSystem": "Perutean sistem",
   "networkInterfaceNotConnected": "{name}, tidak terhubung",
   "networkInterfaceTorLock": "Tor membuat koneksinya sendiri",
