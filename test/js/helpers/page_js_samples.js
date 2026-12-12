@@ -30,6 +30,7 @@ const SAMPLES = {
   display_mode: pageJs('display_mode'),
   do_not_track: pageJs('do_not_track'),
   expire_page_cookies: pageJs('expire_page_cookies'),
+  find_in_page: pageJs('find_in_page', { op: 'search', query: 'needle', forward: true }),
   generic_cosmetic: pageJs('generic_cosmetic'),
   icon_link_watcher: pageJs('icon_link_watcher', {
     documentLoadedHandler: 'wsIconDocumentLoaded',

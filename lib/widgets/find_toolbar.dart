@@ -31,6 +31,23 @@ class _FindToolbarState extends State<FindToolbar> {
     super.dispose();
   }
 
+  /// Shows [count] where the platform answers a find itself; where it
+  /// reports through `onFindResult` (Android) the count is null.
+  void _show(FindCount? count) {
+    if (!mounted) return;
+    setState(() {
+      if (count == null) return;
+      widget.matches.activeMatchOrdinal = count.active;
+      widget.matches.numberOfMatches = count.total;
+    });
+  }
+
+  Future<void> _next({required bool forward}) async {
+    final controller = widget.webViewController;
+    if (controller == null) return;
+    _show(await controller.findNext(forward: forward));
+  }
+
   void _close() {
     _searchController.clear();
     unawaited(widget.webViewController?.clearMatches());
@@ -74,11 +91,11 @@ class _FindToolbarState extends State<FindToolbar> {
                 onChanged: (value) async {
                   if (controller == null) return;
                   if (value.isNotEmpty) {
-                    await controller.findAllAsync(find: value);
+                    _show(await controller.findAllAsync(find: value));
                   } else {
                     await controller.clearMatches();
+                    _show((active: 0, total: 0));
                   }
-                  setState(() {});
                 },
               ),
             ),
@@ -86,12 +103,12 @@ class _FindToolbarState extends State<FindToolbar> {
             IconButton(
               tooltip: loc.findPreviousMatch,
               icon: Icon(Icons.navigate_before),
-              onPressed: () => controller?.findNext(forward: false),
+              onPressed: () => unawaited(_next(forward: false)),
             ),
             IconButton(
               tooltip: loc.findNextMatch,
               icon: Icon(Icons.navigate_next),
-              onPressed: () => controller?.findNext(forward: true),
+              onPressed: () => unawaited(_next(forward: true)),
             ),
             IconButton(
                 tooltip: loc.commonClose,
