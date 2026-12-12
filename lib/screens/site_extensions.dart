@@ -6,14 +6,13 @@ import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/services/isolation.dart';
 import 'package:webspace/services/reentry_guard.dart';
 import 'package:webspace/services/web_extension_attach_engine.dart';
-import 'package:webspace/services/web_extension_grants_engine.dart';
 import 'package:webspace/services/web_extension_library.dart';
 import 'package:webspace/services/web_extension_native.dart';
 import 'package:webspace/settings/scoped.dart';
 import 'package:webspace/settings/web_extension.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
-import 'package:webspace/widgets/confirm_dialog.dart';
+import 'package:webspace/widgets/extension_site_consent.dart';
 import 'package:webspace/widgets/setting_tile.dart';
 import 'package:webspace/widgets/toast.dart';
 
@@ -70,7 +69,7 @@ class _SiteExtensionsScreenState extends State<SiteExtensionsScreen> {
   /// Whether the site runs [entry]: its own choice, else the extension's
   /// default (WEBEXT-004).
   bool _runs(WebExtensionEntry entry) =>
-      widget.site.webExtensionChoices[entry.id] ?? entry.everySite;
+      siteRuns(entry, choices: widget.site.webExtensionChoices);
 
   Future<void> _choose(
     WebExtensionEntry entry, {
@@ -80,16 +79,20 @@ class _SiteExtensionsScreenState extends State<SiteExtensionsScreen> {
       final site = widget.site;
       if (choice.resolve(entry.everySite) &&
           !_runs(entry) &&
-          !await _consent(entry)) {
+          !await confirmExtensionOnSite(
+            context,
+            entry: entry,
+            claims: site.effectiveDomainClaims,
+          )) {
         return;
       }
       if (!mounted) return;
       setState(() {
-        site.webExtensionChoices = {
-          for (final MapEntry(:key, :value) in site.webExtensionChoices.entries)
-            if (key != entry.id) key: value,
-          if (choice case Own(:final value)) entry.id: value,
-        };
+        site.webExtensionChoices = choicesWith(
+          site.webExtensionChoices,
+          id: entry.id,
+          choice: choice,
+        );
       });
       widget.onChanged();
       // The page builds the site's webview again in the frame onChanged
@@ -115,31 +118,6 @@ class _SiteExtensionsScreenState extends State<SiteExtensionsScreen> {
     )) {
       messenger.toast(loc.siteExtensionsPageFailed(entry.name));
     }
-  }
-
-  /// What [entry] gets on this site, as its webviews would grant it.
-  Future<bool> _consent(WebExtensionEntry entry) {
-    final loc = AppLocalizations.of(context);
-    final grants = planExtensionGrants(
-      entry,
-      claims: widget.site.effectiveDomainClaims,
-    );
-    final patterns = grants.matchPatterns.toList()..sort();
-    final permissions = grants.permissions.toList()..sort();
-    return confirm(
-      context,
-      title: loc.siteExtensionsConsentTitle(entry.name),
-      body: Localized.joined([
-        patterns.isEmpty
-            ? loc.siteExtensionsConsentReachesNothing
-            : loc.siteExtensionsConsentReaches(patterns.join(', ')),
-        permissions.isEmpty
-            ? loc.siteExtensionsConsentNoPermissions
-            : loc.siteExtensionsConsentPermissions(permissions.join(', ')),
-      ], by: Joined.paragraphs),
-      confirmLabel: loc.siteExtensionsSwitchOn,
-      destructive: false,
-    );
   }
 
   @override

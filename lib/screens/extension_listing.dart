@@ -204,6 +204,24 @@ List<Widget> sourceChips(AmoResult result, {required AppLocalizations loc}) => [
     ),
 ];
 
+/// Where an extension in the library came from, which opens its page there
+/// (WEBEXT-023).
+Widget entrySourceChip(ExtensionSource source) => InkWell(
+  onTap: () =>
+      unawaited(launchUrl(source.page, mode: LaunchMode.externalApplication)),
+  child: ListingChip(
+    icon: switch (source) {
+      AmoSource() => Icons.storefront_outlined,
+      GitHubSource() => Icons.code,
+    },
+    label: Localized.verbatim(switch (source) {
+      AmoSource() => source.page.host,
+      GitHubSource() => source.label,
+    }),
+    tone: ChipTone.plain,
+  ),
+);
+
 /// An extension's page before it is added (WEBEXT-019): what its listing
 /// says, how it runs here and on which of the user's sites, and the button
 /// that adds it. Adding pops its source, which the search pops in turn to

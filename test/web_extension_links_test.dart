@@ -179,7 +179,10 @@ void main() {
     ) async {
       await pumpLocalized(
         tester,
-        home: AppExtensionsScreen(sites: const [], pick: () async => null),
+        home: AppExtensionsScreen(
+          sites: ExtensionSiteSwitches.none,
+          pick: () async => null,
+        ),
       );
       await tester.tap(find.text('Add from a link'));
       await tester.pumpAndSettle();
@@ -195,7 +198,7 @@ void main() {
       await tester.tap(find.widgetWithText(TextButton, 'Add'));
       await tester.pumpAndSettle();
       expect(find.text('Add AdNauseam?'), findsOneWidget);
-      await tester.tap(find.widgetWithText(TextButton, 'Add'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Add'));
       await tester.pumpAndSettle();
       expect(_library.installed.value.single.entry.source, isA<AmoSource>());
       expect(find.text('AdNauseam added'), findsOneWidget);
@@ -210,7 +213,10 @@ void main() {
       );
       await pumpLocalized(
         tester,
-        home: AppExtensionsScreen(sites: const [], pick: () async => null),
+        home: AppExtensionsScreen(
+          sites: ExtensionSiteSwitches.none,
+          pick: () async => null,
+        ),
       );
       await tester.tap(find.text('Add from a link'));
       await tester.pumpAndSettle();
@@ -233,7 +239,7 @@ void main() {
       expect(names.first, 'ext-2.1.0.crx');
       await tester.tap(find.text('ext-2.1.0.crx'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, 'Add'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Add'));
       await tester.pumpAndSettle();
       final source = _library.installed.value.single.entry.source;
       expect(source, isA<GitHubSource>());
@@ -320,14 +326,21 @@ void main() {
       fetch.asked.clear();
       await pumpLocalized(
         tester,
-        home: AppExtensionsScreen(sites: const [], pick: () async => null),
+        home: AppExtensionsScreen(
+          sites: ExtensionSiteSwitches.none,
+          pick: () async => null,
+        ),
       );
       await tester.pumpAndSettle();
       expect(fetch.asked, isEmpty, reason: 'opening it sends nothing');
-      await tester.tap(find.text('Check for updates'));
+      await tester.tap(find.byTooltip('Check for updates'));
       await tester.pumpAndSettle();
       expect(fetch.asked.map((u) => '$u'), [_amoQuery]);
-      expect(find.text('1 update available'), findsOneWidget);
+      expect(
+        find.text('1 update available'),
+        findsNWidgets(2),
+        reason: 'the toast and the updates strip both say it',
+      );
       expect(find.text('Version 3.9 · 3.24.2 available'), findsOneWidget);
     });
 
@@ -397,7 +410,13 @@ void main() {
         version: '3.24.2',
         permissions: ['storage', 'cookies'],
       );
-      await pumpLocalized(tester, home: ExtensionEntryScreen(id: entry.id));
+      await pumpLocalized(
+        tester,
+        home: ExtensionEntryScreen(
+          id: entry.id,
+          sites: ExtensionSiteSwitches.none,
+        ),
+      );
       await tester.pumpAndSettle();
       expect(
         find.textContaining('addons.mozilla.org/firefox/addon/adnauseam'),
@@ -417,6 +436,40 @@ void main() {
       await tester.pumpAndSettle();
       expect(_library.installed.value.single.entry.version, '3.24.2');
       expect(find.text('AdNauseam updated to 3.24.2'), findsOneWidget);
+    });
+  });
+
+  group('WEBEXT-023 the library installs every update found from one line', () {
+    testWidgets('Update installs each, and leaves one with no update as it '
+        'is', (tester) async {
+      await addFromListing(version: '3.9');
+      await _library.add(switch (readExtensionPackage(
+        sampleZip(manifest: {'name': 'Imported', 'version': '1.0'}),
+      )) {
+        final ExtensionPackage package => package,
+        PackageRefused(:final why) => fail('refused: $why'),
+      });
+      await _library.checkUpdates(
+        now: DateTime.utc(2026, 10, 28),
+        because: CheckReason.asked,
+      );
+      fetch.files[_amoFile] = _packageBytes(version: '3.24.2');
+      await pumpLocalized(
+        tester,
+        home: AppExtensionsScreen(
+          sites: ExtensionSiteSwitches.none,
+          pick: () async => null,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('1 update available'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Update'));
+      await tester.pumpAndSettle();
+      final versions = {
+        for (final e in _library.installed.value) e.entry.name: e.entry.version,
+      };
+      expect(versions, {'AdNauseam': '3.24.2', 'Imported': '1.0'});
+      expect(find.text('No updates'), findsOneWidget);
     });
   });
 }

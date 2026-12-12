@@ -968,7 +968,13 @@ class _WebSpacePageState extends State<WebSpacePage>
           externalTorRunsHere: externalTorRunsHere,
           containersRunHere: _sites.useContainers,
           siteNames: _siteNames(),
-          extensionSites: [for (final m in _sites.models) ?m.extensionSite],
+          extensionSites: ExtensionSiteSwitches(
+            sites: List.of(_sites.models),
+            changed: (site) {
+              _resets.resetSite(site);
+              unawaited(_commitSites(const SitesEdited()));
+            },
+          ),
           torSites: _network.torSites(),
           onSettingsChanged: _applyThemeSettings,
           onExportSettings: _backup.export,

@@ -35,6 +35,9 @@ sealed class ExtensionSource {
   /// The source as a person reads it, a link without its scheme.
   String get label;
 
+  /// Its page on the web: the listing, or the repository.
+  Uri get page;
+
   /// Null when [json] names no source; a wrong-typed field reads as absent.
   static ExtensionSource? fromJson(Object? json) {
     if (json is! Map<String, Object?>) return null;
@@ -76,6 +79,9 @@ final class AmoSource extends ExtensionSource {
 
   @override
   String get label => 'addons.mozilla.org/firefox/addon/$slug';
+
+  @override
+  Uri get page => Uri.https('addons.mozilla.org', '/firefox/addon/$slug/');
 }
 
 /// A GitHub repository's latest release.
@@ -104,6 +110,9 @@ final class GitHubSource extends ExtensionSource {
 
   @override
   String get label => 'github.com/$owner/$repo';
+
+  @override
+  Uri get page => Uri.https('github.com', '/$owner/$repo');
 }
 
 final RegExp _kLocalePattern = RegExp(r'^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$');

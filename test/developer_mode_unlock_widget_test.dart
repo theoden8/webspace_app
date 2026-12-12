@@ -7,6 +7,7 @@ import 'package:webspace/screens/app_settings.dart';
 import 'package:webspace/services/developer_mode_service.dart';
 import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/services/developer_unlock_engine.dart';
+import 'package:webspace/web_view_model_extensions.dart';
 import 'helpers/localized.dart';
 
 /// The seven-tap gesture end to end through the real settings screen
@@ -15,7 +16,7 @@ import 'helpers/localized.dart';
 /// exists, that taps reach the engine, and that the seventh flips the service
 /// the Repaint Screen menu entry reads (`webview-pause-lifecycle` PAUSE-028).
 void main() {
-  Widget host() => localizedApp(AppSettingsScreen(extensionSites: const [],
+  Widget host() => localizedApp(AppSettingsScreen(extensionSites: ExtensionSiteSwitches.none,
     currentSettings: AppThemeSettings(),
     containersRunHere: true,
     onSettingsChanged: (_) {},

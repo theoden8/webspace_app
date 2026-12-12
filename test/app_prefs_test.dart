@@ -14,6 +14,7 @@ import 'package:webspace/screens/app_settings.dart';
 import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/settings/site_navigation.dart';
 import 'package:webspace/settings/proxy.dart';
+import 'package:webspace/web_view_model_extensions.dart';
 
 import 'helpers/localized.dart';
 
@@ -97,7 +98,7 @@ void main() {
       installerStore: null,
     );
     isDemoMode = true;
-    await tester.pumpWidget(localizedApp(AppSettingsScreen(extensionSites: const [],
+    await tester.pumpWidget(localizedApp(AppSettingsScreen(extensionSites: ExtensionSiteSwitches.none,
         currentSettings: const AppThemeSettings(),
         containersRunHere: true,
         onSettingsChanged: (_) {},

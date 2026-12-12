@@ -98,6 +98,7 @@ import 'package:webspace/services/shortcut_service.dart';
 import 'package:webspace/services/web_search_engine.dart';
 import 'package:webspace/services/webview.dart';
 import 'package:webspace/services/html_source.dart';
+import 'package:webspace/web_view_model_extensions.dart';
 
 class GalleryCard {
   const GalleryCard({
@@ -918,7 +919,7 @@ Widget _protectionCategory(BuildContext _) {
 Widget _appSettings(BuildContext _) => AppSettingsScreen(
       currentSettings: const AppThemeSettings(),
       containersRunHere: true,
-      extensionSites: const [],
+      extensionSites: ExtensionSiteSwitches.none,
       onSettingsChanged: (_) {},
       onExportSettings: () {},
       onImportSettings: () {},
@@ -931,7 +932,7 @@ Widget _appSettings(BuildContext _) => AppSettingsScreen(
 Widget _appSettingsNoContainers(BuildContext _) => AppSettingsScreen(
       currentSettings: const AppThemeSettings(),
       containersRunHere: false,
-      extensionSites: const [],
+      extensionSites: ExtensionSiteSwitches.none,
       onSettingsChanged: (_) {},
       onExportSettings: () {},
       onImportSettings: () {},

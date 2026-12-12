@@ -46,7 +46,14 @@ class SiteResetController {
   void resetShown() {
     if (_sites.current == null || _sites.current! >= _sites.models.length)
       return;
-    LetGoTable.letGo(_sites, site: _sites.models[_sites.current!]);
+    resetSite(_sites.models[_sites.current!]);
+  }
+
+  /// Lets go of [site]'s webview, shown or not, so the next one built takes
+  /// what [resetShown] says, and an extension switched on or off there from
+  /// App Settings (WEBEXT-023).
+  void resetSite(WebViewModel site) {
+    LetGoTable.letGo(_sites, site: site);
     _host.rebuild();
   }
 

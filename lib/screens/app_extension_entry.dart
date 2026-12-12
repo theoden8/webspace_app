@@ -4,13 +4,22 @@ import 'package:flutter/material.dart';
 
 import 'package:webspace/theme/accent_theme.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
-import 'package:webspace/platform/host_platform.dart' show IOException;
-import 'package:webspace/screens/app_extensions.dart'
-    show PackageRefusalLabel, ReleaseProblemLabel;
+import 'package:webspace/screens/extension_listing.dart'
+    show ChipTone, ListingChip, entrySourceChip;
+import 'package:webspace/screens/extension_update.dart';
+import 'package:webspace/screens/site_extensions.dart' show siteExtensionsLock;
+import 'package:webspace/services/web_extension_ability_engine.dart';
+import 'package:webspace/services/web_extension_attach_engine.dart'
+    show siteRuns;
+import 'package:webspace/services/web_extension_search_engine.dart'
+    show WebKitFit, webKitFitOf;
+import 'package:webspace/settings/scoped.dart';
+import 'package:webspace/settings/web_extension_source.dart';
+import 'package:webspace/web_view_model.dart';
+import 'package:webspace/widgets/extension_abilities.dart';
+import 'package:webspace/widgets/extension_site_consent.dart';
 import 'package:webspace/services/reentry_guard.dart';
 import 'package:webspace/services/web_extension_library.dart';
-import 'package:webspace/services/web_extension_package_engine.dart';
-import 'package:webspace/services/web_extension_source_engine.dart';
 import 'package:webspace/settings/web_extension.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/widgets/confirm_dialog.dart';
@@ -18,13 +27,21 @@ import 'package:webspace/widgets/setting_tile.dart';
 import 'package:webspace/widgets/toast.dart';
 import 'package:webspace/widgets/extension_asks.dart';
 
-/// One imported extension: whether a site that sets no choice of its own
-/// runs it (WEBEXT-004), what it asks for, what WebKit reported reading it
-/// (WEBEXT-003), and its removal (WEBEXT-002).
+/// One imported extension (WEBEXT-023): where it came from, what it may do
+/// here in plain words, whether every site runs it and each of the user's
+/// sites (WEBEXT-004), what it asks for, what WebKit reported reading it
+/// (WEBEXT-003) told harmless or not, its update (WEBEXT-018) and its
+/// removal (WEBEXT-002). For one that runs in part, one that runs fully in
+/// its place, whose source the screen pops to the library's add flow.
 class ExtensionEntryScreen extends StatefulWidget {
-  const ExtensionEntryScreen({super.key, required this.id});
+  const ExtensionEntryScreen({
+    super.key,
+    required this.id,
+    required this.sites,
+  });
 
   final WebExtensionId id;
+  final ExtensionSiteSwitches sites;
 
   @override
   State<ExtensionEntryScreen> createState() => _ExtensionEntryScreenState();
@@ -34,6 +51,9 @@ class _ExtensionEntryScreenState extends State<ExtensionEntryScreen> {
   final _guard = ReentryGuard();
   bool _updating = false;
 
+  /// The notes whose WebKit wording the user asked to see.
+  final Set<int> _shownRaw = {};
+
   WebExtensionLibrary get _library => WebExtensionLibrary.instance;
 
   WebExtensionEntry? get _entry => [
@@ -41,7 +61,10 @@ class _ExtensionEntryScreenState extends State<ExtensionEntryScreen> {
       if (entry.id == widget.id) entry,
   ].firstOrNull;
 
-  Future<void> _setEverySite(WebExtensionEntry entry, {required bool on}) async {
+  Future<void> _setEverySite(
+    WebExtensionEntry entry, {
+    required bool on,
+  }) async {
     await _guard.run(() async {
       if (on && !await _consentEverySite(entry)) return;
       await _library.setEverySite(entry.id, on: on);
@@ -54,86 +77,56 @@ class _ExtensionEntryScreenState extends State<ExtensionEntryScreen> {
     return confirm(
       context,
       title: loc.extensionsEverySiteConsentTitle(entry.name),
-      body: Localized.joined(
-        [..._asks(entry, loc: loc), loc.extensionsEverySiteConsentBody],
-        by: Joined.paragraphs,
-      ),
+      body: Localized.joined([
+        ..._asks(entry, loc: loc),
+        loc.extensionsEverySiteConsentBody,
+      ], by: Joined.paragraphs),
       confirmLabel: loc.siteExtensionsSwitchOn,
       destructive: false,
     );
   }
 
-  List<Localized> _asks(WebExtensionEntry entry,
-          {required AppLocalizations loc}) =>
-      extensionAsks(
-        permissions: entry.permissions,
-        hosts: entry.hosts,
-        loc: loc,
-      );
+  List<Localized> _asks(
+    WebExtensionEntry entry, {
+    required AppLocalizations loc,
+  }) => extensionAsks(
+    permissions: entry.permissions,
+    hosts: entry.hosts,
+    loc: loc,
+  );
 
-  /// Downloads [entry]'s update and installs it, once the user accepts
-  /// what it asks for beyond the installed version (WEBEXT-018).
   Future<void> _update(WebExtensionEntry entry) async {
-    await _guard.run(() async {
-      final loc = AppLocalizations.of(context);
-      final messenger = ScaffoldMessenger.of(context);
-      setState(() => _updating = true);
-      try {
-        final ExtensionPackage package;
-        switch (await _library.prepareUpdate(entry.id)) {
-          case UpdateUnreachable(:final reason):
-            messenger.toast(loc.extensionsLinkUnreachable(reason));
-            return;
-          case UpdateNoRelease(:final why):
-            messenger.toast(loc.extensionsLinkNoRelease(why.label(loc)));
-            return;
-          case UpdateNotAPackage(:final why):
-            messenger.toast(loc.extensionsRefused(why.label(loc)));
-            return;
-          case UpdateReady(package: final ready, :final asks):
-            if (!mounted) return;
-            setState(() => _updating = false);
-            if (asks case AsksMore(:final permissions, :final hosts)
-                when !await _acceptMore(
-                  entry,
-                  permissions: permissions,
-                  hosts: hosts,
-                )) {
-              return;
-            }
-            package = ready;
-        }
-        final updated = await _library.install(entry.id, package: package);
-        messenger.toast(loc.extensionsUpdated(updated.name, updated.version));
-      } on IOException catch (e) {
-        messenger.toast(loc.extensionsImportFailed('$e'));
-      } finally {
-        if (mounted) setState(() => _updating = false);
-      }
-    });
+    await _guard.run(
+      () => updateExtension(
+        context,
+        entry: entry,
+        onReading: (reading) {
+          if (mounted) setState(() => _updating = reading);
+        },
+      ),
+    );
   }
 
-  /// What an update asks for beyond the installed version, which every
-  /// site that runs it would get (WEBEXT-018).
-  Future<bool> _acceptMore(
-    WebExtensionEntry entry, {
-    required Set<String> permissions,
-    required Set<String> hosts,
-  }) {
-    final loc = AppLocalizations.of(context);
-    return confirm(
-      context,
-      title: loc.extensionsUpdateAsksTitle(entry.name),
-      body: Localized.joined([
-        loc.extensionsUpdateAsksBody,
-        if (permissions.isNotEmpty)
-          loc.extensionsAsks((permissions.toList()..sort()).join(', ')),
-        if (hosts.isNotEmpty)
-          loc.extensionsReaches((hosts.toList()..sort()).join(', ')),
-      ], by: Joined.paragraphs),
-      confirmLabel: loc.extensionsUpdate,
-      destructive: false,
-    );
+  /// Sets [site]'s own choice for [entry], once the user has seen what it
+  /// gets there when that switches it on (WEBEXT-004).
+  Future<void> _chooseFor(
+    WebViewModel site, {
+    required WebExtensionEntry entry,
+    required Scoped<bool> choice,
+  }) async {
+    await _guard.run(() async {
+      if (choice.resolve(entry.everySite) &&
+          !siteRuns(entry, choices: site.webExtensionChoices) &&
+          !await confirmExtensionOnSite(
+            context,
+            entry: entry,
+            claims: site.effectiveDomainClaims,
+          )) {
+        return;
+      }
+      if (!mounted) return;
+      setState(() => widget.sites.choose(site, id: entry.id, choice: choice));
+    });
   }
 
   Future<void> _remove(WebExtensionEntry entry) async {
@@ -164,25 +157,91 @@ class _ExtensionEntryScreenState extends State<ExtensionEntryScreen> {
       builder: (context, _) {
         final entry = _entry;
         if (entry == null) return const Scaffold();
+        final theme = Theme.of(context);
+        final muted = theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        );
         final problems =
             _library.reports.value[entry.id]?.problems ?? const <String>[];
         final loadsHere = _library.loadsHere(entry.id);
+        final partly =
+            webKitFitOf(permissions: entry.permissions) == WebKitFit.partly;
+        final instead = partly ? runsFullyInstead(entry.source) : null;
+        final asked = entry.permissions.toList()..sort();
+        final pages = entry.hosts.toList()..sort();
+        final notLoaded = loadsHere
+            ? null
+            : Lock.because(loc.extensionsNotLoadedHere);
         return Scaffold(
           appBar: AppBar(title: Text(entry.name)),
           body: ListView(
             children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
+                child: Wrap(
+                  spacing: Spacing.xs,
+                  runSpacing: Spacing.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(loc.extensionsVersion(entry.version), style: muted),
+                    if (loadsHere)
+                      ListingChip(
+                        icon: partly
+                            ? Icons.warning_amber_outlined
+                            : Icons.check_circle_outline,
+                        label: partly
+                            ? loc.extensionsFitPartly
+                            : loc.extensionsFitWorks,
+                        tone: partly ? ChipTone.partly : ChipTone.works,
+                      ),
+                    if (entry.source case final source?)
+                      entrySourceChip(source),
+                  ],
+                ),
+              ),
+              SettingsSection(loc.extensionsMayDoSection),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ExtensionAbilities(
+                      permissions: entry.permissions,
+                      hosts: entry.hosts,
+                      refusedOnly: false,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: Spacing.xs),
+                      child: Text(
+                        loc.siteExtensionsUnfilteredHint,
+                        style: muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (instead case (:final source, :final name))
+                ListTile(
+                  leading: const Icon(Icons.swap_horiz),
+                  title: Text(loc.extensionsRunsFullyInstead(name)),
+                  trailing: TextButton(
+                    onPressed: () =>
+                        Navigator.pop<ExtensionSource>(context, source),
+                    child: Text(loc.extensionsSeeIt),
+                  ),
+                ),
+              SettingsSection(loc.extensionsRunsOnSection),
               SettingTile(
                 title: loc.extensionsEverySite,
                 hint: loc.extensionsEverySiteHint,
-                subtitle: loc.extensionsVersion(entry.version),
                 control: Toggle(
                   value: loadsHere && entry.everySite,
                   onChanged: (on) => unawaited(_setEverySite(entry, on: on)),
                 ),
-                lock: loadsHere
-                    ? null
-                    : Lock.because(loc.extensionsNotLoadedHere),
+                lock: notLoaded,
               ),
+              for (final site in widget.sites.sites)
+                _siteRow(site, entry: entry, notLoaded: notLoaded),
               if (entry.source case final source?)
                 SettingTile(
                   leading: const Icon(Icons.link),
@@ -215,18 +274,24 @@ class _ExtensionEntryScreenState extends State<ExtensionEntryScreen> {
                   ),
                 ),
               SettingsSection(loc.extensionsAsksSection),
-              for (final line in _asks(entry, loc: loc))
-                ListTile(title: Text(line)),
+              ListTile(
+                title: Text(
+                  asked.isEmpty
+                      ? loc.extensionsAsksNothing
+                      : loc.extensionsAsks(asked.join(', ')),
+                ),
+              ),
+              ListTile(
+                title: Text(
+                  pages.isEmpty
+                      ? loc.extensionsReachesNothing
+                      : loc.extensionsReaches(pages.join(', ')),
+                ),
+              ),
               if (problems.isNotEmpty) ...[
                 SettingsSection(loc.extensionsProblemsSection),
-                for (final problem in problems)
-                  ListTile(
-                    leading: Icon(
-                      Icons.warning_amber_outlined,
-                      color: Theme.of(context).colorScheme.warning,
-                    ),
-                    title: Text(problem),
-                  ),
+                for (final (i, problem) in problems.indexed)
+                  _note(problem, shown: _shownRaw.contains(i), index: i),
               ],
               const Divider(),
               ListTile(
@@ -238,6 +303,82 @@ class _ExtensionEntryScreenState extends State<ExtensionEntryScreen> {
           ),
         );
       },
+    );
+  }
+
+  /// [site]'s switch for [entry]: its own choice, else dimmed as it follows
+  /// the default (WEBEXT-004), locked where it runs none (WEBEXT-009) or
+  /// WebKit does not load the extension here (WEBEXT-003).
+  Widget _siteRow(
+    WebViewModel site, {
+    required WebExtensionEntry entry,
+    required Lock? notLoaded,
+  }) {
+    final lock = siteExtensionsLock(site.extensionPlan) ?? notLoaded;
+    return SettingTile(
+      leading: const Icon(Icons.public),
+      title: Localized.verbatim(site.getDisplayName()),
+      hint: null,
+      control: ScopedToggle(
+        value:
+            lock == null && siteRuns(entry, choices: site.webExtensionChoices),
+        choice: Scoped.fromStored(site.webExtensionChoices[entry.id]),
+        source: FollowSource.extensionDefault,
+        onChoice: (choice) =>
+            unawaited(_chooseFor(site, entry: entry, choice: choice)),
+      ),
+      lock: lock,
+    );
+  }
+
+  /// One of WebKit's notes on reading the extension: in plain words with a
+  /// Harmless label where the app reads it, WebKit's own wording behind a
+  /// button; as WebKit wrote it otherwise (WEBEXT-023).
+  Widget _note(String problem, {required bool shown, required int index}) {
+    final loc = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final note = readWebKitNote(problem);
+    final plain = switch (note) {
+      WebKitNote.shortcutsSkipped => loc.extensionsNoteShortcuts,
+      WebKitNote.iconUnread => loc.extensionsNoteIcon,
+      WebKitNote.other => null,
+    };
+    if (plain == null) {
+      return ListTile(
+        leading: Icon(
+          Icons.warning_amber_outlined,
+          color: theme.colorScheme.warning,
+        ),
+        title: Text(problem),
+      );
+    }
+    return ListTile(
+      leading: Icon(Icons.info_outline, color: theme.colorScheme.primary),
+      title: Text(plain),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(loc.extensionsNoteRestRuns),
+          if (shown)
+            Text(
+              problem,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontFamily: 'monospace',
+              ),
+            )
+          else
+            TextButton(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              onPressed: () => setState(() => _shownRaw.add(index)),
+              child: Text(loc.extensionsShowWebKitMessage),
+            ),
+        ],
+      ),
+      trailing: ListingChip(
+        icon: Icons.check,
+        label: loc.extensionsNoteHarmless,
+        tone: ChipTone.works,
+      ),
     );
   }
 }
