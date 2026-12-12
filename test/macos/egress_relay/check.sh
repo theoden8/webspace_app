@@ -9,7 +9,7 @@
 #
 # Two feth pairs, A and B, with 198.51.100.0/24 routed through a gateway on B
 # and, scoped to A, through one on A: a connection the relay binds to A must
-# leave by A, which the neighbour table names by the gateway it asked for. Making them needs root (sudo), which CI's macOS runner has.
+# leave by A, which a capture on each link shows by the gateway it asks for. Making them needs root (sudo), which CI's macOS runner has.
 # Names resolve through the primary interface's own resolver, so the DNS
 # scenarios need the network, as the runner has.
 #
@@ -95,31 +95,47 @@ run() {
   local harness="$1" scenario="$2"
   case "$scenario" in
     leaves_by | down)
+      # What each link sends, from a capture: Darwin's neighbour table lists
+      # no unanswered entry, but the request for the link's gateway is on the
+      # wire. Bound to A, the dial asks for A's gateway on A and nothing on B.
+      if [ "$scenario" = down ]; then sudo -n ifconfig "$link_a" down; fi
       sudo -n arp -d 10.211.1.2 > /dev/null 2>&1 || true
       sudo -n arp -d 10.211.2.2 > /dev/null 2>&1 || true
-      if [ "$scenario" = down ]; then sudo -n ifconfig "$link_a" down; fi
-      # What left by each link, for a reader of a red run.
       local captures=()
       for l in "$link_a" "$link_b"; do
-        sudo -n tcpdump -n -l -i "$l" -c 4 > "$work/$scenario-$l.cap" 2>&1 &
+        sudo -n tcpdump -n -l -i "$l" arp > "$work/$scenario-$l.cap" 2>&1 &
         captures+=($!)
       done
       sleep 1
       local status=0
-      WS_LINK_A="$link_a" WS_LINK_B="$link_b" WS_NEIGHBOURS="10.211.1.2 10.211.2.2" \
-        limit "$harness" "$scenario" || status=$?
+      WS_LINK_A="$link_a" WS_LINK_B="$link_b" limit "$harness" "$scenario" || status=$?
       sleep 1
       for pid in "${captures[@]}"; do sudo -n kill "$pid" 2> /dev/null || true; done
+      wait "${captures[@]}" 2> /dev/null || true
+      sudo -n ifconfig "$link_a" up
+      local on_a=false on_b=false
+      grep -q 'who-has 10.211.1.2' "$work/$scenario-$link_a.cap" && on_a=true
+      grep -q 'who-has' "$work/$scenario-$link_b.cap" && on_b=true
+      if [ "$status" = 0 ]; then
+        if [ "$on_b" = true ]; then
+          echo "FAIL the connection left by $link_b, not $link_a"
+          status=1
+        elif [ "$scenario" = leaves_by ] && [ "$on_a" != true ]; then
+          echo "FAIL the connection left by no link, not $link_a"
+          status=1
+        elif [ "$scenario" = down ] && [ "$on_a" = true ]; then
+          echo "FAIL a down link sent towards $link_a"
+          status=1
+        fi
+      fi
       if [ "$status" != 0 ]; then
         for l in "$link_a" "$link_b"; do
           echo "-- $l:"
           ifconfig "$l" | grep -E 'flags|status|inet ' || true
           sed 's/^/   /' "$work/$scenario-$l.cap" || true
         done
-        echo "-- arp:"; arp -an | grep 10.211 || true
         echo "-- routes:"; netstat -rn -f inet | grep -E '198\.51\.100|10\.211' || true
       fi
-      sudo -n ifconfig "$link_a" up
       return "$status"
       ;;
     vectors)

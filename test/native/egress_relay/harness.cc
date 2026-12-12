@@ -215,28 +215,12 @@ const char kLoopback[] = "lo0";
 const char kLoopback[] = "lo";
 #endif
 
+#if !defined(__APPLE__)
 // The device the kernel tried to reach [address] on, from the neighbour
 // table: a SYN that leaves by a link asks there who holds the address.
+// Darwin lists no unanswered entry, so test/macos/egress_relay/check.sh reads
+// what left by each link from a capture instead.
 std::string NeighbourDevice(const std::string& address) {
-#if defined(__APPLE__)
-  // `arp -an`: "? (198.51.100.7) at (incomplete) on feth4200 ifscope ...".
-  FILE* arp = popen("/usr/sbin/arp -an", "r");
-  if (arp == nullptr) return "";
-  const std::string wanted = "(" + address + ")";
-  std::string device;
-  char line[512];
-  while (std::fgets(line, sizeof(line), arp) != nullptr) {
-    const std::string text(line);
-    if (text.find(wanted) == std::string::npos) continue;
-    const size_t on = text.find(" on ");
-    if (on == std::string::npos) continue;
-    std::istringstream rest(text.substr(on + 4));
-    rest >> device;
-    break;
-  }
-  pclose(arp);
-  return device;
-#else
   std::ifstream arp("/proc/net/arp");
   std::string line;
   std::getline(arp, line);
@@ -247,8 +231,8 @@ std::string NeighbourDevice(const std::string& address) {
     if (ip == address) return device;
   }
   return "";
-#endif
 }
+#endif
 
 }  // namespace
 
@@ -453,32 +437,34 @@ int Run(int argc, char** argv) {
     int reply = -4;
     std::thread ask([&] { reply = Ask(*relay, r, &tunnel); });
     std::this_thread::sleep_for(std::chrono::milliseconds(1500));
-    // The addresses a SYN to the destination asks for: the destination
-    // where its route is on the link (Linux), each link's gateway where it
-    // is through one (macOS, WS_NEIGHBOURS).
-    std::string device;
-    std::istringstream asked(std::getenv("WS_NEIGHBOURS") != nullptr
-                                 ? std::getenv("WS_NEIGHBOURS")
-                                 : r.address);
-    std::string neighbour;
-    while (device.empty() && asked >> neighbour) {
-      device = NeighbourDevice(neighbour);
+#if defined(__APPLE__)
+    // check.sh reads which link the dial left by from its captures; here,
+    // only that the relay dialled (still waiting, -4) or refused a down link.
+    if (scenario == "down") {
+      ask.join();
+      return reply == 0x03 ? 0 : Fail("a down link answered " + std::to_string(reply));
     }
+    const int answered = reply;
+    ask.detach();
+    return answered == -4 || answered == 0
+               ? 0
+               : Fail("the relay refused the dial over " + std::string(a) + ": " +
+                      std::to_string(answered));
+#else
+    const std::string device = NeighbourDevice(r.address);
     if (scenario == "down") {
       ask.join();
       if (!device.empty()) return Fail("a down link sent towards " + device);
       return reply == 0x03 ? 0 : Fail("a down link answered " + std::to_string(reply));
     }
-    const int answered = reply;
     ask.detach();
     if (device != a) {
-      // -4: the relay had not answered, so its dial was still waiting.
       return Fail("the connection left by " +
                   (device.empty() ? std::string("no link") : device) +
-                  ", not " + a + " (the relay had answered " +
-                  std::to_string(answered) + ")");
+                  ", not " + a);
     }
     return 0;
+#endif
   }
   return Fail("unknown scenario " + scenario);
 }
