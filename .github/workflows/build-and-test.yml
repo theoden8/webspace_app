@@ -1664,6 +1664,13 @@ jobs:
       # The runner image's formula data trails Homebrew and brew does not
       # refresh it on install: it kept serving ImageMagick 7.1.2-33, whose
       # mogrify cannot write, after 7.1.2-34 fixed it.
+      # The framing lane runs the fastlane Gemfile.lock pins, through bundler:
+      # a bare `fastlane` is whichever gem the image left in Homebrew Ruby's
+      # bin, which ignores the lock. The capture lane stays outside the
+      # bundle, where Flutter's pod install finds CocoaPods, and on the image's
+      # own fastlane: the bundle goes to its own path, frozen, so it neither
+      # puts the locked fastlane on PATH nor writes this runner's Ruby into
+      # Gemfile.lock.
       - name: Install ImageMagick and Fastlane
         run: |
           brew update --quiet
@@ -1671,6 +1678,10 @@ jobs:
           brew link --force imagemagick-full
           brew link --force fastlane
           magick -version | head -n 1
+          bundle config set --local path vendor/bundle
+          bundle config set --local frozen true
+          bundle install
+          bundle exec fastlane --version
 
       - name: Boot the simulator
         id: simulator
@@ -1718,7 +1729,7 @@ jobs:
           key: frameit-${{ runner.os }}
 
       - name: Add device frames
-        run: fastlane ios add_device_frames device:${{ matrix.device }}
+        run: bundle exec fastlane ios add_device_frames device:${{ matrix.device }}
 
       # The shots at their App Store size, which the framing lane resized
       # them to; kept when framing fails.
