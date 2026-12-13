@@ -1065,6 +1065,17 @@ real engine's are seen.
   catch beside the table. Once the runs across Android, Linux and macOS
   show what these lines find, undeclared failures SHALL fail the file.
 
+Replaying these runs against `activation.tla`, step for step as
+`formal/trace/check_steps.sh` replays the schedules, is deferred until the
+ledger or a real device shows an engine doing what the fakes do not; then
+only the slice that divergence needs is built. The replay needs the state
+after each step and the world's constants, which only the walk projects
+(`ActivationWorld._project`), and three things production lacks: a flow's
+identity (the walk's zones number the model's flows), a label on each
+captured back stack naming the tab it came from (the walk reads its fakes'
+own bytes), and the world's constants read from the live runtime, which
+would be a second owner beside the walk's reading of the same rules.
+
 #### Scenario: A platform call fails in a way no step declares
 
 - **Given** a bundled integration file whose run reaches a step whose call
