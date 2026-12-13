@@ -1664,14 +1664,16 @@ jobs:
       # The runner image's formula data trails Homebrew and brew does not
       # refresh it on install: it kept serving ImageMagick 7.1.2-33, whose
       # mogrify cannot write, after 7.1.2-34 fixed it.
-      # fastlane comes from Gemfile.lock through bundler: a `fastlane` on
-      # PATH is whichever gem the image left in Homebrew Ruby's bin, which
-      # shadows brew's formula and ignores the lock.
+      # The framing lane runs the fastlane Gemfile.lock pins, through bundler:
+      # a bare `fastlane` is whichever gem the image left in Homebrew Ruby's
+      # bin, which ignores the lock. The capture lane stays outside the
+      # bundle, where Flutter's pod install finds CocoaPods.
       - name: Install ImageMagick and Fastlane
         run: |
           brew update --quiet
-          brew install imagemagick-full
+          brew install imagemagick-full fastlane
           brew link --force imagemagick-full
+          brew link --force fastlane
           magick -version | head -n 1
           bundle install
           bundle exec fastlane --version
@@ -1701,7 +1703,7 @@ jobs:
 
       - name: Generate the screenshots
         timeout-minutes: 45
-        run: bundle exec fastlane ios screenshots device:${{ matrix.device }} udid:${{ steps.simulator.outputs.udid }}
+        run: fastlane ios screenshots device:${{ matrix.device }} udid:${{ steps.simulator.outputs.udid }}
 
       - name: Hand in lock files
         if: success() || failure()
@@ -1758,8 +1760,8 @@ jobs:
 
       - name: Install Fastlane
         run: |
-          bundle install
-          bundle exec fastlane --version
+          brew install fastlane
+          brew link --force fastlane
 
       # The debug build takes the entitlements the macOS test tier runs with,
       # and the lane passes --ci for the same reason that tier does.
@@ -1768,7 +1770,7 @@ jobs:
 
       - name: Generate macOS screenshots
         timeout-minutes: 30
-        run: bundle exec fastlane mac screenshots
+        run: fastlane mac screenshots
 
       - name: Hand in lock files
         if: success() || failure()
