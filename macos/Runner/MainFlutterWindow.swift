@@ -45,6 +45,7 @@ class MainFlutterWindow: NSWindow {
     contentRuleListPlugin = ContentRuleListPlugin(
       messenger: flutterViewController.engine.binaryMessenger)
     HostBrowserPlugin.attach(to: flutterViewController.engine.binaryMessenger)
+    EgressRelayPlugin.attach(to: flutterViewController.engine.binaryMessenger)
     ScreenSharePlugin.attach(to: flutterViewController.engine.binaryMessenger)
     ShortcutMenuPlugin.attach(to: flutterViewController.engine.binaryMessenger)
     attachDesktopWindowChannel(to: flutterViewController.engine.binaryMessenger)

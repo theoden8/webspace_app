@@ -202,14 +202,18 @@ void main() {
   }
 
   late Directory cache;
+  // Each test's own, so a test reads its tor's control socket and never one
+  // the other real-tor file is stopping beside it.
+  late Directory run;
   late ManagedTorRuntime runtime;
 
   setUp(() async {
     cache = await Directory.systemTemp.createTemp('wstorcache');
+    run = await Directory.systemTemp.createTemp('wsrun');
     LogService.instance.resetForTest();
     runtime = ManagedTorRuntime(
       install: install,
-      host: IoManagedTorHost(cacheRoot: cache),
+      host: IoManagedTorHost(cacheRoot: cache, temporaryRoot: run),
     );
     if (!_network) {
       await runtime.setTorrcOptions([
@@ -222,6 +226,7 @@ void main() {
   tearDown(() async {
     await runtime.stop();
     await cache.delete(recursive: true);
+    await run.delete(recursive: true);
   });
 
   if (_beside != null) {
@@ -373,7 +378,7 @@ void main() {
         within: const Duration(seconds: 60));
     await runtime.start();
     await attached;
-    final sockets = Directory.systemTemp
+    final sockets = run
         .listSync()
         .whereType<Directory>()
         .where((d) => d.path.contains('/wstor') && File('${d.path}/torrc').existsSync());

@@ -36,6 +36,9 @@
 		7AC2A0000000000000000008 /* ShareIntentPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC2A0000000000000000007 /* ShareIntentPlugin.swift */; };
 		7AC2A0000000000000000009 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC2A0000000000000000005 /* AppGroup.swift */; };
 		7AC2A0000000000000000H02 /* HostBrowserPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC2A0000000000000000H01 /* HostBrowserPlugin.swift */; };
+		7AC2A0000000000000000E02 /* EgressRelayPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC2A0000000000000000E01 /* EgressRelayPlugin.swift */; };
+		7AC2A0000000000000000E05 /* egress_relay_core.cc in Sources */ = {isa = PBXBuildFile; fileRef = 7AC2A0000000000000000E04 /* egress_relay_core.cc */; };
+		7AC2A0000000000000000E07 /* egress_relay_c.cc in Sources */ = {isa = PBXBuildFile; fileRef = 7AC2A0000000000000000E06 /* egress_relay_c.cc */; };
 		7AC2A0000000000000000S02 /* ScreenSharePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC2A0000000000000000S01 /* ScreenSharePlugin.swift */; };
 		7AC2A0000000000000000M02 /* ShortcutMenuPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC2A0000000000000000M01 /* ShortcutMenuPlugin.swift */; };
 		7AC2A0000000000000000T02 /* TorControllerPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC2A0000000000000000T01 /* TorControllerPlugin.swift */; };
@@ -130,6 +133,12 @@
 		7AC2A0000000000000000005 /* AppGroup.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AppGroup.swift; path = ../ios/Runner/AppGroup.swift; sourceTree = SOURCE_ROOT; };
 		7AC2A0000000000000000007 /* ShareIntentPlugin.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ShareIntentPlugin.swift; path = ../ios/Runner/ShareIntentPlugin.swift; sourceTree = SOURCE_ROOT; };
 		7AC2A0000000000000000H01 /* HostBrowserPlugin.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HostBrowserPlugin.swift; sourceTree = "<group>"; };
+		7AC2A0000000000000000E01 /* EgressRelayPlugin.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EgressRelayPlugin.swift; sourceTree = "<group>"; };
+		7AC2A0000000000000000E03 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
+		7AC2A0000000000000000E04 /* egress_relay_core.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = egress_relay_core.cc; path = ../native/egress_relay/egress_relay_core.cc; sourceTree = SOURCE_ROOT; };
+		7AC2A0000000000000000E06 /* egress_relay_c.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = egress_relay_c.cc; path = ../native/egress_relay/egress_relay_c.cc; sourceTree = SOURCE_ROOT; };
+		7AC2A0000000000000000E08 /* egress_relay_core.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = egress_relay_core.h; path = ../native/egress_relay/egress_relay_core.h; sourceTree = SOURCE_ROOT; };
+		7AC2A0000000000000000E09 /* egress_relay_c.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = egress_relay_c.h; path = ../native/egress_relay/egress_relay_c.h; sourceTree = SOURCE_ROOT; };
 		7AC2A0000000000000000S01 /* ScreenSharePlugin.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ScreenSharePlugin.swift; sourceTree = "<group>"; };
 		7AC2A0000000000000000M01 /* ShortcutMenuPlugin.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShortcutMenuPlugin.swift; sourceTree = "<group>"; };
 		7AC2A0000000000000000T01 /* TorControllerPlugin.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = TorControllerPlugin.swift; path = ../ios/Runner/TorControllerPlugin.swift; sourceTree = SOURCE_ROOT; };
@@ -269,6 +278,12 @@
 				7AC2A0000000000000000005 /* AppGroup.swift */,
 				7AC2A0000000000000000007 /* ShareIntentPlugin.swift */,
 				7AC2A0000000000000000H01 /* HostBrowserPlugin.swift */,
+				7AC2A0000000000000000E01 /* EgressRelayPlugin.swift */,
+				7AC2A0000000000000000E03 /* Runner-Bridging-Header.h */,
+				7AC2A0000000000000000E04 /* egress_relay_core.cc */,
+				7AC2A0000000000000000E08 /* egress_relay_core.h */,
+				7AC2A0000000000000000E06 /* egress_relay_c.cc */,
+				7AC2A0000000000000000E09 /* egress_relay_c.h */,
 				7AC2A0000000000000000S01 /* ScreenSharePlugin.swift */,
 				7AC2A0000000000000000M01 /* ShortcutMenuPlugin.swift */,
 				7AC2A0000000000000000W01 /* WindowCapturePlugin.swift */,
@@ -624,6 +639,9 @@
 				7AC2A0000000000000000006 /* AppGroup.swift in Sources */,
 				7AC2A0000000000000000008 /* ShareIntentPlugin.swift in Sources */,
 				7AC2A0000000000000000H02 /* HostBrowserPlugin.swift in Sources */,
+				7AC2A0000000000000000E02 /* EgressRelayPlugin.swift in Sources */,
+				7AC2A0000000000000000E05 /* egress_relay_core.cc in Sources */,
+				7AC2A0000000000000000E07 /* egress_relay_c.cc in Sources */,
 				7AC2A0000000000000000S02 /* ScreenSharePlugin.swift in Sources */,
 				7AC2A0000000000000000M02 /* ShortcutMenuPlugin.swift in Sources */,
 				7AC2A0000000000000000W02 /* WindowCapturePlugin.swift in Sources */,

@@ -132,8 +132,8 @@ UserProxySettings egressRoute({
 
 UserProxySettings get _nowhere => UserProxySettings(type: ProxyType.SAVED);
 
-/// The SOCKS5 credential `linux/egress_relay_core.h` reads, or null when it
-/// does not fit: RFC 1929 carries 255 bytes of each.
+/// The SOCKS5 credential `native/egress_relay/egress_relay_core.h` reads,
+/// or null when it does not fit: RFC 1929 carries 255 bytes of each.
 ({String username, String password})? _credential({
   required InterfaceName link,
   required ({UserProxySettings route, String wire})? upstream,

@@ -90,7 +90,8 @@ Phase 1 (Linux), as built:
 - New: `lib/settings/network_interface.dart` (the choice),
   `lib/services/egress_route_engine.dart` (the route rule, pure),
   `lib/services/egress_relay.dart` (the channel), `linux/egress_relay.cc`
-  and `linux/egress_relay_core.cc` (the relay), `test/linux/egress_relay/`
+  and `native/egress_relay/egress_relay_core.cc` (the relay, shared with
+  macOS), `test/linux/egress_relay/`
   (its native check, in CI's Linux job), `test/network_interface_test.dart`,
   `test/fixtures/egress_credentials.tsv`.
 - `lib/settings/proxy.dart`: `UserProxySettings.leavesBy`, written as

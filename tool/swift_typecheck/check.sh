@@ -76,6 +76,13 @@ if [ "$(uname -s)" != "Darwin" ]; then
     "$root/macos/Runner/ScreenSharePlugin.swift"
   echo "swift_typecheck: macos/Runner/ScreenSharePlugin.swift type-checks"
 
+  # The egress relay's channel (NETIF-003), against the relay's real C
+  # header, which the Runner's bridging header names.
+  "$swiftc" -typecheck -swift-version 5 -I "$work" \
+    -import-objc-header "$root/macos/Runner/Runner-Bridging-Header.h" \
+    "$root/macos/Runner/EgressRelayPlugin.swift"
+  echo "swift_typecheck: macos/Runner/EgressRelayPlugin.swift type-checks"
+
   # The Site menu (A11Y-012) names its press by #selector, which needs
   # Objective-C interop: against a stub ObjectiveC module and a Cocoa that
   # re-exports it with AppKit's menus, as the real umbrella does. Its own

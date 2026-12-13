@@ -1200,7 +1200,7 @@
     }
   },
   "networkInterfaceTitle": "Võrguliides",
-  "networkInterfaceHint": "Saadab selle saidi liikluse ainult ühe võrguliidese kaudu, näiteks VPN-i tunneli kaudu, ja mitte ühegi teise. Kui see liides ei tööta, ei laadi sait midagi, selle asemel et kasutada teist ühendust. Hostinimesid otsitakse liidese enda DNS-serverite kaudu, seega peab süsteemi lahendaja (systemd-resolved) neid teadma. Ülal määratud proksini jõutakse liidese kaudu. WebRTC kõned seda ei kasuta.",
+  "networkInterfaceHint": "Saadab selle saidi liikluse ainult ühe võrguliidese kaudu, näiteks VPN-i tunneli kaudu, ja mitte ühegi teise. Kui see liides ei tööta, ei laadi sait midagi, selle asemel et kasutada teist ühendust. Hostinimesid otsitakse liidese enda DNS-serverite kaudu, seega peab süsteemi lahendaja neid teadma. Ülal määratud proksini jõutakse liidese kaudu. WebRTC kõned seda ei kasuta.",
   "networkInterfaceSystem": "Süsteemi marsruutimine",
   "networkInterfaceNotConnected": "{name}, pole ühendatud",
   "networkInterfaceTorLock": "Tor loob ise oma ühendused",

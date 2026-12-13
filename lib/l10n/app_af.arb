@@ -1200,7 +1200,7 @@
     }
   },
   "networkInterfaceTitle": "Netwerkkoppelvlak",
-  "networkInterfaceHint": "Stuur hierdie werf se verkeer net deur een netwerkkoppelvlak, soos 'n VPN se tonnel, en geen ander nie. Terwyl daardie koppelvlak af is, laai die werf niks in plaas daarvan om 'n ander verbinding te gebruik nie. Gasheername word deur die koppelvlak se eie DNS-bedieners opgesoek, dus moet die stelseloplosser (systemd-resolved) hulle ken. 'n Proxy wat hierbo gestel is, word deur die koppelvlak bereik. WebRTC-oproepe gebruik dit nie.",
+  "networkInterfaceHint": "Stuur hierdie werf se verkeer net deur een netwerkkoppelvlak, soos 'n VPN se tonnel, en geen ander nie. Terwyl daardie koppelvlak af is, laai die werf niks in plaas daarvan om 'n ander verbinding te gebruik nie. Gasheername word deur die koppelvlak se eie DNS-bedieners opgesoek, dus moet die stelseloplosser hulle ken. 'n Proxy wat hierbo gestel is, word deur die koppelvlak bereik. WebRTC-oproepe gebruik dit nie.",
   "networkInterfaceSystem": "Stelselroetering",
   "networkInterfaceNotConnected": "{name}, nie gekoppel nie",
   "networkInterfaceTorLock": "Tor maak sy eie verbindings",
