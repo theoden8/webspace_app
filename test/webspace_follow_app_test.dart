@@ -127,6 +127,27 @@ void main() {
     expect(await savedWebspace(), travel.id);
   });
 
+  testWidgets('WEBSPACE-021 in the library design the webspaces take the '
+      'library\'s layout and its switch', (tester) async {
+    await start(tester, prefs: {'libraryWebspaceLayout': 'list'});
+    await openWebspace(tester, name: 'Work');
+    await openSiteFromDrawer(tester, name: 'Docs');
+    await tester.tap(inSidebar(find.byTooltip('Choose webspace')));
+    await settleRealApp(tester);
+    final picker = find.byType(WebspacePicker);
+    Iterable<double> forms() => tester
+        .widgetList<WebspaceGroupTile>(
+            find.descendant(of: picker, matching: find.byType(WebspaceGroupTile)))
+        .map((t) => t.list);
+    expect(forms(), everyElement(1.0), reason: 'List lays them out as rows');
+    await tester.tap(
+        find.descendant(of: picker, matching: find.byTooltip('Grid view')));
+    await settleRealApp(tester);
+    expect(forms(), everyElement(0.0), reason: 'Grid lays them out as icons');
+    expect((await SharedPreferences.getInstance())
+        .getString('libraryWebspaceLayout'), 'grid');
+  });
+
   testWidgets('WEBSPACE-021 in the legacy design the webspaces show as its '
       'webspace list shows them, a card each', (tester) async {
     await start(tester, prefs: {'legacyDesign': true});

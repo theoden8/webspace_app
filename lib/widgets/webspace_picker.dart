@@ -1,10 +1,12 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
+import 'package:webspace/services/reduced_motion.dart';
+import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
+import 'package:webspace/widgets/launcher_row.dart';
+import 'package:webspace/widgets/library_level.dart';
 import 'package:webspace/widgets/webspace_card.dart';
 import 'package:webspace/widgets/webspace_group_tile.dart';
 import 'package:webspace/widgets/webspace_name.dart';
@@ -21,8 +23,9 @@ enum PickerLook {
 /// The webspaces, as a level of the sidebar or the drawer its header's
 /// selector opens (WEBSPACE-021): a way back to the sites listed, then each
 /// webspace drawn as the design's own webspaces screen draws it, the current
-/// one marked.
-class WebspacePicker extends StatelessWidget {
+/// one marked. In the library design they follow the library's layout for
+/// its webspaces, with its switch beside the way back.
+class WebspacePicker extends StatefulWidget {
   const WebspacePicker({
     super.key,
     required this.look,
@@ -40,8 +43,29 @@ class WebspacePicker extends StatelessWidget {
   final ValueChanged<Webspace> onChoose;
   final VoidCallback onBack;
 
-  /// The widest a folder's column grows before another fits.
-  static const double _folderColumn = 112;
+  @override
+  State<WebspacePicker> createState() => _WebspacePickerState();
+}
+
+class _WebspacePickerState extends State<WebspacePicker>
+    with SingleTickerProviderStateMixin {
+  late final LibraryLayoutMotion _layout;
+
+  @override
+  void initState() {
+    super.initState();
+    _layout = LibraryLayoutMotion(
+      pref: AppPref.libraryWebspaceLayout,
+      vsync: this,
+      still: () => ReducedMotion.of(context),
+    );
+  }
+
+  @override
+  void dispose() {
+    _layout.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,15 +85,19 @@ class WebspacePicker extends StatelessWidget {
                 context,
               ).backButtonTooltip,
             ),
-            title: switch (current) {
+            title: switch (widget.current) {
               final ws? => WebspaceName(ws, style: bold),
               null => Text(loc.homeNoWebspace, style: bold),
             },
-            onTap: onBack,
+            trailing: switch (widget.look) {
+              PickerLook.library => LibraryLayoutSwitch(layout: _layout),
+              PickerLook.legacy => null,
+            },
+            onTap: widget.onBack,
           ),
           const Divider(height: 1),
           Expanded(
-            child: switch (look) {
+            child: switch (widget.look) {
               PickerLook.library => _folders(context),
               PickerLook.legacy => _cards(),
             },
@@ -79,49 +107,81 @@ class WebspacePicker extends StatelessWidget {
     );
   }
 
-  Widget _folders(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      const pad = Spacing.sm;
-      final inner = box.maxWidth - 2 * pad;
-      final columns = math.max(2, (inner / _folderColumn).floor());
-      final cell = inner / columns;
-      return GridView.builder(
-        padding: const EdgeInsets.all(pad),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columns,
-          mainAxisSpacing: Spacing.md,
-          mainAxisExtent: WebspaceGroupTile.extentFor(
-            textScaler: MediaQuery.textScalerOf(context),
-            textTheme: Theme.of(context).textTheme,
-            width: cell,
-          ),
+  Widget _folders(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final level = LibraryLevel(
+      rowExtent: LauncherMorphTile.rowExtentFor(context),
+      iconExtent: (column) => WebspaceGroupTile.extentFor(
+        textScaler: scaler,
+        textTheme: Theme.of(context).textTheme,
+        width: column,
+      ),
+      iconColumnMin: LibraryStyle.iconColumnMin(scaler),
+      fill: LibraryStyle.packedFillOf(MediaQuery.sizeOf(context)),
+      // The library's home spacing, scaled to a sidebar.
+      icons: const (
+        padding: EdgeInsets.fromLTRB(
+          Spacing.sm,
+          Spacing.lg,
+          Spacing.sm,
+          Spacing.lg,
         ),
-        itemCount: webspaces.length,
-        itemBuilder: (context, index) {
-          final ws = webspaces[index];
-          return WebspaceGroupTile(
-            key: Key('webspace_pick_${ws.id}'),
-            webspace: ws,
-            sites: sitesOf(ws),
-            selected: ws.id == current?.id,
-            onOpen: () => onChoose(ws),
-            onMenu: null,
+        across: Spacing.sm,
+        down: Spacing.sm,
+      ),
+      rows: const (
+        padding: EdgeInsets.symmetric(vertical: Spacing.sm),
+        across: 0,
+        down: 0,
+      ),
+    );
+    final webspaces = widget.webspaces;
+    return LayoutBuilder(
+      builder: (context, box) => AnimatedBuilder(
+        animation: _layout.animation,
+        builder: (context, _) {
+          final placing = _layout.placing(
+            count: webspaces.length,
+            room: level.room(width: box.maxWidth, height: box.maxHeight),
+          );
+          return CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: level.padding(placing),
+                sliver: SliverGrid.builder(
+                  gridDelegate: level.morph(placing, width: box.maxWidth),
+                  itemCount: webspaces.length,
+                  itemBuilder: (context, index) {
+                    final ws = webspaces[index];
+                    return WebspaceGroupTile(
+                      key: Key('webspace_pick_${ws.id}'),
+                      list: placing.list,
+                      webspace: ws,
+                      sites: widget.sitesOf(ws),
+                      selected: ws.id == widget.current?.id,
+                      onOpen: () => widget.onChoose(ws),
+                      onMenu: null,
+                    );
+                  },
+                ),
+              ),
+            ],
           );
         },
-      );
-    },
-  );
+      ),
+    );
+  }
 
   Widget _cards() => ListView(
-    padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
+    padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
     children: [
-      for (final ws in webspaces)
+      for (final ws in widget.webspaces)
         WebspaceCard(
           key: Key('webspace_pick_${ws.id}'),
           webspace: ws,
-          siteCount: sitesOf(ws).length,
-          selected: ws.id == current?.id,
-          onTap: () => onChoose(ws),
+          siteCount: widget.sitesOf(ws).length,
+          selected: ws.id == widget.current?.id,
+          onTap: () => widget.onChoose(ws),
         ),
     ],
   );
