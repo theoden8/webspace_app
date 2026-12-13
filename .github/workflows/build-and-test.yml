@@ -1664,13 +1664,17 @@ jobs:
       # The runner image's formula data trails Homebrew and brew does not
       # refresh it on install: it kept serving ImageMagick 7.1.2-33, whose
       # mogrify cannot write, after 7.1.2-34 fixed it.
+      # fastlane comes from Gemfile.lock through bundler: a `fastlane` on
+      # PATH is whichever gem the image left in Homebrew Ruby's bin, which
+      # shadows brew's formula and ignores the lock.
       - name: Install ImageMagick and Fastlane
         run: |
           brew update --quiet
-          brew install imagemagick-full fastlane
+          brew install imagemagick-full
           brew link --force imagemagick-full
-          brew link --force fastlane
           magick -version | head -n 1
+          bundle install
+          bundle exec fastlane --version
 
       - name: Boot the simulator
         id: simulator
@@ -1697,7 +1701,7 @@ jobs:
 
       - name: Generate the screenshots
         timeout-minutes: 45
-        run: fastlane ios screenshots device:${{ matrix.device }} udid:${{ steps.simulator.outputs.udid }}
+        run: bundle exec fastlane ios screenshots device:${{ matrix.device }} udid:${{ steps.simulator.outputs.udid }}
 
       - name: Hand in lock files
         if: success() || failure()
@@ -1718,7 +1722,7 @@ jobs:
           key: frameit-${{ runner.os }}
 
       - name: Add device frames
-        run: fastlane ios add_device_frames device:${{ matrix.device }}
+        run: bundle exec fastlane ios add_device_frames device:${{ matrix.device }}
 
       # The shots at their App Store size, which the framing lane resized
       # them to; kept when framing fails.
@@ -1754,8 +1758,8 @@ jobs:
 
       - name: Install Fastlane
         run: |
-          brew install fastlane
-          brew link --force fastlane
+          bundle install
+          bundle exec fastlane --version
 
       # The debug build takes the entitlements the macOS test tier runs with,
       # and the lane passes --ci for the same reason that tier does.
@@ -1764,7 +1768,7 @@ jobs:
 
       - name: Generate macOS screenshots
         timeout-minutes: 30
-        run: fastlane mac screenshots
+        run: bundle exec fastlane mac screenshots
 
       - name: Hand in lock files
         if: success() || failure()
