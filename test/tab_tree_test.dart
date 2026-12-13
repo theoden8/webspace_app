@@ -58,8 +58,7 @@ void main() {
   });
 
   testWidgets('the sidebar lines every site up on one edge: a heading, its '
-      'tabs and a one-tab site start their marks at one x, and a site\'s fold '
-      'sits in the tabs\' chevron column', (tester) async {
+      'tabs and a one-tab site start their marks at one x', (tester) async {
     final docs = siteWithChain('Docs',
         urls: ['https://docs.test/a', 'https://docs.test/b']);
     final mail = WebViewModel(initUrl: 'https://mail.test', name: 'Mail');
@@ -79,9 +78,6 @@ void main() {
     // Docs' child tab is the one row indented past the rest.
     expect(marks, hasLength(2),
         reason: 'headings, top-level tabs and one-tab sites share one edge');
-    expect(tester.getCenter(find.byTooltip("Hide this site's tabs").first).dx,
-        tester.getCenter(find.byTooltip('Hide the tabs opened from this one').first).dx,
-        reason: "a site's fold and its tabs' chevrons are one column");
   });
 
   testWidgets('a site with tabs off is one row that opens it, with no close',
@@ -133,14 +129,17 @@ void main() {
     expect(find.text('2 tabs hidden'), findsOneWidget);
   });
 
-  testWidgets('a site folds shut and opens again', (tester) async {
+  testWidgets('a tap on a site\'s heading folds it shut and opens it again, '
+      'with no arrow of its own', (tester) async {
     final docs = siteWithChain('Docs',
         urls: ['https://docs.test/a', 'https://docs.test/b']);
     await pumpTree(tester, sites: [listed(docs, current: true)]);
-    await tester.tap(find.byTooltip("Hide this site's tabs"));
+    expect(find.byTooltip("Hide this site's tabs"), findsNothing);
+    final heading = find.textContaining('Docs \u00b7');
+    await tester.tap(heading);
     await tester.pump();
     expect(find.text('https://docs.test/b'), findsNothing);
-    await tester.tap(find.byTooltip("Show this site's tabs"));
+    await tester.tap(heading);
     await tester.pump();
     expect(find.text('https://docs.test/b'), findsOneWidget);
   });

@@ -5204,11 +5204,11 @@
   },
   "tabsFoldSite": "Hide this site's tabs",
   "@tabsFoldSite": {
-    "description": "Tooltip of the arrow beside a site's heading in the tab sidebar that folds the site's tabs away under its heading"
+    "description": "What a tap on a site's heading in the tab sidebar does, read out by a screen reader: folds the site's tabs away under its heading"
   },
   "tabsUnfoldSite": "Show this site's tabs",
   "@tabsUnfoldSite": {
-    "description": "Tooltip of the arrow beside a folded site's heading in the tab sidebar that shows the site's tabs again"
+    "description": "What a tap on a folded site's heading in the tab sidebar does, read out by a screen reader: shows the site's tabs again"
   },
   "stripShowSiteTabs": "Show {site}'s tabs",
   "@stripShowSiteTabs": {
