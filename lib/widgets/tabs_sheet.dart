@@ -188,8 +188,10 @@ class TabsSheet extends StatefulWidget {
   State<TabsSheet> createState() => _TabsSheetState();
 }
 
-/// How a row is set: whether it drags within its tree, whether its tree
-/// keeps a column for collapse chevrons (a flat tree has none), and whether
+/// How a row is set: whether it drags within its tree, whether it keeps a
+/// column for collapse chevrons (a flat tree in the sheet has none; the
+/// sidebar keeps it on every tab, so its tabs share one edge past their
+/// site's name), and whether
 /// it stands for a site with one tab (TAB-021).
 typedef _RowShape = ({bool draggable, bool gutter, bool asSite});
 
@@ -546,7 +548,7 @@ class _TabsSheetState extends State<TabsSheet> {
           loc.tabsSheetTitle(s.model.getDisplayName(), s.model.tabs.length);
       final folded = _docked && _foldedSites.contains(s.model.siteId);
       final heading = _heading(label,
-          theme: theme, site: s, fold: _docked ? _siteFold(s, loc: loc) : null);
+          theme: theme, site: s, fold: _docked ? _siteFold(s) : null);
       final site = widget.onMoveSite == null
           ? heading
           : _siteDragAndDrop(s, drawn: heading, label: label, theme: theme);
@@ -562,44 +564,65 @@ class _TabsSheetState extends State<TabsSheet> {
   /// A heading over a site's rows, marked with the site's own container when
   /// it heads that site's tree.
   /// The sidebar's control that folds [site] to its heading and back.
-  Widget _siteFold(TabsSheetSite site, {required AppLocalizations loc}) {
+  /// The sidebar's heading folds its site's tabs at a tap. It has no arrow,
+  /// so it starts at the edge, as a one-tab site does, and its tabs sit past
+  /// their arrow column under it (TAB-034).
+  ({bool folded, VoidCallback toggle}) _siteFold(TabsSheetSite site) {
     final id = site.model.siteId;
-    final folded = _foldedSites.contains(id);
-    return IconButton(
-      padding: EdgeInsets.zero,
-      iconSize: IconSizes.inline,
-      tooltip: folded ? loc.tabsUnfoldSite : loc.tabsFoldSite,
-      icon: Icon(folded ? Icons.chevron_right : Icons.keyboard_arrow_down),
-      onPressed: () => setState(() {
+    return (
+      folded: _foldedSites.contains(id),
+      toggle: () => setState(() {
         if (!_foldedSites.remove(id)) _foldedSites.add(id);
       }),
     );
   }
 
   Widget _heading(String label,
-          {required ThemeData theme, TabsSheetSite? site, Widget? fold}) =>
-      Padding(
+      {required ThemeData theme,
+      TabsSheetSite? site,
+      ({bool folded, VoidCallback toggle})? fold}) {
+    final row = Row(
+      children: [
+        if (site != null) ...[
+          ContainerMark(site: site.model),
+          const SizedBox(width: Spacing.sm),
+        ],
+        Expanded(
+          child: Text(
+            label,
+            style: theme.textTheme.labelMedium
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+    if (fold == null) {
+      return Padding(
         padding: EdgeInsets.fromLTRB(
             Spacing.sm, _rows.headingTop, Spacing.sm, _rows.headingBottom),
-        child: Row(
-          children: [
-            ?fold,
-            if (site != null) ...[
-              ContainerMark(site: site.model),
-              const SizedBox(width: Spacing.sm),
-            ],
-            Expanded(
-              child: Text(
-                label,
-                style: theme.textTheme.labelMedium
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
+        child: row,
       );
+    }
+    final loc = AppLocalizations.of(context);
+    return Semantics(
+      button: true,
+      expanded: !fold.folded,
+      onTapHint: fold.folded ? loc.tabsUnfoldSite : loc.tabsFoldSite,
+      child: InkWell(
+        onTap: fold.toggle,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(Spacing.sm, _rows.headingTop,
+              Spacing.sm, _rows.headingBottom),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: TapTargets.compact),
+            child: row,
+          ),
+        ),
+      ),
+    );
+  }
 
   /// TAB-017: after the tree of [site], the site on screen, every other
   /// site's tree, in the current webspace or not, that holds a tab running as
@@ -943,7 +966,7 @@ class _TabsSheetState extends State<TabsSheet> {
     final out = <Widget>[];
     final shape = (
       draggable: draggable,
-      gutter: rows.any((r) => r.childCount > 0),
+      gutter: _docked || rows.any((r) => r.childCount > 0),
       asSite: false,
     );
     for (final row in rows) {
@@ -1022,7 +1045,7 @@ class _TabsSheetState extends State<TabsSheet> {
             if (shape.gutter) SizedBox(
               width: TapTargets.compact,
               height: TapTargets.compact,
-              child: row.childCount == 0
+              child: row.childCount == 0 || shape.asSite
                   ? const SizedBox.shrink()
                   : IconButton(
                       padding: EdgeInsets.zero,
