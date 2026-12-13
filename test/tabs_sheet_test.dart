@@ -150,8 +150,11 @@ Future<void> dragRow(WidgetTester tester,
     final last = tester.getRect(find.byType(InkWell).last);
     end = Offset(last.center.dx, last.bottom + Spacing.sm);
   } else {
+    // A heading is no InkWell: its text is the place.
+    final well =
+        find.ancestor(of: find.text(to), matching: find.byType(InkWell));
     final row = tester.getRect(
-        find.ancestor(of: find.text(to), matching: find.byType(InkWell)).first);
+        well.evaluate().isEmpty ? find.text(to) : well.first);
     end = Offset(row.center.dx, row.top + row.height * fraction);
   }
   final gesture = await tester.startGesture(start);
@@ -1704,12 +1707,21 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
         expect(moved.single.$3.targetId, isNull);
       });
 
+      testWidgets('LIR-025: a site\'s heading takes it as its last root',
+          (tester) async {
+        final moved = await pumpTwo(tester);
+        await dragRow(tester, from: ddgR, to: 'GitHub · 2 tabs');
+        expect(moved.single.$2, github.siteId);
+        expect(moved.single.$3.targetId, isNull);
+      });
+
       testWidgets('LIR-025, TAB-015: a site it may not move to refuses the '
           'drop', (tester) async {
         final moved = await pumpTwo(tester,
             destinations: (site, {required tabId}) => const []);
         await dragRow(tester, from: ddgR, to: ghA);
         await dragRow(tester, from: ddgR, to: 'Mastodon');
+        await dragRow(tester, from: ddgR, to: 'GitHub · 2 tabs');
         expect(moved, isEmpty);
       });
     });

@@ -23,6 +23,7 @@ class SidebarSquares extends StatelessWidget {
     required this.onToggleOpen,
     required this.actions,
     required this.onMenu,
+    this.move,
   });
 
   static const int columns = 3;
@@ -49,6 +50,10 @@ class SidebarSquares extends StatelessWidget {
   })
   onMenu;
 
+  /// A tab chip dragged onto a square, or onto its site's open tabs, moves
+  /// there (LIR-025); null where tabs do not move.
+  final TabChipMove? move;
+
   bool _isOpen(WebViewModel site) =>
       site.effectiveTabsEnabled &&
       open.isOpen(site.siteId, current: current?.siteId);
@@ -66,16 +71,22 @@ class SidebarSquares extends StatelessWidget {
                 child: c < row.length
                     ? Padding(
                         padding: const EdgeInsets.all(Spacing.xs),
-                        child: _Square(
-                          site: row[c],
-                          on: identical(row[c], current),
-                          opened: _isOpen(row[c]),
-                          onTap: () => onSquare(row[c]),
-                          onMenu: (context, {required position}) =>
-                              onMenu(context, site: row[c], position: position),
-                          onToggle: row[c].effectiveTabsEnabled
-                              ? () => onToggleOpen(row[c])
-                              : null,
+                        child: _landing(
+                          row[c],
+                          child: _Square(
+                            site: row[c],
+                            on: identical(row[c], current),
+                            opened: _isOpen(row[c]),
+                            onTap: () => onSquare(row[c]),
+                            onMenu: (context, {required position}) => onMenu(
+                              context,
+                              site: row[c],
+                              position: position,
+                            ),
+                            onToggle: row[c].effectiveTabsEnabled
+                                ? () => onToggleOpen(row[c])
+                                : null,
+                          ),
                         ),
                       )
                     : const SizedBox.shrink(),
@@ -86,13 +97,17 @@ class SidebarSquares extends StatelessWidget {
       for (var c = 0; c < row.length; c++) {
         if (_isOpen(row[c])) {
           rows.add(
-            _Panel(
-              notch: (c + 0.5) / columns,
-              child: TabChips(
-                site: row[c],
-                isCurrent: identical(row[c], current),
-                actions: actions,
-                stacked: true,
+            _landing(
+              row[c],
+              child: _Panel(
+                notch: (c + 0.5) / columns,
+                child: TabChips(
+                  site: row[c],
+                  isCurrent: identical(row[c], current),
+                  actions: actions,
+                  stacked: true,
+                  move: move,
+                ),
               ),
             ),
           );
@@ -102,6 +117,39 @@ class SidebarSquares extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
       children: rows,
+    );
+  }
+
+  /// [child], [into]'s square or its open tabs, as where a chip of another
+  /// site lands, outlined while one that may move there is over it.
+  Widget _landing(WebViewModel into, {required Widget child}) {
+    final moves = move;
+    if (moves == null) return child;
+    return DragTarget<DraggedTabChip>(
+      onWillAcceptWithDetails: (d) => moves
+          .sites(d.data.site, tabId: d.data.tabId)
+          .any((m) => identical(m, into)),
+      onAcceptWithDetails: (d) =>
+          moves.run(d.data.site, tabId: d.data.tabId, into: into),
+      builder: (context, candidates, _) => Stack(
+        children: [
+          child,
+          if (candidates.isNotEmpty)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.accentIndicator,
+                      width: TabRows.dropLineWidth,
+                    ),
+                    borderRadius: BorderRadius.circular(Radii.lg),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -152,8 +200,10 @@ class _Square extends StatelessWidget {
             customSemanticsActions: {
               CustomSemanticsAction(label: loc.homeMenuTooltip): () {
                 final box = context.findRenderObject()! as RenderBox;
-                onMenu(context,
-                    position: box.localToGlobal(box.size.center(Offset.zero)));
+                onMenu(
+                  context,
+                  position: box.localToGlobal(box.size.center(Offset.zero)),
+                );
               },
             },
             child: Stack(

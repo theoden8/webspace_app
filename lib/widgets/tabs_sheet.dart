@@ -547,9 +547,12 @@ class _TabsSheetState extends State<TabsSheet> {
       final folded = _docked && _foldedSites.contains(s.model.siteId);
       final heading = _heading(label,
           theme: theme, site: s, fold: _docked ? _siteFold(s, loc: loc) : null);
-      out.add(widget.onMoveSite == null
+      final site = widget.onMoveSite == null
           ? heading
-          : _siteDragAndDrop(s, drawn: heading, label: label, theme: theme));
+          : _siteDragAndDrop(s, drawn: heading, label: label, theme: theme);
+      out.add(widget.onMoveTab == null
+          ? site
+          : _siteTabTarget(s, drawn: site, theme: theme));
       if (!folded) out.addAll(_rowsFor(s, loc: loc, theme: theme));
       afterTree = true;
     }
@@ -733,8 +736,9 @@ class _TabsSheetState extends State<TabsSheet> {
     );
   }
 
-  /// A one-tab site's row (TAB-021) as a place a tab of another site may
-  /// land: as that site's last root, as past a tree's last row (LIR-025).
+  /// A site's heading, or a one-tab site's row (TAB-021), as a place a tab
+  /// of another site may land: as that site's last root, as past a tree's
+  /// last row (LIR-025). A folded site shows only its heading.
   Widget _siteTabTarget(TabsSheetSite site,
           {required Widget drawn, required ThemeData theme}) =>
       DragTarget<_DraggedTab>(

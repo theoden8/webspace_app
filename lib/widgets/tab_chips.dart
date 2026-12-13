@@ -16,6 +16,17 @@ typedef TabChipActions = ({
   void Function(WebViewModel site) add,
 });
 
+/// A drag of a tab chip onto another site (LIR-025): the sites the tab may
+/// move to, and the move, as the Tabs sheet's "Move to site..." makes it.
+typedef TabChipMove = ({
+  List<WebViewModel> Function(WebViewModel site, {required TabId tabId}) sites,
+  void Function(WebViewModel site,
+      {required TabId tabId, required WebViewModel into}) run,
+});
+
+/// A tab chip a long press lifted: the site it is in, and its tab.
+typedef DraggedTabChip = ({WebViewModel site, TabId tabId});
+
 /// A site's tabs as a row of chips, in the order they were opened, then a +
 /// that adds one: the site strip's tabs, or stacked one to a line, the
 /// sidebar squares'. Neither can nest, so a tab opened from another carries a
@@ -27,6 +38,7 @@ class TabChips extends StatelessWidget {
     required this.isCurrent,
     required this.actions,
     this.stacked = false,
+    this.move,
   });
 
   final WebViewModel site;
@@ -38,23 +50,46 @@ class TabChips extends StatelessWidget {
   /// One chip to a line, each as wide as the column (the squares' panel).
   final bool stacked;
 
+  /// Where a long press lifts a chip that may move to another site; null
+  /// where no site takes a drop.
+  final TabChipMove? move;
+
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
-    final chips = <Widget>[
-      for (final row in TabLifecycleEngine.treeOrder(site.tabs))
+    Widget chip(TabRow row, {required bool fill, required bool closes}) =>
         TabChip(
           label: row.tab.title?.isNotEmpty == true
               ? row.tab.title!
               : addressOf(row.tab.url, loc: loc),
           active: isCurrent && row.tab.id == site.activeTabId,
           openedFrom: row.depth > 0,
-          fill: stacked,
+          fill: fill,
           onOpen: () => actions.open(site, tabId: row.tab.id),
-          onClose: site.tabs.length < 2
+          onClose: !closes || site.tabs.length < 2
               ? null
               : () => actions.close(site, tabId: row.tab.id),
+        );
+    Widget lifted(TabRow row) {
+      final drawn = chip(row, fill: stacked, closes: true);
+      final moves = move;
+      if (moves == null || moves.sites(site, tabId: row.tab.id).isEmpty) {
+        return drawn;
+      }
+      return LongPressDraggable<DraggedTabChip>(
+        data: (site: site, tabId: row.tab.id),
+        dragAnchorStrategy: pointerDragAnchorStrategy,
+        feedback: Material(
+          type: MaterialType.transparency,
+          child: chip(row, fill: false, closes: false),
         ),
+        childWhenDragging:
+            Opacity(opacity: TabRows.draggingOpacity, child: drawn),
+        child: drawn,
+      );
+    }
+    final chips = <Widget>[
+      for (final row in TabLifecycleEngine.treeOrder(site.tabs)) lifted(row),
       IconButton(
         iconSize: IconSizes.action,
         tooltip: loc.tabsNewTab,

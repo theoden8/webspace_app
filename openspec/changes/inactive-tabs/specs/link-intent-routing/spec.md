@@ -313,9 +313,17 @@ The tab list SHALL offer "Move to site..." on a tab row, listing the sites the t
 
 - Each moved tab SHALL keep the identity it ran as (`hostSiteId ?? A`), re-normalised against C (`TabLifecycleEngine.movedHosts`): a tab A ran itself becomes hosted by A, and a tab hosted by C becomes C's own.
 - Each moved tab SHALL take a fresh id in C, and the history its close took from its file SHALL be written under the key that id makes (LIR-022). The tab that was on screen in A SHALL move without its back stack, since its file holds only what its last capture saved.
-- A drag of the tab onto C's tree in the tab list SHALL make the same move, then place the tab where it was dropped as a drag within C's tree does (TAB-015); a place C no longer holds leaves it C's last root.
+- A drag of the tab onto C's tree in the tab list SHALL make the same move, then place the tab where it was dropped as a drag within C's tree does (TAB-015); a place C no longer holds leaves it C's last root. A drop on C's heading SHALL leave it C's last root, so a folded tree takes one too.
+- In the sidebar's squares, a long press on a tab chip SHALL lift it where the move is offered, and a drop on C's square or on C's open tabs SHALL make the same move, leaving it C's last root. A chip the move is not offered for SHALL NOT lift.
 - When A's tab on screen is in the moved subtree, A's slot SHALL be re-bound as the close re-binds it (TAB-007). The moved tabs SHALL arrive parked; C's active tab SHALL NOT change; a snackbar SHALL offer "Switch".
 - The move SHALL NOT be offered for a site's first tab, on the legacy engine, from or into an archive-tier site, into an incognito site, into a site without tabs, nor where any moved tab would end up hosted by a site that may not host it under LIR-019 (for example an incognito A moving its own tabs, which would make A their host).
+
+#### Scenario: A chip dragged onto another site's square moves there
+
+- **GIVEN** the sidebar shows squares, Docs's tabs open, and Docs holds a second tab B
+- **WHEN** the user long-presses B's chip and drops it on Mail's square
+- **THEN** B is Mail's last root and Docs no longer holds it
+- **AND** Docs's first tab's chip does not lift, so it stays
 
 #### Scenario: A subtree keeps its identities
 
