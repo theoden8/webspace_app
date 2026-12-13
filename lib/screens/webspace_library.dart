@@ -21,6 +21,7 @@ import 'package:webspace/widgets/container_mark.dart';
 import 'package:webspace/widgets/launcher_grid.dart';
 import 'package:webspace/widgets/launcher_row.dart';
 import 'package:webspace/widgets/launcher_slot.dart';
+import 'package:webspace/widgets/library_level.dart';
 import 'package:webspace/widgets/site_grid_tile.dart';
 import 'package:webspace/widgets/site_list_menu.dart';
 import 'package:webspace/widgets/accent_logo.dart';
@@ -46,7 +47,7 @@ final class _FolderPage extends _SiteGridOf {
   final bool reorders;
 
   /// Where the page's sites stand on the way between two layouts.
-  final _Placing placing;
+  final LibraryPlacing placing;
 }
 
 final class _SearchResults extends _SiteGridOf {
@@ -154,8 +155,8 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
 
   /// How the folders lay out their sites, and apart from them how the home
   /// lays out the webspaces (WEBSPACE-015).
-  late final _Layout _folderLayout;
-  late final _Layout _homeLayout;
+  late final LibraryLayoutMotion _folderLayout;
+  late final LibraryLayoutMotion _homeLayout;
 
   /// What an open folder has room for, and how far the home's webspaces
   /// have turned into rows, at their last layout.
@@ -221,12 +222,12 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
     )..addStatusListener(_panelSettled);
     _pull = AnimationController.unbounded(vsync: this);
     bool still() => ReducedMotion.of(context);
-    _folderLayout = _Layout(
+    _folderLayout = LibraryLayoutMotion(
       pref: AppPref.libraryLayout,
       vsync: this,
       still: still,
     );
-    _homeLayout = _Layout(
+    _homeLayout = LibraryLayoutMotion(
       pref: AppPref.libraryWebspaceLayout,
       vsync: this,
       still: still,
@@ -457,7 +458,7 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
                     children: [
                       Expanded(child: _searchField(context)),
                       const SizedBox(width: Spacing.sm),
-                      _LayoutSwitch(layout: _homeLayout),
+                      LibraryLayoutSwitch(layout: _homeLayout),
                     ],
                   ),
                 },
@@ -720,7 +721,7 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
 
   /// A folder's sites as a level, each icon over as many webspace [labels]
   /// as the most any of them has.
-  _Level _folderLevel(BuildContext context, {required int labels}) => _Level(
+  LibraryLevel _folderLevel(BuildContext context, {required int labels}) => LibraryLevel(
     rowExtent: LauncherMorphTile.rowExtentFor(context),
     iconExtent: (column) =>
         SiteGridTile.extentFor(context, width: column, webspaceCount: labels),
@@ -744,7 +745,7 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
     BuildContext context, {
     required Size size,
     required int count,
-    required _Placing placing,
+    required LibraryPlacing placing,
   }) {
     final insets = MediaQuery.paddingOf(context);
     final width = _panelWidth(size);
@@ -957,7 +958,7 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
                     ],
                   ),
                 ),
-                _LayoutSwitch(layout: _folderLayout),
+                LibraryLayoutSwitch(layout: _folderLayout),
                 IconButton(
                   tooltip: loc.homeAddSite,
                   onPressed: () => _startAdding(into: webspace.id),
@@ -1068,7 +1069,7 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
       builder: (context, constraints) {
         final scaler = MediaQuery.textScalerOf(context);
         final width = constraints.maxWidth;
-        final level = _Level(
+        final level = LibraryLevel(
           rowExtent: LauncherMorphTile.rowExtentFor(context),
           iconExtent: (column) => WebspaceGroupTile.extentFor(
             textScaler: scaler,
@@ -1258,7 +1259,7 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
       // Search results are a grid whatever the folders' layout.
       _SearchResults() => (
         false,
-        _Placing.settled(
+        LibraryPlacing.settled(
           LibraryLayout.grid.place(
             count: shown.length,
             room: level.room(width: width, height: 0),
@@ -1444,339 +1445,9 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
   }
 }
 
-/// A level's items [at] of the way [from] one placement [to] another.
 /// The add-site line open, in the webspace it adds into (null: the home's).
 final class _Adding {
   const _Adding({required this.into});
 
   final WebspaceId? into;
-}
-
-final class _Placing {
-  const _Placing({required this.from, required this.to, required this.at});
-
-  const _Placing.settled(LibraryPlacement placement)
-    : from = placement,
-      to = placement,
-      at = 1;
-
-  final LibraryPlacement from;
-  final LibraryPlacement to;
-  final double at;
-
-  /// How far the items have turned into rows.
-  double get list => lerpDouble(_rows(from), _rows(to), at)!;
-
-  /// Whether the items are on their way, their places moving with the layout
-  /// rather than sliding after it.
-  bool get moving => at > 0 && at < 1 && from != to;
-
-  static double _rows(LibraryPlacement placement) => switch (placement.form) {
-    LibraryForm.rows => 1,
-    LibraryForm.icons => 0,
-  };
-}
-
-/// The padding around a level's items laid out one way, and the gaps between
-/// them across and down.
-typedef _Spacing = ({EdgeInsets padding, double across, double down});
-
-/// One level of the library as it lays out (WEBSPACE-015): how tall its rows
-/// are, how tall its icons are in a column so wide, the narrowest column an
-/// icon keeps its whole caption in, the share of its height Automatic fills
-/// ([LibraryStyle.packedFillOf]), and how each is spaced.
-final class _Level {
-  const _Level({
-    required this.rowExtent,
-    required this.iconExtent,
-    required this.iconColumnMin,
-    required this.fill,
-    required this.icons,
-    required this.rows,
-  });
-
-  final double rowExtent;
-  final double Function(double column) iconExtent;
-  final double iconColumnMin;
-  final double fill;
-  final _Spacing icons;
-  final _Spacing rows;
-
-  _Spacing _of(LibraryForm form) => switch (form) {
-    LibraryForm.rows => rows,
-    LibraryForm.icons => icons,
-  };
-
-  double _column(
-    LibraryForm form, {
-    required int columns,
-    required double width,
-  }) {
-    final spacing = _of(form);
-    return (width -
-            spacing.padding.horizontal -
-            spacing.across * (columns - 1)) /
-        columns;
-  }
-
-  /// How many columns at least [min] wide fit [width].
-  int _fitting(LibraryForm form, {required double min, required double width}) {
-    final spacing = _of(form);
-    return ((width - spacing.padding.horizontal + spacing.across) /
-            (min + spacing.across))
-        .floor()
-        .clamp(1, LibraryStyle.maxColumns);
-  }
-
-  double _extent(LibraryPlacement placement, {required double width}) =>
-      switch (placement.form) {
-        LibraryForm.rows => rowExtent,
-        LibraryForm.icons => iconExtent(
-          _column(LibraryForm.icons, columns: placement.columns, width: width),
-        ),
-      };
-
-  /// What the level has room for, [width] wide and [height] tall.
-  LibraryRoom room({required double width, required double height}) {
-    final gridColumns = _fitting(
-      LibraryForm.icons,
-      min: iconColumnMin,
-      width: width,
-    );
-    final rowColumns = _fitting(
-      LibraryForm.rows,
-      min: LibraryStyle.packedRowMinWidth,
-      width: width,
-    );
-    int tall(LibraryForm form, {required double extent}) {
-      final spacing = _of(form);
-      return math.max(
-        0,
-        ((height * fill - spacing.padding.vertical + spacing.down) /
-                (extent + spacing.down))
-            .floor(),
-      );
-    }
-
-    return (
-      gridColumns: gridColumns,
-      rowColumns: rowColumns,
-      mostColumns: [
-        gridColumns,
-        rowColumns,
-        LibraryStyle.packedColumns,
-      ].reduce(math.max),
-      rowsTall: tall(LibraryForm.rows, extent: rowExtent),
-      iconsTall: (columns) => tall(
-        LibraryForm.icons,
-        extent: iconExtent(
-          _column(LibraryForm.icons, columns: columns, width: width),
-        ),
-      ),
-    );
-  }
-
-  /// Each item's place [placing] has it at, across [width].
-  LauncherMorph morph(_Placing placing, {required double width}) =>
-      LauncherMorph(
-        from: _delegate(placing.from, width: width),
-        to: _delegate(placing.to, width: width),
-        at: placing.at,
-      );
-
-  SliverGridDelegateWithFixedCrossAxisCount _delegate(
-    LibraryPlacement placement, {
-    required double width,
-  }) {
-    final spacing = _of(placement.form);
-    return SliverGridDelegateWithFixedCrossAxisCount(
-      crossAxisCount: placement.columns,
-      crossAxisSpacing: spacing.across,
-      mainAxisSpacing: spacing.down,
-      mainAxisExtent: _extent(placement, width: width),
-    );
-  }
-
-  /// The padding around the items, [placing] of the way.
-  EdgeInsets padding(_Placing placing) => EdgeInsets.lerp(
-    _of(placing.from.form).padding,
-    _of(placing.to.form).padding,
-    placing.at,
-  )!;
-
-  /// How tall [count] items are as [placement] has them, padding and all.
-  double height(
-    LibraryPlacement placement, {
-    required int count,
-    required double width,
-  }) {
-    final spacing = _of(placement.form);
-    final lines = (count / placement.columns).ceil();
-    return spacing.padding.vertical +
-        lines * _extent(placement, width: width) +
-        math.max(0, lines - 1) * spacing.down;
-  }
-}
-
-/// How one level of the library lays out its items, following its [pref]
-/// (WEBSPACE-015), and the switch from the layout it had to the one it has,
-/// which moves rather than jumps unless motion is reduced ([still]).
-final class _Layout {
-  _Layout({
-    required this.pref,
-    required TickerProvider vsync,
-    required this.still,
-  }) : _from = LibraryLayout.of(pref.value),
-       _to = LibraryLayout.of(pref.value),
-       _switch = AnimationController(
-         vsync: vsync,
-         duration: Motion.layoutMorph,
-         value: 1,
-       ) {
-    animation = CurvedAnimation(parent: _switch, curve: Motion.layoutCurve);
-    pref.listenable.addListener(_changed);
-  }
-
-  final AppPref<String> pref;
-  final bool Function() still;
-  final AnimationController _switch;
-  late final CurvedAnimation animation;
-  LibraryLayout _from;
-  LibraryLayout _to;
-
-  LibraryLayout get mode => _to;
-
-  /// Where [count] items in [room] stand on the way from where the layout
-  /// this level had puts them to where the one it has does.
-  _Placing placing({required int count, required LibraryRoom room}) => _Placing(
-    from: _from.place(count: count, room: room),
-    to: _to.place(count: count, room: room),
-    at: animation.value,
-  );
-
-  /// Where the switch's thumb is, in segments from the first.
-  double get thumb =>
-      lerpDouble(_from.index, _to.index, animation.value)!;
-
-  void choose(LibraryLayout layout) => unawaited(pref.set(layout.name));
-
-  void _changed() {
-    final next = LibraryLayout.of(pref.value);
-    if (next == _to) return;
-    _from = _to;
-    _to = next;
-    if (still()) {
-      _switch.value = 1;
-    } else {
-      unawaited(_switch.forward(from: 0));
-    }
-  }
-
-  void dispose() {
-    pref.listenable.removeListener(_changed);
-    animation.dispose();
-    _switch.dispose();
-  }
-}
-
-/// A switch between a level of the library's layouts, set app-wide by its
-/// [layout]'s pref; its thumb slides as the level turns.
-class _LayoutSwitch extends StatelessWidget {
-  const _LayoutSwitch({required this.layout});
-
-  final _Layout layout;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final loc = AppLocalizations.of(context);
-    const segment = LibraryStyle.layoutSwitchSegment;
-    return AnimatedBuilder(
-      animation: Listenable.merge([layout.animation, layout.pref.listenable]),
-      builder: (context, _) => ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
-        child: Center(
-          widthFactor: 1,
-          child: Container(
-            padding: const EdgeInsets.all(LibraryStyle.layoutSwitchInset),
-            decoration: ShapeDecoration(
-              color: LibraryStyle.field(theme.brightness),
-              shape: const StadiumBorder(),
-            ),
-            child: Stack(
-              children: [
-                PositionedDirectional(
-                  start: segment.width * layout.thumb,
-                  top: 0,
-                  width: segment.width,
-                  height: segment.height,
-                  child: DecoratedBox(
-                    decoration: ShapeDecoration(
-                      color: theme.colorScheme.accentIndicator,
-                      shape: const StadiumBorder(),
-                    ),
-                  ),
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final option in LibraryLayout.values)
-                      _segment(
-                        theme,
-                        option: option,
-                        label: switch (option) {
-                          LibraryLayout.auto => loc.libraryAutoView,
-                          LibraryLayout.grid => loc.libraryGridView,
-                          LibraryLayout.list => loc.libraryListView,
-                        },
-                        icon: switch (option) {
-                          LibraryLayout.auto =>
-                            Icons.auto_awesome_mosaic_outlined,
-                          LibraryLayout.grid => Icons.grid_view_rounded,
-                          LibraryLayout.list => Icons.view_agenda_outlined,
-                        },
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _segment(
-    ThemeData theme, {
-    required LibraryLayout option,
-    required String label,
-    required IconData icon,
-  }) {
-    final on = (1 - (layout.thumb - option.index).abs()).clamp(0.0, 1.0);
-    return Tooltip(
-      message: label,
-      child: Semantics(
-        button: true,
-        selected: layout.mode == option,
-        label: label,
-        excludeSemantics: true,
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: () => layout.choose(option),
-          child: SizedBox.fromSize(
-            size: LibraryStyle.layoutSwitchSegment,
-            child: Icon(
-              icon,
-              size: IconSizes.inline,
-              color: Color.lerp(
-                theme.colorScheme.onSurfaceVariant,
-                theme.colorScheme.onPrimary,
-                on,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

@@ -71,6 +71,7 @@ class SiteDrawer extends StatelessWidget {
               accentColor: accentColor,
               webspace: webspace,
               onBackToWebspaces: onBackToWebspaces,
+              picking: picker != null,
               onPick: onPick,
             ),
           ),
@@ -196,12 +197,17 @@ class SiteDrawerHeader extends StatelessWidget {
     required this.accentColor,
     required this.webspace,
     required this.onBackToWebspaces,
+    required this.picking,
     required this.onPick,
   });
 
   final AccentColor accentColor;
   final Webspace? webspace;
   final VoidCallback onBackToWebspaces;
+
+  /// Whether the webspaces stand in for the sites, which a tap on the
+  /// selector puts back.
+  final bool picking;
   final VoidCallback onPick;
 
   @override
@@ -250,7 +256,10 @@ class SiteDrawerHeader extends StatelessWidget {
                           null => Text(loc.homeNoWebspace, style: bold),
                         },
                       ),
-                      const Icon(Icons.arrow_drop_down, size: 20),
+                      Icon(
+                        picking ? Icons.arrow_drop_up : Icons.arrow_drop_down,
+                        size: 20,
+                      ),
                     ],
                   ),
                 ),
