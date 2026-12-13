@@ -106,6 +106,7 @@ case "$command" in
       echo "import 'dart:io';"
       echo "import 'dart:ui';"
       echo
+      echo "import '../../integration_test/helpers/step_ledger.dart';"
       echo "import '../../integration_test/helpers/tier_inputs.dart';"
       for f in "$@"; do
         echo "import '../../$f' as $(basename "$f" .dart);"
@@ -137,6 +138,7 @@ void main() {
         '${_files.keys.join(' ')}');
     exit(64);
   }
+  StepLedger.follow();
   run();
 }
 EOF

@@ -698,6 +698,30 @@ void _definitions() {
       );
     });
 
+    test('reports each call as issued, and as returned, refused or failed '
+        'by what no arm declares', () async {
+      final heard = <(ActivationStep, CallEnd)>[];
+      StepCalls.sink = (step, {required end}) => heard.add((step, end));
+      addTearDown(() => StepCalls.sink = null);
+      await refusing(run: () async {}).run(StepContext(_World()), from: _Place.go);
+      await refusing(run: () async => throw _Refusal())
+          .run(StepContext(_World()), from: _Place.go);
+      await expectLater(
+        refusing(run: () async => throw StateError('lost'))
+            .run(StepContext(_World()), from: _Place.go),
+        throwsA(isA<StateError>()),
+      );
+      const step = ActivationStep.unloadCapReply;
+      expect(heard, [
+        (step, CallEnd.issued),
+        (step, CallEnd.returned),
+        (step, CallEnd.issued),
+        (step, CallEnd.refused),
+        (step, CallEnd.issued),
+        (step, CallEnd.failed),
+      ]);
+    });
+
     test('lets any other failure through to the caller', () {
       final table = refusing(run: () async => throw StateError('lost'));
       expect(

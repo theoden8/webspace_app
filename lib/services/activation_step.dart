@@ -821,6 +821,29 @@ enum ActivationStep {
   String get action => '${name[0].toUpperCase()}${name.substring(1)}';
 }
 
+/// How a platform call a step waits on ended, as [StepCalls.sink] hears it.
+enum CallEnd {
+  issued,
+  returned,
+
+  /// Failed as its step's refused arm declares, which the model takes.
+  refused,
+
+  /// Failed with what no arm of its step declares: the failure goes on to
+  /// the flow's caller and the flow stops where it was, in no state the
+  /// model has.
+  failed,
+}
+
+/// Where the platform calls that steps wait on are reported as they are
+/// issued and as they end. Nothing listens outside a test: the integration
+/// tier listens, so a call the real platform fails in a way no step
+/// declares is found there, and a call still out when a test ends is a
+/// reply that never came.
+abstract final class StepCalls {
+  static void Function(ActivationStep step, {required CallEnd end})? sink;
+}
+
 /// Where the steps are marked. Nothing listens outside a test, which sets
 /// [sink] for one world at a time. A step's site is the engine's own value
 /// for it (a `WebViewModel`), untyped here so this file sits below the model
