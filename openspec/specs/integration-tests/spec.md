@@ -1041,6 +1041,38 @@ Off that tier the file SHALL skip, and the Linux and macOS loops leave it out.
 - **AND** Tab from a button gives a page's webview native focus, Left moves the caret of
   its field and Tab moves to its next field, the button never taking focus back
 
+### Requirement: INTEG-019 — A real platform's failures are ones the model takes
+
+Every integration file run from the bundle
+([`scripts/integration_bundle.sh`](../../../scripts/integration_bundle.sh))
+SHALL follow the platform calls the step tables wait on
+([`integration_test/helpers/step_ledger.dart`](../../../integration_test/helpers/step_ledger.dart)),
+as the runner reports them through `StepCalls.sink`: each issued, then
+returned, refused by its step's refused arm, or failed with what no arm
+declares. The walks and schedules answer every call from a fake, so they
+check only the failures the fakes were written to give; this is where the
+real engine's are seen.
+
+- Each call SHALL print one `step-call` line naming only the platform, the
+  step and how it ended. The lines reach public CI logs, so they SHALL carry
+  no URL, host, site id or title.
+- When the file ends, each step whose call failed with what no arm declares
+  SHALL be printed as `step-call-undeclared`, and each call still out as
+  `step-call-open`, a reply that never came.
+- Neither fails the file yet. An undeclared failure is a gap in the model:
+  the flow stopped mid-step, in no state `activation.tla` has, and the fix
+  is a refused arm on that step with its fake and its handling, never a
+  catch beside the table. Once the runs across Android, Linux and macOS
+  show what these lines find, undeclared failures SHALL fail the file.
+
+#### Scenario: A platform call fails in a way no step declares
+
+- **Given** a bundled integration file whose run reaches a step whose call
+  the real engine fails with an error its step's refused arm does not name
+- **When** the file ends
+- **Then** a `step-call-undeclared` line names the platform and the step,
+  and nothing else of the run
+
 ### Requirement: INTEG-014 — Offline and degraded-network scenarios
 
 `integration_test/offline_connection_test.dart` SHALL drive the offline,
@@ -1233,6 +1265,8 @@ macOS runner exercises the failure assertions for real.
   — INTEG-018: an Android desktop window and its keyboard on the Android desktop emulator,
   run by [`scripts/run_android_desktop_tests.sh`](../../../scripts/run_android_desktop_tests.sh)
   in the `android-tv` job after the TV's
+- [`integration_test/helpers/step_ledger.dart`](../../../integration_test/helpers/step_ledger.dart)
+  — INTEG-019: every bundled file reports the step tables' platform calls
 - [`scripts/run_android_lifecycle_tests.sh`](../../../scripts/run_android_lifecycle_tests.sh)
   — INTEG-011: adb-driven lifecycle tier (warm start, bfcache back,
   activity recreation, white control); INTEG-012: background-refresh

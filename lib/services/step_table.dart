@@ -1595,15 +1595,31 @@ final class StepTable<W, P extends Enum> {
                 return call._run(c);
               },
             );
-            switch (step.refused) {
-              case null:
-                await issued;
-              case final r:
-                refused = await r.refusal._refuses(issued);
-                assert(
-                  !refused || r.when.run(c),
-                  '${step.name} was refused where ${r.when.tla} does not hold',
-                );
+            StepCalls.sink?.call(step.name, end: CallEnd.issued);
+            var answered = false;
+            try {
+              switch (step.refused) {
+                case null:
+                  await issued;
+                case final r:
+                  refused = await r.refusal._refuses(issued);
+              }
+              answered = true;
+            } finally {
+              StepCalls.sink?.call(
+                step.name,
+                end: !answered
+                    ? CallEnd.failed
+                    : refused
+                    ? CallEnd.refused
+                    : CallEnd.returned,
+              );
+            }
+            if (step.refused case final r?) {
+              assert(
+                !refused || r.when.run(c),
+                '${step.name} was refused where ${r.when.tla} does not hold',
+              );
             }
             _assertHolds(
               step,
@@ -1675,7 +1691,17 @@ final class StepTable<W, P extends Enum> {
       '${step.name} waits on no call, or records a field no flow has',
     );
     _enter(step, on: c);
-    await _charged(step.name, run: (_) => call!._run(c));
+    StepCalls.sink?.call(step.name, end: CallEnd.issued);
+    var answered = false;
+    try {
+      await _charged(step.name, run: (_) => call!._run(c));
+      answered = true;
+    } finally {
+      StepCalls.sink?.call(
+        step.name,
+        end: answered ? CallEnd.returned : CallEnd.failed,
+      );
+    }
     assert(
       _charged(step.name, run: (_) => step.enabled?.run(c) ?? true),
       '${step.name} landed where ${step.enabled?.tla} does not hold',
