@@ -8,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
 import 'package:webspace/widgets/site_sidebar.dart';
+import 'package:webspace/widgets/webspace_card.dart';
+import 'package:webspace/widgets/webspace_group_tile.dart';
 import 'package:webspace/widgets/webspace_picker.dart';
 
 import 'helpers/localized.dart';
@@ -88,6 +90,55 @@ void main() {
     await settleRealApp(tester);
     expect(find.byType(WebspacePicker), findsNothing);
     expect(await savedWebspace(), work.id);
+  });
+
+  testWidgets('WEBSPACE-021 the selector, tapped again, goes back to the '
+      'sites', (tester) async {
+    await start(tester);
+    await openWebspace(tester, name: 'Work');
+    await openSiteFromDrawer(tester, name: 'Docs');
+    final selector = inSidebar(find.byTooltip('Choose webspace'));
+    await tester.tap(selector);
+    await settleRealApp(tester);
+    expect(find.byType(WebspacePicker), findsOneWidget);
+    await tester.tap(selector);
+    await settleRealApp(tester);
+    expect(find.byType(WebspacePicker), findsNothing);
+    expect(inSidebar(find.text('Add Site')), findsOneWidget);
+    expect(await savedWebspace(), work.id);
+  });
+
+  testWidgets('WEBSPACE-021 in the library design the webspaces show as the '
+      'library shows them, a folder of site icons each', (tester) async {
+    await start(tester);
+    await openWebspace(tester, name: 'Work');
+    await openSiteFromDrawer(tester, name: 'Docs');
+    await tester.tap(inSidebar(find.byTooltip('Choose webspace')));
+    await settleRealApp(tester);
+    final picker = find.byType(WebspacePicker);
+    expect(
+        find.descendant(of: picker, matching: find.byType(WebspaceGroupTile)),
+        findsNWidgets(4),
+        reason: 'All, Work, Personal, Travel');
+    await tester.tap(find.descendant(
+        of: picker,
+        matching: find.byKey(Key('webspace_pick_${travel.id}'))));
+    await settleRealApp(tester);
+    expect(await savedWebspace(), travel.id);
+  });
+
+  testWidgets('WEBSPACE-021 in the legacy design the webspaces show as its '
+      'webspace list shows them, a card each', (tester) async {
+    await start(tester, prefs: {'legacyDesign': true});
+    await openWebspace(tester, name: 'Work');
+    await openSiteFromDrawer(tester, name: 'Docs');
+    await tester.tap(inSidebar(find.byTooltip('Choose webspace')));
+    await settleRealApp(tester);
+    final picker = find.byType(WebspacePicker);
+    expect(find.descendant(of: picker, matching: find.byType(WebspaceCard)),
+        findsNWidgets(4));
+    expect(find.descendant(of: picker, matching: find.byType(WebspaceGroupTile)),
+        findsNothing);
   });
 
   testWidgets('WEBSPACE-021 a site opened from the list remembers the '

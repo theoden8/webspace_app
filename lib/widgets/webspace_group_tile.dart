@@ -28,8 +28,10 @@ class WebspaceGroupTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onOpen;
 
-  /// The group's menu, at a global position.
-  final ValueChanged<Offset> onMenu;
+  /// The group's menu, at a global position; null where the tile only
+  /// picks its group (the sidebar's webspaces level), so a hold lifts
+  /// nothing and offers no menu.
+  final ValueChanged<Offset>? onMenu;
 
   /// How far the tile has turned into a row: 0 its cluster over its name, 1
   /// its cluster at the start of a row beside its name and site count.
@@ -92,10 +94,7 @@ class WebspaceGroupTile extends StatelessWidget {
     return Semantics(
       label: label,
       selected: selected,
-      child: LauncherLift<WebspaceId>(
-        data: webspace.isAll ? null : webspace.id,
-        onOpen: onOpen,
-        onMenu: onMenu,
+      child: _pressed(
         child: ExcludeSemantics(
           child: LayoutBuilder(
             builder: (context, cell) => LauncherMorphTile(
@@ -155,6 +154,20 @@ class WebspaceGroupTile extends StatelessWidget {
       ),
     );
   }
+
+  Widget _pressed({required Widget child}) => switch (onMenu) {
+    final menu? => LauncherLift<WebspaceId>(
+      data: webspace.isAll ? null : webspace.id,
+      onOpen: onOpen,
+      onMenu: menu,
+      child: child,
+    ),
+    null => InkWell(
+      onTap: onOpen,
+      borderRadius: BorderRadius.circular(LibraryStyle.radius),
+      child: child,
+    ),
+  };
 
   Widget _check(ThemeData theme) => Icon(
     Icons.check_circle,

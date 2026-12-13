@@ -1597,7 +1597,7 @@ class _WebSpacePageState extends State<WebSpacePage>
         current: _sites.current,
         showsTabCount: _tabs.enabledFor,
         onBackToWebspaces: () => unawaited(_toLibrary()),
-        onPick: _openWebspacePicker,
+        onPick: _toggleWebspacePicker,
         picker: _webspacePicker(),
         onOpen: (site) => unawaited(_openSiteFromDrawer(site)),
         onMenu: _showSiteContextMenu,

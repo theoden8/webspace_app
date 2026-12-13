@@ -3,7 +3,7 @@ import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/webspace_model.dart';
 import 'package:webspace/theme/app_theme.dart';
 import 'package:webspace/widgets/accent_logo.dart';
-import 'package:webspace/widgets/webspace_name.dart';
+import 'package:webspace/widgets/webspace_card.dart';
 
 class WebspacesListScreen extends StatelessWidget {
   final List<Webspace> webspaces;
@@ -103,73 +103,33 @@ Widget action(IconData icon, {required String tooltip, required VoidCallback onP
       onPressed: onPressed,
     );
 
-                  final card = Semantics(
+                  final card = WebspaceCard(
                     key: Key(webspace.id),
-                    label: webspace.name,
-                    button: true,
-                    enabled: true,
-                    child: Card(
-                      margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      // The tint goes on the tile: a translucent card colour
-                      // lets the card's own shadow show through it.
-                      clipBehavior: Clip.antiAlias,
-                      elevation: isSelected ? 4 : 1,
-                      child: ListTile(
-                        tileColor: isSelected
-                            ? Theme.of(context)
-                                .colorScheme
-                                .secondary
-                                .withValues(alpha: 0.15)
-                            : null,
-                        leading: Icon(
-                          webspace.glyph?.icon ?? Icons.workspaces,
-                          color: isSelected
-                              ? Theme.of(context).colorScheme.secondary
-                              : null,
-                        ),
-                        title: Text(
-                          webspace.name,
-                          style: TextStyle(
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                    webspace: webspace,
+                    siteCount: siteCount,
+                    selected: isSelected,
+                    onTap: () => onSelectWebspace(webspace),
+                    actions: [
+                      if (!isAll) ...[
+                        action(Icons.edit, tooltip: loc.commonEdit, onPressed: () => onEditWebspace(webspace)),
+                        action(Icons.delete,
+                            tooltip: loc.commonDelete,
+                            onPressed: () => onDeleteWebspace(webspace)),
+                        if (!holdToMove)
+                        ReorderableDragStartListener(
+                          index: index,
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 12),
+                            child: Icon(
+                              Icons.drag_handle,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
                           ),
                         ),
-                        subtitle: Text(loc.webspacesListSiteCount(siteCount)),
-                        onTap: () => onSelectWebspace(webspace),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (!isAll) ...[
-                              action(Icons.edit, tooltip: loc.commonEdit, onPressed: () => onEditWebspace(webspace)),
-                              action(Icons.delete,
-                                  tooltip: loc.commonDelete,
-                                  onPressed: () => onDeleteWebspace(webspace)),
-                              if (!holdToMove)
-                              ReorderableDragStartListener(
-                                index: index,
-                                child: Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 12),
-                                  child: Icon(
-                                    Icons.drag_handle,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                            ],
-                            if (isSelected)
-                              Padding(
-                                padding: EdgeInsetsDirectional.only(start: 4, end: 8),
-                                child: Icon(
-                                  Icons.check_circle,
-                                  color: Theme.of(context).colorScheme.secondary,
-                                  size: 20,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
+                      ],
+                    ],
                   );
                   return holdToMove && !isAll
                       ? ReorderableDelayedDragStartListener(

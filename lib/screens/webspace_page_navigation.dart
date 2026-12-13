@@ -424,7 +424,8 @@ extension _PageNavigation on _WebSpacePageState {
         accentColor: _shell.theme.accentColor,
         webspace: _selectedWebspace,
         onBackToWebspaces: () => unawaited(_toLibrary()),
-        onPick: _openWebspacePicker,
+        picking: _pickingWebspace,
+        onPick: _toggleWebspacePicker,
       ),
       body: _webspacePicker() ?? body,
       view: (
@@ -512,8 +513,9 @@ extension _PageNavigation on _WebSpacePageState {
       .where((ws) => ws.id == _sites.selectedWebspaceId)
       .firstOrNull;
 
-  void _openWebspacePicker() {
-    _pickingWebspace = true;
+  /// The header's selector opens the webspaces, and closes them again.
+  void _toggleWebspacePicker() {
+    _pickingWebspace = !_pickingWebspace;
     _rebuild();
   }
 
@@ -527,13 +529,17 @@ extension _PageNavigation on _WebSpacePageState {
     }
 
     return WebspacePicker(
+      look: _libraryDesign ? PickerLook.library : PickerLook.legacy,
       webspaces: _sites.webspaces,
       current: _selectedWebspace,
-      siteCount: (ws) => WebspaceSelectionEngine.filteredSiteIndices(
-        selectedWebspaceId: ws.id,
-        webspaces: _sites.webspaces,
-        siteCount: _sites.models.length,
-      ).length,
+      sitesOf: (ws) => [
+        for (final i in WebspaceSelectionEngine.filteredSiteIndices(
+          selectedWebspaceId: ws.id,
+          webspaces: _sites.webspaces,
+          siteCount: _sites.models.length,
+        ))
+          _sites.models[i],
+      ],
       onChoose: (ws) {
         back();
         unawaited(_webspaces.pick(ws));

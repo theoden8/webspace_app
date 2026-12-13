@@ -618,9 +618,11 @@ list, saved with the site and carried by a backup, never by a QR share. The
 header of the sidebar and of the drawer, in either design, SHALL show the
 logo, a way back to the webspaces, over a selector with the selected
 webspace's glyph and name; the selector SHALL open the webspaces in place of
-the sites, each with its glyph, name and site count, the current one marked,
-with a way back to the sites, and a pick SHALL switch the list there and
-leave the sidebar or drawer open.
+the sites, drawn as the design's own webspaces screen draws them (the
+library's folders of site icons, or the legacy list's cards), each with its
+glyph, name and site count, the current one marked, with a way back to the
+sites; a second tap on the selector SHALL also go back to the sites, and a
+pick SHALL switch the list there and leave the sidebar or drawer open.
 
 #### Scenario: A notification brings the list to where the site was last opened
 
@@ -646,6 +648,18 @@ leave the sidebar or drawer open.
 **Given** the sidebar shows Work
 **When** the user taps the selector under the logo and picks Personal
 **Then** the sidebar lists Personal's sites and stays open
+
+#### Scenario: The selector, tapped again, closes the webspaces
+
+**Given** the selector has the webspaces open
+**When** the user taps the selector again
+**Then** the sidebar lists the selected webspace's sites again
+
+#### Scenario: The webspaces look as the design's own screen
+
+**Given** the library design
+**When** the user opens the selector
+**Then** each webspace shows as a folder of its site icons, as in the library
 
 ---
 
