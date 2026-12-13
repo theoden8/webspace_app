@@ -188,8 +188,9 @@ class TabsSheet extends StatefulWidget {
   State<TabsSheet> createState() => _TabsSheetState();
 }
 
-/// How a row is set: whether it drags within its tree, whether its tree
-/// keeps a column for collapse chevrons (a flat tree has none), and whether
+/// How a row is set: whether it drags within its tree, whether it keeps a
+/// column for collapse chevrons (a flat tree in the sheet has none; the
+/// sidebar keeps it on every row, so its sites share one edge), and whether
 /// it stands for a site with one tab (TAB-021).
 typedef _RowShape = ({bool draggable, bool gutter, bool asSite});
 
@@ -531,7 +532,7 @@ class _TabsSheetState extends State<TabsSheet> {
                 orElse: () => TabLifecycleEngine.treeOrder(s.model.tabs).first),
             loc: loc,
             theme: theme,
-            shape: (draggable: false, gutter: false, asSite: true));
+            shape: (draggable: false, gutter: _docked, asSite: true));
         final site = widget.onMoveSite == null
             ? row
             : _siteDragAndDrop(s,
@@ -579,11 +580,14 @@ class _TabsSheetState extends State<TabsSheet> {
   Widget _heading(String label,
           {required ThemeData theme, TabsSheetSite? site, Widget? fold}) =>
       Padding(
-        padding: EdgeInsets.fromLTRB(
-            Spacing.sm, _rows.headingTop, Spacing.sm, _rows.headingBottom),
+        padding: EdgeInsets.fromLTRB(fold == null ? Spacing.sm : 0,
+            _rows.headingTop, Spacing.sm, _rows.headingBottom),
         child: Row(
           children: [
-            ?fold,
+            // In the tabs' chevron column, so the site's mark lines up with
+            // its tabs' and with a one-tab site's (TAB-034).
+            if (fold != null)
+              SizedBox(width: TapTargets.compact, child: fold),
             if (site != null) ...[
               ContainerMark(site: site.model),
               const SizedBox(width: Spacing.sm),
@@ -943,7 +947,7 @@ class _TabsSheetState extends State<TabsSheet> {
     final out = <Widget>[];
     final shape = (
       draggable: draggable,
-      gutter: rows.any((r) => r.childCount > 0),
+      gutter: _docked || rows.any((r) => r.childCount > 0),
       asSite: false,
     );
     for (final row in rows) {
@@ -1022,7 +1026,7 @@ class _TabsSheetState extends State<TabsSheet> {
             if (shape.gutter) SizedBox(
               width: TapTargets.compact,
               height: TapTargets.compact,
-              child: row.childCount == 0
+              child: row.childCount == 0 || shape.asSite
                   ? const SizedBox.shrink()
                   : IconButton(
                       padding: EdgeInsets.zero,

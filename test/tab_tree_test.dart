@@ -6,9 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webspace/services/site_tab.dart';
 import 'package:webspace/web_view_model.dart';
+import 'package:webspace/widgets/container_mark.dart';
 import 'package:webspace/widgets/tabs_sheet.dart';
 
 import 'helpers/localized.dart';
+import 'helpers/model_fixture.dart';
 import 'helpers/tab_chain.dart';
 
 Future<void> pumpTree(
@@ -53,6 +55,33 @@ void main() {
     expect(find.textContaining('Docs'), findsWidgets);
     expect(find.textContaining('Mail'), findsWidgets);
     expect(find.text('This site'), findsNothing);
+  });
+
+  testWidgets('the sidebar lines every site up on one edge: a heading, its '
+      'tabs and a one-tab site start their marks at one x, and a site\'s fold '
+      'sits in the tabs\' chevron column', (tester) async {
+    final docs = siteWithChain('Docs',
+        urls: ['https://docs.test/a', 'https://docs.test/b']);
+    final mail = WebViewModel(initUrl: 'https://mail.test', name: 'Mail');
+    final news = WebViewModel(initUrl: 'https://news.test', name: 'News');
+    news.setTabs([
+      ...news.tabs,
+      SiteTab(id: TabId('n2'), url: 'https://news.test/2'),
+    ]);
+    await pumpTree(tester,
+        sites: [listed(docs, current: true), listed(mail), listed(news)]);
+    final found = find.byType(ContainerMark);
+    final marks = {
+      for (var i = 0; i < found.evaluate().length; i++)
+        tester.getTopLeft(found.at(i)).dx,
+    }.toList()
+      ..sort();
+    // Docs' child tab is the one row indented past the rest.
+    expect(marks, hasLength(2),
+        reason: 'headings, top-level tabs and one-tab sites share one edge');
+    expect(tester.getCenter(find.byTooltip("Hide this site's tabs").first).dx,
+        tester.getCenter(find.byTooltip('Hide the tabs opened from this one').first).dx,
+        reason: "a site's fold and its tabs' chevrons are one column");
   });
 
   testWidgets('a site with tabs off is one row that opens it, with no close',
