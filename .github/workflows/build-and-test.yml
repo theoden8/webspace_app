@@ -1667,7 +1667,8 @@ jobs:
       # The framing lane runs the fastlane Gemfile.lock pins, through bundler:
       # a bare `fastlane` is whichever gem the image left in Homebrew Ruby's
       # bin, which ignores the lock. The capture lane stays outside the
-      # bundle, where Flutter's pod install finds CocoaPods.
+      # bundle, where Flutter's pod install finds CocoaPods. Frozen, so the
+      # install does not write this runner's Ruby into Gemfile.lock.
       - name: Install ImageMagick and Fastlane
         run: |
           brew update --quiet
@@ -1675,7 +1676,7 @@ jobs:
           brew link --force imagemagick-full
           brew link --force fastlane
           magick -version | head -n 1
-          bundle install
+          BUNDLE_FROZEN=true bundle install
           bundle exec fastlane --version
 
       - name: Boot the simulator
