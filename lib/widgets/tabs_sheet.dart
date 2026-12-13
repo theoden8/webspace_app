@@ -190,7 +190,8 @@ class TabsSheet extends StatefulWidget {
 
 /// How a row is set: whether it drags within its tree, whether it keeps a
 /// column for collapse chevrons (a flat tree in the sheet has none; the
-/// sidebar keeps it on every row, so its sites share one edge), and whether
+/// sidebar keeps it on every tab, so its tabs share one edge past their
+/// site's name), and whether
 /// it stands for a site with one tab (TAB-021).
 typedef _RowShape = ({bool draggable, bool gutter, bool asSite});
 
@@ -532,7 +533,7 @@ class _TabsSheetState extends State<TabsSheet> {
                 orElse: () => TabLifecycleEngine.treeOrder(s.model.tabs).first),
             loc: loc,
             theme: theme,
-            shape: (draggable: false, gutter: _docked, asSite: true));
+            shape: (draggable: false, gutter: false, asSite: true));
         final site = widget.onMoveSite == null
             ? row
             : _siteDragAndDrop(s,
@@ -563,9 +564,9 @@ class _TabsSheetState extends State<TabsSheet> {
   /// A heading over a site's rows, marked with the site's own container when
   /// it heads that site's tree.
   /// The sidebar's control that folds [site] to its heading and back.
-  /// The sidebar's heading folds its site's tabs at a tap: no arrow of its
-  /// own, so the site's mark keeps the tabs' chevron column as its inset and
-  /// lines up with its tabs' and with a one-tab site's (TAB-034).
+  /// The sidebar's heading folds its site's tabs at a tap. It has no arrow,
+  /// so it starts at the edge, as a one-tab site does, and its tabs sit past
+  /// their arrow column under it (TAB-034).
   ({bool folded, VoidCallback toggle}) _siteFold(TabsSheetSite site) {
     final id = site.model.siteId;
     return (
@@ -612,7 +613,7 @@ class _TabsSheetState extends State<TabsSheet> {
       child: InkWell(
         onTap: fold.toggle,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(TapTargets.compact, _rows.headingTop,
+          padding: EdgeInsets.fromLTRB(Spacing.sm, _rows.headingTop,
               Spacing.sm, _rows.headingBottom),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: TapTargets.compact),

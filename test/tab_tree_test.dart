@@ -57,8 +57,9 @@ void main() {
     expect(find.text('This site'), findsNothing);
   });
 
-  testWidgets('the sidebar lines every site up on one edge: a heading, its '
-      'tabs and a one-tab site start their marks at one x', (tester) async {
+  testWidgets('the sidebar starts a site\'s name, a heading or a one-tab '
+      'site, left of the tabs, which have the arrow column (TAB-034)',
+      (tester) async {
     final docs = siteWithChain('Docs',
         urls: ['https://docs.test/a', 'https://docs.test/b']);
     final mail = WebViewModel(initUrl: 'https://mail.test', name: 'Mail');
@@ -69,15 +70,29 @@ void main() {
     ]);
     await pumpTree(tester,
         sites: [listed(docs, current: true), listed(mail), listed(news)]);
-    final found = find.byType(ContainerMark);
-    final marks = {
-      for (var i = 0; i < found.evaluate().length; i++)
-        tester.getTopLeft(found.at(i)).dx,
-    }.toList()
-      ..sort();
-    // Docs' child tab is the one row indented past the rest.
-    expect(marks, hasLength(2),
-        reason: 'headings, top-level tabs and one-tab sites share one edge');
+    double markBeside(Finder text) => tester
+        .getTopLeft(find
+            .descendant(
+                of: find.ancestor(of: text, matching: find.byType(Row)).first,
+                matching: find.byType(ContainerMark))
+            .first)
+        .dx;
+    final docsName = markBeside(find.textContaining('Docs \u00b7'));
+    final newsName = markBeside(find.textContaining('News \u00b7'));
+    final mailName = markBeside(find.text('Mail'));
+    final docsTab = markBeside(find.text('https://docs.test/a'));
+    final newsTab = markBeside(find.text('https://news.test/2'));
+    final child = markBeside(find.text('https://docs.test/b'));
+    expect({docsName, newsName, mailName}, hasLength(1),
+        reason: 'every site\'s name starts at one edge');
+    expect(docsTab, newsTab, reason: 'top-level tabs share one edge');
+    final arrow = tester
+        .getCenter(find.byTooltip('Hide the tabs opened from this one'))
+        .dx;
+    expect(docsName < arrow && arrow < docsTab, isTrue,
+        reason: 'a tab\'s arrow sits between its site\'s name and the tab: '
+            '$docsName, $arrow, $docsTab');
+    expect(child, greaterThan(docsTab));
   });
 
   testWidgets('a site with tabs off is one row that opens it, with no close',
