@@ -720,4 +720,51 @@ void main() {
     expect(inSidebar(find.byTooltip('Choose webspace')), findsOneWidget);
     expect(inSidebar(find.text('Add Site')), findsOneWidget);
   });
+
+  group('LIR-025 the squares: a tab chip dragged onto another site', () {
+    Future<void> dragChip(WidgetTester tester,
+        {required String chip, required Finder onto}) async {
+      final from = tester.getCenter(find.descendant(
+          of: docked(SidebarSquares), matching: find.text(chip)));
+      final to = tester.getCenter(onto);
+      final gesture = await tester.startGesture(from);
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      for (var i = 1; i <= 10; i++) {
+        await gesture.moveTo(Offset.lerp(from, to, i / 10)!);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await settleRealApp(tester);
+    }
+
+    Finder square(String name) => find.descendant(
+        of: docked(SidebarSquares), matching: find.text(name));
+
+    testWidgets('onto its square moves the tab there as its last root',
+        (tester) async {
+      await start(tester);
+      await dragChip(tester, chip: 'Budget 2027', onto: square('Mail'));
+      expect(appSite('Docs').tabs.map((t) => t.title), ['Q3 plan']);
+      expect(appSite('Mail').tabs.map((t) => t.title),
+          ['Inbox', 'Re: Q3 plan', 'Budget 2027']);
+      expect(appSite('Mail').tabs.last.parentId, isNull);
+      expect(find.text('Moved to Mail'), findsOneWidget);
+    });
+
+    testWidgets('a site\'s first tab, which never moves, stays', (tester) async {
+      await start(tester);
+      await dragChip(tester, chip: 'Q3 plan', onto: square('Mail'));
+      expect(appSite('Docs').tabs.map((t) => t.title),
+          ['Q3 plan', 'Budget 2027']);
+      expect(appSite('Mail').tabs, hasLength(2));
+    });
+
+    testWidgets('onto its own site moves nothing', (tester) async {
+      await start(tester);
+      await dragChip(tester, chip: 'Budget 2027', onto: square('Docs'));
+      expect(appSite('Docs').tabs.map((t) => t.title),
+          ['Q3 plan', 'Budget 2027']);
+      expect(appSite('Mail').tabs, hasLength(2));
+    });
+  });
 }

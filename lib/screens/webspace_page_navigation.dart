@@ -407,6 +407,13 @@ extension _PageNavigation on _WebSpacePageState {
             add: actions.add,
           ),
           onMenu: _showSiteContextMenu,
+          move: _kioskLocked ? null : (
+            sites: _tabs.moveDestinations,
+            run: (site, {required tabId, required into}) => unawaited(
+                _moveTabToSite(site,
+                        tabId: tabId, into: into, drop: const TabDrop.toEnd())
+                    .then((_) => _rebuild())),
+          ),
         ),
       SidebarStyle.tree => _sidebarTree(floating: floating, picked: picked),
     };

@@ -645,10 +645,11 @@ pure engine operation `TabLifecycleEngine.drop(tabs, tabId, drop)`:
 While a drag is over a row the sheet SHALL show where the tab would land: a
 line at the landing depth for a sibling or first child, an outline for a last
 child. A drop on the dragged tab or inside its own subtree SHALL be refused
-and change nothing. A drop on another site's row, past its last row, or on a
-one-tab site's row (TAB-021) SHALL move the tab and its subtree there as
+and change nothing. A drop on another site's row, past its last row, on its
+heading, or on a one-tab site's row (TAB-021) SHALL move the tab and its subtree there as
 "Move to site..." does (LIR-025), where LIR-025 offers that site, and then
-place it as a drop in that tree would (a one-tab site's row: its last root);
+place it as a drop in that tree would (a heading or a one-tab site's row:
+its last root);
 where LIR-025 does not offer the site, the drop SHALL be refused and change
 nothing. A drop into a collapsed row SHALL expand it so the moved tab stays
 in view. Holding a drag near the list's top or bottom edge SHALL scroll it.
