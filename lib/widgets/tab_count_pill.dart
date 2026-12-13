@@ -52,26 +52,34 @@ class TabCountButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return IconButton(
       tooltip: AppLocalizations.of(context).tabsTooltip,
       onPressed: onPressed,
-      icon: Container(
-        width: IconSizes.floating,
-        height: IconSizes.floating,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          border: Border.all(color: theme.colorScheme.onSurface, width: 2),
-          borderRadius: BorderRadius.circular(Radii.md),
-        ),
-        child: Text(
-          _label(count),
-          style: theme.textTheme.labelSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: theme.colorScheme.onSurface,
-            fontSize: count > 99 ? 8 : null,
-          ),
-        ),
+      icon: Builder(
+        builder: (context) {
+          // The ink of the bar it sits on, as an icon beside it takes (PWA-002).
+          final ink = IconTheme.of(context).color;
+          return Container(
+            width: IconSizes.floating,
+            height: IconSizes.floating,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: ink ?? Theme.of(context).colorScheme.onSurface,
+                width: 2,
+              ),
+              borderRadius: BorderRadius.circular(Radii.md),
+            ),
+            child: Text(
+              _label(count),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: ink,
+                fontSize: count > 99 ? 8 : null,
+              ),
+            ),
+          );
+        },
       ),
     );
   }

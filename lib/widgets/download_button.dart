@@ -3,6 +3,7 @@ import 'package:webspace/theme/accent_theme.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/services/download_manager.dart';
 import 'package:webspace/settings/byte_size.dart';
+import 'package:webspace/widgets/bar_opener.dart';
 
 /// AppBar action that surfaces active downloads. Renders nothing when the
 /// queue is empty. While any task is downloading, shows a spinning progress
@@ -12,7 +13,9 @@ class DownloadButton extends StatelessWidget {
   const DownloadButton({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BarOpener(builder: _button);
+
+  Widget _button(Color? iconColor) {
     return ListenableBuilder(
       listenable: DownloadsService.instance,
       builder: (context, _) {
@@ -23,7 +26,6 @@ class DownloadButton extends StatelessWidget {
         final active = tasks.where((t) => t.isActive).toList();
         final aggregate = DownloadAggregateProgress.from(tasks);
 
-        final iconColor = IconTheme.of(context).color;
         // Tooltip reports bytes-received even when the ring is
         // indeterminate so the user can tell progress is happening when
         // the server didn't send Content-Length.
@@ -108,7 +110,9 @@ class _DownloadsSheet extends StatelessWidget {
   const _DownloadsSheet();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BarOpener(builder: _button);
+
+  Widget _button(Color? iconColor) {
     return ListenableBuilder(
       listenable: DownloadsService.instance,
       builder: (context, _) {

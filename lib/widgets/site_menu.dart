@@ -12,6 +12,7 @@ import 'package:webspace/services/web_extension_library.dart';
 import 'package:webspace/services/web_extension_native.dart';
 import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/theme/design_tokens.dart';
+import 'package:webspace/widgets/bar_opener.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/widgets/shortcut_label.dart';
 
@@ -108,19 +109,22 @@ class SiteMenuButton extends StatelessWidget {
   final ValueChanged<SiteMenuAction> onSelected;
 
   @override
-  Widget build(BuildContext context) => switch (placement) {
-        SiteMenuPlacement.appBar => PopupMenuButton<SiteMenuAction>(
-            itemBuilder: _items,
-            onSelected: onSelected,
-          ),
-        SiteMenuPlacement.tabStrip => PopupMenuButton<SiteMenuAction>(
-            icon: Icon(Icons.more_vert, size: 20),
-            padding: EdgeInsets.zero,
-            tooltip: AppLocalizations.of(context).homeMenuTooltip,
-            itemBuilder: _items,
-            onSelected: onSelected,
-          ),
-      };
+  Widget build(BuildContext context) => BarOpener(
+        builder: (barInk) => switch (placement) {
+          SiteMenuPlacement.appBar => PopupMenuButton<SiteMenuAction>(
+              iconColor: barInk,
+              itemBuilder: _items,
+              onSelected: onSelected,
+            ),
+          SiteMenuPlacement.tabStrip => PopupMenuButton<SiteMenuAction>(
+              icon: Icon(Icons.more_vert, size: 20, color: barInk),
+              padding: EdgeInsets.zero,
+              tooltip: AppLocalizations.of(context).homeMenuTooltip,
+              itemBuilder: _items,
+              onSelected: onSelected,
+            ),
+        },
+      );
 
   List<PopupMenuEntry<SiteMenuAction>> _items(BuildContext menuContext) {
     final loc = AppLocalizations.of(menuContext);
