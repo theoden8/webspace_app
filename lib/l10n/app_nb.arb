@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Lar hvert nettsted velge på Nettverk-skjermen sin hvilket nettverksgrensesnitt trafikken går ut gjennom, for eksempel tunnelen til ett av flere VPN. Et nettsted med grensesnittet nede laster ingenting i stedet for å bruke en annen tilkobling.",
   "appSettingsExperimentalWebKitBlockReports": "WebKits blokkeringstall",
   "appSettingsExperimentalWebKitBlockReportsHint": "Teller hver forespørsel som WebKits filterlister blokkerer, slik WebKit rapporterer den, også de siden aldri ser, som bilder fra stilark og beacons. Den bruker et WebKit-grensesnitt som Apple ikke publiserer, så den tilbys bare utenfor App Store. Trer i kraft neste gang appen starter.",
+  "appSettingsExperimentalSidebarOneRow": "Sidepanelets topp på én linje",
+  "appSettingsExperimentalSidebarOneRowHint": "Plasserer logoen, webspace-velgeren og sidepanelets knapper ved siden av hverandre, så nettstedene starter høyere opp.",
   "appSettingsExtensions": "Utvidelser",
   "appSettingsExtensionsNone": "Ingen importert",
   "appSettingsExtensionsCount": "{count, plural, one{{count} utvidelse} other{{count} utvidelser}}",

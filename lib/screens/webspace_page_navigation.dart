@@ -420,7 +420,9 @@ extension _PageNavigation on _WebSpacePageState {
     // The legacy drawer's header and Add Site, in either design (TAB-036).
     return SiteSidebar(
       width: width,
+      top: _sidebarTop,
       header: SiteDrawerHeader(
+        top: _sidebarTop,
         accentColor: _shell.theme.accentColor,
         webspace: _selectedWebspace,
         onBackToWebspaces: () => unawaited(_toLibrary()),
@@ -522,6 +524,14 @@ extension _PageNavigation on _WebSpacePageState {
       .where((ws) => ws.id == _sites.selectedWebspaceId)
       .firstOrNull;
 
+  /// The sidebar's top in one row while its Experimental switch is on
+  /// (DEVTOOLS-011).
+  SidebarTop get _sidebarTop =>
+      ExperimentalFeaturesService.instance
+              .isEnabled(ExperimentalFeature.sidebarOneRow)
+          ? SidebarTop.oneRow
+          : SidebarTop.stacked;
+
   /// The header's selector opens the webspaces, and closes them again.
   void _toggleWebspacePicker() {
     _pickingWebspace = !_pickingWebspace;
@@ -540,6 +550,7 @@ extension _PageNavigation on _WebSpacePageState {
     }
 
     return WebspacePicker(
+      top: _sidebarTop,
       look: _libraryDesign ? PickerLook.library : PickerLook.legacy,
       webspaces: _sites.webspaces,
       current: _selectedWebspace,

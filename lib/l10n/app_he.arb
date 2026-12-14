@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "מאפשר לכל אתר לבחור במסך הרשת שלו את ממשק הרשת שדרכו התעבורה שלו יוצאת, כמו המנהרה של VPN אחד מתוך כמה. אתר שהממשק שלו מושבת לא טוען דבר במקום להשתמש בחיבור אחר.",
   "appSettingsExperimentalWebKitBlockReports": "ספירת החסימות של WebKit",
   "appSettingsExperimentalWebKitBlockReportsHint": "סופר כל בקשה שרשימות הסינון של WebKit חוסמות, כפי ש-WebKit מדווח עליה, כולל בקשות שהדף לעולם אינו רואה, כמו תמונות מגיליונות סגנון ומשואות. משתמש בממשק של WebKit ש-Apple אינה מפרסמת, ולכן מוצע רק מחוץ ל-App Store. נכנס לתוקף בהפעלה הבאה של האפליקציה.",
+  "appSettingsExperimentalSidebarOneRow": "כותרת סרגל הצד בשורה אחת",
+  "appSettingsExperimentalSidebarOneRowHint": "מציב את הסמל, את בורר מרחב הרשת ואת לחצני סרגל הצד זה לצד זה, כך שהאתרים מתחילים גבוה יותר.",
   "appSettingsExtensions": "תוספים",
   "appSettingsExtensionsNone": "אף תוסף לא יובא",
   "appSettingsExtensionsCount": "{count, plural, one{{count} תוסף} two{{count} תוספים} other{{count} תוספים}}",

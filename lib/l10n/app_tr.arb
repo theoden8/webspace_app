@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Her sitenin Ağ ekranında trafiğinin çıktığı ağ arayüzünü, örneğin birkaç VPN'den birinin tünelini seçmesine izin verir. Arayüzü kapalı olan bir site başka bir bağlantı kullanmak yerine hiçbir şey yüklemez.",
   "appSettingsExperimentalWebKitBlockReports": "WebKit engelleme sayıları",
   "appSettingsExperimentalWebKitBlockReportsHint": "WebKit'in filtre listelerinin engellediği her isteği WebKit'in bildirdiği şekilde sayar; sayfanın hiç görmediği, stil sayfası görselleri ve işaretçiler gibi istekler de buna dahildir. Apple'ın yayımlamadığı bir WebKit arayüzünü kullandığından yalnızca App Store dışında sunulur. Uygulama bir sonraki başlatıldığında geçerli olur.",
+  "appSettingsExperimentalSidebarOneRow": "Kenar çubuğu başlığı tek satırda",
+  "appSettingsExperimentalSidebarOneRowHint": "Logoyu, webspace seçiciyi ve kenar çubuğunun düğmelerini yan yana koyar, böylece siteler daha yukarıdan başlar.",
   "appSettingsExtensions": "Uzantılar",
   "appSettingsExtensionsNone": "İçe aktarılan yok",
   "appSettingsExtensionsCount": "{count, plural, one{{count} uzantı} other{{count} uzantı}}",

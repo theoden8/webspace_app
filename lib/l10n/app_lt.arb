@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Leidžia kiekvienai svetainei savo ekrane Tinklas pasirinkti tinklo sąsają, per kurią išeina jos srautas, pavyzdžiui, vieno iš kelių VPN tunelį. Svetainė, kurios sąsaja neveikia, nieko neįkelia, užuot naudojusi kitą ryšį.",
   "appSettingsExperimentalWebKitBlockReports": "WebKit blokavimų skaičiai",
   "appSettingsExperimentalWebKitBlockReportsHint": "Skaičiuoja kiekvieną užklausą, kurią WebKit filtrų sąrašai užblokuoja, taip, kaip WebKit apie ją praneša, įskaitant tas, kurių puslapis niekada nemato, pavyzdžiui, stilių lapų paveikslėlius ir švyturius. Naudoja WebKit sąsają, kurios Apple neskelbia, todėl siūloma tik ne App Store versijoje. Įsigalioja kitą kartą paleidus programą.",
+  "appSettingsExperimentalSidebarOneRow": "Šoninio skydelio antraštė vienoje eilutėje",
+  "appSettingsExperimentalSidebarOneRowHint": "Logotipą, webspace pasirinkiklį ir šoninio skydelio mygtukus išdėsto greta, todėl svetainės prasideda aukščiau.",
   "appSettingsExtensions": "Plėtiniai",
   "appSettingsExtensionsNone": "Neimportuota nė vieno",
   "appSettingsExtensionsCount": "{count, plural, one{{count} plėtinys} few{{count} plėtiniai} many{{count} plėtinio} other{{count} plėtinių}}",

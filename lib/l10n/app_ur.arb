@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "ہر سائٹ کو اپنی نیٹ ورک اسکرین پر وہ نیٹ ورک انٹرفیس چننے دیتا ہے جس سے اس کا ٹریفک باہر جاتا ہے، جیسے کئی میں سے ایک VPN کی سرنگ۔ جس سائٹ کا انٹرفیس بند ہو وہ دوسرا کنکشن استعمال کرنے کے بجائے کچھ بھی لوڈ نہیں کرتی۔",
   "appSettingsExperimentalWebKitBlockReports": "WebKit کی بلاک گنتی",
   "appSettingsExperimentalWebKitBlockReportsHint": "WebKit کی فلٹر فہرستیں جو بھی درخواست بلاک کرتی ہیں، اسے WebKit کی رپورٹ کے مطابق گنتا ہے، ان سمیت جنہیں صفحہ کبھی نہیں دیکھتا، جیسے اسٹائل شیٹ کی تصاویر اور بیکنز۔ یہ WebKit کا ایسا انٹرفیس استعمال کرتا ہے جسے Apple شائع نہیں کرتا، اس لیے یہ صرف App Store کے باہر پیش کیا جاتا ہے۔ ایپ کے اگلی بار شروع ہونے پر نافذ ہوتا ہے۔",
+  "appSettingsExperimentalSidebarOneRow": "سائیڈبار کا ہیڈر ایک قطار میں",
+  "appSettingsExperimentalSidebarOneRowHint": "لوگو، ویب اسپیس منتخب کنندہ اور سائیڈبار کے بٹنوں کو ساتھ ساتھ رکھتا ہے، تاکہ سائٹس اوپر سے شروع ہوں۔",
   "appSettingsExtensions": "ایکسٹینشنز",
   "appSettingsExtensionsNone": "کوئی درآمد نہیں ہوئی",
   "appSettingsExtensionsCount": "{count, plural, one{{count} ایکسٹینشن} other{{count} ایکسٹینشنز}}",

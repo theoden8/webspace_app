@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Сайт бүрд Сүлжээ дэлгэц дээрээ урсгал нь гарах сүлжээний интерфейсийг, жишээ нь хэд хэдэн VPN-ийн нэгнийх нь хонгилыг сонгох боломж олгоно. Интерфейс нь унтарсан сайт өөр холболт ашиглахын оронд юу ч ачаалахгүй.",
   "appSettingsExperimentalWebKitBlockReports": "WebKit-ийн хаалтын тоо",
   "appSettingsExperimentalWebKitBlockReportsHint": "WebKit-ийн шүүлтүүрийн жагсаалтын хаасан хүсэлт бүрийг WebKit-ийн мэдээлснээр тоолно, хуудас огт хардаггүй, жишээ нь загварын хуудасны зураг, дохиоллын хүсэлтийг ч оруулна. Apple-ийн нийтэлдэггүй WebKit-ийн интерфейс ашигладаг тул зөвхөн App Store-оос гадуур санал болгоно. Аппыг дараагийн удаа эхлүүлэхэд хүчин төгөлдөр болно.",
+  "appSettingsExperimentalSidebarOneRow": "Хажуугийн самбарын толгойг нэг мөрөнд",
+  "appSettingsExperimentalSidebarOneRowHint": "Лого, вэб орон зай сонгогч болон хажуугийн самбарын товчнуудыг зэрэгцүүлж байрлуулснаар сайтууд илүү дээрээс эхэлнэ.",
   "appSettingsExtensions": "Өргөтгөлүүд",
   "appSettingsExtensionsNone": "Импортлосон зүйл байхгүй",
   "appSettingsExtensionsCount": "{count, plural, one{{count} өргөтгөл} other{{count} өргөтгөл}}",

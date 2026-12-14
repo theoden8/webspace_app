@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webspace/settings/navigation_choices.dart';
 import 'package:webspace/widgets/sidebar_rail.dart';
+import 'package:webspace/widgets/sidebar_top.dart';
 import 'package:webspace/widgets/site_sidebar.dart';
 
 import 'helpers/localized.dart';
@@ -17,6 +18,7 @@ void main() {
             height: 400,
             child: SiteSidebar(
               width: width,
+              top: SidebarTop.stacked,
               header: const SizedBox(width: 72, height: 72, child: Text('Dev')),
               body: const SizedBox.shrink(),
               view: (style: SidebarStyle.squares, onChanged: (_) {}),
@@ -48,6 +50,7 @@ void main() {
               height: 400,
               child: SiteSidebar(
                 width: 260,
+                top: SidebarTop.stacked,
                 header: const Text('Dev'),
                 body: const SizedBox.shrink(),
                 view: (style: style, onChanged: picked.add),
@@ -71,6 +74,7 @@ void main() {
         height: 400,
         child: SiteSidebar(
           width: 260,
+          top: SidebarTop.stacked,
           header: const Text('Dev'),
           body: const SizedBox.shrink(),
           view: (style: SidebarStyle.squares, onChanged: (_) {}),

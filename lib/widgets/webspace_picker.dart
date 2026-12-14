@@ -8,6 +8,7 @@ import 'package:webspace/webspace_model.dart';
 import 'package:webspace/widgets/drawer_grid.dart';
 import 'package:webspace/widgets/launcher_row.dart';
 import 'package:webspace/widgets/library_level.dart';
+import 'package:webspace/widgets/sidebar_top.dart';
 import 'package:webspace/widgets/webspace_group_tile.dart';
 import 'package:webspace/widgets/webspace_name.dart';
 
@@ -28,6 +29,7 @@ enum PickerLook {
 class WebspacePicker extends StatefulWidget {
   const WebspacePicker({
     super.key,
+    required this.top,
     required this.look,
     required this.webspaces,
     required this.current,
@@ -36,6 +38,9 @@ class WebspacePicker extends StatefulWidget {
     required this.onBack,
   });
 
+  /// In one row the header above already names the webspace, so the way
+  /// back names where it leads, the webspaces, instead.
+  final SidebarTop top;
   final PickerLook look;
   final List<Webspace> webspaces;
   final Webspace? current;
@@ -85,9 +90,11 @@ class _WebspacePickerState extends State<WebspacePicker>
                 context,
               ).backButtonTooltip,
             ),
-            title: switch (widget.current) {
-              final ws? => WebspaceName(ws, style: bold),
-              null => Text(loc.homeNoWebspace, style: bold),
+            title: switch ((widget.top, widget.current)) {
+              (SidebarTop.oneRow, _) => Text(loc.libraryWebspaces, style: bold),
+              (SidebarTop.stacked, final ws?) => WebspaceName(ws, style: bold),
+              (SidebarTop.stacked, null) =>
+                Text(loc.homeNoWebspace, style: bold),
             },
             trailing: switch (widget.look) {
               PickerLook.library => LibraryLayoutSwitch(layout: _layout),

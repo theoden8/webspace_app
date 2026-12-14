@@ -5,6 +5,7 @@ import 'package:webspace/services/site_tab.dart';
 import 'package:webspace/services/tab_lifecycle_engine.dart';
 import 'package:webspace/services/connectivity_service.dart';
 import 'package:webspace/services/container_native.dart';
+import 'package:webspace/services/experimental_features_service.dart';
 import 'package:webspace/services/media_grant_engine.dart' show OriginMemory;
 import 'package:webspace/settings/site_ids.dart';
 
@@ -114,6 +115,7 @@ import 'package:webspace/widgets/tab_chips.dart';
 import 'package:webspace/widgets/sidebar_squares.dart';
 import 'package:webspace/widgets/sidebar_rail.dart';
 import 'package:webspace/widgets/picker_switch.dart';
+import 'package:webspace/widgets/sidebar_top.dart';
 import 'package:webspace/widgets/site_sidebar.dart';
 import 'package:webspace/widgets/site_navigation_frame.dart';
 import 'package:webspace/controllers/sidebar_controller.dart';
@@ -1592,6 +1594,7 @@ class _WebSpacePageState extends State<WebSpacePage>
       appBar: _appBar == _AppBarAt.scaffold ? _buildAppBar() : null,
       // KIOSK-002: a locked shell exposes neither navigation surface.
       drawer: _kioskLocked || _libraryDesign || _sidebarChosen ? null : SiteDrawer(
+        top: _sidebarTop,
         pickerMove: _pickerMove,
         accentColor: _shell.theme.accentColor,
         webspace: _selectedWebspace,

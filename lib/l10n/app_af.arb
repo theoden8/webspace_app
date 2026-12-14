@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Laat elke werf op sy Netwerk-skerm die netwerkkoppelvlak kies waardeur sy verkeer vertrek, soos een VPN se tonnel onder verskeie. 'n Werf waarvan die koppelvlak af is, laai niks in plaas daarvan om 'n ander verbinding te gebruik nie.",
   "appSettingsExperimentalWebKitBlockReports": "WebKit se blokkeertellings",
   "appSettingsExperimentalWebKitBlockReportsHint": "Tel elke versoek wat WebKit se filterlyste blokkeer soos WebKit dit rapporteer, ook dié wat die bladsy nooit sien nie, soos stylbladbeelde en bakens. Dit gebruik 'n WebKit-koppelvlak wat Apple nie publiseer nie, dus word dit net buite die App Store aangebied. Tree in werking die volgende keer dat die toepassing begin.",
+  "appSettingsExperimentalSidebarOneRow": "Sybalkopskrif in een ry",
+  "appSettingsExperimentalSidebarOneRowHint": "Plaas die logo, die webspace-kieser en die sybalk se knoppies langs mekaar, sodat die werwe hoër begin.",
   "appSettingsExtensions": "Uitbreidings",
   "appSettingsExtensionsNone": "Geen ingevoer nie",
   "appSettingsExtensionsCount": "{count, plural, one{{count} uitbreiding} other{{count} uitbreidings}}",

@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "प्रत्येक साइटला तिच्या नेटवर्क स्क्रीनवर तो नेटवर्क इंटरफेस निवडू देतो ज्यातून तिचा ट्रॅफिक बाहेर जातो, जसे अनेकांपैकी एका VPN चा बोगदा. ज्या साइटचा इंटरफेस बंद आहे ती दुसरे कनेक्शन वापरण्याऐवजी काहीही लोड करत नाही.",
   "appSettingsExperimentalWebKitBlockReports": "WebKit ची ब्लॉक मोजणी",
   "appSettingsExperimentalWebKitBlockReportsHint": "WebKit च्या फिल्टर याद्या जी प्रत्येक विनंती ब्लॉक करतात ती WebKit च्या अहवालाप्रमाणे मोजते, पृष्ठाला कधीही न दिसणाऱ्याही, जसे स्टाइलशीटमधील प्रतिमा आणि बीकन. हे Apple प्रकाशित न करणारा WebKit इंटरफेस वापरते, त्यामुळे ते फक्त App Store च्या बाहेर उपलब्ध आहे. अॅप पुढच्या वेळी सुरू झाल्यावर लागू होते.",
+  "appSettingsExperimentalSidebarOneRow": "साइडबारचे शीर्षक एका ओळीत",
+  "appSettingsExperimentalSidebarOneRowHint": "लोगो, वेबस्पेस निवडक आणि साइडबारची बटणे शेजारी-शेजारी ठेवते, त्यामुळे साइट्स अधिक वरून सुरू होतात.",
   "appSettingsExtensions": "विस्तार",
   "appSettingsExtensionsNone": "काहीही आयात केलेले नाही",
   "appSettingsExtensionsCount": "{count, plural, one{{count} विस्तार} other{{count} विस्तार}}",

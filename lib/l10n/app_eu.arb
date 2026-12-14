@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Gune bakoitzari bere Sarea pantailan bere trafikoa irteten den sare-interfazea aukeratzen uzten dio, adibidez hainbat VPNren arteko baten tunela. Interfazea erorita duen guneak ez du ezer kargatzen beste konexio bat erabili beharrean.",
   "appSettingsExperimentalWebKitBlockReports": "WebKit-en blokeo-zenbaketak",
   "appSettingsExperimentalWebKitBlockReportsHint": "WebKit-en iragazki-zerrendek blokeatzen duten eskaera bakoitza zenbatzen du WebKit-ek jakinarazten duen moduan, orriak inoiz ikusten ez dituenak barne, hala nola estilo-orrien irudiak eta balizak. Apple-k argitaratzen ez duen WebKit interfaze bat erabiltzen du, beraz App Store-tik kanpo bakarrik eskaintzen da. Aplikazioa hurrengo aldiz abiarazten denean hartuko du eragina.",
+  "appSettingsExperimentalSidebarOneRow": "Alboko barraren goiburua errenkada batean",
+  "appSettingsExperimentalSidebarOneRowHint": "Logotipoa, webspace-hautatzailea eta alboko barraren botoiak elkarren ondoan jartzen ditu, guneak gorago has daitezen.",
   "appSettingsExtensions": "Luzapenak",
   "appSettingsExtensionsNone": "Bat ere ez inportatuta",
   "appSettingsExtensionsCount": "{count, plural, one{{count} luzapen} other{{count} luzapen}}",

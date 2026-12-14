@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Επιτρέπει σε κάθε ιστότοπο να επιλέγει στην οθόνη Δίκτυο τη διεπαφή δικτύου από την οποία φεύγει η κίνησή του, όπως τη σήραγγα ενός από πολλά VPN. Ένας ιστότοπος του οποίου η διεπαφή είναι εκτός λειτουργίας δεν φορτώνει τίποτα αντί να χρησιμοποιήσει άλλη σύνδεση.",
   "appSettingsExperimentalWebKitBlockReports": "Μετρήσεις αποκλεισμών του WebKit",
   "appSettingsExperimentalWebKitBlockReportsHint": "Μετράει κάθε αίτημα που αποκλείουν οι λίστες φίλτρων του WebKit όπως το αναφέρει το WebKit, ακόμη και όσα η σελίδα δεν βλέπει ποτέ, όπως εικόνες φύλλων στυλ και beacons. Χρησιμοποιεί μια διεπαφή του WebKit που η Apple δεν δημοσιεύει, γι' αυτό προσφέρεται μόνο εκτός App Store. Τίθεται σε ισχύ την επόμενη φορά που θα ξεκινήσει η εφαρμογή.",
+  "appSettingsExperimentalSidebarOneRow": "Κεφαλίδα πλευρικής στήλης σε μία γραμμή",
+  "appSettingsExperimentalSidebarOneRowHint": "Τοποθετεί το λογότυπο, την επιλογή webspace και τα κουμπιά της πλευρικής στήλης το ένα δίπλα στο άλλο, ώστε οι ιστότοποι να ξεκινούν ψηλότερα.",
   "appSettingsExtensions": "Επεκτάσεις",
   "appSettingsExtensionsNone": "Δεν έχει εισαχθεί καμία",
   "appSettingsExtensionsCount": "{count, plural, one{{count} επέκταση} other{{count} επεκτάσεις}}",

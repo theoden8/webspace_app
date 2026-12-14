@@ -5,6 +5,7 @@ import 'package:webspace/settings/navigation_choices.dart';
 import 'package:webspace/settings/setting_labels.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/widgets/sidebar_rail.dart';
+import 'package:webspace/widgets/sidebar_top.dart';
 
 /// What the open sidebar shows, and the toggle in its title row that
 /// switches it (TAB-034).
@@ -20,6 +21,7 @@ class SiteSidebar extends StatelessWidget {
   const SiteSidebar({
     super.key,
     required this.width,
+    required this.top,
     required this.header,
     required this.body,
     this.view,
@@ -31,6 +33,7 @@ class SiteSidebar extends StatelessWidget {
   });
 
   final double width;
+  final SidebarTop top;
 
   /// What heads it: the logo, the webspace's name and Back to Webspaces,
   /// centred across it under the buttons' corner.
@@ -122,31 +125,35 @@ class SiteSidebar extends StatelessWidget {
   }
 
   Widget _header(BuildContext context, {required List<Widget> buttons}) =>
-      LayoutBuilder(
-        builder: (context, box) {
-          final corner = buttons.length * kMinInteractiveDimension;
-          // Centred across the whole width while the middle, between the
-          // buttons and their mirror, holds it; on a narrower sidebar it
-          // starts under them.
-          final under =
-              box.maxWidth - 2 * corner < 2 * kMinInteractiveDimension;
-          return Stack(
-            children: [
-              Padding(
-                padding: EdgeInsets.only(
-                  top: under ? kMinInteractiveDimension : 0,
-                ),
-                child: Center(child: header),
-              ),
-              PositionedDirectional(
-                top: 0,
-                end: 0,
-                child: Row(mainAxisSize: MainAxisSize.min, children: buttons),
-              ),
-            ],
-          );
-        },
-      );
+      switch (top) {
+        SidebarTop.stacked => LayoutBuilder(
+            builder: (context, box) {
+              final corner = buttons.length * kMinInteractiveDimension;
+              // Centred across the whole width while the middle, between the
+              // buttons and their mirror, holds it; on a narrower sidebar it
+              // starts under them.
+              final under =
+                  box.maxWidth - 2 * corner < 2 * kMinInteractiveDimension;
+              return Stack(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(
+                      top: under ? kMinInteractiveDimension : 0,
+                    ),
+                    child: Center(child: header),
+                  ),
+                  PositionedDirectional(
+                    top: 0,
+                    end: 0,
+                    child:
+                        Row(mainAxisSize: MainAxisSize.min, children: buttons),
+                  ),
+                ],
+              );
+            },
+          ),
+        SidebarTop.oneRow => Row(children: [Expanded(child: header), ...buttons]),
+      };
 
   static SidebarStyle _other(SidebarStyle style) => switch (style) {
     SidebarStyle.squares => SidebarStyle.tree,

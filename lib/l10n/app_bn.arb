@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "প্রতিটি সাইটকে তার নেটওয়ার্ক স্ক্রিনে বেছে নিতে দেয় কোন নেটওয়ার্ক ইন্টারফেস দিয়ে তার ট্র্যাফিক বের হবে, যেমন কয়েকটির মধ্যে একটি VPN-এর টানেল। যে সাইটের ইন্টারফেস বন্ধ, সেটি অন্য সংযোগ ব্যবহার না করে কিছুই লোড করে না।",
   "appSettingsExperimentalWebKitBlockReports": "WebKit-এর ব্লক গণনা",
   "appSettingsExperimentalWebKitBlockReportsHint": "WebKit যেমন জানায় সেভাবে WebKit-এর ফিল্টার তালিকা যে প্রতিটি অনুরোধ ব্লক করে তা গণনা করে, পৃষ্ঠা কখনও দেখে না এমনগুলিও, যেমন স্টাইলশিটের ছবি ও বীকন। এটি এমন একটি WebKit ইন্টারফেস ব্যবহার করে যা Apple প্রকাশ করে না, তাই এটি কেবল App Store-এর বাইরে দেওয়া হয়। পরের বার অ্যাপ চালু হলে কার্যকর হয়।",
+  "appSettingsExperimentalSidebarOneRow": "সাইডবারের শিরোনাম এক সারিতে",
+  "appSettingsExperimentalSidebarOneRowHint": "লোগো, ওয়েবস্পেস নির্বাচক এবং সাইডবারের বোতামগুলো পাশাপাশি রাখে, ফলে সাইটগুলো আরও উপরে শুরু হয়।",
   "appSettingsExtensions": "এক্সটেনশন",
   "appSettingsExtensionsNone": "কিছু ইম্পোর্ট করা হয়নি",
   "appSettingsExtensionsCount": "{count, plural, one{{count}টি এক্সটেনশন} other{{count}টি এক্সটেনশন}}",

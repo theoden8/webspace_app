@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Permite que cada site escolha no seu ecrã Rede a interface de rede por onde sai o seu tráfego, como o túnel de uma VPN entre várias. Um site cuja interface esteja em baixo não carrega nada em vez de usar outra ligação.",
   "appSettingsExperimentalWebKitBlockReports": "Contagem de bloqueios do WebKit",
   "appSettingsExperimentalWebKitBlockReportsHint": "Conta cada pedido que as listas de filtros do WebKit bloqueiam tal como o WebKit o comunica, incluindo os que a página nunca vê, como imagens de folhas de estilo e beacons. Usa uma interface do WebKit que a Apple não publica, por isso só é oferecida fora da App Store. Produz efeito na próxima vez que a aplicação for iniciada.",
+  "appSettingsExperimentalSidebarOneRow": "Cabeçalho da barra lateral numa linha",
+  "appSettingsExperimentalSidebarOneRowHint": "Coloca o logótipo, o seletor de webspace e os botões da barra lateral lado a lado, para que os sites comecem mais acima.",
   "appSettingsExtensions": "Extensões",
   "appSettingsExtensionsNone": "Nenhuma importada",
   "appSettingsExtensionsCount": "{count, plural, one{{count} extensão} many{{count} extensões} other{{count} extensões}}",

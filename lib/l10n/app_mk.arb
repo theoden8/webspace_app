@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Дозволува секоја страница на својот екран Мрежа да го избере мрежниот интерфејс преку кој излегува нејзиниот сообраќај, како тунелот на еден од неколку VPN. Страница чиј интерфејс не работи не вчитува ништо наместо да користи друга врска.",
   "appSettingsExperimentalWebKitBlockReports": "Бројки на блокирањата на WebKit",
   "appSettingsExperimentalWebKitBlockReportsHint": "Го брои секое барање што го блокираат листите со филтри на WebKit, онака како што WebKit го пријавува, вклучително и оние што страницата никогаш не ги гледа, како слики од стилови и светилници. Користи интерфејс на WebKit што Apple не го објавува, па се нуди само надвор од App Store. Стапува на сила при следното стартување на апликацијата.",
+  "appSettingsExperimentalSidebarOneRow": "Заглавие на страничната лента во еден ред",
+  "appSettingsExperimentalSidebarOneRowHint": "Ги става логото, изборот на веб-простор и копчињата на страничната лента едно до друго, па страниците почнуваат повисоко.",
   "appSettingsExtensions": "Екстензии",
   "appSettingsExtensionsNone": "Нема увезени",
   "appSettingsExtensionsCount": "{count, plural, one{{count} екстензија} other{{count} екстензии}}",

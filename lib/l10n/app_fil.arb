@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Hinahayaan ang bawat site na pumili sa Network screen nito ng network interface na dinaraanan palabas ng trapiko nito, gaya ng tunnel ng isa sa ilang VPN. Walang nilo-load ang site na naka-down ang interface sa halip na gumamit ng ibang koneksyon.",
   "appSettingsExperimentalWebKitBlockReports": "Bilang ng mga pag-block ng WebKit",
   "appSettingsExperimentalWebKitBlockReportsHint": "Binibilang ang bawat kahilingang bina-block ng mga filter list ng WebKit ayon sa ulat ng WebKit, kasama ang mga hindi kailanman nakikita ng pahina, gaya ng mga larawan mula sa stylesheet at mga beacon. Gumagamit ito ng interface ng WebKit na hindi inilalathala ng Apple, kaya iniaalok lang ito sa labas ng App Store. Magkakabisa ito sa susunod na pagbukas ng app.",
+  "appSettingsExperimentalSidebarOneRow": "Header ng sidebar sa iisang hilera",
+  "appSettingsExperimentalSidebarOneRowHint": "Inilalagay nang magkakatabi ang logo, ang pamili ng webspace at ang mga button ng sidebar, kaya mas mataas nagsisimula ang mga site.",
   "appSettingsExtensions": "Mga Extension",
   "appSettingsExtensionsNone": "Walang na-import",
   "appSettingsExtensionsCount": "{count, plural, one{{count} extension} other{{count} na extension}}",

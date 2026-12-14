@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "प्रत्येक साइटलाई आफ्नो सञ्जाल स्क्रिनमा त्यो सञ्जाल इन्टरफेस छान्न दिन्छ जसबाट यसको ट्राफिक बाहिर जान्छ, जस्तै धेरैमध्ये एउटा VPN को सुरुङ। इन्टरफेस बन्द भएको साइटले अर्को जडान प्रयोग गर्नुको सट्टा केही पनि लोड गर्दैन।",
   "appSettingsExperimentalWebKitBlockReports": "WebKit को ब्लक गणना",
   "appSettingsExperimentalWebKitBlockReportsHint": "WebKit ले रिपोर्ट गरेअनुसार WebKit का फिल्टर सूचीले ब्लक गर्ने हरेक अनुरोध गन्छ, पृष्ठले कहिल्यै नदेख्ने अनुरोधहरू पनि, जस्तै स्टाइलसिटका छविहरू र बिकनहरू। यसले Apple ले प्रकाशित नगर्ने WebKit इन्टरफेस प्रयोग गर्छ, त्यसैले यो App Store बाहिर मात्र उपलब्ध छ। अर्को पटक एप सुरु हुँदा लागू हुन्छ।",
+  "appSettingsExperimentalSidebarOneRow": "साइडबारको हेडर एउटै पङ्क्तिमा",
+  "appSettingsExperimentalSidebarOneRowHint": "लोगो, वेबस्पेस छनोटकर्ता र साइडबारका बटनहरूलाई छेउछेउमा राख्छ, जसले गर्दा साइटहरू अझ माथिबाट सुरु हुन्छन्।",
   "appSettingsExtensions": "एक्सटेन्सनहरू",
   "appSettingsExtensionsNone": "कुनै आयात गरिएको छैन",
   "appSettingsExtensionsCount": "{count, plural, one{{count} एक्सटेन्सन} other{{count} एक्सटेन्सनहरू}}",

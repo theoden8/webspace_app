@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Vsakemu spletnemu mestu omogoča, da na svojem zaslonu Omrežje izbere omrežni vmesnik, skozi katerega odhaja njegov promet, na primer tunel enega od več VPN. Spletno mesto, katerega vmesnik ne deluje, ne naloži ničesar, namesto da bi uporabilo drugo povezavo.",
   "appSettingsExperimentalWebKitBlockReports": "Štetje blokad WebKita",
   "appSettingsExperimentalWebKitBlockReportsHint": "Šteje vsako zahtevo, ki jo seznami filtrov WebKita blokirajo, tako kot jo WebKit sporoči, tudi tiste, ki jih stran nikoli ne vidi, na primer slike iz slogov in svetilnike. Uporablja vmesnik WebKita, ki ga Apple ne objavlja, zato je na voljo samo zunaj App Storea. Začne veljati ob naslednjem zagonu aplikacije.",
+  "appSettingsExperimentalSidebarOneRow": "Glava stranske vrstice v eni vrstici",
+  "appSettingsExperimentalSidebarOneRowHint": "Postavi logotip, izbirnik webspacea in gumbe stranske vrstice drug ob drugega, tako da se spletna mesta začnejo višje.",
   "appSettingsExtensions": "Razširitve",
   "appSettingsExtensionsNone": "Nobena ni uvožena",
   "appSettingsExtensionsCount": "{count, plural, one{{count} razširitev} two{{count} razširitvi} few{{count} razširitve} other{{count} razširitev}}",

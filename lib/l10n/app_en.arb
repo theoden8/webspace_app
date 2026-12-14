@@ -5856,6 +5856,14 @@
   "@appSettingsExperimentalWebKitBlockReportsHint": {
     "description": "Explanation behind the hint button of the WebKit's block counts switch in App settings > Developer > Experimental, on iOS and macOS outside the App Store. Filter lists are the app's ad and tracker blocking lists (such as EasyList); a beacon is a small background request a page sends to report activity."
   },
+  "appSettingsExperimentalSidebarOneRow": "Sidebar header in one row",
+  "@appSettingsExperimentalSidebarOneRow": {
+    "description": "Title of an Experimental switch in App settings > Developer. The sidebar is the panel on the left that lists the user's sites; its header is the area at its top holding the app logo and the name of the current webspace (a named group of sites)."
+  },
+  "appSettingsExperimentalSidebarOneRowHint": "Puts the logo, the webspace selector and the sidebar's buttons side by side, so the sites start higher.",
+  "@appSettingsExperimentalSidebarOneRowHint": {
+    "description": "Explanation behind the hint button of the Sidebar header in one row switch in App settings > Developer > Experimental. A webspace is a named group of sites; the webspace selector is the button showing the current webspace's name that opens the list of webspaces."
+  },
   "appSettingsExtensions": "Extensions",
   "@appSettingsExtensions": {
     "description": "Title of the App Settings row, and of the screen it opens, that lists the browser extensions (add-ons) imported on this device. Also the title of the per-site screen choosing which of them run on a site."

@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "საშუალებას აძლევს თითოეულ საიტს თავის ქსელის ეკრანზე აირჩიოს ქსელის ინტერფეისი, რომლითაც მისი ტრაფიკი გადის, მაგალითად რამდენიმე VPN-დან ერთ-ერთის გვირაბი. საიტი, რომლის ინტერფეისიც გამორთულია, არაფერს ტვირთავს სხვა კავშირის გამოყენების ნაცვლად.",
   "appSettingsExperimentalWebKitBlockReports": "WebKit-ის დაბლოკვების დათვლა",
   "appSettingsExperimentalWebKitBlockReportsHint": "ითვლის ყოველ მოთხოვნას, რომელსაც WebKit-ის ფილტრების სიები ბლოკავს, ისე, როგორც WebKit აცნობებს, მათ შორის ისეთებს, რომლებსაც გვერდი ვერასოდეს ხედავს, მაგალითად სტილის ფაილების სურათებს და შუქურებს. იყენებს WebKit-ის ინტერფეისს, რომელსაც Apple არ აქვეყნებს, ამიტომ შემოთავაზებულია მხოლოდ App Store-ის გარეთ. ძალაში შედის აპის შემდეგი გაშვებისას.",
+  "appSettingsExperimentalSidebarOneRow": "გვერდითი პანელის სათაური ერთ რიგში",
+  "appSettingsExperimentalSidebarOneRowHint": "ათავსებს ლოგოს, ვებსივრცის ამომრჩევს და გვერდითი პანელის ღილაკებს გვერდიგვერდ, ასე რომ საიტები უფრო მაღლა იწყება.",
   "appSettingsExtensions": "გაფართოებები",
   "appSettingsExtensionsNone": "არცერთი არ არის იმპორტირებული",
   "appSettingsExtensionsCount": "{count, plural, one{{count} გაფართოება} other{{count} გაფართოება}}",

@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Sinit quemque situm in sua pagina Rete eligere interfaciem retis per quam commeatus eius exit, ut cuniculum unius e pluribus VPN. Situs cuius interfacies deficit nihil onerat potius quam alia conexione utatur.",
   "appSettingsExperimentalWebKitBlockReports": "Numeri obstructionum WebKit",
   "appSettingsExperimentalWebKitBlockReportsHint": "Numerat quamque petitionem quam indices filtrorum WebKit obstruunt, ut WebKit eam nuntiat, etiam eas quas pagina numquam videt, ut imagines foliorum stili et signa. Interfaciem WebKit adhibet quam Apple non edit, itaque extra App Store tantum praebetur. Valebit proximo applicationis initio.",
+  "appSettingsExperimentalSidebarOneRow": "Caput tabulae lateralis in uno ordine",
+  "appSettingsExperimentalSidebarOneRowHint": "Signum, delectorem webspatii et bulla tabulae lateralis iuxta ponit, ut situs altius incipiant.",
   "appSettingsExtensions": "Extensiones",
   "appSettingsExtensionsNone": "Nulla importata",
   "appSettingsExtensionsCount": "{count, plural, one{{count} extensio} other{{count} extensiones}}",

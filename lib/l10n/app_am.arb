@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "እያንዳንዱ ጣቢያ በአውታረ መረብ ማያው ላይ ትራፊኩ የሚወጣበትን የአውታረ መረብ በይነገጽ እንዲመርጥ ያስችላል፣ ለምሳሌ ከብዙ VPNዎች የአንዱን ዋሻ። በይነገጹ የጠፋበት ጣቢያ ሌላ ግንኙነት ከመጠቀም ይልቅ ምንም አይጭንም።",
   "appSettingsExperimentalWebKitBlockReports": "የWebKit የእገዳ ቆጠራዎች",
   "appSettingsExperimentalWebKitBlockReportsHint": "WebKit እንደሚዘግበው የWebKit የማጣሪያ ዝርዝሮች የሚያግዱትን እያንዳንዱን ጥያቄ ይቆጥራል፣ ገጹ ፈጽሞ የማያያቸውን እንደ የቅጥ ሉህ ምስሎች እና ቢኮኖች ጨምሮ። Apple የማያሳትመውን የWebKit በይነገጽ ስለሚጠቀም ከApp Store ውጭ ብቻ ይቀርባል። መተግበሪያው በሚቀጥለው ጊዜ ሲጀምር ተግባራዊ ይሆናል።",
+  "appSettingsExperimentalSidebarOneRow": "የጎን አሞሌ ራስጌ በአንድ ረድፍ",
+  "appSettingsExperimentalSidebarOneRowHint": "አርማውን፣ የዌብስፔስ መምረጫውን እና የጎን አሞሌውን አዝራሮች ጎን ለጎን ያደርጋል፣ ስለዚህ ጣቢያዎቹ ከፍ ብለው ይጀምራሉ።",
   "appSettingsExtensions": "ቅጥያዎች",
   "appSettingsExtensionsNone": "ምንም አልመጣም",
   "appSettingsExtensionsCount": "{count, plural, one{{count} ቅጥያ} other{{count} ቅጥያዎች}}",

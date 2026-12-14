@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "讓每個網站在其「網路」畫面中選擇流量離開裝置所經的網路介面，例如多個 VPN 之中某一個的通道。介面停用的網站不會改用其他連線，而是什麼都不載入。",
   "appSettingsExperimentalWebKitBlockReports": "WebKit 封鎖次數",
   "appSettingsExperimentalWebKitBlockReportsHint": "依 WebKit 的回報，計算 WebKit 篩選清單封鎖的每個請求，包括頁面從未看見的請求，例如樣式表中的圖片和追蹤信標。此功能使用 Apple 未公開的 WebKit 介面，因此只在 App Store 以外提供。下次啟動應用程式時生效。",
+  "appSettingsExperimentalSidebarOneRow": "側邊欄標頭排成一列",
+  "appSettingsExperimentalSidebarOneRowHint": "將標誌、Webspace 選擇器與側邊欄的按鈕並排放置，讓網站從更高的位置開始。",
   "appSettingsExtensions": "擴充功能",
   "appSettingsExtensionsNone": "尚未匯入",
   "appSettingsExtensionsCount": "{count, plural, other{{count} 個擴充功能}}",

@@ -259,6 +259,7 @@
     "webExtensionsAutoUpdate": true,
     "experimentalNetworkInterface": true,
     "experimentalWebKitBlockReports": true,
+    "experimentalSidebarOneRow": true,
     "experimentalSiteTabs": true,
     "experimentalProxyLibrary": true,
     "experimentalExternalTor": true,

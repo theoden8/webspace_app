@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Umožní každej stránke vybrať na jej obrazovke Sieť sieťové rozhranie, ktorým odchádza jej prevádzka, napríklad tunel jednej z viacerých VPN. Stránka, ktorej rozhranie nefunguje, nenačíta nič namiesto použitia iného pripojenia.",
   "appSettingsExperimentalWebKitBlockReports": "Počty blokovaní WebKitu",
   "appSettingsExperimentalWebKitBlockReportsHint": "Počíta každú požiadavku, ktorú filtrovacie zoznamy WebKitu zablokujú, tak, ako ju WebKit nahlási, vrátane tých, ktoré stránka nikdy nevidí, napríklad obrázkov zo štýlov a majákov. Používa rozhranie WebKitu, ktoré Apple nezverejňuje, preto sa ponúka len mimo App Store. Prejaví sa pri najbližšom spustení aplikácie.",
+  "appSettingsExperimentalSidebarOneRow": "Hlavička bočného panela v jednom riadku",
+  "appSettingsExperimentalSidebarOneRowHint": "Umiestni logo, výber webspace a tlačidlá bočného panela vedľa seba, takže weby začínajú vyššie.",
   "appSettingsExtensions": "Rozšírenia",
   "appSettingsExtensionsNone": "Žiadne importované",
   "appSettingsExtensionsCount": "{count, plural, one{{count} rozšírenie} few{{count} rozšírenia} many{{count} rozšírenia} other{{count} rozšírení}}",
