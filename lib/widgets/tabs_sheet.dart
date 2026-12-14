@@ -37,6 +37,7 @@ import 'package:webspace/services/tab_list_engine.dart';
 import 'package:webspace/services/tab_return_engine.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
+import 'package:webspace/widgets/fold.dart';
 import 'package:webspace/widgets/container_mark.dart';
 import 'package:webspace/widgets/site_address.dart';
 
@@ -130,6 +131,7 @@ class TabsSheet extends StatefulWidget {
     this.onMoveSite,
     this.runAs,
     this.moveTo,
+    this.onSiteMenu,
     this.wayBack,
     this.title,
     this.host = TabsSheetHost.sheet,
@@ -172,11 +174,21 @@ class TabsSheet extends StatefulWidget {
   final Future<List<TabsSheetSite>?> Function(SiteId siteId,
       {required SiteId ontoSiteId})? onMoveSite;
 
-  /// Runs a tab as another site (LIR-027); null offers none.
+  /// Runs a tab as another site (LIR-027), as a screen reader's action on the
+  /// row; null offers none.
   final TabsSheetRunAs? runAs;
 
-  /// Moves a tab and its subtree to another site (LIR-025); null offers none.
+  /// Moves a tab and its subtree to another site (LIR-025), by a drag or a
+  /// screen reader's action; null offers none.
   final TabsSheetMoveTo? moveTo;
+
+  /// The site's own menu, the one its square or its drawer tile opens, at a
+  /// long press or a secondary click on a tab's close button; null, none.
+  final void Function(
+    BuildContext context, {
+    required WebViewModel site,
+    required Offset position,
+  })? onSiteMenu;
 
   /// The jump Back would undo from the tab on screen (TAB-019): the tab it
   /// came from is marked as where the user was, and its tree is listed.
@@ -555,7 +567,14 @@ class _TabsSheetState extends State<TabsSheet> {
       out.add(widget.onMoveTab == null
           ? site
           : _siteTabTarget(s, drawn: site, theme: theme));
-      if (!folded) out.addAll(_rowsFor(s, loc: loc, theme: theme));
+      out.add(Fold(
+        key: ValueKey(('site rows', s.model.siteId)),
+        open: !folded,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: _rowsFor(s, loc: loc, theme: theme),
+        ),
+      ));
       afterTree = true;
     }
     return out;
@@ -974,14 +993,16 @@ class _TabsSheetState extends State<TabsSheet> {
       // A collapsed tab hides its whole subtree, so a descendant is hidden
       // when any ancestor is. A row at depth 0 is a root as shown, whatever
       // it hangs from in its own tree.
-      if (row.depth > 0 &&
+      final under = row.depth > 0 &&
           parentId != null &&
           (hidden.contains(parentId) ||
-              _collapsed.contains(_keyOf(site, tabId: parentId)))) {
-        hidden.add(row.tab.id);
-        continue;
-      }
-      out.add(_row(site, row: row, loc: loc, theme: theme, shape: shape));
+              _collapsed.contains(_keyOf(site, tabId: parentId)));
+      if (under) hidden.add(row.tab.id);
+      out.add(Fold(
+        key: ValueKey(('tab row', site.model.siteId, row.tab.id)),
+        open: !under,
+        child: _row(site, row: row, loc: loc, theme: theme, shape: shape),
+      ));
     }
     return out;
   }
@@ -1024,14 +1045,32 @@ class _TabsSheetState extends State<TabsSheet> {
     final collapsed = _collapsed.contains(collapseKey);
     final corners = BorderRadius.circular(Radii.lg);
     Widget close(String tooltip,
-            {required IconData icon, required TabsSheetClose onClose}) =>
-        IconButton(
-          iconSize: IconSizes.action,
-          tooltip: tooltip,
-          icon: Icon(icon),
-          onPressed: () =>
-              unawaited(_close(onClose, site: site.model, tabId: tab.id)),
-        );
+            {required IconData icon, required TabsSheetClose onClose}) {
+      final button = IconButton(
+        iconSize: IconSizes.action,
+        tooltip: tooltip,
+        icon: Icon(icon),
+        onPressed: () =>
+            unawaited(_close(onClose, site: site.model, tabId: tab.id)),
+      );
+      final menu = widget.onSiteMenu;
+      if (menu == null) return button;
+      // The press that shows a tooltip elsewhere opens the site's menu here;
+      // the tooltip still names the button to a screen reader.
+      return Builder(
+        builder: (context) => GestureDetector(
+          onLongPressStart: (d) =>
+              menu(context, site: site.model, position: d.globalPosition),
+          onSecondaryTapDown: (d) =>
+              menu(context, site: site.model, position: d.globalPosition),
+          child: TooltipTheme(
+            data: TooltipTheme.of(context)
+                .copyWith(triggerMode: TooltipTriggerMode.manual),
+            child: button,
+          ),
+        ),
+      );
+    }
     final rowBody = InkWell(
       onTap: _closing(() => widget.onOpenTab(site.model, tabId: tab.id)),
       borderRadius: corners,
@@ -1109,29 +1148,6 @@ class _TabsSheetState extends State<TabsSheet> {
                 ),
               ),
             ),
-            if (widget.runAs case final runAs? when site.tabsOn)
-              if (runAs.hosts(site.model, tabId: tab.id) case final hosts
-                  when hosts.isNotEmpty)
-                IconButton(
-                  iconSize: IconSizes.action,
-                  tooltip: loc.tabsRunAs,
-                  icon: const Icon(Icons.switch_account_outlined),
-                  onPressed: () => unawaited(_runAs(runAs,
-                      site: site.model,
-                      tabId: tab.id,
-                      hosts: hosts,
-                      current: identity)),
-                ),
-            if (widget.moveTo case final moveTo? when site.tabsOn)
-              if (moveTo.sites(site.model, tabId: tab.id) case final sites
-                  when sites.isNotEmpty)
-                IconButton(
-                  iconSize: IconSizes.action,
-                  tooltip: loc.tabsMoveToSite,
-                  icon: const Icon(Icons.drive_file_move_outline),
-                  onPressed: () => unawaited(_moveTo(moveTo,
-                      site: site.model, tabId: tab.id, sites: sites)),
-                ),
             if (site.tabsOn && row.childCount > 0)
               close(loc.tabsCloseSubtree, icon: Icons.layers_clear_outlined,
                   onClose: widget.onCloseSubtree),
@@ -1142,7 +1158,11 @@ class _TabsSheetState extends State<TabsSheet> {
       ),
     );
     // The fade is the only visual cue, so a screen reader is told in words.
+    final dragged = shape.draggable && widget.onMoveTab != null;
+    final away = _toOtherSite(site, tab: tab);
     final drawn = Semantics(
+      // A dragged row names its moves on the drag's node, this one with them.
+      customSemanticsActions: dragged || away.isEmpty ? null : away,
       selected: isOnScreen,
       value: isLoaded ? (isOnScreen ? loc.tabsLive : loc.tabsLoaded) : null,
       child: isOnScreen
@@ -1155,7 +1175,7 @@ class _TabsSheetState extends State<TabsSheet> {
             )
           : rowBody,
     );
-    if (!shape.draggable || widget.onMoveTab == null) return drawn;
+    if (!dragged) return drawn;
     return _dragAndDrop(site, row: row, drawn: drawn, theme: theme);
   }
 
@@ -1219,7 +1239,10 @@ class _TabsSheetState extends State<TabsSheet> {
           childWhenDragging:
               Opacity(opacity: TabRows.draggingOpacity, child: drawn),
           child: Semantics(
-            customSemanticsActions: _tabMoves(site, row: row, dragged: dragged),
+            customSemanticsActions: {
+              ..._tabMoves(site, row: row, dragged: dragged),
+              ..._toOtherSite(site, tab: row.tab),
+            },
             child: Stack(
               key: rowKey,
               children: [
@@ -1257,6 +1280,32 @@ class _TabsSheetState extends State<TabsSheet> {
   /// The drops a drag of [row] can make, as a screen reader's actions on
   /// it: before the tab above it at its level, after the one below, under
   /// the one above, out of the tab it hangs from, or past the last row.
+  /// A screen reader's way to move a tab and its subtree to another site,
+  /// which a drag onto that site's tree makes (LIR-025).
+  /// A screen reader's way to the moves a row has no button for: to another
+  /// site (LIR-025), or running as one (LIR-027).
+  Map<CustomSemanticsAction, VoidCallback> _toOtherSite(TabsSheetSite site,
+      {required SiteTab tab}) {
+    if (!site.tabsOn) return const {};
+    final loc = AppLocalizations.of(context);
+    return {
+      if (widget.moveTo case final moveTo?)
+        if (moveTo.sites(site.model, tabId: tab.id) case final sites
+            when sites.isNotEmpty)
+          CustomSemanticsAction(label: loc.tabsMoveToSite): () => unawaited(
+              _moveTo(moveTo, site: site.model, tabId: tab.id, sites: sites)),
+      if (widget.runAs case final runAs?)
+        if (runAs.hosts(site.model, tabId: tab.id) case final hosts
+            when hosts.isNotEmpty)
+          CustomSemanticsAction(label: loc.tabsRunAs): () => unawaited(
+              _runAs(runAs,
+                  site: site.model,
+                  tabId: tab.id,
+                  hosts: hosts,
+                  current: site.model.hostOf(tab) ?? site.model)),
+    };
+  }
+
   Map<CustomSemanticsAction, VoidCallback> _tabMoves(TabsSheetSite site,
       {required TabRow row, required _DraggedTab dragged}) {
     final loc = AppLocalizations.of(context);

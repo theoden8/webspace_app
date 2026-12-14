@@ -1296,7 +1296,11 @@ folds the one open. The tree SHALL be
 the Tabs sheet's tree of every site in view (TAB-005), the site on screen
 first and the rest in their order, each subtree folding with
 a count of what it holds, each site folding shut, a site with tabs off one row
-that opens it; a pick SHALL leave the sidebar where it is.
+that opens it; a pick SHALL leave the sidebar where it is. A fold in either
+view SHALL grow its rows out from under their heading and shrink them back
+into it (`Motion.fold`), at once with reduced motion. A long press or a
+secondary click on a tab's close button SHALL open its site's menu (edit,
+delete, archive, move) and close nothing.
 
 #### Scenario: Squares open the site on screen's tabs
 
@@ -1314,6 +1318,12 @@ that opens it; a pick SHALL leave the sidebar where it is.
 - **GIVEN** the sidebar open with the Tab tree over Docs then Mail
 - **WHEN** the user opens a tab of Mail
 - **THEN** the tree lists Mail first, then Docs
+
+#### Scenario: A long press on a tab's close button offers the site's menu
+
+- **GIVEN** the sidebar open with the Tab tree and Docs holding two tabs
+- **WHEN** the user long-presses the close button of Docs' first tab
+- **THEN** Docs' menu opens, offering to delete Docs, and both tabs stay
 
 ### Requirement: TAB-035 - The page takes its width once the sidebar's motion ends
 

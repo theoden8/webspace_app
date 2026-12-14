@@ -516,7 +516,7 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
       expect(find.byIcon(Icons.keyboard_arrow_down), findsNWidgets(2));
 
       await tester.tap(find.byIcon(Icons.keyboard_arrow_down).first);
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       // The whole subtree goes, not just the direct child.
       expect(find.byIcon(Icons.keyboard_arrow_down), findsNothing);
@@ -1168,7 +1168,7 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
           of: find.text('https://github.com/'), matching: find.byType(InkWell));
       await tester.tap(find.descendant(
           of: ghHome.first, matching: find.byIcon(Icons.keyboard_arrow_down)));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.text(foreign), findsNothing);
       expect(find.text(ddgChild), findsOneWidget);
     });
@@ -1179,7 +1179,7 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
       final row = find.ancestor(of: find.text(hosted), matching: find.byType(InkWell));
       await tester.tap(find.descendant(
           of: row.first, matching: find.byIcon(Icons.keyboard_arrow_down)));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.text(below), findsNothing);
       expect(find.text('1 tab hidden'), findsOneWidget);
       await tester.tap(find.text('All sites'));
@@ -1456,6 +1456,10 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
 
   const runAsTip = 'Run as…';
 
+  SemanticsFinder offeringRunAs() => find.semantics.byPredicate(
+      (n) => customActionLabels(n).contains(runAsTip),
+      describeMatch: (_) => 'a row offering $runAsTip');
+
   group('LIR-027 — run a tab as another site', () {
     late WebViewModel ddg;
     late WebViewModel personal;
@@ -1491,8 +1495,10 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
     tearDown(() => WebViewModel.siteLookup = null);
 
     testWidgets(
-        'LIR-027: a row lists the sites it may run as, the current one '
-        'ticked, and runs it as the one picked', (tester) async {
+        'LIR-027: a screen reader\'s Run as lists the sites a row may run '
+        'as, the current one ticked, and runs it as the one picked; no button '
+        'on the row', (tester) async {
+      final semantics = tester.ensureSemantics();
       final ran = <(TabId, SiteId)>[];
       final sites = [TabsSheetSite(model: ddg, isCurrent: true, isLoaded: true)];
       await pumpSheet(tester, sites: sites, runAs: (
@@ -1504,8 +1510,9 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
         },
       ));
 
-      expect(find.byTooltip(runAsTip), findsOneWidget);
-      await tester.tap(find.byTooltip(runAsTip));
+      expect(find.byTooltip(runAsTip), findsNothing);
+      expect(offeringRunAs(), findsOneWidget);
+      performCustomAction(offeringRunAs(), label: runAsTip);
       await tester.pumpAndSettle();
 
       final dialog = find.byType(SimpleDialog);
@@ -1528,10 +1535,12 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
           find.descendant(of: dialog, matching: find.text('Work GitHub')));
       await tester.pumpAndSettle();
       expect(ran, [(TabId('gh'), SiteId('work-gh'))]);
+      semantics.dispose();
     });
 
     testWidgets('LIR-027: picking the site it runs as changes nothing',
         (tester) async {
+      final semantics = tester.ensureSemantics();
       final ran = <SiteId>[];
       final sites = [TabsSheetSite(model: ddg, isCurrent: true, isLoaded: true)];
       await pumpSheet(tester, sites: sites, runAs: (
@@ -1542,23 +1551,26 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
           return (sites: sites, wayBack: null);
         },
       ));
-      await tester.tap(find.byTooltip(runAsTip));
+      performCustomAction(offeringRunAs(), label: runAsTip);
       await tester.pumpAndSettle();
       await tester.tap(find.descendant(
           of: find.byType(SimpleDialog), matching: find.text('Personal GitHub')));
       await tester.pumpAndSettle();
       expect(ran, isEmpty);
+      semantics.dispose();
     });
 
     testWidgets('LIR-027: no Run as where no other site may run the tab',
         (tester) async {
+      final semantics = tester.ensureSemantics();
       final sites = [TabsSheetSite(model: ddg, isCurrent: true, isLoaded: true)];
       await pumpSheet(tester, sites: sites, runAs: (
         hosts: (site, {required tabId}) => const [],
         run: (site, {required tabId, required host}) async =>
             (sites: sites, wayBack: null),
       ));
-      expect(find.byTooltip(runAsTip), findsNothing);
+      expect(offeringRunAs(), findsNothing);
+      semantics.dispose();
     });
   });
 
@@ -1597,8 +1609,9 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
     tearDown(() => WebViewModel.siteLookup = null);
 
     testWidgets(
-        'LIR-025: a row lists the sites it may move to and moves it to the '
-        'one picked', (tester) async {
+        'LIR-025: a screen reader\'s move lists the sites a row may move to '
+        'and moves it to the one picked; no button on the row', (tester) async {
+      final semantics = tester.ensureSemantics();
       final moved = <(TabId, SiteId)>[];
       final sites = [TabsSheetSite(model: ddg, isCurrent: true, isLoaded: true)];
       await pumpSheet(tester, sites: sites, moveTo: (
@@ -1610,9 +1623,13 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
         },
       ));
 
-      expect(find.byTooltip(moveTip), findsOneWidget,
+      expect(find.byTooltip(moveTip), findsNothing);
+      final offered = find.semantics.byPredicate(
+          (n) => customActionLabels(n).contains(moveTip),
+          describeMatch: (_) => 'a row offering $moveTip');
+      expect(offered, findsOneWidget,
           reason: 'offered for the tab with somewhere to go, not the first');
-      await tester.tap(find.byTooltip(moveTip));
+      performCustomAction(offered, label: moveTip);
       await tester.pumpAndSettle();
 
       final dialog = find.byType(SimpleDialog);
@@ -1624,6 +1641,7 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
           .tap(find.descendant(of: dialog, matching: find.text('GitHub')));
       await tester.pumpAndSettle();
       expect(moved, [(TabId('r'), SiteId('gh'))]);
+      semantics.dispose();
     });
 
     testWidgets('LIR-025: dismissing the list moves nothing', (tester) async {
@@ -1637,11 +1655,16 @@ Future<(List<WebViewModel>, List<(String, String)>)> pumpSites(
           return (sites: sites, wayBack: null);
         },
       ));
-      await tester.tap(find.byTooltip(moveTip));
+      final semantics = tester.ensureSemantics();
+      performCustomAction(
+          find.semantics.byPredicate(
+              (n) => customActionLabels(n).contains(moveTip)),
+          label: moveTip);
       await tester.pumpAndSettle();
       await tester.tapAt(const Offset(4, 4));
       await tester.pumpAndSettle();
       expect(moved, isEmpty);
+      semantics.dispose();
     });
 
     group('a drag onto another site\'s tree', () {

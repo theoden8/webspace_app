@@ -504,6 +504,7 @@ extension _PageNavigation on _WebSpacePageState {
           return _tabs.sidebarListing();
         },
       ),
+      onSiteMenu: _showSiteContextMenu,
       wayBack: wayBack,
     );
   }
