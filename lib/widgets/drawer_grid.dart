@@ -3,8 +3,9 @@ import 'package:webspace/theme/accent_theme.dart';
 import 'package:webspace/theme/design_tokens.dart';
 
 /// How the legacy drawer lays out what it lists, its sites or its
-/// webspaces: one column of wide rows while they fit its height, else packed
-/// into up to four columns of tiles, each an icon over its name.
+/// webspaces: one column of wide rows while they fit its height, else the
+/// fewest columns of tiles, each an icon over its name, they fit in, up to
+/// four, past which they scroll.
 class DrawerGrid {
   const DrawerGrid._({required this.columns, required this.extent});
 
@@ -18,7 +19,9 @@ class DrawerGrid {
     // the system text size (A11Y-006).
     final extent = 48 + MediaQuery.textScalerOf(context).scale(40);
     final most = count < 1 ? 1 : count;
-    final rows = ((height - padding.vertical) / extent).floor().clamp(1, most);
+    final rows = ((height - padding.vertical + gap) / (extent + gap))
+        .floor()
+        .clamp(1, most);
     return DrawerGrid._(
       columns: most > rows ? (most / rows).ceil().clamp(1, 4) : 1,
       extent: extent,
@@ -27,13 +30,16 @@ class DrawerGrid {
 
   static const padding = EdgeInsets.only(left: 8, right: 8, bottom: 8, top: 4);
 
+  /// The space between two rows, and between two columns.
+  static const gap = 4.0;
+
   final int columns;
   final double extent;
 
   SliverGridDelegate get delegate => SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: columns,
-    mainAxisSpacing: 4,
-    crossAxisSpacing: 4,
+    mainAxisSpacing: gap,
+    crossAxisSpacing: gap,
     mainAxisExtent: extent,
   );
 
