@@ -7,6 +7,7 @@ import 'package:webspace/screens/add_site.dart' show UnifiedFaviconImage;
 import 'package:webspace/services/open_sites.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
+import 'package:webspace/widgets/fold.dart';
 import 'package:webspace/widgets/tab_chips.dart';
 import 'package:webspace/widgets/tab_count_pill.dart';
 
@@ -95,9 +96,11 @@ class SidebarSquares extends StatelessWidget {
         ),
       );
       for (var c = 0; c < row.length; c++) {
-        if (_isOpen(row[c])) {
-          rows.add(
-            _landing(
+        rows.add(
+          Fold(
+            key: ValueKey(('panel', row[c].siteId)),
+            open: _isOpen(row[c]),
+            child: _landing(
               row[c],
               child: _Panel(
                 notch: (c + 0.5) / columns,
@@ -110,8 +113,8 @@ class SidebarSquares extends StatelessWidget {
                 ),
               ),
             ),
-          );
-        }
+          ),
+        );
       }
     }
     return ListView(

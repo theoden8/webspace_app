@@ -20,6 +20,8 @@ extension Toast on ScaffoldMessengerState {
       duration: duration,
       behavior: floating ? SnackBarBehavior.floating : null,
       action: action,
+      // Flutter keeps a SnackBar with an action until it is dismissed.
+      persist: false,
     ));
   }
 }

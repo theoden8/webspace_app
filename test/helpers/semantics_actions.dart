@@ -4,10 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// The labels of the custom actions the one node [finder] finds offers, as a
 /// screen reader lists them; a hint that overrides a standard action's is
 /// none.
-Set<String> customActionsOf(SemanticsFinder finder) => {
-  for (final id
-      in finder.evaluate().single.getSemanticsData().customSemanticsActionIds ??
-          const <int>[])
+Set<String> customActionsOf(SemanticsFinder finder) =>
+    customActionLabels(finder.evaluate().single);
+
+/// The labels of [node]'s own custom actions.
+Set<String> customActionLabels(SemanticsNode node) => {
+  for (final id in node.getSemanticsData().customSemanticsActionIds ??
+      const <int>[])
     if (CustomSemanticsAction.getAction(id)
         case CustomSemanticsAction(label: final label?))
       label,

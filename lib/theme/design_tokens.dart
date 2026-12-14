@@ -293,6 +293,9 @@ abstract final class Motion {
   /// The sites sliding back in from the webspaces' way back.
   static const Duration pickerSlide = Duration(milliseconds: 250);
 
+  /// Tabs growing out from under their heading, and shrinking back into it.
+  static const Duration fold = Duration(milliseconds: 220);
+
   /// A folder's sites turning from a grid into rows and back.
   static const Duration layoutMorph = Duration(milliseconds: 420);
   static const Curve layoutCurve = Curves.easeInOutCubicEmphasized;

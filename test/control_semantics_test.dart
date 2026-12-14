@@ -168,13 +168,14 @@ void main() {
     await openTabsSheet(tester);
     await named(tester);
 
-    expect(customActionsOf(pressable('Sent')), {'Move up', 'Move under Drafts'});
+    expect(customActionsOf(pressable('Sent')),
+        {'Move up', 'Move under Drafts', 'Move to site…'});
     performCustomAction(pressable('Sent'), label: 'Move under Drafts');
     await settleRealApp(tester);
     expect(appSite('Docs').tabs.firstWhere((t) => t.title == 'Sent').parentId,
         TabId('Drafts'));
     expect(customActionsOf(pressable('Sent')),
-        {'Move out of Drafts', 'Move to the end'});
+        {'Move out of Drafts', 'Move to the end', 'Move to site…'});
 
     await tester.tap(find.text('All sites'));
     await settleRealApp(tester);

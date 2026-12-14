@@ -139,7 +139,7 @@ void main() {
     ]);
     await pumpTree(tester, sites: [listed(docs, current: true)]);
     await tester.tap(find.byTooltip('Hide the tabs opened from this one').first);
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('https://docs.test/b'), findsNothing);
     expect(find.text('2 tabs hidden'), findsOneWidget);
   });
@@ -152,10 +152,10 @@ void main() {
     expect(find.byTooltip("Hide this site's tabs"), findsNothing);
     final heading = find.textContaining('Docs \u00b7');
     await tester.tap(heading);
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('https://docs.test/b'), findsNothing);
     await tester.tap(heading);
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('https://docs.test/b'), findsOneWidget);
   });
 
