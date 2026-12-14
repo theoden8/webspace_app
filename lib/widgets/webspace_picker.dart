@@ -7,7 +7,6 @@ import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
 import 'package:webspace/widgets/launcher_row.dart';
 import 'package:webspace/widgets/library_level.dart';
-import 'package:webspace/widgets/webspace_card.dart';
 import 'package:webspace/widgets/webspace_group_tile.dart';
 import 'package:webspace/widgets/webspace_name.dart';
 
@@ -99,7 +98,7 @@ class _WebspacePickerState extends State<WebspacePicker>
           Expanded(
             child: switch (widget.look) {
               PickerLook.library => _folders(context),
-              PickerLook.legacy => _cards(),
+              PickerLook.legacy => _rows(context),
             },
           ),
         ],
@@ -172,17 +171,32 @@ class _WebspacePickerState extends State<WebspacePicker>
     );
   }
 
-  Widget _cards() => ListView(
-    padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
-    children: [
-      for (final ws in widget.webspaces)
-        WebspaceCard(
-          key: Key('webspace_pick_${ws.id}'),
-          webspace: ws,
-          siteCount: widget.sitesOf(ws).length,
-          selected: ws.id == widget.current?.id,
-          onTap: () => widget.onChoose(ws),
-        ),
-    ],
-  );
+  /// The legacy design's webspaces, a compact row each, as its sidebar
+  /// lists sites: the glyph, the name and how many sites it holds.
+  Widget _rows(BuildContext context) {
+    final loc = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.secondary;
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
+      children: [
+        for (final ws in widget.webspaces)
+          ListTile(
+            key: Key('webspace_pick_${ws.id}'),
+            dense: true,
+            minTileHeight: kMinInteractiveDimension,
+            selected: ws.id == widget.current?.id,
+            selectedColor: accent,
+            selectedTileColor: accent.withValues(alpha: 0.15),
+            leading: Icon(ws.glyph?.icon ?? Icons.workspaces),
+            title: Text(ws.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            trailing: Text(
+              loc.webspacesListSiteCount(widget.sitesOf(ws).length),
+              style: theme.textTheme.bodySmall,
+            ),
+            onTap: () => widget.onChoose(ws),
+          ),
+      ],
+    );
+  }
 }

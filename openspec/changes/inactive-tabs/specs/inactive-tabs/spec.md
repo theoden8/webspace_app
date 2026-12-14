@@ -1223,7 +1223,9 @@ a phone SHALL start at the rail, a sidebar open when the window narrows SHALL
 show the rail, and widening SHALL show the app-wide state again. A pick of a
 site or a tab in the drawer SHALL drop it back to the rail. To the back gesture the drawer SHALL be
 a drawer: Back closes it, and from a drawer Back opened, leaves the app
-(NAV-009).
+(NAV-009). Where no rail docks beneath it, the drawer SHALL carry no button
+to put it away, since a tap on the scrim, a swipe left and Back do; the scrim
+SHALL answer a screen reader as a button that dismisses it.
 
 #### Scenario: An iPhone keeps the screen's edge for the back swipe
 
@@ -1244,6 +1246,15 @@ a drawer: Back closes it, and from a drawer Back opened, leaves the app
 - **THEN** the sidebar opens as a drawer over the page
 - **WHEN** a mouse is connected
 - **THEN** the rail docks beside the page
+
+#### Scenario: A phone's drawer has no button to put it away
+
+- **GIVEN** an iPhone, or an Android phone with no mouse, with the sidebar open
+  as a drawer over the page
+- **THEN** the sidebar's header shows no sidebar button
+- **WHEN** the user taps the scrim beside it, or a screen reader activates the
+  scrim's Dismiss
+- **THEN** the drawer goes and the arrow tab shows
 
 #### Scenario: The back swipe on an iPad with the sidebar docked
 

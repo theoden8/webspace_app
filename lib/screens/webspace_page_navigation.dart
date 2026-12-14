@@ -437,7 +437,12 @@ extension _PageNavigation on _WebSpacePageState {
           : AddSiteButton(
               onAddSite: () => _addSite(into: _sites.selectedWebspaceId),
             ),
-      onCollapse: floating ? _putFloatAway : _sidebar.collapse,
+      onCollapse: !sidebarPutAwayButton(
+              floating: floating, narrowRail: _narrowRail)
+          ? null
+          : floating
+          ? _putFloatAway
+          : _sidebar.collapse,
       collapseTooltip: floating ? loc.sidebarPutAway : loc.sidebarCollapse,
       onResize: floating ? null : (dx) => _frame.currentState?.resizeBy(dx),
       onResizeEnd: floating ? null : () => _frame.currentState?.resizeEnd(),

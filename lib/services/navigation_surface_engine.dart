@@ -45,6 +45,12 @@ bool sidebarReplacesDrawer({required SiteNavigation navigation}) =>
 bool railOnNarrow({required bool screenEdgeBack, required bool touchOnly}) =>
     !screenEdgeBack && !touchOnly;
 
+/// Whether the open sidebar carries the button that puts it away: not on a
+/// drawer over the page with no rail beneath it (an iPhone, a touch-only
+/// Android phone), where a tap on the scrim, a swipe or Back puts it away.
+bool sidebarPutAwayButton({required bool floating, required bool narrowRail}) =>
+    !floating || narrowRail;
+
 /// Whether an Android device is a phone or tablet driven by touch alone: no
 /// remote drives it, as one does a TV (NAV-016), and no pointer is connected,
 /// as a desktop window's mouse or trackpad is (NAV-019).

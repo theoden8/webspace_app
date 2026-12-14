@@ -618,10 +618,10 @@ list, saved with the site and carried by a backup, never by a QR share. The
 header of the sidebar and of the drawer, in either design, SHALL show the
 logo, a way back to the webspaces, over a selector with the selected
 webspace's glyph and name; the selector SHALL open the webspaces in place of
-the sites, drawn as the design's own webspaces screen draws them (the
-library's folders of site icons, laid out as the library lays out its
-webspaces and with the same switch between its layouts, or the legacy
-list's cards), each with its
+the sites, drawn as the design draws them (the library's folders of site
+icons, laid out as the library lays out its webspaces and with the same
+switch between its layouts, or in the legacy design a compact row each, as
+its sidebar lists sites), each with its
 glyph, name and site count, the current one marked, with a way back to the
 sites; a second tap on the selector SHALL also go back to the sites, and a
 pick SHALL switch the list there and leave the sidebar or drawer open.
@@ -662,6 +662,10 @@ pick SHALL switch the list there and leave the sidebar or drawer open.
 **Given** the library design
 **When** the user opens the selector
 **Then** each webspace shows as a folder of its site icons, as in the library
+
+**Given** the legacy design
+**When** the user opens the selector
+**Then** each webspace shows as one compact row, the height of a site's row
 
 ---
 

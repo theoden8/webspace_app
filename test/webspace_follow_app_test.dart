@@ -149,7 +149,7 @@ void main() {
   });
 
   testWidgets('WEBSPACE-021 in the legacy design the webspaces show as its '
-      'webspace list shows them, a card each', (tester) async {
+      'sites do, a compact row each', (tester) async {
     await start(tester, prefs: {'legacyDesign': true});
     await openWebspace(tester, name: 'Work');
     await openSiteFromDrawer(tester, name: 'Docs');
@@ -157,7 +157,12 @@ void main() {
     await settleRealApp(tester);
     final picker = find.byType(WebspacePicker);
     expect(find.descendant(of: picker, matching: find.byType(WebspaceCard)),
-        findsNWidgets(4));
+        findsNothing);
+    for (final ws in [personal, work, travel]) {
+      final row = tester.getSize(find.byKey(Key('webspace_pick_${ws.id}')));
+      expect(row.height, inInclusiveRange(kMinInteractiveDimension, 52),
+          reason: 'a site row\'s height, at a tap target');
+    }
     expect(find.descendant(of: picker, matching: find.byType(WebspaceGroupTile)),
         findsNothing);
   });
