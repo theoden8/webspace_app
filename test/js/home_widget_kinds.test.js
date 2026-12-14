@@ -72,3 +72,29 @@ test('HSW-008: CI runs the Android JVM tests that read the shared fixture', () =
   assert.match(read('.github/workflows/build-and-test.yml'), /\.\/gradlew :app:test\w*UnitTest/,
     'the Android job runs the app\'s JVM tests');
 });
+
+// A window has no decor view, so PhoneWindow.getInsetsController throws a
+// NullPointerException, until setContentView (or decorView) installs one.
+// Rung 5: it compiles, and only a launch on a device finds it.
+test('every activity asks for its insets controller once its window has content', () => {
+  const { readdirSync, statSync } = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(__dirname, '..', '..');
+  const walk = (dir) => readdirSync(dir).flatMap((f) => {
+    const p = path.join(dir, f);
+    return statSync(p).isDirectory() ? walk(p) : p.endsWith('.kt') ? [p] : [];
+  });
+  const late = [];
+  for (const file of walk(path.join(root, 'android/app/src/main/kotlin'))) {
+    const src = read(path.relative(root, file));
+    const create = src.indexOf('override fun onCreate(');
+    if (create === -1) continue;
+    const end = src.indexOf('\n    }\n', create);
+    const body = src.slice(create, end);
+    const ask = body.indexOf('getInsetsController(');
+    if (ask === -1) continue;
+    const content = body.indexOf('setContentView(');
+    if (content === -1 || ask < content) late.push(path.relative(root, file));
+  }
+  assert.deepEqual(late, [], 'getInsetsController before setContentView');
+});

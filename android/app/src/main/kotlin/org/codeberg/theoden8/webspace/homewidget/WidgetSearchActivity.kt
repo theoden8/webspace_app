@@ -66,10 +66,6 @@ class WidgetSearchActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(palette.surface)
         }
-        WindowCompat.getInsetsController(window, root).apply {
-            isAppearanceLightStatusBars = !look.nightNow
-            isAppearanceLightNavigationBars = !look.nightNow
-        }
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
@@ -81,6 +77,11 @@ class WidgetSearchActivity : Activity() {
         results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(ScrollView(this).apply { addView(results) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
+        // The window has no decor view, so no insets controller, until it has content.
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !look.nightNow
+            isAppearanceLightNavigationBars = !look.nightNow
+        }
 
         if (intent.getBooleanExtra(WidgetIntents.EXTRA_PASTE, false)) {
             // Read once the window has focus: Android 10 and later hand the

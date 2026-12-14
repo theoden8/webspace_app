@@ -51,7 +51,6 @@ class WidgetConfigureActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(p.surface)
         }
-        WindowCompat.getInsetsController(window, root).isAppearanceLightStatusBars = !look.nightNow
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
@@ -111,6 +110,8 @@ class WidgetConfigureActivity : Activity() {
             }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(dp(20), dp(8), dp(20), dp(16)) })
         setContentView(root)
+        // The window has no decor view, so no insets controller, until it has content.
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !look.nightNow
     }
 
     private fun done() = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
