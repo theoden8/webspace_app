@@ -427,7 +427,11 @@ extension _PageNavigation on _WebSpacePageState {
         picking: _pickingWebspace,
         onPick: _toggleWebspacePicker,
       ),
-      body: _webspacePicker() ?? body,
+      body: PickerSwitch(
+        move: _pickerMove,
+        picker: _webspacePicker(),
+        sites: body,
+      ),
       view: (
         style: currentSidebarStyle,
         onChanged: (style) => unawaited(AppPref.sidebarStyle.set(style.name)),
@@ -521,6 +525,7 @@ extension _PageNavigation on _WebSpacePageState {
   /// The header's selector opens the webspaces, and closes them again.
   void _toggleWebspacePicker() {
     _pickingWebspace = !_pickingWebspace;
+    _pickerMove = PickerMove.drop;
     _rebuild();
   }
 
@@ -528,8 +533,9 @@ extension _PageNavigation on _WebSpacePageState {
   /// them open: a pick switches the list and goes back to its sites.
   Widget? _webspacePicker() {
     if (!_pickingWebspace) return null;
-    void back() {
+    void back({required PickerMove by}) {
       _pickingWebspace = false;
+      _pickerMove = by;
       _rebuild();
     }
 
@@ -546,10 +552,10 @@ extension _PageNavigation on _WebSpacePageState {
           _sites.models[i],
       ],
       onChoose: (ws) {
-        back();
+        back(by: PickerMove.drop);
         unawaited(_webspaces.pick(ws));
       },
-      onBack: back,
+      onBack: () => back(by: PickerMove.slide),
     );
   }
 

@@ -626,6 +626,9 @@ columns of tiles, each its glyph over its name), each with its
 glyph, name and site count, the current one marked, with a way back to the
 sites; a second tap on the selector SHALL also go back to the sites, and a
 pick SHALL switch the list there and leave the sidebar or drawer open.
+The webspaces SHALL drop down from the selector and fold back up into it on
+a second tap or a pick, and the way back SHALL slide the sites back in, each
+at once while motion is reduced (A11Y-011).
 
 #### Scenario: A notification brings the list to where the site was last opened
 
@@ -651,6 +654,14 @@ pick SHALL switch the list there and leave the sidebar or drawer open.
 **Given** the sidebar shows Work
 **When** the user taps the selector under the logo and picks Personal
 **Then** the sidebar lists Personal's sites and stays open
+
+#### Scenario: The webspaces drop down and the way back slides
+
+**Given** the sidebar lists Work's sites
+**When** the user taps the selector
+**Then** the webspaces drop down from it while the sites leave
+**When** the user taps the way back
+**Then** the sites slide back in
 
 #### Scenario: The selector, tapped again, closes the webspaces
 

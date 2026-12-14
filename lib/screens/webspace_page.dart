@@ -113,6 +113,7 @@ import 'package:webspace/settings/site_navigation.dart';
 import 'package:webspace/widgets/tab_chips.dart';
 import 'package:webspace/widgets/sidebar_squares.dart';
 import 'package:webspace/widgets/sidebar_rail.dart';
+import 'package:webspace/widgets/picker_switch.dart';
 import 'package:webspace/widgets/site_sidebar.dart';
 import 'package:webspace/widgets/site_navigation_frame.dart';
 import 'package:webspace/controllers/sidebar_controller.dart';
@@ -908,6 +909,7 @@ class _WebSpacePageState extends State<WebSpacePage>
   /// Which sites show their tabs in the site strip and the squares, and the
   /// site on screen they last followed.
   bool _pickingWebspace = false;
+  PickerMove _pickerMove = PickerMove.drop;
   OpenSites _openSites = const OpenSites();
   SiteId? _openSitesFor;
 
@@ -1590,6 +1592,7 @@ class _WebSpacePageState extends State<WebSpacePage>
       appBar: _appBar == _AppBarAt.scaffold ? _buildAppBar() : null,
       // KIOSK-002: a locked shell exposes neither navigation surface.
       drawer: _kioskLocked || _libraryDesign || _sidebarChosen ? null : SiteDrawer(
+        pickerMove: _pickerMove,
         accentColor: _shell.theme.accentColor,
         webspace: _selectedWebspace,
         models: _sites.models,
