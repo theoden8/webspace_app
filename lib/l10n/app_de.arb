@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Lässt jede Website auf ihrem Netzwerk-Bildschirm die Netzwerkschnittstelle wählen, über die ihr Verkehr das Gerät verlässt, etwa den Tunnel eines von mehreren VPNs. Eine Website, deren Schnittstelle nicht verfügbar ist, lädt nichts, statt eine andere Verbindung zu nutzen.",
   "appSettingsExperimentalWebKitBlockReports": "WebKits Blockierzählung",
   "appSettingsExperimentalWebKitBlockReportsHint": "Zählt jede Anfrage, die WebKits Filterlisten blockieren, so wie WebKit sie meldet, auch solche, die die Seite nie sieht, etwa Bilder aus Stylesheets und Beacons. Nutzt eine WebKit-Schnittstelle, die Apple nicht veröffentlicht, und wird daher nur außerhalb des App Store angeboten. Wirkt ab dem nächsten App-Start.",
+  "appSettingsExperimentalSidebarOneRow": "Kopf der Seitenleiste in einer Zeile",
+  "appSettingsExperimentalSidebarOneRowHint": "Setzt das Logo, die Webspace-Auswahl und die Schaltflächen der Seitenleiste nebeneinander, sodass die Websites weiter oben beginnen.",
   "appSettingsExtensions": "Erweiterungen",
   "appSettingsExtensionsNone": "Keine importiert",
   "appSettingsExtensionsCount": "{count, plural, one{{count} Erweiterung} other{{count} Erweiterungen}}",

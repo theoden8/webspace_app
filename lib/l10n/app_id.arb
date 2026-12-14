@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Memungkinkan setiap situs memilih di layar Jaringan miliknya antarmuka jaringan tempat lalu lintasnya keluar, seperti terowongan salah satu dari beberapa VPN. Situs yang antarmukanya mati tidak memuat apa pun alih-alih memakai koneksi lain.",
   "appSettingsExperimentalWebKitBlockReports": "Hitungan blokir WebKit",
   "appSettingsExperimentalWebKitBlockReportsHint": "Menghitung setiap permintaan yang diblokir daftar filter WebKit sebagaimana dilaporkan WebKit, termasuk yang tidak pernah dilihat halaman, seperti gambar dari stylesheet dan beacon. Fitur ini memakai antarmuka WebKit yang tidak dipublikasikan Apple, jadi hanya ditawarkan di luar App Store. Berlaku saat aplikasi dimulai berikutnya.",
+  "appSettingsExperimentalSidebarOneRow": "Header bilah sisi dalam satu baris",
+  "appSettingsExperimentalSidebarOneRowHint": "Menempatkan logo, pemilih webspace, dan tombol bilah sisi berdampingan, sehingga situs dimulai lebih tinggi.",
   "appSettingsExtensions": "Ekstensi",
   "appSettingsExtensionsNone": "Belum ada yang diimpor",
   "appSettingsExtensionsCount": "{count, plural, other{{count} ekstensi}}",

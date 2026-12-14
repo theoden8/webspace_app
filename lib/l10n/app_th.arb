@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "ให้แต่ละเว็บไซต์เลือกอินเทอร์เฟซเครือข่ายที่ทราฟฟิกออกไปได้ในหน้าจอเครือข่ายของตน เช่น อุโมงค์ของ VPN หนึ่งจากหลายตัว เว็บไซต์ที่อินเทอร์เฟซใช้งานไม่ได้จะไม่โหลดอะไรเลยแทนที่จะใช้การเชื่อมต่ออื่น",
   "appSettingsExperimentalWebKitBlockReports": "จำนวนการบล็อกของ WebKit",
   "appSettingsExperimentalWebKitBlockReportsHint": "นับทุกคำขอที่รายการตัวกรองของ WebKit บล็อกตามที่ WebKit รายงาน รวมถึงคำขอที่หน้าเว็บไม่เคยเห็น เช่น รูปภาพจากสไตล์ชีตและบีคอน ใช้อินเทอร์เฟซของ WebKit ที่ Apple ไม่ได้เผยแพร่ จึงมีให้เฉพาะนอก App Store มีผลเมื่อเปิดแอปครั้งถัดไป",
+  "appSettingsExperimentalSidebarOneRow": "ส่วนหัวแถบด้านข้างในแถวเดียว",
+  "appSettingsExperimentalSidebarOneRowHint": "วางโลโก้ ตัวเลือกเว็บสเปซ และปุ่มของแถบด้านข้างไว้เคียงกัน เพื่อให้เว็บไซต์เริ่มสูงขึ้น",
   "appSettingsExtensions": "ส่วนขยาย",
   "appSettingsExtensionsNone": "ไม่มีที่นำเข้า",
   "appSettingsExtensionsCount": "{count, plural, other{ส่วนขยาย {count} รายการ}}",

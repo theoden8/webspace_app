@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "يتيح لكل موقع أن يختار من شاشة الشبكة الخاصة به واجهة الشبكة التي تخرج منها حركة مروره، مثل نفق إحدى شبكات VPN من بين عدة شبكات. الموقع الذي تتعطل واجهته لا يحمّل شيئًا بدلًا من استخدام اتصال آخر.",
   "appSettingsExperimentalWebKitBlockReports": "أعداد حظر WebKit",
   "appSettingsExperimentalWebKitBlockReportsHint": "يعدّ كل طلب تحظره قوائم التصفية في WebKit كما يبلّغ عنه WebKit، بما في ذلك الطلبات التي لا تراها الصفحة أبدًا، مثل صور أوراق الأنماط وإشارات التتبع. يستخدم واجهة WebKit لا تنشرها Apple، لذا لا يُتاح إلا خارج App Store. يسري مفعولها عند التشغيل التالي للتطبيق.",
+  "appSettingsExperimentalSidebarOneRow": "رأس الشريط الجانبي في صف واحد",
+  "appSettingsExperimentalSidebarOneRowHint": "يضع الشعار ومحدد مساحة الويب وأزرار الشريط الجانبي جنبًا إلى جنب، فتبدأ المواقع في موضع أعلى.",
   "appSettingsExtensions": "الإضافات",
   "appSettingsExtensionsNone": "لم يُستورد شيء",
   "appSettingsExtensionsCount": "{count, plural, zero{{count} إضافة} one{{count} إضافة} two{{count} إضافتان} few{{count} إضافات} many{{count} إضافةً} other{{count} إضافة}}",

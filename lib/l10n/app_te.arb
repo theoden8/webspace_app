@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "ప్రతి సైట్ తన నెట్‌వర్క్ స్క్రీన్‌లో తన ట్రాఫిక్ బయటకు వెళ్లే నెట్‌వర్క్ ఇంటర్‌ఫేస్‌ను ఎంచుకోవడానికి అనుమతిస్తుంది, ఉదాహరణకు అనేక VPNలలో ఒకదాని సొరంగం. ఇంటర్‌ఫేస్ పనిచేయని సైట్ వేరే కనెక్షన్‌ను ఉపయోగించకుండా ఏమీ లోడ్ చేయదు.",
   "appSettingsExperimentalWebKitBlockReports": "WebKit నిరోధ గణనలు",
   "appSettingsExperimentalWebKitBlockReportsHint": "WebKit నివేదించినట్లుగా WebKit ఫిల్టర్ జాబితాలు నిరోధించే ప్రతి అభ్యర్థనను లెక్కిస్తుంది, పేజీ ఎప్పుడూ చూడనివి కూడా, ఉదాహరణకు స్టైల్‌షీట్ చిత్రాలు మరియు బీకన్‌లు. Apple ప్రచురించని WebKit ఇంటర్‌ఫేస్‌ను ఉపయోగిస్తుంది, కాబట్టి ఇది App Store వెలుపల మాత్రమే అందించబడుతుంది. తదుపరిసారి యాప్ ప్రారంభమైనప్పుడు అమలులోకి వస్తుంది.",
+  "appSettingsExperimentalSidebarOneRow": "సైడ్‌బార్ హెడర్ ఒకే వరుసలో",
+  "appSettingsExperimentalSidebarOneRowHint": "లోగో, వెబ్‌స్పేస్ ఎంపిక మరియు సైడ్‌బార్ బటన్‌లను పక్కపక్కనే ఉంచుతుంది, దీంతో సైట్‌లు మరింత పైనుంచి మొదలవుతాయి.",
   "appSettingsExtensions": "ఎక్స్‌టెన్షన్‌లు",
   "appSettingsExtensionsNone": "ఏవీ దిగుమతి కాలేదు",
   "appSettingsExtensionsCount": "{count, plural, one{{count} ఎక్స్‌టెన్షన్} other{{count} ఎక్స్‌టెన్షన్‌లు}}",

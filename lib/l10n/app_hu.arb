@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Lehetővé teszi, hogy minden webhely a Hálózat képernyőjén kiválassza azt a hálózati csatolót, amelyen a forgalma kilép, például több VPN közül az egyik alagútját. Az a webhely, amelynek csatolója nem működik, nem tölt be semmit ahelyett, hogy másik kapcsolatot használna.",
   "appSettingsExperimentalWebKitBlockReports": "A WebKit blokkolásainak száma",
   "appSettingsExperimentalWebKitBlockReportsHint": "Megszámol minden kérést, amelyet a WebKit szűrőlistái blokkolnak, úgy, ahogy a WebKit jelenti, azokat is, amelyeket az oldal sosem lát, például a stíluslapok képeit és a jeladókat. A WebKit egy olyan felületét használja, amelyet az Apple nem tesz közzé, ezért csak az App Store-on kívül érhető el. Az alkalmazás következő indításakor lép érvénybe.",
+  "appSettingsExperimentalSidebarOneRow": "Az oldalsáv fejléce egy sorban",
+  "appSettingsExperimentalSidebarOneRowHint": "Egymás mellé teszi a logót, a webspace-választót és az oldalsáv gombjait, így a webhelyek feljebb kezdődnek.",
   "appSettingsExtensions": "Bővítmények",
   "appSettingsExtensionsNone": "Nincs importálva",
   "appSettingsExtensionsCount": "{count, plural, one{{count} bővítmény} other{{count} bővítmény}}",

@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "ਹਰ ਸਾਈਟ ਨੂੰ ਆਪਣੀ ਨੈੱਟਵਰਕ ਸਕ੍ਰੀਨ 'ਤੇ ਉਹ ਨੈੱਟਵਰਕ ਇੰਟਰਫੇਸ ਚੁਣਨ ਦਿੰਦਾ ਹੈ ਜਿਸ ਰਾਹੀਂ ਉਸ ਦਾ ਟ੍ਰੈਫਿਕ ਬਾਹਰ ਜਾਂਦਾ ਹੈ, ਜਿਵੇਂ ਕਈਆਂ ਵਿੱਚੋਂ ਇੱਕ VPN ਦੀ ਸੁਰੰਗ। ਜਿਸ ਸਾਈਟ ਦਾ ਇੰਟਰਫੇਸ ਬੰਦ ਹੈ, ਉਹ ਕੋਈ ਹੋਰ ਕਨੈਕਸ਼ਨ ਵਰਤਣ ਦੀ ਬਜਾਏ ਕੁਝ ਵੀ ਲੋਡ ਨਹੀਂ ਕਰਦੀ।",
   "appSettingsExperimentalWebKitBlockReports": "WebKit ਦੀ ਬਲੌਕ ਗਿਣਤੀ",
   "appSettingsExperimentalWebKitBlockReportsHint": "WebKit ਦੀਆਂ ਫ਼ਿਲਟਰ ਸੂਚੀਆਂ ਜੋ ਵੀ ਬੇਨਤੀ ਬਲੌਕ ਕਰਦੀਆਂ ਹਨ ਉਸਨੂੰ WebKit ਦੀ ਰਿਪੋਰਟ ਮੁਤਾਬਕ ਗਿਣਦਾ ਹੈ, ਉਹ ਵੀ ਜੋ ਪੰਨਾ ਕਦੇ ਨਹੀਂ ਵੇਖਦਾ, ਜਿਵੇਂ ਸਟਾਈਲਸ਼ੀਟ ਦੀਆਂ ਤਸਵੀਰਾਂ ਅਤੇ ਬੀਕਨ। ਇਹ WebKit ਦਾ ਅਜਿਹਾ ਇੰਟਰਫੇਸ ਵਰਤਦਾ ਹੈ ਜੋ Apple ਪ੍ਰਕਾਸ਼ਿਤ ਨਹੀਂ ਕਰਦਾ, ਇਸ ਲਈ ਇਹ ਸਿਰਫ਼ App Store ਤੋਂ ਬਾਹਰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ। ਅਗਲੀ ਵਾਰ ਐਪ ਸ਼ੁਰੂ ਹੋਣ ’ਤੇ ਲਾਗੂ ਹੁੰਦਾ ਹੈ।",
+  "appSettingsExperimentalSidebarOneRow": "ਸਾਈਡਬਾਰ ਦਾ ਸਿਰਲੇਖ ਇੱਕ ਕਤਾਰ ਵਿੱਚ",
+  "appSettingsExperimentalSidebarOneRowHint": "ਲੋਗੋ, ਵੈੱਬਸਪੇਸ ਚੋਣਕਾਰ ਅਤੇ ਸਾਈਡਬਾਰ ਦੇ ਬਟਨਾਂ ਨੂੰ ਨਾਲ-ਨਾਲ ਰੱਖਦਾ ਹੈ, ਤਾਂ ਜੋ ਸਾਈਟਾਂ ਹੋਰ ਉੱਪਰੋਂ ਸ਼ੁਰੂ ਹੋਣ।",
   "appSettingsExtensions": "ਐਕਸਟੈਂਸ਼ਨਾਂ",
   "appSettingsExtensionsNone": "ਕੋਈ ਇੰਪੋਰਟ ਨਹੀਂ ਕੀਤੀ",
   "appSettingsExtensionsCount": "{count, plural, one{{count} ਐਕਸਟੈਂਸ਼ਨ} other{{count} ਐਕਸਟੈਂਸ਼ਨਾਂ}}",

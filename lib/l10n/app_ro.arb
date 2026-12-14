@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Permite fiecărui site să aleagă pe ecranul său Rețea interfața de rețea prin care iese traficul său, cum ar fi tunelul unuia dintre mai multe VPN-uri. Un site cu interfața oprită nu încarcă nimic în loc să folosească altă conexiune.",
   "appSettingsExperimentalWebKitBlockReports": "Numărul blocărilor WebKit",
   "appSettingsExperimentalWebKitBlockReportsHint": "Numără fiecare solicitare pe care listele de filtre ale WebKit o blochează așa cum o raportează WebKit, inclusiv pe cele pe care pagina nu le vede niciodată, cum ar fi imaginile din foile de stil și balizele. Folosește o interfață WebKit pe care Apple nu o publică, așa că este oferită doar în afara App Store. Intră în vigoare la următoarea pornire a aplicației.",
+  "appSettingsExperimentalSidebarOneRow": "Antetul barei laterale pe un singur rând",
+  "appSettingsExperimentalSidebarOneRowHint": "Așază logoul, selectorul de webspace și butoanele barei laterale unul lângă altul, astfel încât site-urile încep mai sus.",
   "appSettingsExtensions": "Extensii",
   "appSettingsExtensionsNone": "Niciuna importată",
   "appSettingsExtensionsCount": "{count, plural, one{{count} extensie} few{{count} extensii} other{{count} de extensii}}",

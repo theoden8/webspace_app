@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Laat elke site op het Netwerk-scherm de netwerkinterface kiezen waarlangs het verkeer vertrekt, zoals de tunnel van één van meerdere VPN's. Een site waarvan de interface uit is, laadt niets in plaats van een andere verbinding te gebruiken.",
   "appSettingsExperimentalWebKitBlockReports": "Blokkeertellingen van WebKit",
   "appSettingsExperimentalWebKitBlockReportsHint": "Telt elk verzoek dat de filterlijsten van WebKit blokkeren zoals WebKit het meldt, ook verzoeken die de pagina nooit ziet, zoals afbeeldingen uit stylesheets en beacons. Gebruikt een WebKit-interface die Apple niet publiceert en wordt daarom alleen buiten de App Store aangeboden. Gaat in bij de volgende start van de app.",
+  "appSettingsExperimentalSidebarOneRow": "Kop van de zijbalk op één regel",
+  "appSettingsExperimentalSidebarOneRowHint": "Zet het logo, de webspace-kiezer en de knoppen van de zijbalk naast elkaar, zodat de sites hoger beginnen.",
   "appSettingsExtensions": "Extensies",
   "appSettingsExtensionsNone": "Geen geïmporteerd",
   "appSettingsExtensionsCount": "{count, plural, one{{count} extensie} other{{count} extensies}}",

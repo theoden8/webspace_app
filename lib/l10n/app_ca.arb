@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Permet que cada lloc triï a la seva pantalla Xarxa la interfície de xarxa per la qual surt el seu trànsit, com ara el túnel d'una VPN d'entre diverses. Un lloc amb la interfície inactiva no carrega res en lloc de fer servir una altra connexió.",
   "appSettingsExperimentalWebKitBlockReports": "Recompte de bloquejos de WebKit",
   "appSettingsExperimentalWebKitBlockReportsHint": "Compta cada sol·licitud que bloquegen les llistes de filtres de WebKit tal com WebKit l'informa, incloses les que la pàgina no veu mai, com ara imatges de fulls d'estil i balises. Fa servir una interfície de WebKit que Apple no publica, de manera que només s'ofereix fora de l'App Store. Té efecte el proper cop que s'iniciï l'aplicació.",
+  "appSettingsExperimentalSidebarOneRow": "Capçalera de la barra lateral en una fila",
+  "appSettingsExperimentalSidebarOneRowHint": "Posa el logotip, el selector de webspace i els botons de la barra lateral l'un al costat de l'altre, de manera que els llocs comencen més amunt.",
   "appSettingsExtensions": "Extensions",
   "appSettingsExtensionsNone": "Cap importada",
   "appSettingsExtensionsCount": "{count, plural, one{{count} extensió} many{{count} d'extensions} other{{count} extensions}}",

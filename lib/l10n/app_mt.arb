@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Tħalli lil kull sit jagħżel fuq l-iskrin tan-Netwerk tiegħu l-interfaċċja tan-netwerk li minnha joħroġ it-traffiku tiegħu, bħall-mina ta' VPN wieħed minn diversi. Sit li l-interfaċċja tiegħu tkun mitfija ma jtella' xejn minflok juża konnessjoni oħra.",
   "appSettingsExperimentalWebKitBlockReports": "L-għadd tal-imblukkar ta' WebKit",
   "appSettingsExperimentalWebKitBlockReportsHint": "Jgħodd kull talba li l-listi tal-filtri ta' WebKit jimblukkaw kif jirrapportaha WebKit, inklużi dawk li l-paġna qatt ma tara, bħal stampi mill-iskedi tal-istil u beacons. Juża interfaċċja ta' WebKit li Apple ma tippubblikax, għalhekk jiġi offrut biss barra mill-App Store. Jidħol fis-seħħ id-darba li jmiss li tinfetaħ l-app.",
+  "appSettingsExperimentalSidebarOneRow": "Il-header tal-virga tal-ġenb f'ringiela waħda",
+  "appSettingsExperimentalSidebarOneRowHint": "Ipoġġi l-logo, l-għażla tal-webspace u l-buttuni tal-virga tal-ġenb ħdejn xulxin, biex is-siti jibdew aktar 'il fuq.",
   "appSettingsExtensions": "Estensjonijiet",
   "appSettingsExtensionsNone": "L-ebda waħda importata",
   "appSettingsExtensionsCount": "{count, plural, one{{count} estensjoni} two{{count} estensjonijiet} few{{count} estensjonijiet} many{{count} estensjoni} other{{count} estensjoni}}",

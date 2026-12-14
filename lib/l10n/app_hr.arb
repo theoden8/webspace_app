@@ -1209,6 +1209,8 @@
   "appSettingsExperimentalNetworkInterfaceHint": "Omogućuje svakoj stranici da na svom zaslonu Mreža odabere mrežno sučelje kroz koje njezin promet izlazi, poput tunela jednog od nekoliko VPN-ova. Stranica čije sučelje ne radi ne učitava ništa umjesto da koristi drugu vezu.",
   "appSettingsExperimentalWebKitBlockReports": "WebKitovo brojanje blokiranja",
   "appSettingsExperimentalWebKitBlockReportsHint": "Broji svaki zahtjev koji WebKitovi popisi filtara blokiraju, onako kako ga WebKit prijavi, uključujući one koje stranica nikad ne vidi, poput slika iz stilova i beacona. Koristi WebKitovo sučelje koje Apple ne objavljuje, pa se nudi samo izvan App Storea. Stupa na snagu pri sljedećem pokretanju aplikacije.",
+  "appSettingsExperimentalSidebarOneRow": "Zaglavlje bočne trake u jednom retku",
+  "appSettingsExperimentalSidebarOneRowHint": "Postavlja logotip, birač webspacea i gumbe bočne trake jedno do drugoga, pa stranice počinju više.",
   "appSettingsExtensions": "Proširenja",
   "appSettingsExtensionsNone": "Nijedno nije uvezeno",
   "appSettingsExtensionsCount": "{count, plural, one{{count} proširenje} few{{count} proširenja} other{{count} proširenja}}",
