@@ -8,6 +8,7 @@ import 'package:webspace/widgets/accent_logo.dart';
 import 'package:webspace/widgets/drawer_grid.dart';
 import 'package:webspace/widgets/launcher_grid.dart';
 import 'package:webspace/widgets/launcher_slot.dart';
+import 'package:webspace/widgets/picker_switch.dart';
 import 'package:webspace/widgets/site_grid_tile.dart';
 import 'package:webspace/widgets/webspace_name.dart';
 
@@ -16,6 +17,7 @@ import 'package:webspace/widgets/webspace_name.dart';
 class SiteDrawer extends StatelessWidget {
   const SiteDrawer({
     super.key,
+    required this.pickerMove,
     required this.accentColor,
     required this.webspace,
     required this.models,
@@ -31,6 +33,8 @@ class SiteDrawer extends StatelessWidget {
     required this.onAddSite,
   });
 
+  /// How the webspaces move in and out.
+  final PickerMove pickerMove;
   final AccentColor accentColor;
 
   /// Null while no webspace is selected.
@@ -77,7 +81,10 @@ class SiteDrawer extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: picker ?? (webspace == null
+            child: PickerSwitch(
+              move: pickerMove,
+              picker: picker,
+              sites: webspace == null
                 ? Center(child: Text(loc.homeSelectWebspaceToViewSites))
                 : () {
                     final filteredIndices = order;
@@ -153,7 +160,8 @@ class SiteDrawer extends StatelessWidget {
                         );
                       },
                     );
-                  }()),
+                  }(),
+            ),
           ),
           if (picker == null) AddSiteButton(onAddSite: onAddSite),
           SizedBox(height: 8.0 + MediaQuery.of(context).padding.bottom),

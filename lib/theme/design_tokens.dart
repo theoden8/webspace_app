@@ -286,6 +286,13 @@ abstract final class Motion {
   /// A released control gliding to where it rests.
   static const Duration settle = Duration(milliseconds: 250);
 
+  /// The webspaces dropping down from the sidebar's selector, and folding
+  /// back up into it.
+  static const Duration pickerDrop = Duration(milliseconds: 300);
+
+  /// The sites sliding back in from the webspaces' way back.
+  static const Duration pickerSlide = Duration(milliseconds: 250);
+
   /// A folder's sites turning from a grid into rows and back.
   static const Duration layoutMorph = Duration(milliseconds: 420);
   static const Curve layoutCurve = Curves.easeInOutCubicEmphasized;
