@@ -624,10 +624,11 @@ switch between its layouts, or in the legacy design as its drawer lays out
 sites: a row each while they fit its height, else packed into up to four
 columns of tiles, each its glyph over its name), each with its
 glyph, name and site count, the current one marked, with a way back to the
-sites; a second tap on the selector SHALL also go back to the sites, and a
+sites; a second tap on the selector or a swipe to the right over the
+webspaces SHALL also go back to the sites, and a
 pick SHALL switch the list there and leave the sidebar or drawer open.
 The webspaces SHALL drop down from the selector and fold back up into it on
-a second tap or a pick, and the way back SHALL slide the sites back in, each
+a second tap or a pick, and the way back and the swipe SHALL slide the sites back in, each
 at once while motion is reduced (A11Y-011). Behind its Experimental switch,
 Sidebar header in one row (DEVTOOLS-011), the logo, the selector and the
 sidebar's buttons SHALL share one row, and the way back from the webspaces
