@@ -20,6 +20,12 @@ final class PageBackdrop {
 
   void tell(Brightness told) => _told.value = told;
 
+  /// The pane an Apple back swipe shows for a page WebKit kept no snapshot
+  /// of, as for history restored into a rebuilt webview: black under a dark
+  /// scheme; null keeps WebKit's white, which a light scheme matches.
+  Color? get swipePane =>
+      _told.value == Brightness.dark ? const Color(0xFF000000) : null;
+
   /// [webView] over the surface of the scheme last told.
   Widget under(Widget webView) => ValueListenableBuilder<Brightness>(
         valueListenable: _told,
