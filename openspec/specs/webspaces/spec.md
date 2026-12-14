@@ -620,8 +620,9 @@ logo, a way back to the webspaces, over a selector with the selected
 webspace's glyph and name; the selector SHALL open the webspaces in place of
 the sites, drawn as the design draws them (the library's folders of site
 icons, laid out as the library lays out its webspaces and with the same
-switch between its layouts, or in the legacy design a compact row each, as
-its sidebar lists sites), each with its
+switch between its layouts, or in the legacy design as its drawer lays out
+sites: a row each while they fit its height, else packed into up to four
+columns of tiles, each its glyph over its name), each with its
 glyph, name and site count, the current one marked, with a way back to the
 sites; a second tap on the selector SHALL also go back to the sites, and a
 pick SHALL switch the list there and leave the sidebar or drawer open.
@@ -665,7 +666,8 @@ pick SHALL switch the list there and leave the sidebar or drawer open.
 
 **Given** the legacy design
 **When** the user opens the selector
-**Then** each webspace shows as one compact row, the height of a site's row
+**Then** each webspace shows as a site does in the drawer: a row each while
+they fit, tiles in columns when they do not
 
 ---
 

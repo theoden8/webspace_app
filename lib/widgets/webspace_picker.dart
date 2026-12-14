@@ -5,6 +5,7 @@ import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
+import 'package:webspace/widgets/drawer_grid.dart';
 import 'package:webspace/widgets/launcher_row.dart';
 import 'package:webspace/widgets/library_level.dart';
 import 'package:webspace/widgets/webspace_group_tile.dart';
@@ -98,7 +99,7 @@ class _WebspacePickerState extends State<WebspacePicker>
           Expanded(
             child: switch (widget.look) {
               PickerLook.library => _folders(context),
-              PickerLook.legacy => _rows(context),
+              PickerLook.legacy => _tiles(),
             },
           ),
         ],
@@ -171,32 +172,138 @@ class _WebspacePickerState extends State<WebspacePicker>
     );
   }
 
-  /// The legacy design's webspaces, a compact row each, as its sidebar
-  /// lists sites: the glyph, the name and how many sites it holds.
-  Widget _rows(BuildContext context) {
-    final loc = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final accent = theme.colorScheme.secondary;
-    return ListView(
-      padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
-      children: [
-        for (final ws in widget.webspaces)
-          ListTile(
+  /// The legacy design's webspaces as its drawer lays out sites: a row each
+  /// while they fit, else packed into tiles (WEBSPACE-021).
+  Widget _tiles() => LayoutBuilder(
+    builder: (context, box) {
+      final webspaces = widget.webspaces;
+      final grid = DrawerGrid.of(
+        context,
+        count: webspaces.length,
+        height: box.maxHeight,
+      );
+      return GridView.builder(
+        padding: DrawerGrid.padding,
+        gridDelegate: grid.delegate,
+        itemCount: webspaces.length,
+        itemBuilder: (context, index) {
+          final ws = webspaces[index];
+          return _WebspaceTile(
             key: Key('webspace_pick_${ws.id}'),
-            dense: true,
-            minTileHeight: kMinInteractiveDimension,
+            webspace: ws,
+            siteCount: widget.sitesOf(ws).length,
             selected: ws.id == widget.current?.id,
-            selectedColor: accent,
-            selectedTileColor: accent.withValues(alpha: 0.15),
-            leading: Icon(ws.glyph?.icon ?? Icons.workspaces),
-            title: Text(ws.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: Text(
-              loc.webspacesListSiteCount(widget.sitesOf(ws).length),
-              style: theme.textTheme.bodySmall,
-            ),
             onTap: () => widget.onChoose(ws),
-          ),
-      ],
+          );
+        },
+      );
+    },
+  );
+}
+
+/// A webspace in the legacy drawer's grid, drawn as a site is there: in a
+/// row its glyph beside its name and site count, in a tile its glyph over its
+/// name.
+class _WebspaceTile extends StatelessWidget {
+  const _WebspaceTile({
+    super.key,
+    required this.webspace,
+    required this.siteCount,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Webspace webspace;
+  final int siteCount;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final count = AppLocalizations.of(context).webspacesListSiteCount(siteCount);
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: '${webspace.name}, $count',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Radii.xl),
+        onTap: onTap,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final wide = DrawerGrid.isWide(box.biggest);
+            return Container(
+              decoration: selected ? DrawerGrid.selected(theme) : null,
+              padding: DrawerGrid.inset(wide: wide),
+              child: wide
+                  ? Row(
+                      children: [
+                        _glyph(theme, box: 36, radius: Radii.lg),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                webspace.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                              Text(
+                                count,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _glyph(theme, box: 48, radius: Radii.xl),
+                        const SizedBox(height: 4),
+                        Flexible(
+                          child: Text(
+                            webspace.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                        ),
+                      ],
+                    ),
+            );
+          },
+        ),
+      ),
     );
   }
+
+  Widget _glyph(
+    ThemeData theme, {
+    required double box,
+    required double radius,
+  }) => Container(
+    width: box,
+    height: box,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(radius),
+      color: theme.colorScheme.surfaceContainerHighest,
+    ),
+    child: Icon(
+      webspace.glyph?.icon ?? Icons.workspaces,
+      size: box * 0.6,
+      color: selected ? theme.colorScheme.secondary : null,
+    ),
+  );
 }

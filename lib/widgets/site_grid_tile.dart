@@ -5,6 +5,7 @@ import 'package:webspace/screens/add_site.dart' show UnifiedFaviconImage;
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
+import 'package:webspace/widgets/drawer_grid.dart';
 import 'package:webspace/widgets/container_mark.dart';
 import 'package:webspace/widgets/launcher_lift.dart';
 import 'package:webspace/widgets/launcher_row.dart';
@@ -62,7 +63,7 @@ class SiteGridTile extends StatelessWidget {
 
   /// Whether a drawer tile laid out in [size] puts its icon at the start of a
   /// row rather than over its name.
-  static bool isWide(Size size) => size.width > size.height * 1.5;
+  static bool isWide(Size size) => DrawerGrid.isWide(size);
 
   /// Whether a drawer tile laid out in [size] has room for its corner menu's
   /// 48 target beside its icon (A11Y-014): beside the row's icon in a wide
@@ -254,19 +255,8 @@ class _SiteGridTileContent extends StatelessWidget {
       builder: (context, constraints) {
         final isWide = SiteGridTile.isWide(constraints.biggest);
         return Container(
-          decoration: selected
-              ? BoxDecoration(
-                  borderRadius: BorderRadius.circular(Radii.xl),
-                  color: theme.colorScheme.primaryContainer.withAlpha(80),
-                  border: Border.all(
-                    color: theme.colorScheme.accentIndicator,
-                    width: LibraryStyle.selectionWidth,
-                  ),
-                )
-              : null,
-          padding: isWide
-              ? const EdgeInsets.symmetric(vertical: 4, horizontal: 12)
-              : const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+          decoration: selected ? DrawerGrid.selected(theme) : null,
+          padding: DrawerGrid.inset(wide: isWide),
           child: isWide ? _wide(context) : _narrow(theme),
         );
       },

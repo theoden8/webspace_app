@@ -5,6 +5,7 @@ import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
 import 'package:webspace/widgets/accent_logo.dart';
+import 'package:webspace/widgets/drawer_grid.dart';
 import 'package:webspace/widgets/launcher_grid.dart';
 import 'package:webspace/widgets/launcher_slot.dart';
 import 'package:webspace/widgets/site_grid_tile.dart';
@@ -87,25 +88,11 @@ class SiteDrawer extends StatelessWidget {
                     return LayoutBuilder(
                       builder: (context, constraints) {
                         final itemCount = filteredIndices.length;
-                        // 48 for the icon and padding, 40 for the name and
-                        // address under it, which grow with the system text
-                        // size (A11Y-006).
-                        final itemHeight =
-                            48 + MediaQuery.textScalerOf(context).scale(40);
-                        final availableHeight =
-                            constraints.maxHeight -
-                            12; // padding (top: 4 + bottom: 8)
-                        final maxRows = (availableHeight / itemHeight)
-                            .floor()
-                            .clamp(1, itemCount);
-
-                        int crossAxisCount = 1;
-                        if (itemCount > maxRows) {
-                          crossAxisCount = (itemCount / maxRows).ceil().clamp(
-                            1,
-                            4,
-                          );
-                        }
+                        final grid = DrawerGrid.of(
+                          context,
+                          count: itemCount,
+                          height: constraints.maxHeight,
+                        );
 
                         final reorder = onReorder;
                         return LauncherGrid<int>(
@@ -116,19 +103,8 @@ class SiteDrawer extends StatelessWidget {
                               : (from, {required to}) => reorder(from, to: to),
                           builder: (context, {required places}) =>
                               GridView.builder(
-                                padding: const EdgeInsets.only(
-                                  left: 8,
-                                  right: 8,
-                                  bottom: 8,
-                                  top: 4,
-                                ),
-                                gridDelegate:
-                                    SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: crossAxisCount,
-                                      mainAxisSpacing: 4,
-                                      crossAxisSpacing: 4,
-                                      mainAxisExtent: itemHeight,
-                                    ),
+                                padding: DrawerGrid.padding,
+                                gridDelegate: grid.delegate,
                                 itemCount: itemCount,
                                 findChildIndexCallback: (key) {
                                   final at = key is ValueKey
