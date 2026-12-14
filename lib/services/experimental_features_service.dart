@@ -20,7 +20,11 @@ enum ExperimentalFeature {
   /// WebKit's own report of each request its content rule lists block, in a
   /// build from outside the App Store (CB-023). Read once at launch. New, so
   /// off by default.
-  webKitBlockReports(AppPref.experimentalWebKitBlockReports);
+  webKitBlockReports(AppPref.experimentalWebKitBlockReports),
+
+  /// The sidebar's top in one row: the logo, the webspace selector and the
+  /// sidebar's buttons (WEBSPACE-021). New, so off by default.
+  sidebarOneRow(AppPref.experimentalSidebarOneRow);
 
   const ExperimentalFeature(this.pref);
 

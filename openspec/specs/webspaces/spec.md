@@ -628,7 +628,11 @@ sites; a second tap on the selector SHALL also go back to the sites, and a
 pick SHALL switch the list there and leave the sidebar or drawer open.
 The webspaces SHALL drop down from the selector and fold back up into it on
 a second tap or a pick, and the way back SHALL slide the sites back in, each
-at once while motion is reduced (A11Y-011).
+at once while motion is reduced (A11Y-011). Behind its Experimental switch,
+Sidebar header in one row (DEVTOOLS-011), the logo, the selector and the
+sidebar's buttons SHALL share one row, and the way back from the webspaces
+SHALL name the webspaces rather than the webspace the selector already
+names.
 
 #### Scenario: A notification brings the list to where the site was last opened
 
@@ -662,6 +666,12 @@ at once while motion is reduced (A11Y-011).
 **Then** the webspaces drop down from it while the sites leave
 **When** the user taps the way back
 **Then** the sites slide back in
+
+#### Scenario: In one row the way back names the webspaces
+
+**Given** developer mode and Sidebar header in one row are on
+**When** the user taps the selector beside the logo
+**Then** the way back above the webspaces reads Webspaces
 
 #### Scenario: The selector, tapped again, closes the webspaces
 

@@ -107,6 +107,8 @@ enum AppPref<T extends Object> {
   // App Store only, read once at launch.
   experimentalWebKitBlockReports('experimentalWebKitBlockReports', section: PrefSection.experimental,
       fallback: false),
+  // WEBSPACE-021: the sidebar's top in one row.
+  experimentalSidebarOneRow('experimentalSidebarOneRow', section: PrefSection.experimental, fallback: false),
   // TOR-025: Tor sites through a tor already running on the device. The key
   // keeps the name it shipped under as an Experimental switch.
   externalTor('experimentalExternalTor', section: PrefSection.network, fallback: false),

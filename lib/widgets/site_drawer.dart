@@ -9,6 +9,7 @@ import 'package:webspace/widgets/drawer_grid.dart';
 import 'package:webspace/widgets/launcher_grid.dart';
 import 'package:webspace/widgets/launcher_slot.dart';
 import 'package:webspace/widgets/picker_switch.dart';
+import 'package:webspace/widgets/sidebar_top.dart';
 import 'package:webspace/widgets/site_grid_tile.dart';
 import 'package:webspace/widgets/webspace_name.dart';
 
@@ -17,6 +18,7 @@ import 'package:webspace/widgets/webspace_name.dart';
 class SiteDrawer extends StatelessWidget {
   const SiteDrawer({
     super.key,
+    required this.top,
     required this.pickerMove,
     required this.accentColor,
     required this.webspace,
@@ -32,6 +34,8 @@ class SiteDrawer extends StatelessWidget {
     required this.onReorder,
     required this.onAddSite,
   });
+
+  final SidebarTop top;
 
   /// How the webspaces move in and out.
   final PickerMove pickerMove;
@@ -73,6 +77,7 @@ class SiteDrawer extends StatelessWidget {
           SafeArea(
             bottom: false,
             child: SiteDrawerHeader(
+              top: top,
               accentColor: accentColor,
               webspace: webspace,
               onBackToWebspaces: onBackToWebspaces,
@@ -171,13 +176,15 @@ class SiteDrawer extends StatelessWidget {
   }
 }
 
-/// The drawer's header: the logo, a way back to the webspaces, over the
+/// The drawer's header: the logo, a way back to the webspaces, and the
 /// selector, the webspace's glyph and name, which opens the list of
-/// webspaces to switch to (WEBSPACE-021). The legacy design's sidebar and
-/// the library's keep it too.
+/// webspaces to switch to (WEBSPACE-021); the logo over the selector, or
+/// beside it in one row (`SidebarTop`). The legacy design's sidebar and the
+/// library's keep it too.
 class SiteDrawerHeader extends StatelessWidget {
   const SiteDrawerHeader({
     super.key,
+    required this.top,
     required this.accentColor,
     required this.webspace,
     required this.onBackToWebspaces,
@@ -185,6 +192,7 @@ class SiteDrawerHeader extends StatelessWidget {
     required this.onPick,
   });
 
+  final SidebarTop top;
   final AccentColor accentColor;
   final Webspace? webspace;
   final VoidCallback onBackToWebspaces;
@@ -197,60 +205,101 @@ class SiteDrawerHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
-    const bold = TextStyle(fontSize: 14, fontWeight: FontWeight.bold);
-    return Padding(
-      padding: const EdgeInsets.only(top: 8.0, bottom: 4.0),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Tooltip(
-            message: loc.homeBackToWebspaces,
-            child: InkWell(
-              key: const Key('drawer_back_to_webspaces'),
-              customBorder: const CircleBorder(),
-              onTap: onBackToWebspaces,
-              child: Padding(
-                padding: const EdgeInsets.all(4.0),
+    Widget logo({required double size, required double box}) =>
+        Tooltip(
+          message: loc.homeBackToWebspaces,
+          child: InkWell(
+            key: const Key('drawer_back_to_webspaces'),
+            customBorder: const CircleBorder(),
+            onTap: onBackToWebspaces,
+            child: SizedBox.square(
+              dimension: box,
+              child: Center(
                 child: AccentLogo(
                   accentColor: accentColor,
-                  size: 72,
+                  size: size,
                   brightness: Theme.of(context).brightness,
                 ),
               ),
             ),
           ),
-          Tooltip(
-            message: loc.sidebarChooseWebspace,
-            child: InkWell(
-              key: const Key('drawer_webspace_selector'),
-              borderRadius: BorderRadius.circular(Radii.xl),
-              onTap: onPick,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: kMinInteractiveDimension,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: switch (webspace) {
-                          final ws? => WebspaceName(ws, style: bold),
-                          null => Text(loc.homeNoWebspace, style: bold),
-                        },
-                      ),
-                      Icon(
-                        picking ? Icons.arrow_drop_up : Icons.arrow_drop_down,
-                        size: 20,
-                      ),
-                    ],
-                  ),
+        );
+    return switch (top) {
+      SidebarTop.stacked => Padding(
+          padding: const EdgeInsets.only(top: 8.0, bottom: 4.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              logo(size: 72, box: 80),
+              Tooltip(
+                message: loc.sidebarChooseWebspace,
+                child: InkWell(
+                  key: const Key('drawer_webspace_selector'),
+                  borderRadius: BorderRadius.circular(Radii.xl),
+                  onTap: onPick,
+                  child: _selector(loc, end: 4, fill: false),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
+      SidebarTop.oneRow => Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 0, 4),
+          child: Row(
+            children: [
+              logo(size: 32, box: kMinInteractiveDimension),
+              const SizedBox(width: 4),
+              Expanded(child: _pill(context)),
+            ],
+          ),
+        ),
+    };
+  }
+
+  /// The selector in one row: bordered, so it reads as the control it is
+  /// beside the logo and the sidebar's buttons.
+  Widget _pill(BuildContext context) {
+    final loc = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: loc.sidebarChooseWebspace,
+      child: Material(
+        color: scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.xl),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const Key('drawer_webspace_selector'),
+          onTap: onPick,
+          child: _selector(loc, end: 6, fill: true),
+        ),
+      ),
+    );
+  }
+
+  Widget _selector(AppLocalizations loc,
+      {required double end, required bool fill}) {
+    const bold = TextStyle(fontSize: 14, fontWeight: FontWeight.bold);
+    final name = switch (webspace) {
+      final ws? => WebspaceName(ws, style: bold),
+      null => Text(loc.homeNoWebspace, style: bold),
+    };
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(12, 4, end, 4),
+        child: Row(
+          mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+          children: [
+            if (fill) Expanded(child: name) else Flexible(child: name),
+            Icon(
+              picking ? Icons.arrow_drop_up : Icons.arrow_drop_down,
+              size: 20,
+            ),
+          ],
+        ),
       ),
     );
   }

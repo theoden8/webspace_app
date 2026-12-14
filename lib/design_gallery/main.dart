@@ -12,6 +12,7 @@
 import 'package:flutter/material.dart';
 import 'package:webspace/widgets/tab_chips.dart';
 import 'package:webspace/widgets/site_strip.dart';
+import 'package:webspace/widgets/sidebar_top.dart';
 import 'package:webspace/widgets/site_sidebar.dart';
 import 'package:webspace/widgets/site_navigation_frame.dart';
 import 'package:webspace/widgets/sidebar_squares.dart';
@@ -1635,6 +1636,7 @@ Widget _sidebarFrame({
   final github = sites.first;
   Widget panel(double width, {required bool floating}) => SiteSidebar(
         width: width,
+        top: SidebarTop.stacked,
         header: const Text('Work'),
         body: switch (style) {
           SidebarStyle.squares => SidebarSquares(

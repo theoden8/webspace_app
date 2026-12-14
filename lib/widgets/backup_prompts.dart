@@ -1055,6 +1055,8 @@ String _prefTitle(AppPref pref, {required AppLocalizations loc}) =>
         loc.appSettingsExperimentalNetworkInterface,
       AppPref.experimentalWebKitBlockReports =>
         loc.appSettingsExperimentalWebKitBlockReports,
+      AppPref.experimentalSidebarOneRow =>
+        loc.appSettingsExperimentalSidebarOneRow,
       AppPref.externalTor => loc.externalTor,
       AppPref.externalTorAddress => loc.externalTorAddress,
       AppPref.externalTorControl => loc.externalTorControl,

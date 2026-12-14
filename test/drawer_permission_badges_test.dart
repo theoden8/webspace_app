@@ -5,6 +5,7 @@ import 'package:webspace/theme/app_theme.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
 import 'package:webspace/widgets/picker_switch.dart';
+import 'package:webspace/widgets/sidebar_top.dart';
 import 'package:webspace/widgets/site_drawer.dart';
 import 'package:webspace/widgets/site_grid_tile.dart';
 import 'package:webspace/widgets/site_permission_badges.dart';
@@ -39,6 +40,7 @@ void main() {
           size: const Size(400, 800),
           home: Scaffold(
             body: SiteDrawer(
+              top: SidebarTop.stacked,
               pickerMove: PickerMove.drop,
               accentColor: AccentColor.values.first,
               webspace: Webspace(name: 'All'),
