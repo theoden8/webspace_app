@@ -3,6 +3,7 @@
 library;
 
 import 'package:webspace/l10n/gen/localizations.dart';
+import 'package:webspace/settings/app_design.dart';
 import 'package:webspace/settings/capture.dart';
 import 'package:webspace/settings/external_links.dart';
 import 'package:webspace/settings/location.dart';
@@ -212,5 +213,12 @@ extension SidebarStyleLabel on SidebarStyle {
   Localized label(AppLocalizations loc) => switch (this) {
     SidebarStyle.squares => loc.sidebarStyleSquares,
     SidebarStyle.tree => loc.sidebarStyleTree,
+  };
+}
+
+extension AppDesignLabel on AppDesign {
+  Localized label(AppLocalizations loc) => switch (this) {
+    AppDesign.folders => loc.appSettingsDesignFolders,
+    AppDesign.drawer => loc.appSettingsDesignDrawer,
   };
 }

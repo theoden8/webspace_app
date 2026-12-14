@@ -23,6 +23,13 @@ import 'package:webspace/widgets/theme_icon.dart';
 /// How the app itself looks: UI language, theme mode and accent colour, the
 /// library or the legacy design, and in the library how large its icons
 /// are.
+extension on AppDesign {
+  IconData get icon => switch (this) {
+    AppDesign.folders => Icons.folder_outlined,
+    AppDesign.drawer => Icons.view_list_outlined,
+  };
+}
+
 extension on SiteStripEdge {
   ButtonSegment<SiteStripEdge> segment(AppLocalizations loc) => ButtonSegment(
         value: this,
@@ -138,16 +145,14 @@ class _AppAppearanceScreenState extends State<AppAppearanceScreen>
               ],
             ),
           ),
-          SettingsSection(loc.appSettingsDesign),
-          SettingTile(
-            leading: const Icon(Icons.view_list_outlined),
-            title: loc.appSettingsLegacyDesign,
-            hint: loc.appSettingsLegacyDesignHint,
-            control: Toggle(
-              value: AppPref.legacyDesign.value,
-              onChanged: (on) => unawaited(chooseLegacyDesign(on: on)),
-            ),
+          SettingsSection(loc.appSettingsDesign, hint: loc.appSettingsDesignHint),
+          IconChoiceChips<AppDesign>(
+            values: AppDesign.values,
+            face: (design) => (icon: design.icon, label: design.label(loc)),
+            value: AppDesign.current,
+            onChanged: (design) => unawaited(design.choose()),
           ),
+          const SizedBox(height: 8),
           if (!AppPref.legacyDesign.value)
             PrefSlider(
               AppPref.libraryIconSize,

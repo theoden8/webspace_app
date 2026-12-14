@@ -5783,19 +5783,27 @@
   },
   "appSettingsDesign": "Design",
   "@appSettingsDesign": {
-    "description": "Section heading in App Settings, Appearance, over the Legacy design switch and the launcher's icon size: which interface the app's home screen uses."
+    "description": "Section heading in App Settings, Appearance, over the choice between the Folders and the Drawer designs and the launcher's icon size: which interface the app's home screen uses."
   },
-  "appSettingsLegacyDesign": "Legacy design",
-  "@appSettingsLegacyDesign": {
-    "description": "Title of a switch in App Settings, Appearance, under the Design heading. On: the app shows the interface of earlier versions (a list of webspaces, a side menu of sites, a top app bar) instead of the launcher, which shows webspaces as folders of site icons. Off for new installs; on for people upgrading from a version that showed the older interface."
+  "appSettingsDesignFolders": "Folders",
+  "@appSettingsDesignFolders": {
+    "description": "One of two choices under the Design heading in App Settings, Appearance, shown as a chip with an icon: the home screen where each webspace opens as a folder of site icons. The other choice is Drawer."
   },
-  "appSettingsLegacyDesignHint": "Shows the webspace list, the side menu of sites and the app bar of earlier versions in place of the launcher. Turned off, the launcher shows your webspaces as a list, and each webspace's sites in the Automatic layout.",
-  "@appSettingsLegacyDesignHint": {
-    "description": "Explanation behind the hint button of the Legacy design switch in Appearance. The launcher is the newer home screen, where each webspace opens as a folder of site icons; Automatic is the name of one of its layouts, shown in its layout switch, that picks rows or icons by how many sites fit."
+  "appSettingsDesignDrawer": "Drawer",
+  "@appSettingsDesignDrawer": {
+    "description": "One of two choices under the Design heading in App Settings, Appearance, shown as a chip with an icon: the home screen of earlier versions, a list of webspaces with a side menu (a drawer) of sites and a top app bar. The other choice is Folders."
+  },
+  "appSettingsDesignHint": "Folders opens each webspace as a folder of site icons, its sites laid out automatically. Drawer shows the webspace list, the side menu of sites and the app bar of earlier versions.",
+  "@appSettingsDesignHint": {
+    "description": "Explanation behind the hint button of the Design heading in App Settings, Appearance, which offers two choices, Folders and Drawer: what each of the two home screens looks like."
+  },
+  "backupPrefDrawerDesign": "Drawer design",
+  "@backupPrefDrawerDesign": {
+    "description": "Name of a setting listed when importing a backup: whether the app uses the Drawer design (a list of webspaces, a side menu of sites, a top app bar) rather than the Folders design, shown with whether it is on or off."
   },
   "appSettingsLibraryIconSize": "Icon size",
   "@appSettingsLibraryIconSize": {
-    "description": "Title of a slider in App Settings, Appearance, under the Design heading, shown while Legacy design is off: how large the launcher draws every site and webspace icon, shown beside it as a percentage."
+    "description": "Title of a slider in App Settings, Appearance, under the Design heading, shown while the Folders design is chosen: how large the launcher draws every site and webspace icon, shown beside it as a percentage."
   },
   "appSettingsLibraryIconSizeHint": "How large every site and webspace icon is drawn. Larger icons fit fewer to a row; smaller ones fit more.",
   "@appSettingsLibraryIconSizeHint": {

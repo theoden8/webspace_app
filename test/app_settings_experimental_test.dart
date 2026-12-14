@@ -141,7 +141,8 @@ Future<void> openCategory(WidgetTester tester, {required String title}) async {
 
   testWidgets(
       'WEBSPACE-019 Developer no longer offers Alternative design; Appearance '
-      'offers Legacy design, off by default', (tester) async {
+      'offers the Folders or the Drawer design, Folders by default',
+      (tester) async {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
     await openCategory(tester, title: 'Developer');
@@ -154,20 +155,24 @@ Future<void> openCategory(WidgetTester tester, {required String title}) async {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
     await openCategory(tester, title: 'Appearance');
-    final title = find.text('Legacy design');
-    await tester.scrollUntilVisible(title, 200,
+    final drawer = find.text('Drawer');
+    await tester.scrollUntilVisible(drawer, 200,
         scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
-    final row = find.ancestor(of: title, matching: find.byType(SwitchListTile));
-    expect(tester.widget<SwitchListTile>(row).value, isFalse);
+    expect(find.text('Folders'), findsOneWidget);
+    expect(find.text('Legacy design'), findsNothing);
     expect(find.text('Icon size'), findsOneWidget,
         reason: 'the library is on screen, so its icons have a size');
-    await tester.tap(find.descendant(of: row, matching: find.byType(Switch)));
+    await tester.tap(drawer);
     await tester.pumpAndSettle();
-    expect(tester.widget<SwitchListTile>(row).value, isTrue);
     expect(find.text('Icon size'), findsNothing);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool(AppPref.legacyDesign.key), isTrue);
+
+    await tester.tap(find.text('Folders'));
+    await tester.pumpAndSettle();
+    expect(prefs.getBool(AppPref.legacyDesign.key), isFalse);
+    expect(find.text('Icon size'), findsOneWidget);
   });
 
   group('Tor in App settings (TOR-004, TOR-007)', () {

@@ -308,7 +308,7 @@ dialog SHALL list every named webspace, each marked when it holds the site.
 Save SHALL put the site at the end of each webspace it joins, take it out of
 each it leaves, keep every other site's place, and persist the webspaces.
 Cancel SHALL change no membership. "All" is not listed: it holds every site.
-In Legacy design, the dialog SHALL list no webspaces and SHALL leave
+In the Drawer design, the dialog SHALL list no webspaces and SHALL leave
 membership to the webspace editor.
 
 #### Scenario: Move a site between webspaces
@@ -331,13 +331,13 @@ into the line; a folder's add button SHALL open the line under the folder's
 title. The new site SHALL join the named webspace whose folder it was added
 from, at its end, or none from the home screen or "All", and not the selected
 webspace otherwise. Add Site in the site drawer, in the sidebar and on the
-Legacy design's list SHALL close the drawer and open the same line in the
+the Drawer design's list SHALL close the drawer and open the same line in the
 page's bottom slot, where the URL bar sits, above the keyboard, its
 suggestions opening up over the page; while the line is open it SHALL stand in
 for the URL bar and the list's add button, and Back SHALL close it before
 anything under it. No screen of its own SHALL
 remain. A site added from the
-drawer or the sidebar SHALL join the webspace they list; in Legacy design, the
+drawer or the sidebar SHALL join the webspace they list; in the Drawer design, the
 selected webspace, as before.
 
 #### Scenario: Add a site from the home screen
@@ -369,7 +369,7 @@ selected webspace, as before.
 
 #### Scenario: Add a site from the Legacy list
 
-**Given** Legacy design is on and the Work webspace is selected
+**Given** the Drawer design is chosen and the Work webspace is selected
 **When** the user taps the list's add button and adds a site on the line
 **Then** the line opened at the bottom of the page, with no screen of its own
 **And** the new site is in Work

@@ -13,7 +13,7 @@ The Webspaces feature allows users to organize their saved sites into separate w
 
 ## Requirements
 
-The grouped site launcher, the library, is the app's design; App Settings > Appearance's **Legacy design** switch (WEBSPACE-019) brings back the webspace list, inline edit/delete actions, create button, app bar, add-site button, and drawer navigation in its place. Below, "Alternative design" names the library, shown while Legacy design is off, with developer mode on or off: group grids, their menus, and search apply only then. Switching designs SHALL preserve sites, webspaces, membership, and the selected webspace.
+The grouped site launcher, the library, is the app's design; App Settings > Appearance's **Drawer** design (WEBSPACE-019) brings back the webspace list, inline edit/delete actions, create button, app bar, add-site button, and drawer navigation in its place. Below, "Alternative design" names the library, the **Folders** design, with developer mode on or off: group grids, their menus, and search apply only then. Switching designs SHALL preserve sites, webspaces, membership, and the selected webspace.
 
 ### Requirement: WEBSPACE-001 - Create Multiple Webspaces
 
@@ -22,7 +22,7 @@ Users SHALL be able to create multiple webspaces to organize sites into logical 
 #### Scenario: Create a new webspace
 
 **Given** the user is on the webspaces list screen
-**When** the user taps the create-webspace action (the library toolbar, or the Create Webspace button in Legacy design)
+**When** the user taps the create-webspace action (the library toolbar, or the Create Webspace button in the Drawer design)
 **And** enters a name (e.g., "Work")
 **And** selects sites to include
 **And** taps the checkmark icon
@@ -34,7 +34,7 @@ Users SHALL be able to create multiple webspaces to organize sites into logical 
 
 Users SHALL be able to select and switch between webspaces to view filtered sites.
 
-Outside Legacy design, the library SHALL be a home screen of groups, as a phone's is of folders: a group opens as a folder over the group grid (WEBSPACE-008), and there is no bottom navigation. The home header SHALL lead its title with
+In the Folders design, the library SHALL be a home screen of groups, as a phone's is of folders: a group opens as a folder over the group grid (WEBSPACE-008), and there is no bottom navigation. The home header SHALL lead its title with
 the app's logo in the chosen accent, SHALL open App Settings, and its add button SHALL offer adding a site or creating a webspace (EDIT-012). On a wide screen the library and an open folder SHALL widen with the window, up to a fixed number of columns. Every tab of every site stays reachable from the tabs sheet of any site on screen (TAB-017).
 
 #### Scenario: Select a webspace
@@ -42,8 +42,8 @@ the app's logo in the chosen accent, SHALL open App Settings, and its add button
 **Given** the user is viewing the webspaces list
 **When** the user taps a webspace
 **Then** that webspace becomes selected
-**And** outside Legacy design, its sites open in a folder over the group grid without opening the drawer
-**And** in Legacy design, its filtered sites open in the drawer
+**And** in the Folders design, its sites open in a folder over the group grid without opening the drawer
+**And** in the Drawer design, its filtered sites open in the drawer
 
 ---
 
@@ -56,7 +56,7 @@ The system SHALL provide clear visual indication of which webspace is currently 
 **Given** a webspace is selected
 **When** the user views the webspaces list
 **Then** the selected webspace has an accent highlight and a check
-**And** outside Legacy design, it appears as a group
+**And** in the Folders design, it appears as a group
 **And** each group previews up to four site favicons from its actual membership order
 **And** a group with more than four sites previews three favicons and the remaining count
 **And** its site count reflects the current filtered membership, including all sites for the synthetic All group
@@ -138,7 +138,7 @@ Users SHALL be able to edit existing webspaces.
 #### Scenario: Modify webspace contents
 
 **Given** a webspace "Work" exists with sites A and B
-**When** the user chooses Edit (from the group menu, or the inline edit action in Legacy design)
+**When** the user chooses Edit (from the group menu, or the inline edit action in the Drawer design)
 **And** adds site C and removes site A
 **And** saves changes
 **Then** "Work" now contains sites B and C
@@ -153,7 +153,7 @@ Users SHALL be able to delete webspaces.
 
 **Given** webspaces "Work" and "Personal" exist
 **And** "Work" is currently selected
-**When** the user chooses Delete for "Work" (from the group menu, or the inline delete action in Legacy design)
+**When** the user chooses Delete for "Work" (from the group menu, or the inline delete action in the Drawer design)
 **And** confirms the deletion
 **Then** "Work" is removed
 **And** selection is cleared
@@ -173,7 +173,7 @@ The open panel's top bar SHALL pull it down: the panel follows the finger, shrin
 
 A site opened from the library SHALL open as a phone opens an app: a card in the site's colour, holding its icon, grows out of the site's icon until it covers the screen, the site is shown under it, and the card fades off it. A site or tab picked where no icon is (a tabs sheet, the site strip) SHALL open through the same card faded in over where sites show, the top bar and the site strip left in view. Returning to the library SHALL fade that card in over the site, bring the library back under it, and shrink the card into the site's icon, or fade it where no icon is in view. The card SHALL wait for the switch under it no longer than a fixed cap, SHALL take no input while it moves, and reduced motion SHALL show no card.
 
-A site's top bar, held, SHALL fade the site's card in over it and bring the library back under the card, which SHALL then come off the screen by the point held, so the site is never seen around it, and follow the finger, smaller the further down it is pulled, even once the bar itself has left the screen. Let go past a quarter of the screen's height, or flung down, the card SHALL shrink into the site's icon as a return to the library does; let go short of that, or flung back up, it SHALL go back over the screen and the site SHALL be shown again once the library has been, or once the card's cap has passed. A pull on the bar with no hold first SHALL leave the site on screen, so a pull on the page still refreshes it. A locked kiosk session SHALL lift nothing, and with reduced motion no card SHALL lift: a let-go that would close returns to the library at once. In Legacy design the same hold SHALL bring back the webspace list, where the card fades rather than shrinking into an icon.
+A site's top bar, held, SHALL fade the site's card in over it and bring the library back under the card, which SHALL then come off the screen by the point held, so the site is never seen around it, and follow the finger, smaller the further down it is pulled, even once the bar itself has left the screen. Let go past a quarter of the screen's height, or flung down, the card SHALL shrink into the site's icon as a return to the library does; let go short of that, or flung back up, it SHALL go back over the screen and the site SHALL be shown again once the library has been, or once the card's cap has passed. A pull on the bar with no hold first SHALL leave the site on screen, so a pull on the page still refreshes it. A locked kiosk session SHALL lift nothing, and with reduced motion no card SHALL lift: a let-go that would close returns to the library at once. In the Drawer design the same hold SHALL bring back the webspace list, where the card fades rather than shrinking into an icon.
 
 Icons SHALL move as a phone's do: one the grid moves (a drop, a menu's Move, a search narrowing the grid) slides from its old place to its new one without first appearing at the new one, one let go after a drag lands from where it was let go, scrolling slides none, and going between browsing, search results and no results crossfades. These motions share one set of durations and curves.
 
@@ -225,9 +225,9 @@ With Alternative design enabled, the site browser SHALL use a grid button to ret
 **When** the user opens Alpha again, holds its top bar, drags it down a little and lets go
 **Then** the card goes back over the screen and Alpha is shown again
 
-#### Scenario: Pull a site down by its top bar in Legacy design
+#### Scenario: Pull a site down by its top bar in the Drawer design
 
-**Given** Legacy design is enabled and Alpha is on screen
+**Given** the Drawer design is chosen and Alpha is on screen
 **When** the user holds Alpha's top bar, drags it down a third of the screen and lets go
 **Then** Alpha's card fades over the webspaces list, which is shown
 **When** the user opens Alpha again, holds its top bar, drags it down a little and lets go
@@ -539,48 +539,49 @@ does. Its sites SHALL stay as they were. All's name SHALL only be shown.
 **When** the user taps the glyph beside the name and picks the code symbol
 **Then** Projects is led by that symbol
 
-### Requirement: WEBSPACE-019 - Legacy Design Is a Switch
+### Requirement: WEBSPACE-019 - The Design Is a Choice
 
-App Settings > Appearance SHALL hold a Design group with a **Legacy design**
-switch, its explanation behind a hint (HINT-001), with developer mode on or
-off. On, the app SHALL show the webspace list, the drawer, the app bar and
-the add-site button in place of the library; off, the library. The page
-SHALL follow the switch without a restart, and the library's icon size
-(WEBSPACE-017) SHALL show only while it is off. Developer mode's Experimental
-group SHALL hold no Alternative design switch.
+App Settings > Appearance SHALL hold a Design group offering two designs,
+**Folders** and **Drawer**, their explanation behind the group's hint
+(HINT-001), with developer mode on or off. Drawer SHALL show the webspace
+list, the drawer, the app bar and the add-site button in place of the
+library; Folders, the library. The page SHALL follow the choice without a
+restart, and the library's icon size (WEBSPACE-017) SHALL show only while
+Folders is chosen. Developer mode's Experimental group SHALL hold no
+Alternative design switch.
 
-The switch is a global pref that persists and rides a settings backup, off
-to start with. The first launch that knows it SHALL decide it once from what
+The choice is a global pref (`legacyDesign`, true for Drawer) that persists
+and rides a settings backup, Folders to start with. The first launch that knows it SHALL decide it once from what
 the device holds, and store it: a device on which an earlier build saved a
-site or a webspace SHALL keep the design that build showed, the legacy one
+site or a webspace SHALL keep the design that build showed, Drawer
 unless developer mode and the Alternative design switch were both on; any
 other device SHALL start in the library. A stored choice SHALL never be
-decided again. A backup written before the switch existed SHALL import it at
+decided again. A backup written before the choice existed SHALL import it at
 its default, as any pref it lacks (BACKUP-012).
 
-Turning the switch off SHALL start the library at its own layouts, whatever
+Choosing Folders SHALL start the library at its own layouts, whatever
 they were left at: the home's webspaces as a List and each folder's sites
-Automatic (WEBSPACE-015). Turning it on SHALL leave the layouts as they are.
+Automatic (WEBSPACE-015). Choosing Drawer SHALL leave the layouts as they are.
 
 #### Scenario: A new install starts in the library
 
 **Given** a device on which the app has saved nothing
 **When** the app opens
-**Then** the library shows its webspaces as a list, and Legacy design reads off in Appearance
+**Then** the library shows its webspaces as a list, and Folders reads chosen in Appearance
 
-#### Scenario: An upgrade keeps the legacy design
+#### Scenario: An upgrade keeps the Drawer design
 
 **Given** a device on which an earlier build saved sites, with Alternative design never switched on
 **When** the app opens after the upgrade
-**Then** the webspace list, the drawer and the app bar are shown, and Legacy design reads on
-**When** the user turns Legacy design off
+**Then** the webspace list, the drawer and the app bar are shown, and Drawer reads chosen
+**When** the user chooses Folders
 **Then** the library shows the webspaces as a list, and a folder opened from it shows its sites Automatic
 
 #### Scenario: An upgrade from Alternative design keeps the library
 
 **Given** a device on which developer mode and Alternative design were both on
 **When** the app opens after the upgrade
-**Then** the library is shown and Legacy design reads off, with developer mode on or off
+**Then** the library is shown and Folders reads chosen, with developer mode on or off
 
 ### Requirement: WEBSPACE-020 - Webspace List Reorders by Hold on a Touch Screen
 
