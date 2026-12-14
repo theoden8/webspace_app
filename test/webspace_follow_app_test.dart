@@ -37,8 +37,9 @@ void main() {
 
   Future<void> start(WidgetTester tester,
       {Map<String, Object> prefs = const {},
+      Size size = wide,
       String? launchedByNotificationFor}) async {
-    setViewSize(tester, size: wide);
+    setViewSize(tester, size: size);
     await pumpRealApp(
       tester,
       sites: [docs, mail],
@@ -149,17 +150,37 @@ void main() {
   });
 
   testWidgets('WEBSPACE-021 in the legacy design the webspaces show as its '
-      'webspace list shows them, a card each', (tester) async {
-    await start(tester, prefs: {'legacyDesign': true});
-    await openWebspace(tester, name: 'Work');
-    await openSiteFromDrawer(tester, name: 'Docs');
-    await tester.tap(inSidebar(find.byTooltip('Choose webspace')));
-    await settleRealApp(tester);
-    final picker = find.byType(WebspacePicker);
-    expect(find.descendant(of: picker, matching: find.byType(WebspaceCard)),
-        findsNWidgets(4));
-    expect(find.descendant(of: picker, matching: find.byType(WebspaceGroupTile)),
-        findsNothing);
+      'drawer shows sites: a row each while they fit, packed into tiles in '
+      'columns when they do not', (tester) async {
+    Future<List<Rect>> picks(Size size) async {
+      await start(tester, size: size, prefs: {'legacyDesign': true});
+      await openWebspace(tester, name: 'Work');
+      await openSiteFromDrawer(tester, name: 'Docs');
+      await tester.tap(inSidebar(find.byTooltip('Choose webspace')));
+      await settleRealApp(tester);
+      final picker = find.byType(WebspacePicker);
+      expect(find.descendant(of: picker, matching: find.byType(WebspaceCard)),
+          findsNothing);
+      expect(
+          find.descendant(of: picker, matching: find.byType(WebspaceGroupTile)),
+          findsNothing);
+      return [
+        for (final ws in [personal, work, travel])
+          tester.getRect(find.byKey(Key('webspace_pick_${ws.id}'))),
+      ];
+    }
+
+    final roomy = await picks(wide);
+    expect({for (final r in roomy) r.left}, hasLength(1),
+        reason: 'one column while they fit');
+    expect(roomy.first.width, greaterThan(roomy.first.height * 1.5),
+        reason: 'a wide row, as a site\'s');
+
+    final short = await picks(const Size(1200, 420));
+    expect({for (final r in short) r.left}.length, greaterThan(1),
+        reason: 'packed into columns');
+    expect(short.first.width, lessThan(short.first.height * 1.5),
+        reason: 'a tile, its icon over its name');
   });
 
   testWidgets('WEBSPACE-021 a site opened from the list remembers the '

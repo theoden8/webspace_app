@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webspace/settings/navigation_choices.dart';
+import 'package:webspace/widgets/sidebar_rail.dart';
 import 'package:webspace/widgets/site_sidebar.dart';
 
 import 'helpers/localized.dart';
@@ -61,5 +62,24 @@ void main() {
     await pump(SidebarStyle.tree);
     await tester.tap(find.byTooltip('Squares'));
     expect(picked, [SidebarStyle.tree, SidebarStyle.squares]);
+  });
+
+  testWidgets('TAB-033 with nothing to put it away, the sidebar shows no '
+      'sidebar button', (tester) async {
+    await tester.pumpWidget(localizedApp(Scaffold(
+      body: SizedBox(
+        height: 400,
+        child: SiteSidebar(
+          width: 260,
+          header: const Text('Dev'),
+          body: const SizedBox.shrink(),
+          view: (style: SidebarStyle.squares, onChanged: (_) {}),
+          onCollapse: null,
+          collapseTooltip: 'Put the sidebar away',
+        ),
+      ),
+    )));
+    expect(find.byType(SidebarIcon), findsNothing);
+    expect(find.byTooltip('Tab tree'), findsOneWidget);
   });
 }

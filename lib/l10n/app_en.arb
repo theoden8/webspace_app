@@ -5240,7 +5240,7 @@
   },
   "sidebarPutAway": "Put the sidebar away",
   "@sidebarPutAway": {
-    "description": "Tooltip of the sidebar icon at the top right of the tab sidebar while it shows over the page (on a phone, or in full screen): closes it"
+    "description": "Tooltip of the sidebar icon at the top right of the tab sidebar while it shows over the page on a computer, or in full screen: closes it"
   },
   "sidebarExpand": "Expand the sidebar",
   "@sidebarExpand": {

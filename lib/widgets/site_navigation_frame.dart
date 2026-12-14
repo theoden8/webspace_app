@@ -350,13 +350,20 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
               child: AnimatedOpacity(
                 duration: slide,
                 opacity: floating ? 1 : 0,
-                child: GestureDetector(
+                child: Semantics(
+                  label:
+                      MaterialLocalizations.of(context).modalBarrierDismissLabel,
+                  button: true,
+                  excludeSemantics: true,
                   onTap: widget.onDismissFloat,
-                  child: ColoredBox(
-                    color: Colors.black.withValues(
-                      alpha: LibraryStyle.scrimOpacity,
+                  child: GestureDetector(
+                    onTap: widget.onDismissFloat,
+                    child: ColoredBox(
+                      color: Colors.black.withValues(
+                        alpha: LibraryStyle.scrimOpacity,
+                      ),
+                      child: const SizedBox.expand(),
                     ),
-                    child: const SizedBox.expand(),
                   ),
                 ),
               ),

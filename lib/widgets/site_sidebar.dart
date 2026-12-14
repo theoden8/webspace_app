@@ -39,7 +39,8 @@ class SiteSidebar extends StatelessWidget {
 
   /// The squares or the tab tree; null shows no toggle.
   final SidebarView? view;
-  final VoidCallback onCollapse;
+  /// Puts the sidebar away or collapses it to the rail; null, no button.
+  final VoidCallback? onCollapse;
 
   /// The rail on a docked sidebar; putting it away on the drawer and the
   /// full-screen sidebar.
@@ -67,12 +68,13 @@ class SiteSidebar extends StatelessWidget {
           }),
           onPressed: () => onChanged(_other(style)),
         ),
-      IconButton(
-        tooltip: collapseTooltip,
-        color: theme.colorScheme.primary,
-        icon: const SidebarIcon(),
-        onPressed: onCollapse,
-      ),
+      if (onCollapse case final collapse?)
+        IconButton(
+          tooltip: collapseTooltip,
+          color: theme.colorScheme.primary,
+          icon: const SidebarIcon(),
+          onPressed: collapse,
+        ),
     ];
     return Container(
       width: width,

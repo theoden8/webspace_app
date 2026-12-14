@@ -5,8 +5,7 @@ import 'package:webspace/widgets/webspace_name.dart';
 
 /// A webspace as the legacy design lists it: a card with its glyph, its name
 /// and how many sites it holds, tinted and checked while selected, with any
-/// [actions] before the check. The legacy webspace list and the sidebar's
-/// webspaces level in that design both draw it (WEBSPACE-021).
+/// [actions] before the check, in the legacy webspace list.
 class WebspaceCard extends StatelessWidget {
   const WebspaceCard({
     super.key,

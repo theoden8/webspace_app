@@ -361,6 +361,21 @@ void main() {
     expect(appSite('Docs').activeTabId, TabId('Docst1'));
   });
 
+  testWidgets('TAB-033 phone: the scrim under the drawer answers a screen '
+      'reader as putting it away', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await start(tester, size: phone);
+    await tester.tap(find.byTooltip('Expand the sidebar'));
+    await settleRealApp(tester);
+    expect(find.byType(SidebarSquares), findsOneWidget);
+    tester.semantics.performAction(
+        find.semantics.byLabel('Dismiss'), SemanticsAction.tap);
+    await settleRealApp(tester);
+    expect(find.byType(SidebarSquares), findsNothing);
+    expect(find.byType(SidebarRail), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('TAB-036 phone: Back to Webspaces puts the drawer away, so '
       'the next site opens at the rail', (tester) async {
     await start(tester, size: phone);

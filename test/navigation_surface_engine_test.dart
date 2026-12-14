@@ -171,6 +171,15 @@ void main() {
       expect(railOnNarrow(screenEdgeBack: false, touchOnly: true), isFalse);
     });
 
+    test('TAB-033 a drawer over the page with no rail beneath it carries no '
+        'button to put it away; the scrim, a swipe and Back do', () {
+      expect(sidebarPutAwayButton(floating: true, narrowRail: false), isFalse);
+      expect(sidebarPutAwayButton(floating: true, narrowRail: true), isTrue,
+          reason: 'a mouse drops it back into its rail');
+      expect(sidebarPutAwayButton(floating: false, narrowRail: false), isTrue,
+          reason: 'docked, it collapses to the rail');
+    });
+
     test('TAB-033 a narrow window docks the rail where a pointer or a remote '
         'drives the app: a desktop, an Android desktop window, a TV', () {
       expect(railOnNarrow(screenEdgeBack: false, touchOnly: false), isTrue);
