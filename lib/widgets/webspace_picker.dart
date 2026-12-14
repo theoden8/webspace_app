@@ -56,6 +56,22 @@ class _WebspacePickerState extends State<WebspacePicker>
     with SingleTickerProviderStateMixin {
   late final LibraryLayoutMotion _layout;
 
+  /// A swipe to the right goes back to the sites, as the way back does (a
+  /// screen reader's is that row). It listens to the pointer rather than
+  /// taking part in the gesture arena, so the drawer's own swipe to close and
+  /// the lists' scrolling keep theirs.
+  static const _swipeBack = 64.0;
+  ({int pointer, Offset from})? _swipe;
+
+  void _swipeMoved(PointerMoveEvent move) {
+    final swipe = _swipe;
+    if (swipe == null || swipe.pointer != move.pointer) return;
+    final moved = move.position - swipe.from;
+    if (moved.dx < _swipeBack) return;
+    _swipe = null;
+    if (moved.dy.abs() * 2 < moved.dx) widget.onBack();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -77,7 +93,12 @@ class _WebspacePickerState extends State<WebspacePicker>
     final loc = AppLocalizations.of(context);
     const bold = TextStyle(fontWeight: FontWeight.bold);
     // Its own ink, over the sidebar's coloured panel.
-    return Material(
+    return Listener(
+      onPointerDown: (down) =>
+          _swipe = (pointer: down.pointer, from: down.position),
+      onPointerMove: _swipeMoved,
+      onPointerCancel: (_) => _swipe = null,
+      child: Material(
       type: MaterialType.transparency,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -110,6 +131,7 @@ class _WebspacePickerState extends State<WebspacePicker>
             },
           ),
         ],
+      ),
       ),
     );
   }

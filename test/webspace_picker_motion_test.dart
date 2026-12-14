@@ -61,4 +61,59 @@ void main() {
       expect(find.byType(WebspacePicker), findsNothing);
     });
   }
+
+  for (final legacy in [false, true]) {
+    for (final phone in [false, true]) {
+      testWidgets('WEBSPACE-021 ${legacy ? 'legacy' : 'library'} design, '
+          '${phone ? 'phone' : 'wide window'}: a swipe to the right goes '
+          'back to the sites, a swipe to the left does not', (tester) async {
+        setViewSize(tester,
+            size: phone ? const Size(400, 800) : const Size(1200, 900));
+        await pumpRealApp(
+          tester,
+          sites: [docs, mail],
+          webspaces: [work],
+          prefs: {
+            'legacyDesign': legacy,
+            'siteNavigation': 'sidebar',
+            if (!phone) 'sidebarState': 'open',
+          },
+        );
+        await openWebspace(tester, name: 'Work');
+        await openSiteFromDrawer(tester, name: 'Docs');
+        if (phone) {
+          final expand = find.byTooltip('Expand the sidebar');
+          if (expand.evaluate().isNotEmpty) {
+            await tester.tap(expand.first);
+          } else {
+            await tester.dragFrom(const Offset(2, 400), const Offset(300, 0));
+          }
+          await settleRealApp(tester);
+        }
+
+        // On a phone the legacy design's sidebar is its drawer (TAB-036).
+        await tester.tap(find.byTooltip('Choose webspace').hitTestable().first);
+        await settleRealApp(tester);
+        final picker = find.byType(WebspacePicker);
+        expect(picker, findsOneWidget);
+        final middle = tester.getCenter(picker);
+
+        await tester.dragFrom(middle, const Offset(-30, 0));
+        await settleRealApp(tester);
+        expect(picker, findsOneWidget, reason: 'a short swipe left stays');
+
+        await tester.dragFrom(middle, const Offset(20, 60));
+        await settleRealApp(tester);
+        expect(picker, findsOneWidget, reason: 'a scroll is not a swipe');
+
+        await tester.dragFrom(middle, const Offset(160, 0));
+        await settleRealApp(tester);
+        expect(picker, findsNothing);
+        expect(find.byTooltip('Choose webspace').hitTestable(), findsWidgets,
+            reason: 'the sidebar is still open');
+        expect(find.textContaining('Mail').hitTestable(), findsWidgets,
+            reason: 'on its sites');
+      });
+    }
+  }
 }
