@@ -24,12 +24,12 @@ void main() {
   });
 
   testWidgets(
-    'Appearance offers the icon size only outside Legacy design, and a drag '
+    'Appearance offers the icon size only in the Folders design, and a drag '
     'sets every icon\'s size once let go (WEBSPACE-017)',
     (tester) async {
       AppPref.legacyDesign.debugValue = true;
       await _pumpAppearance(tester);
-      expect(find.text('Icon size'), findsNothing, reason: 'Legacy design on');
+      expect(find.text('Icon size'), findsNothing, reason: 'the Drawer design');
 
       AppPref.legacyDesign.debugValue = false;
       await tester.pumpAndSettle();

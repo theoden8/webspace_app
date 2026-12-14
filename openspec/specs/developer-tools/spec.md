@@ -607,7 +607,7 @@ WebKit content rule lists (`content-blocker` CB-020) were in the group under the
 
 Sign-in popups (`nested-url-blocking` NESTED-014) were in the group under the Sign-in popups switch; they graduated on iOS, macOS and Linux first and then on Android, and follow the app's and each site's Sign-in popups switches in Behaviour with developer mode on or off. The switch's pref (`experimentalSignInPopups`) is no longer read.
 
-Webspace icon groups, the library (`webspaces` WEBSPACE-002), were in the group under the Alternative design switch, which defaulted off; they graduated, and are the app's design with developer mode on or off. Appearance's Legacy design switch (WEBSPACE-019) brings the earlier design back, and the first launch that knows it reads the old switch's pref (`experimentalFolderLibrary`) once, with developer mode's, to decide it; nothing reads it after.
+Webspace icon groups, the library (`webspaces` WEBSPACE-002), were in the group under the Alternative design switch, which defaulted off; they graduated, and are the app's design with developer mode on or off. Appearance's Drawer design (WEBSPACE-019) brings the earlier design back, and the first launch that knows it reads the old switch's pref (`experimentalFolderLibrary`) once, with developer mode's, to decide it; nothing reads it after.
 
 The tray icon while a close only hides the window (`web-push-notifications` NOTIF-019) was in the group under the Tray icon switch; it graduated on Linux first and then on macOS, and follows Keep running when closed alone, with developer mode on or off. The switch's pref (`experimentalDesktopTray`) is no longer read.
 

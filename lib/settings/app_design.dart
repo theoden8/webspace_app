@@ -27,6 +27,19 @@ Future<void> loadLegacyDesign(SharedPreferences prefs) async {
   await AppPref.legacyDesign.set(ranBefore && !ranLibrary);
 }
 
+/// The two home screens, as Appearance names them: Folders, where each
+/// webspace opens as a folder of site icons, and Drawer, the list and side
+/// menu of earlier versions, which [AppPref.legacyDesign] saves.
+enum AppDesign {
+  folders,
+  drawer;
+
+  static AppDesign get current =>
+      AppPref.legacyDesign.value ? AppDesign.drawer : AppDesign.folders;
+
+  Future<void> choose() => chooseLegacyDesign(on: this == AppDesign.drawer);
+}
+
 /// Sets [AppPref.legacyDesign]. Leaving the legacy design starts the library
 /// at its own layouts, the webspaces a list and each webspace's sites
 /// Automatic, whatever they were left at (WEBSPACE-019).
