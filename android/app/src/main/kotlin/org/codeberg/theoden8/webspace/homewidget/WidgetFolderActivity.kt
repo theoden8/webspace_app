@@ -1,5 +1,6 @@
 package org.codeberg.theoden8.webspace.homewidget
 
+import android.appwidget.AppWidgetManager
 import android.app.Activity
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
@@ -43,13 +44,21 @@ class WidgetFolderActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        snapshot = HomeWidgetStore.read(this)
         widgetId = intent.getIntExtra(WidgetIntents.EXTRA_ID, 0)
+        val tapped = intent.getStringExtra(WidgetIntents.EXTRA_SPACE)
+        val from = WidgetKind.of(AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)?.provider)
+        if (tapped != null && from == WidgetKind.search && SearchWidget.tapFolder(this, widgetId, tapped) != SearchWidget.FolderTap.panel) {
+            finish()
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+            return
+        }
+        snapshot = HomeWidgetStore.read(this)
         val prefs = WidgetPrefs(this, widgetId)
         val look = WidgetLook.of(this, prefs.style, snapshot)
         palette = look.now
         dark = look.nightNow
-        val named = intent.getStringExtra(WidgetIntents.EXTRA_SPACE)
+        val named = tapped
         keepsPick = named == null
         spaceId = snapshot.spaceOrAll(named ?: prefs.space)?.id
         list = SearchList(this, snapshot, palette, dark) { startActivity(it); finish() }

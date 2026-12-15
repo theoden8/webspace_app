@@ -12,7 +12,7 @@ The home screen widgets on Android and iOS SHALL draw only from a snapshot the a
 
 ### Requirement: HSW-002 - Two Kinds of Widget
 
-On Android the app SHALL offer two widgets: search and a webspace's folder. The search widget SHALL be one widget the user resizes: a button in one cell, a search bar across a row, and from two rows the bar over every webspace's folder, scrolling past what its height holds. From two rows a folder SHALL open its folder panel (HSW-004); from three rows it SHALL open in the widget itself, as a card of its sites growing from the folder's column over the folders, which stay behind it dimmed; a tap on them or on the card's back arrow SHALL close it toward the same column. The folders and an open webspace's sites SHALL each lay out by the widget's layout, Automatic, Grid or List, picked in the widget and in its settings, Automatic packing them as the app's library does (WEBSPACE-015). A tap on a site SHALL open the app on it as a pinned shortcut does (HS-006), carrying no tile id to rebind.
+On Android the app SHALL offer two widgets: search and a webspace's folder. The search widget SHALL be one widget the user resizes: a button in one cell, a search bar across a row, and from two rows the bar over every webspace's folder, scrolling past what its height holds. A folder whose sites fit in the widget at its size SHALL open in the widget itself, as a card of its sites growing once from the folder's column over the folders, which stay behind it dimmed; a tap on them or on the card's back arrow SHALL close it. A folder whose sites do not fit SHALL open its folder panel (HSW-004); each folder decides for itself, so one too large for the widget sends no other to the panel. The folders and an open webspace's sites SHALL each lay out by the widget's layout, Automatic, Grid or List, picked in the widget and in its settings, Automatic packing them as the app's library does (WEBSPACE-015). A tap on a site SHALL open the app on it as a pinned shortcut does (HS-006), carrying no tile id to rebind.
 
 #### Scenario: The search widget resized
 
@@ -22,9 +22,10 @@ On Android the app SHALL offer two widgets: search and a webspace's folder. The 
 
 #### Scenario: A folder opened in a tall search widget
 
-- **GIVEN** a search widget three rows tall
-- **WHEN** the user taps a webspace's folder, then a site in it
+- **GIVEN** a search widget whose folders include one with more sites than the widget holds
+- **WHEN** the user taps a folder whose sites fit, then a site in it
 - **THEN** the widget shows that webspace's sites, then the app opens on the site
+- **AND** a tap on the larger folder opens its panel
 
 #### Scenario: The search widget's layout picked in the widget
 

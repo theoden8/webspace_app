@@ -200,3 +200,21 @@ test('grid items pass their pictures as icons', () => {
   assert.ok(!/setImageViewBitmap/.test(outside), 'an item sets a bitmap outside picture()');
   assert.ok(/setImageViewIcon\(R\.id\.i_icon, Icon\.createWithBitmap/.test(src));
 });
+
+// A ViewAnimator plays its in-animation on every setDisplayedChild, and a
+// widget's views are applied again on each draw and each grid fill, so an
+// opened folder grew six times over. The open folder is a layout of its own
+// whose layoutAnimation runs once, when the launcher inflates it.
+test('HSW-002: an opened folder animates once, by its own layout', () => {
+  const res = 'android/app/src/main/res/layout';
+  for (const f of fs.readdirSync(path.join(ROOT, res)).filter((f) => f.startsWith('widget_'))) {
+    assert.doesNotMatch(read(`${res}/${f}`), /<(ViewFlipper|ViewAnimator|AdapterViewFlipper)\b/, `${f} holds a view that replays its animation`);
+  }
+  const dir = 'android/app/src/main/kotlin/org/codeberg/theoden8/webspace/homewidget';
+  for (const f of fs.readdirSync(path.join(ROOT, dir))) {
+    assert.doesNotMatch(read(`${dir}/${f}`), /setDisplayedChild|showNext|showPrevious/, `${f} switches a widget's page in place`);
+  }
+  for (const origin of ['start', 'middle', 'end']) {
+    assert.match(read(`${res}/widget_search_open_${origin}.xml`), new RegExp(`android:layoutAnimation="@anim/widget_card_${origin}"`));
+  }
+});

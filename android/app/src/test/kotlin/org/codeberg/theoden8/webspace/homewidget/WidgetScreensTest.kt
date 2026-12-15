@@ -214,7 +214,7 @@ class WidgetScreensTest {
         assertEquals(SearchFace.bar, SearchFace.of(widthDp = 276f, heightDp = 102f))
         assertEquals(SearchFace.bar, SearchFace.of(widthDp = 276f, heightDp = 51f))
         assertEquals(SearchFace.barAndFolders, SearchFace.of(widthDp = 276f, heightDp = 220f))
-        assertEquals(SearchFace.barAndFoldersInPlace, SearchFace.of(widthDp = 276f, heightDp = 338f))
+        assertEquals(SearchFace.barAndFolders, SearchFace.of(widthDp = 276f, heightDp = 338f))
         assertEquals("a size below every face is still drawn", SearchFace.button, SearchFace.of(widthDp = 0f, heightDp = 0f))
     }
 
@@ -234,10 +234,8 @@ class WidgetScreensTest {
     private fun page(id: Int): Int {
         val snapshot = HomeWidgetStore.read(context)
         val prefs = WidgetPrefs(context, id)
-        val face = SearchWidget().face(context, id, snapshot, prefs, WidgetLook.of(context, prefs.style, snapshot), SearchFace.barAndFoldersInPlace)
-            .apply(context, android.widget.FrameLayout(context))
-        return SearchWidget.Origin.entries.map { face.findViewById<android.widget.ViewFlipper>(it.flipper) }
-            .single { it.visibility == View.VISIBLE }.displayedChild
+        val face = SearchWidget().face(context, id, snapshot, prefs, WidgetLook.of(context, prefs.style, snapshot), SearchFace.barAndFolders)
+        return if (face.layoutId in SearchWidget.Origin.entries.map { it.layout }) 1 else 0
     }
 
     private fun HomeWidgetListService.Factory.names(): List<String> = (0 until count).map {
@@ -245,15 +243,15 @@ class WidgetScreensTest {
     }
 
     @Test
-    fun aTallSearchWidgetOpensAFolderInPlace() {
+    fun aFolderWhoseSitesFitOpensInTheWidget() {
         val id = place(WidgetKind.search, R.layout.widget_search_folders)
+        sized(id, widthDp = 276, heightDp = 338)
         val provider = SearchWidget()
-        val tap = provider.openTemplate(context, id)
-        assertEquals("the template leaves the folder to the item", null, tap.getStringExtra(WidgetIntents.EXTRA_SPACE))
-        tap.fillIn(Intent().putExtra(WidgetIntents.EXTRA_SPACE, "w-social"), 0)
-        provider.onReceive(context, tap)
+        val tap = Intent(provider.folderTap(context, id)).apply { fillIn(Intent().putExtra(WidgetIntents.EXTRA_SPACE, "w-social"), 0) }
+        val router = Robolectric.buildActivity(WidgetFolderActivity::class.java, tap).create().get()
+        assertTrue("the tap opens no panel", router.isFinishing)
         assertEquals("w-social", WidgetPrefs(context, id).opened)
-        assertEquals("the tall face turns to Social's sites", 1, page(id))
+        assertEquals("the widget shows Social's sites in a card", 1, page(id))
         assertEquals(listOf("Mastodon"), sites(id).names())
         assertEquals("the folders keep their own grid, so no site's cell is drawn as a folder", listOf("All", "Social"), folders(id).names())
 
@@ -283,14 +281,15 @@ class WidgetScreensTest {
         assertEquals("a folder per webspace, in the app's order", listOf("All", "Social"), folders(id).names())
 
         val template = SearchWidget().folderTap(context, id)
-        val tap = Intent(template).apply { fillIn(Intent().putExtra(WidgetIntents.EXTRA_SPACE, "w-social"), 0) }
+        val tap = Intent(template).apply { fillIn(Intent().putExtra(WidgetIntents.EXTRA_SPACE, "__all_webspace__"), 0) }
         assertEquals("the template leaves the folder to the item", null, template.getStringExtra(WidgetIntents.EXTRA_SPACE))
-        assertEquals("w-social", tap.getStringExtra(WidgetIntents.EXTRA_SPACE))
+        assertEquals("__all_webspace__", tap.getStringExtra(WidgetIntents.EXTRA_SPACE))
 
         val panel = Robolectric.buildActivity(WidgetFolderActivity::class.java, tap).setup().get()
+        assertFalse("All's sites do not fit the smallest face, so it opens the panel", panel.isFinishing)
         val cells = views(panel.root()).filter { it.contentDescription != null && it.isClickable }
-        assertTrue("the panel opens on Social", cells.any { it.contentDescription == "Mastodon" })
-        views(panel.root()).filterIsInstance<TextView>().first { it.text.toString() == "All" && it.isClickable }.performClick()
+        assertTrue("the panel opens on All", cells.any { it.contentDescription == "Mastodon" })
+        views(panel.root()).filterIsInstance<TextView>().first { it.text.toString() == "Social" && it.isClickable }.performClick()
         assertEquals("a pick in a search widget's panel is not kept as its webspace", null, WidgetPrefs(context, id).space)
     }
 
@@ -312,6 +311,28 @@ class WidgetScreensTest {
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
         )
         assertTrue("one row of folders shows whole (${item.height} <= ${grid.height})", item.height <= grid.height)
+    }
+
+    @Test
+    fun aFolderWhoseSitesDoNotFitOpensThePanel() {
+        val id = place(WidgetKind.search, R.layout.widget_search_folders)
+        sized(id, widthDp = 110, heightDp = 160)
+        assertEquals("a small folder fits", SearchWidget.FolderTap.inPlace, SearchWidget.tapFolder(context, id, "w-social"))
+        WidgetPrefs(context, id).opened = null
+        assertEquals("All's two sites do not fit one column", SearchWidget.FolderTap.panel, SearchWidget.tapFolder(context, id, "__all_webspace__"))
+        assertEquals(null, WidgetPrefs(context, id).opened)
+        val tap = Intent(SearchWidget().folderTap(context, id)).apply { fillIn(Intent().putExtra(WidgetIntents.EXTRA_SPACE, "__all_webspace__"), 0) }
+        val panel = Robolectric.buildActivity(WidgetFolderActivity::class.java, tap).setup().get()
+        assertFalse("the panel stays open", panel.isFinishing)
+    }
+
+    private fun sized(id: Int, widthDp: Int, heightDp: Int) {
+        manager.updateAppWidgetOptions(id, android.os.Bundle().apply {
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, widthDp)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, widthDp)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, heightDp)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, heightDp)
+        })
     }
 
     @Test

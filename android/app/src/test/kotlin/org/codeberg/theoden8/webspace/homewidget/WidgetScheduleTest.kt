@@ -11,7 +11,6 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.GridView
 import android.widget.RemoteViews
-import android.widget.ViewFlipper
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import kotlin.random.Random
@@ -42,7 +41,7 @@ class WidgetScheduleTest {
     private val manager = AppWidgetManager.getInstance(context)
     private val fixture = File("../../test/fixtures/home_widget_snapshot.json").readText()
 
-    private enum class Face(val size: SizeF) { panel(SizeF(110f, 200f)), inPlace(SizeF(380f, 338f)) }
+    private enum class Face(val size: SizeF) { small(SizeF(110f, 200f)), large(SizeF(380f, 338f)) }
 
     private sealed interface Action {
         data class Publish(val withSocial: Boolean) : Action
@@ -57,7 +56,7 @@ class WidgetScheduleTest {
     private inner class World(val id: Int) {
         var live = true
         var refresh = false
-        var face = Face.inPlace
+        var face = Face.large
         val inbox = mutableListOf<Intent>()
         val asked = mutableSetOf<HomeWidgetListService.Shows>()
         var drawn: RemoteViews? = null
@@ -69,10 +68,10 @@ class WidgetScheduleTest {
             if (live) {
                 val prefs = WidgetPrefs(context, id)
                 val shown = SearchWidget.openedIn(HomeWidgetStore.read(context), prefs)
-                if (face == Face.inPlace && shown == null) {
+                if (shown == null) {
                     for (s in HomeWidgetStore.read(context).spaces) add(Action.Tap(open(s.id), "open ${s.id}"))
                 }
-                if (face == Face.inPlace && shown != null) add(Action.Tap(action(SearchWidget.ACTION_BACK), "back"))
+                if (shown != null) add(Action.Tap(action(SearchWidget.ACTION_BACK), "back"))
                 add(Action.Tap(action(SearchWidget.ACTION_LAYOUT), "layout"))
                 add(Action.Resize(Face.entries.first { it != face }))
                 add(Action.Remove)
@@ -101,7 +100,14 @@ class WidgetScheduleTest {
                         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_OPTIONS, options)
                 }
-                is Action.Receive -> SearchWidget().onReceive(context, inbox.removeAt(a.index))
+                is Action.Receive -> {
+                    val m = inbox.removeAt(a.index)
+                    if (m.component?.className == WidgetFolderActivity::class.java.name) {
+                        SearchWidget.tapFolder(context, id, m.getStringExtra(WidgetIntents.EXTRA_SPACE)!!)
+                    } else {
+                        SearchWidget().onReceive(context, m)
+                    }
+                }
                 is Action.Fill -> asked -= a.grid
                 Action.Remove -> {
                     live = false
@@ -119,7 +125,7 @@ class WidgetScheduleTest {
         }
 
         private fun open(space: String): Intent =
-            SearchWidget().openTemplate(context, id).apply { fillIn(Intent().putExtra(WidgetIntents.EXTRA_SPACE, space), 0) }
+            Intent(SearchWidget().folderTap(context, id)).apply { fillIn(Intent().putExtra(WidgetIntents.EXTRA_SPACE, space), 0) }
 
         private fun action(name: String): Intent =
             Intent(context, SearchWidget::class.java).setAction(name).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
@@ -156,7 +162,7 @@ class WidgetScheduleTest {
             val place = SearchWidget.placement(context, id, HomeWidgetListService.Shows.folders, snapshot.spaces.size, prefs.layout)
             assertEquals("Inv_Settled, columns, after: $where", place.columns, requestedColumns(shown.findViewById(R.id.w_grid)))
             assertTrue("Inv_Settled, form, after: $where", (0 until folders.count).all { folders.getViewAt(it)!!.layoutId == layoutOf(place.form) })
-            if (face == Face.inPlace) {
+            run {
                 val opened = SearchWidget.openedIn(snapshot, prefs)
                 assertEquals("Inv_Settled, page, after: $where", if (opened == null) 0 else 1, openPage(shown))
                 assertEquals("Inv_Settled, sites, after: $where", snapshot.sitesOf(opened).takeIf { opened != null }.orEmpty().map { it.name },
@@ -184,7 +190,7 @@ class WidgetScheduleTest {
         shadowOf(manager).addInstalledProvider(info)
         val id = shadowOf(manager).createWidget(SearchWidget::class.java, R.layout.widget_search_folders)
         shadowOf(manager).bindAppWidgetId(id, info.provider)
-        manager.updateAppWidgetOptions(id, sized(Face.inPlace))
+        manager.updateAppWidgetOptions(id, sized(Face.large))
         return id
     }
 
@@ -206,9 +212,7 @@ class WidgetScheduleTest {
         return (pick.invoke(views, context, size) as RemoteViews).apply(context, FrameLayout(context))
     }
 
-    private fun openPage(face: View): Int = SearchWidget.Origin.entries
-        .map { face.findViewById<ViewFlipper>(it.flipper) }
-        .single { it.visibility == View.VISIBLE }.displayedChild
+    private fun openPage(face: View): Int = if (face.findViewById<View>(R.id.w_card_box) != null) 1 else 0
 
     private fun requestedColumns(grid: GridView): Int =
         GridView::class.java.getDeclaredField("mRequestedNumColumns").apply { isAccessible = true }.getInt(grid)
@@ -261,7 +265,7 @@ class WidgetScheduleTest {
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, w.id), "layout"))
         w.drain()
         assertEquals(WidgetLayout.grid, WidgetPrefs(context, w.id).layout)
-        w.run(Action.Resize(Face.panel))
+        w.run(Action.Resize(Face.small))
         w.drain()
         w.check()
     }

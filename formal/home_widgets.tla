@@ -9,7 +9,9 @@
 (* A draw decides the page and the columns and asks the launcher to fill   *)
 (* both grids, which it does on a binder thread, later, each reading the   *)
 (* snapshot and the choices again. A resize switches the face at once and *)
-(* tells the widget later. Removing the widget forgets its choices.        *)
+(* tells the widget later. A folder whose sites fit opens in the widget  *)
+(* at either size, else the panel, which writes nothing here. Removing the *)
+(* widget forgets its choices.                                            *)
 (*                                                                         *)
 (*   Inv_Settled      with nothing in flight, the face shown, its page,    *)
 (*                    both grids and their columns agree with the choices  *)
@@ -108,8 +110,8 @@ Refresh ==
 Tap ==
     /\ live
     /\ \E m \in Msgs \ {[k |-> "options"]} :
-        /\ m.k = "open" => (face = "inPlace" /\ page = None /\ m.s \in spaces)
-        /\ m.k = "back" => (face = "inPlace" /\ page # None)
+        /\ m.k = "open" => (page = None /\ m.s \in spaces)
+        /\ m.k = "back" => page # None
         /\ inbox' = inbox \cup {m}
     /\ UNCHANGED << spaces, refresh, live, kept, opened, layout, face, page,
                     columns, asked, folders, sites, form >>
@@ -175,7 +177,8 @@ Inv_Settled ==
         /\ folders = [list |-> "spaces", of |-> spaces]
         /\ columns = Place(layout, face)
         /\ form = [g \in Grids |-> Place(layout, face)]
-        /\ face = "inPlace" => (page = Open /\ sites = Open)
+        /\ page = Open
+        /\ sites = Open
 
 \* A removed widget leaves no choices behind (HSW-005).
 Inv_NoOrphan == kept => live

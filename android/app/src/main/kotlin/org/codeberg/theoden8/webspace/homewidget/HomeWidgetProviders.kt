@@ -37,7 +37,7 @@ abstract class HomeWidgetProvider : AppWidgetProvider() {
         val prefs = WidgetPrefs(context, id)
         val look = WidgetLook.of(context, prefs.style, snapshot)
         manager.notifyAppWidgetViewDataChanged(id, R.id.w_grid)
-        for (o in SearchWidget.Origin.entries) manager.notifyAppWidgetViewDataChanged(id, o.sites)
+        manager.notifyAppWidgetViewDataChanged(id, R.id.w_sites)
         manager.updateAppWidget(id, render(context, id, snapshot, prefs, look))
     }
 
@@ -73,8 +73,7 @@ abstract class HomeWidgetProvider : AppWidgetProvider() {
 enum class SearchFace(val minWidthDp: Float, val minHeightDp: Float) {
     button(1f, 1f),
     bar(110f, 1f),
-    barAndFolders(110f, 160f),
-    barAndFoldersInPlace(110f, 280f);
+    barAndFolders(110f, 160f);
 
     companion object {
         /** The largest face that fits [widthDp] x [heightDp], as a launcher
@@ -110,22 +109,14 @@ class SearchWidget : HomeWidgetProvider() {
         when (face) {
             SearchFace.button -> button(context, id, look)
             SearchFace.bar -> bar(context, id, snapshot, prefs, look)
-            SearchFace.barAndFolders -> barAndFolders(context, id, snapshot, prefs, look, inPlace = false)
-            SearchFace.barAndFoldersInPlace -> barAndFolders(context, id, snapshot, prefs, look, inPlace = true)
+            SearchFace.barAndFolders -> barAndFolders(context, id, snapshot, prefs, look)
         }
 
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-        if (intent.action in listOf(ACTION_OPEN, ACTION_BACK, ACTION_LAYOUT) && !isPlaced(context, id)) return
+        if (intent.action in listOf(ACTION_BACK, ACTION_LAYOUT) && !isPlaced(context, id)) return
         val prefs = WidgetPrefs(context, id)
         when (intent.action) {
-            ACTION_OPEN -> {
-                val snapshot = HomeWidgetStore.read(context)
-                val space = intent.getStringExtra(WidgetIntents.EXTRA_SPACE)
-                val columns = placement(context, id, HomeWidgetListService.Shows.folders, snapshot.spaces.size, prefs.layout).columns
-                prefs.from = Origin.of(index = snapshot.spaces.indexOfFirst { it.id == space }, columns = columns).name
-                prefs.opened = space
-            }
             ACTION_BACK -> prefs.opened = null
             ACTION_LAYOUT -> prefs.layout = prefs.layout.next
             else -> return super.onReceive(context, intent)
@@ -164,8 +155,10 @@ class SearchWidget : HomeWidgetProvider() {
             v.setOnClickPendingIntent(R.id.w_paste, WidgetIntents.activity(context, code(id, 1), WidgetIntents.searchScreen(context, id, paste = true)))
         }
 
-    private fun barAndFolders(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook, inPlace: Boolean) =
-        RemoteViews(context.packageName, R.layout.widget_search_folders).also { v ->
+    private fun barAndFolders(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook): RemoteViews {
+        val opened = openedIn(snapshot, prefs)
+        val layout = if (opened == null) R.layout.widget_search_folders else (Origin.entries.firstOrNull { it.name == prefs.from } ?: Origin.middle).layout
+        return RemoteViews(context.packageName, layout).also { v ->
             look.tint(v, R.id.w_bg) { it.surface }
             look.tint(v, R.id.w_field_bg) { it.field }
             look.text(v, R.id.w_hint) { it.subtext }
@@ -182,37 +175,22 @@ class SearchWidget : HomeWidgetProvider() {
             val folders = placement(context, id, HomeWidgetListService.Shows.folders, snapshot.spaces.size, prefs.layout)
             v.setInt(R.id.w_grid, "setNumColumns", folders.columns)
             v.setRemoteAdapter(R.id.w_grid, HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.folders))
-            val folderTemplate = if (inPlace) {
-                WidgetIntents.broadcast(context, code(id, 3), openTemplate(context, id), mutable = true)
-            } else {
-                WidgetIntents.activity(context, code(id, 2), folderTap(context, id), mutable = true)
-            }
-            v.setPendingIntentTemplate(R.id.w_grid, folderTemplate)
-            val opened = if (inPlace) openedIn(snapshot, prefs) else null
-            val origin = Origin.entries.firstOrNull { it.name == prefs.from } ?: Origin.middle
-            for (o in Origin.entries) v.setViewVisibility(o.flipper, if (o == origin && inPlace) View.VISIBLE else View.GONE)
-            look.tint(v, origin.card) { it.surface }
-            look.tint(v, origin.back) { it.subtext }
-            look.text(v, origin.title) { it.text }
+            v.setPendingIntentTemplate(R.id.w_grid, WidgetIntents.activity(context, code(id, 2), folderTap(context, id), mutable = true))
             if (opened != null) {
                 val close = WidgetIntents.broadcast(context, code(id, 4), back(context, id))
-                v.setTextViewText(origin.title, opened.name)
-                v.setOnClickPendingIntent(origin.head, close)
-                v.setOnClickPendingIntent(origin.scrim, close)
+                look.tint(v, R.id.w_card) { it.surface }
+                look.tint(v, R.id.w_back) { it.subtext }
+                look.text(v, R.id.w_title) { it.text }
+                v.setTextViewText(R.id.w_title, opened.name)
+                v.setOnClickPendingIntent(R.id.w_head, close)
+                v.setOnClickPendingIntent(R.id.w_scrim, close)
                 val sites = placement(context, id, HomeWidgetListService.Shows.sites, snapshot.sitesOf(opened).size, prefs.layout)
-                v.setInt(origin.sites, "setNumColumns", sites.columns)
-                v.setRemoteAdapter(origin.sites, HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.sites))
-                v.setPendingIntentTemplate(origin.sites, WidgetIntents.activity(context, code(id, 5), WidgetIntents.linkTemplate(context), mutable = true))
+                v.setInt(R.id.w_sites, "setNumColumns", sites.columns)
+                v.setRemoteAdapter(R.id.w_sites, HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.sites))
+                v.setPendingIntentTemplate(R.id.w_sites, WidgetIntents.activity(context, code(id, 5), WidgetIntents.linkTemplate(context), mutable = true))
             }
-            v.setDisplayedChild(origin.flipper, if (opened == null) 0 else 1)
         }
-
-    /** What a tap on a folder of a tall widget sends, before the folder
-     * fills in which: it names no webspace, since fillIn keeps what the
-     * template already has. */
-    fun openTemplate(context: Context, id: Int): Intent =
-        Intent(context, SearchWidget::class.java).setAction(ACTION_OPEN)
-            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+    }
 
     private fun layoutNext(context: Context, id: Int): Intent =
         Intent(context, SearchWidget::class.java).setAction(ACTION_LAYOUT)
@@ -222,10 +200,10 @@ class SearchWidget : HomeWidgetProvider() {
         Intent(context, SearchWidget::class.java).setAction(ACTION_BACK)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
 
-    enum class Origin(val flipper: Int, val scrim: Int, val card: Int, val head: Int, val back: Int, val title: Int, val sites: Int) {
-        start(R.id.w_open_start, R.id.w_scrim_start, R.id.w_card_start, R.id.w_head_start, R.id.w_back_start, R.id.w_title_start, R.id.w_sites_start),
-        middle(R.id.w_open_middle, R.id.w_scrim_middle, R.id.w_card_middle, R.id.w_head_middle, R.id.w_back_middle, R.id.w_title_middle, R.id.w_sites_middle),
-        end(R.id.w_open_end, R.id.w_scrim_end, R.id.w_card_end, R.id.w_head_end, R.id.w_back_end, R.id.w_title_end, R.id.w_sites_end);
+    enum class Origin(val layout: Int) {
+        start(R.layout.widget_search_open_start),
+        middle(R.layout.widget_search_open_middle),
+        end(R.layout.widget_search_open_end);
 
         companion object {
             fun of(index: Int, columns: Int): Origin =
@@ -233,21 +211,49 @@ class SearchWidget : HomeWidgetProvider() {
         }
     }
 
+    enum class FolderTap { inPlace, panel, gone }
+
     companion object {
-        const val ACTION_OPEN = "org.codeberg.theoden8.webspace.homewidget.OPEN"
         const val ACTION_BACK = "org.codeberg.theoden8.webspace.homewidget.BACK"
         const val ACTION_LAYOUT = "org.codeberg.theoden8.webspace.homewidget.LAYOUT"
 
         private const val ABOVE_FOLDERS_DP = 8 + 40 + 6 + 8
         private const val HEAD_DP = 34 + 8 + 16
 
-        fun placement(context: Context, id: Int, shows: HomeWidgetListService.Shows, count: Int, layout: WidgetLayout): WidgetPlacement {
+        private fun roomOf(context: Context, id: Int, shows: HomeWidgetListService.Shows): WidgetRoom {
             val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
             val face = SearchFace.barAndFolders
             val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: face.minWidthDp.toInt()
             val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: face.minHeightDp.toInt()
             val above = ABOVE_FOLDERS_DP + if (shows == HomeWidgetListService.Shows.sites) HEAD_DP else 0
-            return layout.place(count, WidgetRoom.of(widthDp = width - 16, heightDp = maxOf(1, height - above)))
+            return WidgetRoom.of(widthDp = width - 16, heightDp = maxOf(1, height - above))
+        }
+
+        fun placement(context: Context, id: Int, shows: HomeWidgetListService.Shows, count: Int, layout: WidgetLayout): WidgetPlacement =
+            layout.place(count, roomOf(context, id, shows))
+
+        fun fits(context: Context, id: Int, count: Int, layout: WidgetLayout): Boolean {
+            val room = roomOf(context, id, HomeWidgetListService.Shows.sites)
+            val place = layout.place(count, room)
+            val tall = when (place.form) {
+                WidgetForm.rows -> room.rowsTall
+                WidgetForm.icons -> room.iconsTall
+            }
+            return count <= place.columns * tall
+        }
+
+
+        fun tapFolder(context: Context, id: Int, space: String): FolderTap {
+            if (!isPlaced(context, id)) return FolderTap.gone
+            val snapshot = HomeWidgetStore.read(context)
+            val target = snapshot.space(space) ?: return FolderTap.panel
+            val prefs = WidgetPrefs(context, id)
+            if (!fits(context, id, snapshot.sitesOf(target).size, prefs.layout)) return FolderTap.panel
+            val columns = placement(context, id, HomeWidgetListService.Shows.folders, snapshot.spaces.size, prefs.layout).columns
+            prefs.from = Origin.of(index = snapshot.spaces.indexOf(target), columns = columns).name
+            prefs.opened = space
+            refresh(context, id)
+            return FolderTap.inPlace
         }
 
         fun labelOf(layout: WidgetLayout): Int = when (layout) {
