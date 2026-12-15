@@ -14,5 +14,5 @@
 
 ## 3. iOS
 
-- [x] 3.1 Widget extension with six widgets and two controls (HSW-009)
+- [x] 3.1 Widget extension with five widgets and two controls (HSW-009)
 - [ ] 3.2 A simulator check that places each kind

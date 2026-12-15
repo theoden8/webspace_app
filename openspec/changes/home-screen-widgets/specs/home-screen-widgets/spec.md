@@ -93,7 +93,7 @@ The snapshot SHALL be one JSON format with a version, written by the Dart engine
 
 ### Requirement: HSW-009 - The iOS Widgets
 
-On iOS 17 and later a widget extension in the app's App Group SHALL offer six widgets (search, a webspace's sites, the library, a webspace tile, one site, unread counts) on the home screen and Lock Screen, and on iOS 18 a Control Center control for search and one for a site. A search widget's tap SHALL open the app's search (HSW-007); the library's chips SHALL switch its webspace in place. Each snapshot written SHALL reload every widget.
+On iOS 17 and later a widget extension in the app's App Group SHALL offer five widgets (search, the library, a webspace tile, one site, unread counts) on the home screen and Lock Screen, and on iOS 18 a Control Center control for search and one for a site. A search widget's tap SHALL open the app's search (HSW-007); the library's chips SHALL switch its webspace in place. Each snapshot written SHALL reload every widget.
 
 #### Scenario: A chip in the library widget
 

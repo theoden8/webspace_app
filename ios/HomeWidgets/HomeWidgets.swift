@@ -10,7 +10,6 @@ import WidgetKit
 struct HomeWidgetsBundle: WidgetBundle {
   var body: some Widget {
     SearchWidget()
-    SitesWidget()
     LibraryWidget()
     WebspaceWidget()
     SiteWidget()
@@ -27,7 +26,6 @@ protocol PicksOne: WidgetConfigurationIntent {
   var pick: String? { get }
 }
 
-extension SitesWidgetIntent: PicksOne { var pick: String? { webspace?.id } }
 extension WebspaceWidgetIntent: PicksOne { var pick: String? { webspace?.id } }
 extension SiteWidgetIntent: PicksOne { var pick: String? { site?.id } }
 extension SearchWidgetIntent: PicksOne { var pick: String? { site?.id } }
@@ -143,64 +141,6 @@ struct SearchView: View {
       }
       .widgetURL(url)
       .widgetSurface(look)
-    }
-  }
-}
-
-// MARK: - Sites of a webspace
-
-struct SitesWidget: Widget {
-  var body: some WidgetConfiguration {
-    AppIntentConfiguration(
-      kind: "WebSpaceSites", intent: SitesWidgetIntent.self,
-      provider: PickProvider<SitesWidgetIntent> { s, pick in s.sites(of: s.spaceOrAll(pick)) }
-    ) { entry in
-      SitesView(entry: entry)
-    }
-    .configurationDisplayName("Sites")
-    .description("The sites of one webspace.")
-    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
-  }
-}
-
-struct SitesView: View {
-  let entry: WidgetEntry
-  @Environment(\.colorScheme) private var scheme
-  @Environment(\.widgetFamily) private var family
-
-  var body: some View {
-    let s = entry.snapshot
-    let look = Look.of(s, scheme: scheme)
-    let space = s.spaceOrAll(entry.pick)
-    let sites = s.sites(of: space)
-    let grid = Self.grid(family)
-    VStack(alignment: .leading, spacing: 8) {
-      if family != .systemSmall, let space {
-        Link(destination: URL(string: space.link) ?? HomeWidgetLinks.search) {
-          HStack {
-            Text(space.name).font(.headline).foregroundStyle(look.text)
-            Spacer()
-            Text("\(space.sites.count)").font(.subheadline).foregroundStyle(look.subtext)
-          }
-        }
-      }
-      if sites.isEmpty {
-        EmptyNote(look: look)
-      } else {
-        SiteGrid(
-          sites: sites, icons: entry.icons, look: look, columns: grid.columns, rows: grid.rows,
-          size: grid.size, named: family != .systemSmall)
-        Spacer(minLength: 0)
-      }
-    }
-    .widgetSurface(look)
-  }
-
-  private static func grid(_ family: WidgetFamily) -> (columns: Int, rows: Int, size: CGFloat) {
-    switch family {
-    case .systemSmall: return (2, 2, 44)
-    case .systemLarge: return (4, 4, 52)
-    default: return (4, 2, 44)
     }
   }
 }

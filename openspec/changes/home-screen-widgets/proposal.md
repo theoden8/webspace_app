@@ -26,7 +26,7 @@ reach a site in one tap without the app's own launcher.
   one Dart engine decides what each does, the address-or-search rule
   included, so the native widgets decide nothing.
 - **One format** (HSW-008): one fixture the Dart, Kotlin and Swift tests share.
-- **iOS** (HSW-009): a WidgetKit extension with six widgets on the home screen
+- **iOS** (HSW-009): a WidgetKit extension with five widgets on the home screen
   and Lock Screen, and two Control Center controls on iOS 18.
 - **Privacy** (HSW-006): no incognito or archived site, no query kept, and the
   app-wide screenshot block covers the light screens.

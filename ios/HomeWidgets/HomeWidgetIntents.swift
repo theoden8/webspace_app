@@ -85,16 +85,6 @@ struct SearchSiteQuery: EntityQuery {
   func suggestedEntities() async throws -> [SearchSiteEntity] { Self.all() }
 }
 
-struct SitesWidgetIntent: WidgetConfigurationIntent {
-  static let title: LocalizedStringResource = "Sites"
-  static let description = IntentDescription("The sites of one webspace.")
-
-  @Parameter(title: "Webspace")
-  var webspace: WebspaceEntity?
-
-  init() {}
-}
-
 struct WebspaceWidgetIntent: WidgetConfigurationIntent {
   static let title: LocalizedStringResource = "Webspace"
   static let description = IntentDescription("Opens one webspace.")
