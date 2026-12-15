@@ -46,8 +46,8 @@ enum AppGroup {
   /// snapshot and icons to, and the widget extension reads (HSW-001).
   static let homeWidgetDir = "home_widgets"
 
-  /// The webspace the Library widget's chips last picked (HSW-007).
-  static let libraryWebspaceKey = "home_widget_library_webspace"
+  /// The webspace open in the Webspace widget, none for its folders (HSW-009).
+  static let libraryOpenedKey = "home_widget_library_opened"
 }
 
 /// The one way the Apple targets write a line to the system log, which

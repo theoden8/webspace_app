@@ -50,7 +50,7 @@ const PBX = 'ios/Runner.xcodeproj/project.pbxproj';
 test('HSW-009: the iOS bundle offers every widget and control it declares', () => {
   const src = read(IOS_WIDGETS);
   const declared = [...src.matchAll(/^struct (\w+): (?:Widget|ControlWidget) \{/gm)].map((m) => m[1]);
-  assert.equal(declared.length, 7, 'five widgets and two controls');
+  assert.deepEqual(declared, ['WebspaceWidget', 'SearchControl', 'SiteControl'], 'one widget and two controls');
   const body = read('ios/HomeWidgets/HomeWidgetsBundle.swift');
   for (const name of declared) {
     assert.match(body, new RegExp(`\\b${name}\\(\\)`), `${name} is in the bundle`);

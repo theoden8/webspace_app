@@ -87,38 +87,21 @@ struct SearchSiteQuery: EntityQuery {
 
 struct WebspaceWidgetIntent: WidgetConfigurationIntent {
   static let title: LocalizedStringResource = "Webspace"
-  static let description = IntentDescription("Opens one webspace.")
+  static let description = IntentDescription("The webspace a small widget shows, and the site a search runs in.")
 
   @Parameter(title: "Webspace")
   var webspace: WebspaceEntity?
 
-  init() {}
-}
-
-struct SiteWidgetIntent: WidgetConfigurationIntent {
-  static let title: LocalizedStringResource = "Site"
-  static let description = IntentDescription("Opens one site, with its unread count.")
-
-  @Parameter(title: "Site")
-  var site: WidgetSiteEntity?
-
-  init() {}
-}
-
-struct SearchWidgetIntent: WidgetConfigurationIntent {
-  static let title: LocalizedStringResource = "Search"
-  static let description = IntentDescription("Searches, or opens an address.")
-
   @Parameter(title: "Search in")
-  var site: SearchSiteEntity?
+  var search: SearchSiteEntity?
 
   init() {}
 }
 
-/// A chip on the Library widget: the webspace it shows next. One choice for
-/// every Library widget, since an intent is not told which widget ran it.
-struct SelectLibraryWebspace: AppIntent {
-  static let title: LocalizedStringResource = "Show webspace"
+/// A folder on the Webspace widget, opened in it. One choice for every
+/// Webspace widget, since an intent is not told which widget ran it.
+struct OpenLibraryFolder: AppIntent {
+  static let title: LocalizedStringResource = "Open webspace"
   static let isDiscoverable = false
 
   @Parameter(title: "Webspace")
@@ -131,7 +114,18 @@ struct SelectLibraryWebspace: AppIntent {
   }
 
   func perform() async throws -> some IntentResult {
-    AppGroup.defaults?.set(webspaceId, forKey: AppGroup.libraryWebspaceKey)
+    AppGroup.defaults?.set(webspaceId, forKey: AppGroup.libraryOpenedKey)
+    return .result()
+  }
+}
+
+/// The open folder's back arrow on the Webspace widget.
+struct CloseLibraryFolder: AppIntent {
+  static let title: LocalizedStringResource = "Close webspace"
+  static let isDiscoverable = false
+
+  func perform() async throws -> some IntentResult {
+    AppGroup.defaults?.removeObject(forKey: AppGroup.libraryOpenedKey)
     return .result()
   }
 }

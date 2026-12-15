@@ -47,6 +47,8 @@ struct WidgetEntry: TimelineEntry {
   let snapshot: HomeWidgetSnapshot
   let icons: [String: UIImage]
   let pick: String?
+  var search: String? = nil
+  var opened: String? = nil
 
   static let iconSide: CGFloat = 64
   /// A widget shows at most this many sites; their icons are all it loads.

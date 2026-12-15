@@ -33,16 +33,22 @@ final class HomeWidgetTests: XCTestCase {
     }
   }
 
+  /// WidgetKit sets the family itself, so the folders are drawn as the
+  /// medium and large faces draw them, and the rest as one cell.
   private func everyView(_ entry: (String?) -> WidgetEntry) {
-    draws(SearchView(entry: entry(nil)), "search")
-    draws(SearchView(entry: entry("s-mastodon")), "search in Mastodon")
-    draws(LibraryView(entry: entry(nil)), "library")
-    draws(LibraryView(entry: entry("w-social")), "library on Social")
-    draws(WebspaceView(entry: entry("w-social")), "a webspace folder")
-    draws(WebspaceView(entry: entry("w-gone")), "a deleted webspace's tile")
-    draws(SiteView(entry: entry("s-mastodon")), "one site")
-    draws(SiteView(entry: entry(nil)), "a site never picked")
-    draws(UnreadView(entry: entry(nil)), "unread counts")
+    draws(WebspaceView(entry: entry("w-social")), "Social in one cell")
+    draws(WebspaceView(entry: entry("w-gone")), "a deleted webspace in one cell")
+    var open = entry(nil)
+    let look = Look.of(open.snapshot, scheme: .light)
+    for large in [false, true] {
+      open.opened = nil
+      draws(FoldersView(entry: open, look: look, large: large), "the folders")
+      open.opened = "w-social"
+      open.search = "s-ddg"
+      draws(FoldersView(entry: open, look: look, large: large), "Social open over the folders")
+      open.opened = "w-gone"
+      draws(FoldersView(entry: open, look: look, large: large), "a deleted webspace left open")
+    }
   }
 
   func testEveryWidgetDrawsTheSnapshot() throws {
@@ -52,15 +58,22 @@ final class HomeWidgetTests: XCTestCase {
 
   func testEveryWidgetDrawsBeforeTheAppWritesASnapshot() {
     everyView { self.entry(.empty, pick: $0) }
-    draws(SearchView(entry: .placeholder), "the placeholder")
+    draws(WebspaceView(entry: .placeholder), "the placeholder")
   }
 
-  func testTheLibrarysChipSwitchesItsWebspace() async throws {
-    AppGroup.defaults?.removeObject(forKey: AppGroup.libraryWebspaceKey)
-    XCTAssertNil(LibraryWidget.pick())
-    _ = try await SelectLibraryWebspace(webspaceId: "w-social").perform()
-    XCTAssertEqual(LibraryWidget.pick(), "w-social")
-    _ = try await SelectLibraryWebspace(webspaceId: "__all_webspace__").perform()
-    XCTAssertEqual(LibraryWidget.pick(), "__all_webspace__")
+  func testAFolderOpensInPlaceAndCloses() async throws {
+    let s = try fixture()
+    AppGroup.defaults?.removeObject(forKey: AppGroup.libraryOpenedKey)
+    XCTAssertNil(WebspaceWidget.opened())
+    _ = try await OpenLibraryFolder(webspaceId: "w-social").perform()
+    XCTAssertEqual(WebspaceWidget.opened(), "w-social")
+    let social = Set(s.sites(of: s.space("w-social")).map(\.id))
+    XCTAssertTrue(social.isSubset(of: Set(WebspaceWidget.shown(s, pick: nil, opened: "w-social").map(\.id))),
+                  "an open folder loads its own sites' icons")
+    _ = try await CloseLibraryFolder().perform()
+    XCTAssertNil(WebspaceWidget.opened())
+    let firsts = Set(s.webspaces.flatMap { s.sites(of: $0).prefix(FolderTile.shows) }.map(\.id))
+    XCTAssertTrue(firsts.isSubset(of: Set(WebspaceWidget.shown(s, pick: nil, opened: nil).map(\.id))),
+                  "the folders load the icons they show")
   }
 }

@@ -9,11 +9,7 @@ import WidgetKit
 @main
 struct HomeWidgetsBundle: WidgetBundle {
   var body: some Widget {
-    SearchWidget()
-    LibraryWidget()
     WebspaceWidget()
-    SiteWidget()
-    UnreadWidget()
     if #available(iOS 18.0, *) {
       SearchControl()
       SiteControl()

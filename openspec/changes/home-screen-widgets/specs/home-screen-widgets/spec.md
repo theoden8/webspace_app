@@ -111,10 +111,10 @@ The snapshot SHALL be one JSON format with a version, written by the Dart engine
 
 ### Requirement: HSW-009 - The iOS Widgets
 
-On iOS 17 and later a widget extension in the app's App Group SHALL offer five widgets (search, the library, a webspace folder, one site, unread counts) on the home screen and Lock Screen, and on iOS 18 a Control Center control for search and one for a site. A search widget's tap SHALL open the app's search (HSW-007); the library's chips SHALL switch its webspace in place. Each snapshot written SHALL reload every widget.
+On iOS 17 and later a widget extension in the app's App Group SHALL offer one widget, Webspace, whose face follows its size: in one cell the webspace it is set to, on the Lock Screen its search or that webspace, and from a row of cells the search field over every webspace's folder; on iOS 18 it SHALL also offer a Control Center control for search and one for a site. A tap on its search SHALL open the app's search (HSW-007); a tap on a folder SHALL open it in the widget, its sites growing out of the folder's column over the folders, which stay behind them dimmed, and its back arrow SHALL close it, neither opening the app. Each snapshot written SHALL reload every widget.
 
-#### Scenario: A chip in the library widget
+#### Scenario: A folder in the Webspace widget
 
-- **GIVEN** the library widget showing All
-- **WHEN** the user taps the Social chip
-- **THEN** the widget shows Social's sites without opening the app
+- **GIVEN** a medium Webspace widget showing its folders
+- **WHEN** the user taps the Social folder, then its back arrow
+- **THEN** the widget shows Social's sites, then the folders again, without opening the app
