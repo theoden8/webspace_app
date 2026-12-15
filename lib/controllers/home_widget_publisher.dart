@@ -22,7 +22,7 @@ import 'package:webspace/web_view_model_search.dart';
 /// The sites a widget's search may run in, before [widgetSearchOrder].
 List<HomeWidgetSearch> widgetSearchesOf(Iterable<WebViewModel> models) => [
       for (final m in models)
-        if (!m.incognito && !m.isArchiveTier)
+        if (!m.isArchiveTier)
           if (m.searchCapability case final c?)
             (id: m.siteId, web: c.kind == SearchKind.web),
     ];

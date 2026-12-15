@@ -2,13 +2,14 @@
 
 ### Requirement: HSW-001 - The Widgets Read One Snapshot
 
-The home screen widgets on Android and iOS SHALL draw only from a snapshot the app writes: its sites with what a widget draws of each, its webspaces, the search sites with the default first, the webspace on screen, and its palettes. No archived or incognito site, and no archived webspace, SHALL be in it. The app SHALL write it after a save of the sites, the webspaces or the theme, after the default search site changes, and whenever the app leaves the screen.
+The home screen widgets on Android and iOS SHALL draw only from a snapshot the app writes: its sites with what a widget draws of each, its webspaces, the search sites with the default first, the webspace on screen, and its palettes. No archived site, and no archived webspace, SHALL be in it; an incognito site SHALL be in it as any other, since incognito keeps a site's data from outliving a run, not its place among the user's sites. The app SHALL write it after a save of the sites, the webspaces or the theme, after the default search site changes, and whenever the app leaves the screen.
 
-#### Scenario: An incognito site stays off the home screen
+#### Scenario: An archived site stays off the home screen, an incognito one does not
 
 - **GIVEN** an incognito site and a site in an open archive
 - **WHEN** the app writes the snapshot
-- **THEN** neither site is in its sites, its webspaces or its searches
+- **THEN** the archived site is in none of its sites, its webspaces or its searches
+- **AND** the incognito site is in each, as any other site
 
 ### Requirement: HSW-002 - Two Kinds of Widget
 
@@ -35,7 +36,7 @@ On Android the app SHALL offer one widget, Webspace, which the user resizes: a w
 
 ### Requirement: HSW-003 - The Search Screen
 
-On Android a tap on the widget's search bar SHALL open a panel over the home screen with the keyboard up, which a tap outside closes, and which offers the user's sites whose name or host contains what is typed, and hands the text to the app as a `webspace://search` link (HSW-007). On iOS, where a widget takes no typing, a tap on its search SHALL open the app's own search, a screen of its own rather than a sheet over the site on screen, its field over the same rows in the same order. The screen SHALL suggest nothing outside the user's own sites and SHALL keep nothing of what was typed.
+On Android a tap on the widget's search bar SHALL open a panel over the home screen with the keyboard up, which a tap outside closes, and which offers the user's sites whose name or host contains what is typed, and hands the text to the app as a `webspace://search` link (HSW-007). On iOS, where a widget takes no typing, a tap on its search SHALL open the app's own search, a screen of its own rather than a sheet over the site on screen, its field over the same sites, with a search in the default search site, which the user can change to any other of their search sites there, and going to what was typed offered when it is an address. The screen SHALL suggest nothing outside the user's own sites and SHALL keep nothing of what was typed.
 
 #### Scenario: Typing a site's name
 

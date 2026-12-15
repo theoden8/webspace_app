@@ -42,6 +42,16 @@
       "color": 4284111559,
       "running": false,
       "link": "webspace://site?id=s-ddg"
+    },
+    {
+      "id": "s-secret",
+      "name": "Secret",
+      "host": "s-secret.example",
+      "match": "secret s-secret.example",
+      "letter": "S",
+      "color": 4284133319,
+      "running": false,
+      "link": "webspace://site?id=s-secret"
     }
   ],
   "webspaces": [
@@ -51,11 +61,13 @@
       "all": true,
       "sites": [
         "s-mastodon",
-        "s-ddg"
+        "s-ddg",
+        "s-secret"
       ],
       "recent": [
         "s-ddg",
-        "s-mastodon"
+        "s-mastodon",
+        "s-secret"
       ],
       "link": "webspace://webspace?id=__all_webspace__"
     },

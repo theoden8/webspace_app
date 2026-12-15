@@ -215,16 +215,16 @@ void main() {
   test('an iOS widget\'s search, typing nothing, opens the app\'s own '
       'search over the sites, and the row picked (HSW-003)', () async {
     final github = WebViewModel(initUrl: 'https://github.com/');
-    final hidden = WebViewModel(initUrl: 'https://mail.example/')..incognito = true;
-    setUpSites([github, hidden]);
+    final private = WebViewModel(initUrl: 'https://mail.example/')..incognito = true;
+    setUpSites([github, private]);
     prompts.found = (ask) => findRows('', sites: ask.sites, search: ask.search).first;
 
     await links.openWidgetLink(parseWidgetLink(searchLink(query: '', site: null))!);
 
     expect(prompts.asked, ['find']);
-    expect([for (final s in prompts.lastFind!.sites) s.id], [github.siteId, hidden.siteId]);
-    expect(findRows('', sites: prompts.lastFind!.sites, search: null).length, 1,
-        reason: 'an incognito site is not offered');
+    expect([for (final s in prompts.lastFind!.sites) s.id], [github.siteId, private.siteId]);
+    expect(findRows('', sites: prompts.lastFind!.sites, search: null).length, 2,
+        reason: 'an incognito site is offered as any other');
     expect(page.calls, ['widget site ${github.siteId}']);
 
     page.calls.clear();

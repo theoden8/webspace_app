@@ -160,7 +160,7 @@ data class HomeWidgetSnapshot(
 }
 
 /** Where the snapshot and the sites' icons live: the app's own files, which
- * hold only app-tier, non-incognito sites (the Dart side filters them). */
+ * hold only app-tier sites (the Dart side filters them). */
 object HomeWidgetStore {
     private fun dir(context: Context) = File(context.filesDir, "home_widgets")
     private fun iconDir(context: Context) = File(dir(context), "icons")

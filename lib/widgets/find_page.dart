@@ -31,8 +31,10 @@ class _FindPageState extends State<FindPage> {
     for (final m in widget.ask.models) m.siteId: m,
   };
 
+  late SiteId? _search = widget.ask.search;
+
   List<FindRow> get _rows =>
-      findRows(_typed.text, sites: widget.ask.sites, search: widget.ask.search);
+      findRows(_typed.text, sites: widget.ask.sites, search: _search);
 
   @override
   void initState() {
@@ -54,7 +56,7 @@ class _FindPageState extends State<FindPage> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
-    final searchName = switch (widget.ask.search) {
+    final searchName = switch (_search) {
       final id? => _models[id]?.getDisplayName(),
       null => null,
     };
@@ -80,10 +82,36 @@ class _FindPageState extends State<FindPage> {
       ),
       body: ListView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        children: [for (final row in rows) _tile(loc, row: row)],
+        children: [
+          if (widget.ask.searches.length > 1) _searchChoice(),
+          for (final row in rows) _tile(loc, row: row),
+        ],
       ),
     );
   }
+
+  /// The search site a typed query runs in, the default picked first.
+  Widget _searchChoice() => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(
+            horizontal: Spacing.lg, vertical: Spacing.sm),
+        child: Row(
+          children: [
+            for (final id in widget.ask.searches)
+              if (_models[id] case final site?)
+                Padding(
+                  padding: const EdgeInsets.only(right: Spacing.sm),
+                  child: ChoiceChip(
+                    avatar: UnifiedFaviconImage.site(site,
+                        size: IconSizes.action),
+                    label: Text(site.getDisplayName()),
+                    selected: id == _search,
+                    onSelected: (_) => setState(() => _search = id),
+                  ),
+                ),
+          ],
+        ),
+      );
 
   Widget _tile(AppLocalizations loc, {required FindRow row}) => switch (row) {
         FindSite(:final id) => switch (_models[id]) {

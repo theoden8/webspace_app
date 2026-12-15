@@ -73,6 +73,7 @@ typedef FindAsk = ({
   List<HomeWidgetSite> sites,
   List<WebViewModel> models,
   SiteId? search,
+  List<SiteId> searches,
 });
 
 /// What a site picker is asked: LIR-010's for an inbound link, LIR-016's
@@ -267,6 +268,7 @@ class LinkController {
           sites: homeWidgetSitesOf(_sites),
           models: _sites.models,
           search: search,
+          searches: searchSites,
         ));
         if (!_host.mounted) return;
         switch (row) {

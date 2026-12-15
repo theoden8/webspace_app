@@ -7,8 +7,8 @@ reach a site in one tap without the app's own launcher.
 
 ## What Changes
 
-- **Snapshot** (HSW-001). The app writes what the widgets show (its app-tier,
-  non-incognito sites, the webspaces, the sites a search can run in, its
+- **Snapshot** (HSW-001). The app writes what the widgets show (its app-tier
+  sites, incognito ones included, the webspaces, the sites a search can run in, its
   colours) to a file of its own after each save and whenever it leaves the
   screen. The widgets read only that file.
 - **One widget** (HSW-002): Webspace, resized between a webspace's folder
@@ -29,7 +29,7 @@ reach a site in one tap without the app's own launcher.
 - **iOS** (HSW-009): a WidgetKit extension with one widget whose face follows
   its size (a webspace in one cell, search over the folders from a row, a
   folder opening in place), and two Control Center controls on iOS 18.
-- **Privacy** (HSW-006): no incognito or archived site, no query kept, and the
+- **Privacy** (HSW-006): no archived site, no query kept, and the
   app-wide screenshot block covers the light screens.
 
 ## Impact

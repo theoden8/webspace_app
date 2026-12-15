@@ -2,7 +2,7 @@
 /// HSW-007): the user's app-tier sites and webspaces, the sites a search can
 /// run in, every fact a widget draws, and the `webspace://` links it sends,
 /// as one snapshot both platforms' widgets read. Pure: the page hands it plain
-/// records, and an archive-tier or incognito site never reaches it. The
+/// records, and an archive-tier site never reaches it. The
 /// natives lay out what it says and decide nothing; a tap comes back as a
 /// link [parseWidgetLink] reads.
 library;
@@ -41,11 +41,11 @@ enum HomeWidgetTheme { system, light, dark }
 /// The snapshot's schema version; the native readers refuse any other.
 const int kHomeWidgetSnapshotVersion = 2;
 
-/// Every site a widget may name: app-tier and not incognito. An incognito
-/// site promises nothing of it outlives the run, and a launcher keeps its
-/// widgets' last face.
-bool shownOnHomeScreen(HomeWidgetSite site) =>
-    !site.archived && !site.incognito;
+/// Every site a widget may name: every app-tier one. An archive-tier site
+/// leaves no trace outside its archive (ARCH-001); an incognito one is named
+/// as the app's own lists name it, since what it keeps from a run is its
+/// data, not its place among the user's sites.
+bool shownOnHomeScreen(HomeWidgetSite site) => !site.archived;
 
 /// The sites a widget's search offers, in its order: the app's default
 /// search site first, else the first that searches the web, else any.
@@ -359,8 +359,9 @@ final class FindGo extends FindRow {
 /// The rows the app's own search offers for [typed] (HSW-003), as the
 /// Android search screen lists them: the sites a widget may name whose name
 /// or host holds the text, at most twelve for nothing typed and eight
-/// otherwise; then, for text, going to it and a search in [search], the going
-/// first when no site matched.
+/// otherwise; then, for text, a search in [search], with going to it first
+/// when it is an address ([looksLikeAddress]), and offered at all only then
+/// or when there is no search site, so Enter on a word searches.
 List<FindRow> findRows(String typed,
     {required List<HomeWidgetSite> sites, required SiteId? search}) {
   final q = typed.trim();
@@ -370,10 +371,11 @@ List<FindRow> findRows(String typed,
       if (shownOnHomeScreen(s) && _matchKey(s).contains(needle)) FindSite(s.id),
   ].take(q.isEmpty ? 12 : 8).toList();
   if (q.isEmpty) return matches;
+  final address = looksLikeAddress(q);
   return [
     ...matches,
-    if (matches.isEmpty) FindGo(q),
+    if (address && matches.isEmpty) FindGo(q),
     if (search != null) FindSearch(q, site: search),
-    if (matches.isNotEmpty) FindGo(q),
+    if ((address && matches.isNotEmpty) || (!address && search == null)) FindGo(q),
   ];
 }

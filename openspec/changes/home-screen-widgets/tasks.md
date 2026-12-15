@@ -1,6 +1,6 @@
 ## 1. Snapshot
 
-- [x] 1.1 Pure snapshot engine with app-tier, non-incognito sites (HSW-001)
+- [x] 1.1 Pure snapshot engine with app-tier sites, incognito ones included (HSW-001)
 - [x] 1.2 Channel and publisher, on save and on hide
 
 ## 2. Widgets

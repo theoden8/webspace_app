@@ -83,7 +83,7 @@ Map<String, Object?> _fixtureSnapshot() => homeWidgetSnapshot(
 
 void main() {
   group('home widget snapshot (HSW-001)', () {
-    test('an incognito site and an archived site are left out of everything', () {
+    test('an archived site is left out of everything, an incognito one is not', () {
       final snap = _snapshot(
         sites: [_site('a'), _site('inc', incognito: true), _site('arc', archived: true)],
         spaces: [
@@ -102,14 +102,14 @@ void main() {
           (id: SiteId('a'), web: false),
         ],
       );
-      expect(_ids(snap['sites']), ['a']);
+      expect(_ids(snap['sites']), ['a', 'inc']);
       final spaces = snap['webspaces']! as List;
       expect(_ids(spaces), [WebspaceId.all, 'w'], reason: 'an archive-tier webspace stays off');
       expect([for (final w in spaces) (w as Map)['sites']], [
-        ['a'],
-        ['a'],
+        ['a', 'inc'],
+        ['a', 'inc'],
       ]);
-      expect(_ids(snap['search']), ['a']);
+      expect(_ids(snap['search']), ['inc', 'a']);
     });
 
     test('the default search site comes first, else a web search, else any', () {
@@ -174,7 +174,7 @@ void main() {
     });
 
     test('a site no widget shows is in no order', () {
-      expect(recent('w', sites: [_site('a', used: 1), _site('h', incognito: true, used: 9)]), ['a']);
+      expect(recent('w', sites: [_site('a', used: 1), _site('arc', archived: true, used: 9)]), ['a']);
     });
   });
 
@@ -266,7 +266,7 @@ void main() {
     final sites = [
       site('m', name: 'Mastodon', url: 'https://www.mastodon.social'),
       site('d', name: 'DuckDuckGo', url: 'https://duckduckgo.com'),
-      site('h', name: 'Hidden', url: 'https://mail.example', incognito: true),
+      site('h', name: 'Mail', url: 'https://mail.example', incognito: true),
     ];
     String rows(String typed, {String? search = 'd'}) => [
           for (final r in findRows(typed, sites: sites, search: SiteId.parse(search)))
@@ -278,18 +278,20 @@ void main() {
         ].join(', ');
 
     test('nothing typed lists the sites a widget may name', () {
-      expect(rows(''), 'site m, site d');
+      expect(rows(''), 'site m, site d, site h');
     });
 
     test('a name or a host matches, then going and searching', () {
-      expect(rows('MASTO'), 'site m, search MASTO in d, go MASTO');
-      expect(rows('social'), 'site m, search social in d, go social');
-      expect(rows('www'), 'go www, search www in d', reason: 'a host is matched without its www');
+      expect(rows('MASTO'), 'site m, search MASTO in d');
+      expect(rows('social'), 'site m, search social in d');
+      expect(rows('www'), 'search www in d', reason: 'a host is matched without its www');
+      expect(rows('mastodon.social'), 'site m, search mastodon.social in d, go mastodon.social');
     });
 
-    test('nothing matched goes first; no search site, no search', () {
+    test('an address goes first when nothing matched, a word searches; no search site, no search', () {
       expect(rows('example.org'), 'go example.org, search example.org in d');
-      expect(rows('mail'), 'go mail, search mail in d', reason: 'an incognito site is never offered');
+      expect(rows('mail'), 'site h, search mail in d', reason: 'an incognito site is offered as any other');
+      expect(rows('flutter'), 'search flutter in d', reason: 'Enter on a word searches');
       expect(rows('zzz', search: null), 'go zzz');
     });
   });
