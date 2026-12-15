@@ -7,9 +7,9 @@ import WidgetKit
 /// The one home screen and Lock Screen widget (HSW-009), whose face follows
 /// its size: in one cell the webspace it is set to, its search on the Lock
 /// Screen, and from a row of cells the search field over every webspace's
-/// folder. A tap on a folder opens it in the widget, its sites growing out of
-/// the folder's column over the folders, which stay behind them dimmed; the
-/// back arrow closes it.
+/// folder, or the search bar alone where its settings say so. A tap on a
+/// folder opens it in the widget, its sites growing out of the folder's
+/// column to fill it; the back arrow closes it.
 struct WebspaceWidget: Widget {
   /// The folder open in every Webspace widget, since an intent is not told
   /// which widget ran it.
@@ -37,7 +37,7 @@ struct WebspaceWidget: Widget {
       WebspaceView(entry: entry)
     }
     .configurationDisplayName("Webspace")
-    .description("Your webspaces' folders under a search field; in one cell, one webspace.")
+    .description("Your webspaces' folders under a search bar, or the bar alone; in one cell, one webspace.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular])
   }
 }
@@ -63,6 +63,7 @@ struct WebspaceProvider: AppIntentTimelineProvider {
     entry.search = configuration.search?.id
     entry.opened = opened
     entry.page = page
+    entry.searchOnly = configuration.shows == .search
     return entry
   }
 }
@@ -79,39 +80,57 @@ struct WebspaceView: View {
     let link = space.flatMap { URL(string: $0.link) } ?? HomeWidgetLinks.search
     let search = s.searchURL(query: nil, site: entry.search) ?? HomeWidgetLinks.search
     let sites = s.sites(of: space)
-    switch family {
-    case .accessoryCircular:
-      ZStack {
-        AccessoryWidgetBackground()
-        Image(systemName: "magnifyingglass").font(.title2)
-      }
-      .widgetURL(search)
-      .containerBackground(for: .widget) { Color.clear }
-    case .accessoryRectangular:
-      VStack(alignment: .leading) {
-        Text(space?.name ?? "WebSpace").font(.headline).lineLimit(1)
-        Text("\(sites.count) sites").font(.caption)
-      }
-      .widgetURL(link)
-      .containerBackground(for: .widget) { Color.clear }
-    case .systemSmall:
-      VStack(alignment: .leading, spacing: 8) {
-        HStack(spacing: -10) {
-          ForEach(Array(sites.prefix(FolderTile.shows).enumerated()), id: \.offset) { _, site in
-            SiteIcon(site: site, icon: entry.icons[site.id], size: 36)
-              .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(look.surface, lineWidth: 2))
-          }
+    if entry.searchOnly && family != .accessoryCircular && family != .accessoryRectangular {
+      SearchBarView(entry: entry, look: look)
+    } else {
+      switch family {
+      case .accessoryCircular:
+        ZStack {
+          AccessoryWidgetBackground()
+          Image(systemName: "magnifyingglass").font(.title2)
         }
-        Spacer(minLength: 0)
-        Text(space?.name ?? "WebSpace").font(.headline).foregroundStyle(look.text).lineLimit(2)
-        Text("\(sites.count) sites").font(.caption).foregroundStyle(look.subtext)
+        .widgetURL(search)
+        .containerBackground(for: .widget) { Color.clear }
+      case .accessoryRectangular:
+        VStack(alignment: .leading) {
+          Text(space?.name ?? "WebSpace").font(.headline).lineLimit(1)
+          Text("\(sites.count) sites").font(.caption)
+        }
+        .widgetURL(link)
+        .containerBackground(for: .widget) { Color.clear }
+      case .systemSmall:
+        VStack(alignment: .leading, spacing: 8) {
+          HStack(spacing: -10) {
+            ForEach(Array(sites.prefix(FolderTile.shows).enumerated()), id: \.offset) { _, site in
+              SiteIcon(site: site, icon: entry.icons[site.id], size: 36)
+                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(look.surface, lineWidth: 2))
+            }
+          }
+          Spacer(minLength: 0)
+          Text(space?.name ?? "WebSpace").font(.headline).foregroundStyle(look.text).lineLimit(2)
+          Text("\(sites.count) sites").font(.caption).foregroundStyle(look.subtext)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .widgetURL(link)
+        .widgetSurface(look)
+      default:
+        FoldersView(entry: entry, look: look, large: family == .systemLarge)
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .widgetURL(link)
-      .widgetSurface(look)
-    default:
-      FoldersView(entry: entry, look: look, large: family == .systemLarge)
     }
+  }
+}
+
+/// The search bar alone, at any size the home screen offers.
+struct SearchBarView: View {
+  let entry: WidgetEntry
+  let look: Look
+
+  var body: some View {
+    let s = entry.snapshot
+    SearchField(look: look, siteName: entry.search.flatMap(s.site)?.name)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .widgetURL(s.searchURL(query: nil, site: entry.search) ?? HomeWidgetLinks.search)
+      .widgetSurface(look)
   }
 }
 

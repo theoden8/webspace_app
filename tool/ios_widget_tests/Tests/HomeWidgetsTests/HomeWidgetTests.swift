@@ -38,6 +38,9 @@ final class HomeWidgetTests: XCTestCase {
   private func everyView(_ entry: (String?) -> WidgetEntry) {
     draws(WebspaceView(entry: entry("w-social")), "Social in one cell")
     draws(WebspaceView(entry: entry("w-gone")), "a deleted webspace in one cell")
+    var bar = entry(nil)
+    bar.searchOnly = true
+    draws(WebspaceView(entry: bar), "the search bar alone")
     var open = entry(nil)
     let look = Look.of(open.snapshot, scheme: .light)
     for large in [false, true] {
@@ -145,6 +148,7 @@ final class HomeWidgetTests: XCTestCase {
       var e = WidgetEntry(date: Date(), snapshot: s, icons: [:], pick: "w-dev")
       e.search = s.sites[7].id
       try save(WebspaceView(entry: e), "small", CGSize(width: 158, height: 158))
+      try save(SearchBarView(entry: e, look: look), "medium-search-only", CGSize(width: 338, height: 158))
       for (big, size) in [(false, medium), (true, large)] {
         let face = big ? "large" : "medium"
         e.opened = nil; e.page = 0

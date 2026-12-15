@@ -85,9 +85,25 @@ struct SearchSiteQuery: EntityQuery {
   func suggestedEntities() async throws -> [SearchSiteEntity] { Self.all() }
 }
 
+/// What a home screen Webspace widget shows: iOS has no size one row high,
+/// so a bar alone is a choice rather than a size.
+enum WidgetShows: String, AppEnum {
+  case folders
+  case search
+
+  static let typeDisplayRepresentation: TypeDisplayRepresentation = "Shows"
+  static let caseDisplayRepresentations: [WidgetShows: DisplayRepresentation] = [
+    .folders: "Folders under the search bar",
+    .search: "The search bar only",
+  ]
+}
+
 struct WebspaceWidgetIntent: WidgetConfigurationIntent {
   static let title: LocalizedStringResource = "Webspace"
-  static let description = IntentDescription("The webspace a small widget shows, and the site a search runs in.")
+  static let description = IntentDescription("What the widget shows, the webspace a small one shows, and the site a search runs in.")
+
+  @Parameter(title: "Shows", default: .folders)
+  var shows: WidgetShows
 
   @Parameter(title: "Webspace")
   var webspace: WebspaceEntity?

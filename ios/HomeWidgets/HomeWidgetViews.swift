@@ -50,6 +50,7 @@ struct WidgetEntry: TimelineEntry {
   var search: String? = nil
   var opened: String? = nil
   var page = 0
+  var searchOnly = false
 
   static let iconSide: CGFloat = 64
   /// A widget shows at most this many sites; their icons are all it loads.
