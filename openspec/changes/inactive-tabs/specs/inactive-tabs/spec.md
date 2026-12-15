@@ -1406,12 +1406,15 @@ pointer resting on the rail SHALL open the sidebar over the page, which keeps
 its width, beside the rail rather than over it, so the rail's own controls
 (its expand button and its cross) stay where the pointer can reach them; it
 SHALL close once the pointer has left both the rail and the opened sidebar.
+The sidebar opened this way SHALL carry no button of its own to collapse or
+put it away, since the rail's stands beside it.
 
 #### Scenario: Hover opens, leaving closes
 
 - **GIVEN** the rail and Expand rail on hover on
 - **WHEN** the mouse rests on the rail
-- **THEN** the open sidebar shows over the page, beside the rail
+- **THEN** the open sidebar shows over the page, beside the rail, with no
+  button to collapse or put it away in its header
 - **WHEN** the mouse moves down the rail to its cross and clicks it
 - **THEN** the sidebar hides
 - **WHEN** the mouse leaves the rail and the opened sidebar instead

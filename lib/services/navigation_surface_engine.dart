@@ -45,11 +45,28 @@ bool sidebarReplacesDrawer({required SiteNavigation navigation}) =>
 bool railOnNarrow({required bool screenEdgeBack, required bool touchOnly}) =>
     !screenEdgeBack && !touchOnly;
 
+/// Where the open sidebar stands: docked beside the page, over the page, or
+/// over the page beside the rail a pointer rests on (TAB-037).
+enum SidebarPlace {
+  docked,
+  over,
+  besideRail;
+
+  bool get floating => this != docked;
+}
+
 /// Whether the open sidebar carries the button that puts it away: not on a
 /// drawer over the page with no rail beneath it (an iPhone, a touch-only
-/// Android phone), where a tap on the scrim, a swipe or Back puts it away.
-bool sidebarPutAwayButton({required bool floating, required bool narrowRail}) =>
-    !floating || narrowRail;
+/// Android phone), where a tap on the scrim, a swipe or Back puts it away,
+/// nor beside the rail, whose own button stands next to it (TAB-037).
+bool sidebarPutAwayButton({
+  required SidebarPlace place,
+  required bool narrowRail,
+}) => switch (place) {
+  SidebarPlace.docked => true,
+  SidebarPlace.over => narrowRail,
+  SidebarPlace.besideRail => false,
+};
 
 /// Whether an Android device is a phone or tablet driven by touch alone: no
 /// remote drives it, as one does a TV (NAV-016), and no pointer is connected,

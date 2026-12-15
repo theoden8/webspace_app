@@ -47,7 +47,7 @@ void main() {
             panelWidth: 260,
             floatWidth: 260,
             railWidth: 60,
-            panel: (width, {required floating}) => SizedBox(width: width),
+            panel: (width, {required place}) => SizedBox(width: width),
             expandsOnHover: false,
             rail: const SizedBox(width: 60),
             handleFraction: 0.5,
