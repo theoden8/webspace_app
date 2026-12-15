@@ -165,6 +165,14 @@ class.
   actions and holds fullscreen) + `Inv_LockMatchesSource` (lock ⇔ kiosk-shortcut launch); the
   `exitfs` and `chrome` demonstrators leave fullscreen / build the drawer while locked and are
   caught. Standalone (a pure UI state machine; no shared kernel state).
+- **`home_widgets.tla`** + `home_widgets*.cfg` — the Android search widget between the app,
+  the launcher and its two grids (spec: `home-screen-widgets`, HSW-002, HSW-005). `Inv_Settled`
+  (with nothing in flight, the face shown, its page, both grids and their columns agree with the
+  widget's choices and the snapshot) + `Inv_NoOrphan` (a removed widget keeps no choices, though
+  a tap may reach it after removal); the `onelist`, `nosites`, `noresize` and `gone` demonstrators
+  are caught. Standalone, and written by hand: the widget code is Kotlin, not a step table, so
+  `WidgetScheduleTest` drives the same actions through the Kotlin in seeded orders and in the
+  scripts each planted mistake fails.
 - **`store_serial.tla`** + `store_serial*.cfg` — secure-storage write serialisation (specs:
   `cookie-secure-storage`, `proxy-password-secure-storage`, ARCH-001). `Inv_NoLostUpdate`
   (every completed read-modify-write's key stays persisted, because the static write lock makes

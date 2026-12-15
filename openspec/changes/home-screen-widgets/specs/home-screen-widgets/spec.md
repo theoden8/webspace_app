@@ -58,13 +58,19 @@ A tap on a webspace tile SHALL open that webspace's sites in a panel over the ho
 
 ### Requirement: HSW-005 - A Widget's Choices
 
-Each widget SHALL take its own choices, asked as it is placed and again from the launcher: the webspace it shows, the site it searches in, its layout, and its colours (follow the app, light, dark, or the wallpaper's on Android 12 and later), as its kind asks. A choice to follow the app SHALL track the app's value as it changes.
+Each widget SHALL take its own choices, asked as it is placed and again from the launcher: the webspace it shows, the site it searches in, its layout, and its colours (follow the app, light, dark, or the wallpaper's on Android 12 and later), as its kind asks. A choice to follow the app SHALL track the app's value as it changes. A removed widget's choices SHALL be forgotten, and a tap that reaches it after it was removed SHALL keep none.
 
 #### Scenario: Two search widgets, two engines
 
 - **GIVEN** one search widget set to DuckDuckGo and one to Wikipedia
 - **WHEN** the user searches from each
 - **THEN** each search runs in its own site
+
+#### Scenario: A tap that arrives after the widget is gone
+
+- **GIVEN** a search widget whose layout button was just tapped
+- **WHEN** the user removes the widget before the tap reaches it
+- **THEN** nothing of the widget is kept
 
 ### Requirement: HSW-006 - Nothing Private on the Home Screen
 
