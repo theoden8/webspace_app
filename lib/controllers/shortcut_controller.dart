@@ -341,7 +341,8 @@ class ShortcutController implements HomeShortcutsHost {
 
   /// Warm-tap switch to a resolved site, under a cover from its first frame:
   /// it home if its Always open Home is on, and its flagged siblings
-  /// (HS-006, HS-007), switch if not already on screen, persist.
+  /// (HS-006, HS-007), bring the list to it (WEBSPACE-021, also when it is
+  /// already on screen), switch if not already on screen, persist.
   Future<void> _open(WebViewModel site) async {
     if (!_sites.models.contains(site)) return;
     // KIOSK-001: a kiosk site locks the shell; any other clears the lock.
@@ -353,9 +354,9 @@ class ShortcutController implements HomeShortcutsHost {
             '"${_sites.shown?.name}"');
     await _host.enter(site, show: () async {
       await _host.resetHomeOnLaunch(site);
-      if (!_host.mounted || site == _sites.shown) return;
-      await _host.revealSite(site);
       if (!_host.mounted) return;
+      await _host.revealSite(site);
+      if (!_host.mounted || site == _sites.shown) return;
       await _host.activate(site);
       BackgroundLog.instance.record(LogTag.shortcut,
           message: 'Switch to the shortcut\'s site done, '

@@ -643,6 +643,12 @@ names.
 **Then** Mail is on screen and the list shows Travel
 **And** a snackbar says the list switched to Travel
 
+#### Scenario: A shortcut to the site already on screen still brings the list to it
+
+**Given** Mail, opened from Travel, is on screen, and the user picked Personal in the selector
+**When** the user taps Mail's home screen shortcut
+**Then** the list shows Travel
+
 #### Scenario: A webspace that holds the site stays
 
 **Given** Mail is in Work, Work is selected, and Mail was last opened from Travel
