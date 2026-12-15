@@ -50,11 +50,12 @@ abstract class HomeWidgetProvider : AppWidgetProvider() {
         manager.notifyAppWidgetViewDataChanged(id, R.id.w_list)
     }
 
-    /** An in-place action of this widget, sent back to its own provider. */
-    protected fun self(context: Context, id: Int, action: String, extra: String? = null): Intent =
+    /** An in-place action of this widget, sent back to its own provider. A
+     * collection item's [EXTRA_VALUE] reaches it only if this leaves the key
+     * out: Intent.fillIn keeps every extra the template already has. */
+    protected fun self(context: Context, id: Int, action: String): Intent =
         Intent(context, javaClass).setAction(action)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-            .putExtra(EXTRA_VALUE, extra)
 
     protected fun code(id: Int, purpose: Int) = id * 16 + purpose
 
@@ -224,12 +225,16 @@ open class LibraryWidget : HomeWidgetProvider() {
             v.setEmptyView(shownView, R.id.w_empty)
             // Mutable: each item fills in the webspace it opens or the site.
             val template = if (space == null) {
-                WidgetIntents.broadcast(context, code(id, 5), self(context, id, ACTION_OPEN), mutable = true)
+                WidgetIntents.broadcast(context, code(id, 5), openTemplate(context, id), mutable = true)
             } else {
                 WidgetIntents.activity(context, code(id, 6), WidgetIntents.linkTemplate(context), mutable = true)
             }
             v.setPendingIntentTemplate(shownView, template)
         }
+
+    /** What a tap on a webspace in the list sends, before the item fills in
+     * which one. */
+    fun openTemplate(context: Context, id: Int): Intent = self(context, id, ACTION_OPEN)
 
     protected open fun heading(context: Context, v: RemoteViews, space: WidgetSpace?, snapshot: HomeWidgetSnapshot) {
         if (space == null) {

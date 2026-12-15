@@ -167,6 +167,43 @@ class WidgetScreensTest {
     }
 
     @Test
+    fun aTapOnAWebspaceInTheLibraryOpensItInPlace() {
+        val id = place(WidgetKind.library, R.layout.widget_collection)
+        val provider = LibraryWidget()
+        // What the launcher sends: the widget's template, filled in by the item.
+        val tap = provider.openTemplate(context, id)
+        tap.fillIn(Intent().putExtra(HomeWidgetProvider.EXTRA_VALUE, "w-social"), 0)
+        provider.onReceive(context, tap)
+        assertEquals("w-social", WidgetPrefs(context, id).opened)
+        assertEquals("Social", shadowOf(manager).getViewFor(id).findViewById<TextView>(R.id.w_title).text.toString())
+    }
+
+    @Test
+    fun aWebspacePickedInTheFolderPanelStaysOnTheTile() {
+        val id = place(WidgetKind.folderTile, R.layout.widget_folder_tile)
+        WidgetPrefs(context, id).space = "w-social"
+        val activity = Robolectric.buildActivity(WidgetFolderActivity::class.java, widgetIntent(WidgetFolderActivity::class.java, id)).setup().get()
+        views(activity.root()).filterIsInstance<TextView>().first { it.text.toString() == "All" && it.isClickable }.performClick()
+        assertEquals("__all_webspace__", WidgetPrefs(context, id).space)
+        assertEquals("All", shadowOf(manager).getViewFor(id).findViewById<TextView>(R.id.w_label).text.toString())
+    }
+
+    @Test
+    fun aDeletedWebspaceFallsBackToAllEverywhere() {
+        val tile = place(WidgetKind.folderTile, R.layout.widget_folder_tile)
+        val library = place(WidgetKind.library, R.layout.widget_collection)
+        WidgetPrefs(context, tile).space = "w-gone"
+        WidgetPrefs(context, library).opened = "w-gone"
+        HomeWidgetProvider.refreshAll(context)
+        assertEquals("All", shadowOf(manager).getViewFor(tile).findViewById<TextView>(R.id.w_label).text.toString())
+        assertEquals(
+            "the library shows its list",
+            context.getString(R.string.home_widget_library_title),
+            shadowOf(manager).getViewFor(library).findViewById<TextView>(R.id.w_title).text.toString(),
+        )
+    }
+
+    @Test
     fun everyKindDrawsOnTheSnapshot() {
         val layouts = mapOf(
             WidgetKind.searchBar to R.layout.widget_search_bar,

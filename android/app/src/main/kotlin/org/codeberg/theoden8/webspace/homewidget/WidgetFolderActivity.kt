@@ -28,12 +28,14 @@ class WidgetFolderActivity : Activity() {
     private lateinit var palette: Palette
     private var dark = false
     private var spaceId: String? = null
+    private var widgetId = 0
     private lateinit var body: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         snapshot = HomeWidgetStore.read(this)
-        val prefs = WidgetPrefs(this, intent.getIntExtra(WidgetIntents.EXTRA_ID, 0))
+        widgetId = intent.getIntExtra(WidgetIntents.EXTRA_ID, 0)
+        val prefs = WidgetPrefs(this, widgetId)
         val look = WidgetLook.of(this, prefs.style, snapshot)
         palette = look.now
         dark = look.nightNow
@@ -84,7 +86,7 @@ class WidgetFolderActivity : Activity() {
             contentDescription = getString(R.string.home_widget_search_hint)
             setPadding(dp(10), dp(10), dp(10), dp(10))
             setOnClickListener {
-                startActivity(WidgetIntents.searchScreen(this@WidgetFolderActivity, intent.getIntExtra(WidgetIntents.EXTRA_ID, 0)))
+                startActivity(WidgetIntents.searchScreen(this@WidgetFolderActivity, widgetId))
                 finish()
             }
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
@@ -103,7 +105,13 @@ class WidgetFolderActivity : Activity() {
                         setColor(if (on) palette.accent else palette.field)
                     }
                     setPadding(dp(12), dp(5), dp(12), dp(5))
-                    setOnClickListener { spaceId = s.id; draw() }
+                    setOnClickListener {
+                        // The tile shows the webspace picked here from now on.
+                        spaceId = s.id
+                        WidgetPrefs(this@WidgetFolderActivity, widgetId).space = s.id
+                        HomeWidgetProvider.refresh(this@WidgetFolderActivity, widgetId)
+                        draw()
+                    }
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6) })
             }
             body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) })
