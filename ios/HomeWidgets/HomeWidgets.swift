@@ -15,11 +15,18 @@ struct WebspaceWidget: Widget {
   /// which widget ran it.
   static func opened() -> String? { AppGroup.defaults?.string(forKey: AppGroup.libraryOpenedKey) }
 
-  /// The sites whose icons an entry loads: the webspace a cell shows, and an
-  /// open folder's sites or else the few each folder shows.
-  static func shown(_ s: HomeWidgetSnapshot, pick: String?, opened: String?) -> [HomeWidgetSnapshot.Site] {
-    let inFolders: [HomeWidgetSnapshot.Site] = s.space(opened).map { s.sites(of: $0) }
-      ?? s.webspaces.flatMap { s.sites(of: $0).prefix(FolderTile.shows) }
+  static func page() -> Int { AppGroup.defaults?.integer(forKey: AppGroup.libraryPageKey) ?? 0 }
+
+  /// The sites whose icons an entry loads: the webspace a cell shows, and the
+  /// page shown of an open folder's sites, or else of the folders.
+  static func shown(_ s: HomeWidgetSnapshot, pick: String?, opened: String?, page: Int, large: Bool) -> [HomeWidgetSnapshot.Site] {
+    let inFolders: [HomeWidgetSnapshot.Site]
+    if let space = s.space(opened) {
+      inFolders = Paged(s.sites(of: space), page: page, per: OpenFolder.per(large: large)).items
+    } else {
+      inFolders = Paged(s.webspaces, page: page, per: FoldersView.per(large: large)).items
+        .flatMap { s.sites(of: $0).prefix(FolderTile.shows) }
+    }
     var seen = Set<String>()
     return (Array(s.sites(of: s.spaceOrAll(pick)).prefix(FolderTile.shows)) + inFolders)
       .filter { seen.insert($0.id).inserted }
@@ -39,19 +46,23 @@ struct WebspaceProvider: AppIntentTimelineProvider {
   func placeholder(in context: Context) -> WidgetEntry { .placeholder }
 
   func snapshot(for configuration: WebspaceWidgetIntent, in context: Context) async -> WidgetEntry {
-    Self.entry(configuration)
+    Self.entry(configuration, large: context.family == .systemLarge)
   }
 
   func timeline(for configuration: WebspaceWidgetIntent, in context: Context) async -> Timeline<WidgetEntry> {
-    Timeline(entries: [Self.entry(configuration)], policy: .never)
+    Timeline(entries: [Self.entry(configuration, large: context.family == .systemLarge)], policy: .never)
   }
 
-  static func entry(_ configuration: WebspaceWidgetIntent) -> WidgetEntry {
+  static func entry(_ configuration: WebspaceWidgetIntent, large: Bool) -> WidgetEntry {
     let pick = configuration.webspace?.id
     let opened = WebspaceWidget.opened()
-    var entry = WidgetEntry.load(pick: pick) { WebspaceWidget.shown($0, pick: pick, opened: opened) }
+    let page = WebspaceWidget.page()
+    var entry = WidgetEntry.load(pick: pick) {
+      WebspaceWidget.shown($0, pick: pick, opened: opened, page: page, large: large)
+    }
     entry.search = configuration.search?.id
     entry.opened = opened
+    entry.page = page
     return entry
   }
 }
@@ -107,26 +118,34 @@ struct WebspaceView: View {
 /// The search field over every webspace's folder, one of them open over the
 /// rest.
 struct FoldersView: View {
+  static let columns = 4
+  static func per(large: Bool) -> Int { columns * (large ? 3 : 1) }
+
   let entry: WidgetEntry
   let look: Look
   let large: Bool
 
   var body: some View {
     let s = entry.snapshot
-    let columns = 4
-    let folders = Array(s.webspaces.prefix(large ? columns * 3 : columns))
+    let columns = Self.columns
     let opened = s.space(entry.opened)
+    let folders = Paged(s.webspaces, page: opened == nil ? entry.page : 0, per: Self.per(large: large))
     let searchSite = entry.search.flatMap(s.site)
     VStack(alignment: .leading, spacing: 10) {
-      Link(destination: s.searchURL(query: nil, site: entry.search) ?? HomeWidgetLinks.search) {
-        SearchField(look: look, siteName: searchSite?.name)
+      HStack(spacing: 6) {
+        Link(destination: s.searchURL(query: nil, site: entry.search) ?? HomeWidgetLinks.search) {
+          SearchField(look: look, siteName: searchSite?.name)
+        }
+        if opened == nil { PageArrows(paged: folders, look: look) }
       }
       ZStack(alignment: .top) {
-        FolderGrid(folders: folders, snapshot: s, icons: entry.icons, look: look, columns: columns)
+        FolderGrid(folders: folders.items, snapshot: s, icons: entry.icons, look: look, columns: columns)
+          .id(folders.page)
+          .transition(.push(from: .trailing))
           .opacity(opened == nil ? 1 : 0.25)
         if let opened {
-          let column = folders.firstIndex { $0.id == opened.id }.map { $0 % columns } ?? columns / 2
-          OpenFolder(space: opened, snapshot: s, icons: entry.icons, look: look, rows: large ? 3 : 1)
+          let column = folders.items.firstIndex { $0.id == opened.id }.map { $0 % columns } ?? columns / 2
+          OpenFolder(space: opened, snapshot: s, icons: entry.icons, look: look, large: large, page: entry.page)
             .id(opened.id)
             .transition(
               .scale(scale: 0.2, anchor: UnitPoint(x: (CGFloat(column) + 0.5) / CGFloat(columns), y: 0.2))
@@ -135,8 +154,50 @@ struct FoldersView: View {
       }
       .frame(maxHeight: .infinity, alignment: .top)
       .animation(.smooth(duration: 0.3), value: opened?.id)
+      .animation(.smooth(duration: 0.3), value: entry.page)
     }
     .widgetSurface(look)
+  }
+}
+
+/// One page of what a widget shows, since it does not scroll: a page past the
+/// last shows the last.
+struct Paged<T> {
+  let items: [T]
+  let page: Int
+  let pages: Int
+
+  init(_ all: [T], page: Int, per: Int) {
+    pages = max(1, (all.count + per - 1) / per)
+    self.page = min(max(0, page), pages - 1)
+    items = Array(all.dropFirst(self.page * per).prefix(per))
+  }
+}
+
+/// The arrows that turn a widget's page, shown only when there is more than one.
+struct PageArrows<T>: View {
+  let paged: Paged<T>
+  let look: Look
+
+  var body: some View {
+    if paged.pages > 1 {
+      HStack(spacing: 2) {
+        arrow("chevron.backward", to: paged.page - 1, on: paged.page > 0)
+        Text("\(paged.page + 1)/\(paged.pages)").font(.caption2.monospacedDigit()).foregroundStyle(look.subtext)
+        arrow("chevron.forward", to: paged.page + 1, on: paged.page < paged.pages - 1)
+      }
+    }
+  }
+
+  private func arrow(_ symbol: String, to page: Int, on: Bool) -> some View {
+    Button(intent: TurnLibraryPage(page: page)) {
+      Image(systemName: symbol)
+        .font(.caption.weight(.semibold))
+        .frame(width: 26, height: 26)
+        .foregroundStyle(on ? look.text : look.subtext.opacity(0.4))
+    }
+    .buttonStyle(.plain)
+    .disabled(!on)
   }
 }
 
@@ -207,30 +268,40 @@ struct FolderGrid: View {
 
 /// An open folder: a card of its sites over the folders, with a way back.
 struct OpenFolder: View {
+  static let columns = 5
+  static func per(large: Bool) -> Int { columns * (large ? 3 : 1) }
+
   let space: HomeWidgetSnapshot.Space
   let snapshot: HomeWidgetSnapshot
   let icons: [String: UIImage]
   let look: Look
-  let rows: Int
+  let large: Bool
+  let page: Int
 
   var body: some View {
-    let sites = snapshot.sites(of: space)
+    let sites = Paged(snapshot.sites(of: space), page: page, per: Self.per(large: large))
     VStack(alignment: .leading, spacing: 6) {
-      Button(intent: CloseLibraryFolder()) {
-        HStack(spacing: 6) {
-          Image(systemName: "chevron.backward")
-          Text(space.name).lineLimit(1)
-          Spacer(minLength: 0)
+      HStack(spacing: 6) {
+        Button(intent: CloseLibraryFolder()) {
+          HStack(spacing: 6) {
+            Image(systemName: "chevron.backward")
+            Text(space.name).lineLimit(1)
+            Spacer(minLength: 0)
+          }
+          .font(.caption.weight(.semibold))
+          .foregroundStyle(look.text)
+          .frame(height: 20)
+          .contentShape(Rectangle())
         }
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(look.text)
-        .frame(height: 20)
+        .buttonStyle(.plain)
+        PageArrows(paged: sites, look: look)
       }
-      .buttonStyle(.plain)
-      if sites.isEmpty {
+      if sites.items.isEmpty {
         EmptyNote(look: look)
       } else {
-        SiteGrid(sites: sites, icons: icons, look: look, columns: 5, rows: rows, size: 40)
+        SiteGrid(sites: sites.items, icons: icons, look: look, columns: Self.columns, rows: large ? 3 : 1, size: 40)
+          .id(sites.page)
+          .transition(.push(from: .trailing))
       }
     }
     .padding(8)

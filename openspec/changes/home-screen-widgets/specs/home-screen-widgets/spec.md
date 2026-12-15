@@ -35,13 +35,19 @@ On Android the app SHALL offer one widget, Webspace, which the user resizes: a w
 
 ### Requirement: HSW-003 - The Search Screen
 
-On Android a tap on the widget's search bar SHALL open a panel over the home screen with the keyboard up, which a tap outside closes, and which offers the user's sites whose name or host contains what is typed, and hands the text to the app as a `webspace://search` link (HSW-007). The screen SHALL suggest nothing outside the user's own sites and SHALL keep nothing of what was typed.
+On Android a tap on the widget's search bar SHALL open a panel over the home screen with the keyboard up, which a tap outside closes, and which offers the user's sites whose name or host contains what is typed, and hands the text to the app as a `webspace://search` link (HSW-007). On iOS, where a widget takes no typing, a tap on its search SHALL open the app's own search, a field over the same rows in the same order. The screen SHALL suggest nothing outside the user's own sites and SHALL keep nothing of what was typed.
 
 #### Scenario: Typing a site's name
 
 - **GIVEN** a site named GitHub
 - **WHEN** the user types `git`
 - **THEN** GitHub is the first row, and Enter opens it
+
+#### Scenario: The search of an iOS widget
+
+- **GIVEN** an iOS Webspace widget
+- **WHEN** the user taps its search field
+- **THEN** the app opens its own search over the user's sites with the keyboard up, not a search site's page
 
 ### Requirement: HSW-004 - The Folder Panel
 
@@ -111,7 +117,7 @@ The snapshot SHALL be one JSON format with a version, written by the Dart engine
 
 ### Requirement: HSW-009 - The iOS Widgets
 
-On iOS 17 and later a widget extension in the app's App Group SHALL offer one widget, Webspace, whose face follows its size: in one cell the webspace it is set to, on the Lock Screen its search or that webspace, and from a row of cells the search field over every webspace's folder; on iOS 18 it SHALL also offer a Control Center control for search and one for a site. A tap on its search SHALL open the app's search (HSW-007); a tap on a folder SHALL open it in the widget, its sites growing out of the folder's column over the folders, which stay behind them dimmed, and its back arrow SHALL close it, neither opening the app. Each snapshot written SHALL reload every widget.
+On iOS 17 and later a widget extension in the app's App Group SHALL offer one widget, Webspace, whose face follows its size: in one cell the webspace it is set to, on the Lock Screen its search or that webspace, and from a row of cells the search field over every webspace's folder; on iOS 18 it SHALL also offer a Control Center control for search and one for a site. A tap on its search SHALL open the app's search (HSW-007); a tap on a folder SHALL open it in the widget, its sites growing out of the folder's column over the folders, which stay behind them dimmed, and its back arrow SHALL close it, neither opening the app. Since a widget does not scroll, more folders, or more of an open folder's sites, than it holds SHALL turn by page arrows in it, an opened folder starting at its first page. Each snapshot written SHALL reload every widget.
 
 #### Scenario: A folder in the Webspace widget
 

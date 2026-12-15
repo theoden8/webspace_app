@@ -113,6 +113,16 @@ class _Prompts implements LinkPrompts {
     return null;
   }
 
+  FindAsk? lastFind;
+  FindRow? Function(FindAsk ask) found = (_) => null;
+
+  @override
+  Future<FindRow?> find(FindAsk ask) async {
+    asked.add('find');
+    lastFind = ask;
+    return found(ask);
+  }
+
   @override
   Future<DispatchChoice?> pickSite(SitePick pick) async {
     asked.add('pickSite');
@@ -200,6 +210,29 @@ void main() {
     page.kioskLocked = true;
     await links.openWidgetLink(parseWidgetLink(siteLink(github.siteId))!);
     expect(page.calls, isEmpty);
+  });
+
+  test('an iOS widget\'s search, typing nothing, opens the app\'s own '
+      'search over the sites, and the row picked (HSW-003)', () async {
+    final github = WebViewModel(initUrl: 'https://github.com/');
+    final hidden = WebViewModel(initUrl: 'https://mail.example/')..incognito = true;
+    setUpSites([github, hidden]);
+    prompts.found = (ask) => findRows('', sites: ask.sites, search: ask.search).first;
+
+    await links.openWidgetLink(parseWidgetLink(searchLink(query: '', site: null))!);
+
+    expect(prompts.asked, ['find']);
+    expect([for (final s in prompts.lastFind!.sites) s.id], [github.siteId, hidden.siteId]);
+    expect(findRows('', sites: prompts.lastFind!.sites, search: null).length, 1,
+        reason: 'an incognito site is not offered');
+    expect(page.calls, ['widget site ${github.siteId}']);
+
+    page.calls.clear();
+    prompts.asked.clear();
+    prompts.found = (_) => null;
+    await links.openWidgetLink(parseWidgetLink(searchLink(query: '', site: null))!);
+    expect(prompts.asked, ['find']);
+    expect(page.calls, isEmpty, reason: 'a dismissed search opens nothing');
   });
 
   test('a link no site claims asks which site, and opens the pick (LIR-010)',

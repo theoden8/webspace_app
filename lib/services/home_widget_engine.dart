@@ -89,7 +89,7 @@ Map<String, Object?> homeWidgetSnapshot({
           'id': s.id,
           'name': s.name,
           'host': _host(s.url),
-          'match': '${s.name} ${_host(s.url)}'.toLowerCase(),
+          'match': _matchKey(s),
           'letter': _letter(s.name, url: s.url),
           'color': siteColor(_host(s.url).isEmpty ? s.name : _host(s.url)),
           'running': s.running,
@@ -115,6 +115,9 @@ Map<String, Object?> homeWidgetSnapshot({
     ],
   };
 }
+
+/// What a site is found by as text is typed: its name and host.
+String _matchKey(HomeWidgetSite s) => '${s.name} ${_host(s.url)}'.toLowerCase();
 
 String _host(String url) {
   final host = Uri.tryParse(url)?.host ?? '';
@@ -265,6 +268,13 @@ sealed class WidgetSearchPlan {
   const WidgetSearchPlan();
 }
 
+/// Nothing typed, as an iOS widget sends: the app's own search over the
+/// user's sites ([findRows]), [search] the search site it offers.
+final class SearchFind extends WidgetSearchPlan {
+  const SearchFind({required this.search});
+  final SiteId? search;
+}
+
 /// Ask: the app's search, on what was typed, over [inSite] shown first;
 /// null keeps the site on screen.
 final class SearchAsk extends WidgetSearchPlan {
@@ -288,20 +298,17 @@ final class SearchIn extends WidgetSearchPlan {
 /// What [search] does, given the sites a widget may search in, in their
 /// order: a picked site searches; else an address opens; else the first
 /// search site searches; else the app asks. Nothing typed (an iOS widget
-/// types nothing) asks over the picked site, else over the site on screen,
-/// else over the first search site. Whether text is an address is
+/// types nothing) finds, offering the picked site's search, else the first
+/// search site's. Whether text is an address is
 /// [looksLikeAddress], the URL bar's own rule.
 WidgetSearchPlan planWidgetSearch(WidgetSearch search,
-    {required List<SiteId> searchSites, required bool siteShown}) {
+    {required List<SiteId> searchSites}) {
   final q = search.query;
   final picked = switch (search.site) {
     final site? when searchSites.contains(site) => site,
     _ => null,
   };
-  if (q.isEmpty) {
-    return SearchAsk('',
-        inSite: picked ?? (siteShown ? null : searchSites.firstOrNull));
-  }
+  if (q.isEmpty) return SearchFind(search: picked ?? searchSites.firstOrNull);
   if (picked != null) return SearchIn(picked);
   if (looksLikeAddress(q)) {
     final url = Uri.tryParse(ensureUrlScheme(q));
@@ -311,4 +318,51 @@ WidgetSearchPlan planWidgetSearch(WidgetSearch search,
     final site? => SearchIn(site),
     null => SearchAsk(q, inSite: null),
   };
+}
+
+/// A row of the app's own search ([SearchFind]).
+sealed class FindRow {
+  const FindRow();
+}
+
+/// One of the user's sites, opened as a widget's tap on it opens it.
+final class FindSite extends FindRow {
+  const FindSite(this.id);
+  final SiteId id;
+}
+
+/// What was typed, searched in [site].
+final class FindSearch extends FindRow {
+  const FindSearch(this.query, {required this.site});
+  final String query;
+  final SiteId site;
+}
+
+/// What was typed, handed on as a widget's search with no site: the URL
+/// bar's rule decides whether it opens or searches.
+final class FindGo extends FindRow {
+  const FindGo(this.query);
+  final String query;
+}
+
+/// The rows the app's own search offers for [typed] (HSW-003), as the
+/// Android search screen lists them: the sites a widget may name whose name
+/// or host holds the text, at most twelve for nothing typed and eight
+/// otherwise; then, for text, going to it and a search in [search], the going
+/// first when no site matched.
+List<FindRow> findRows(String typed,
+    {required List<HomeWidgetSite> sites, required SiteId? search}) {
+  final q = typed.trim();
+  final needle = q.toLowerCase();
+  final matches = [
+    for (final s in sites)
+      if (shownOnHomeScreen(s) && _matchKey(s).contains(needle)) FindSite(s.id),
+  ].take(q.isEmpty ? 12 : 8).toList();
+  if (q.isEmpty) return matches;
+  return [
+    ...matches,
+    if (matches.isEmpty) FindGo(q),
+    if (search != null) FindSearch(q, site: search),
+    if (matches.isNotEmpty) FindGo(q),
+  ];
 }

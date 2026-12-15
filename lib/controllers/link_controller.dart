@@ -5,7 +5,7 @@ import 'package:webspace/settings/site_ids.dart';
 
 import 'package:webspace/controllers/startup_controller.dart' show Launched, Reached;
 import 'package:webspace/controllers/home_widget_publisher.dart'
-    show widgetSearchesOf;
+    show homeWidgetSitesOf, widgetSearchesOf;
 import 'package:webspace/controllers/page_host.dart';
 import 'package:webspace/controllers/site_route.dart';
 import 'package:webspace/controllers/site_runtime.dart';
@@ -67,6 +67,14 @@ typedef WebSearchAsk = ({
   Map<SiteId, int> containerColors,
 });
 
+/// What the app's own search is asked (HSW-003): the sites it finds over,
+/// their models for their icons, and the search site it offers.
+typedef FindAsk = ({
+  List<HomeWidgetSite> sites,
+  List<WebViewModel> models,
+  SiteId? search,
+});
+
 /// What a site picker is asked: LIR-010's for an inbound link, LIR-016's
 /// (with [outboundSourceName]) for one a site opened.
 typedef SitePick = ({
@@ -82,6 +90,8 @@ typedef SitePick = ({
 /// The questions the link flows put to the user.
 abstract interface class LinkPrompts {
   Future<WebSearchRequest?> webSearch(WebSearchAsk ask);
+
+  Future<FindRow?> find(FindAsk ask);
 
   Future<DispatchChoice?> pickSite(SitePick pick);
 
@@ -249,9 +259,26 @@ class LinkController {
         s.id,
     ];
     final plan = planWidgetSearch(search,
-        searchSites: searchSites, siteShown: _sites.shown != null);
+        searchSites: searchSites);
     LogTag.webSearch.debug('widget search -> ${plan.runtimeType}');
     switch (plan) {
+      case SearchFind(:final search):
+        final row = await _prompts.find((
+          sites: homeWidgetSitesOf(_sites),
+          models: _sites.models,
+          search: search,
+        ));
+        if (!_host.mounted) return;
+        switch (row) {
+          case null:
+            return;
+          case FindSite(:final id):
+            await _host.openFromWidget(id);
+          case FindSearch(:final query, :final site):
+            await _searchFromWidget(WidgetSearch(query: query, site: site));
+          case FindGo(:final query):
+            await _searchFromWidget(WidgetSearch(query: query, site: null));
+        }
       case SearchAddress(:final url):
         await dispatchInbound(InboundUrl(url));
       case SearchIn(:final site):

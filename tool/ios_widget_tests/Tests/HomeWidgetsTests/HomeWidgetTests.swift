@@ -46,8 +46,11 @@ final class HomeWidgetTests: XCTestCase {
       open.opened = "w-social"
       open.search = "s-ddg"
       draws(FoldersView(entry: open, look: look, large: large), "Social open over the folders")
+      open.page = 7
+      draws(FoldersView(entry: open, look: look, large: large), "a page past the last")
       open.opened = "w-gone"
       draws(FoldersView(entry: open, look: look, large: large), "a deleted webspace left open")
+      open.page = 0
     }
   }
 
@@ -68,12 +71,32 @@ final class HomeWidgetTests: XCTestCase {
     _ = try await OpenLibraryFolder(webspaceId: "w-social").perform()
     XCTAssertEqual(WebspaceWidget.opened(), "w-social")
     let social = Set(s.sites(of: s.space("w-social")).map(\.id))
-    XCTAssertTrue(social.isSubset(of: Set(WebspaceWidget.shown(s, pick: nil, opened: "w-social").map(\.id))),
+    XCTAssertTrue(social.isSubset(of: Set(WebspaceWidget.shown(s, pick: nil, opened: "w-social", page: 0, large: true).map(\.id))),
                   "an open folder loads its own sites' icons")
     _ = try await CloseLibraryFolder().perform()
     XCTAssertNil(WebspaceWidget.opened())
     let firsts = Set(s.webspaces.flatMap { s.sites(of: $0).prefix(FolderTile.shows) }.map(\.id))
-    XCTAssertTrue(firsts.isSubset(of: Set(WebspaceWidget.shown(s, pick: nil, opened: nil).map(\.id))),
+    XCTAssertTrue(firsts.isSubset(of: Set(WebspaceWidget.shown(s, pick: nil, opened: nil, page: 0, large: true).map(\.id))),
                   "the folders load the icons they show")
+  }
+
+  func testAPageTurnsAndOpeningAFolderStartsAtItsFirst() async throws {
+    _ = try await TurnLibraryPage(page: 2).perform()
+    XCTAssertEqual(WebspaceWidget.page(), 2)
+    _ = try await TurnLibraryPage(page: -1).perform()
+    XCTAssertEqual(WebspaceWidget.page(), 0, "no page before the first")
+    _ = try await TurnLibraryPage(page: 1).perform()
+    _ = try await OpenLibraryFolder(webspaceId: "w-social").perform()
+    XCTAssertEqual(WebspaceWidget.page(), 0)
+    _ = try await TurnLibraryPage(page: 1).perform()
+    _ = try await CloseLibraryFolder().perform()
+    XCTAssertEqual(WebspaceWidget.page(), 0)
+  }
+
+  func testAPageIsClampedToWhatThereIs() {
+    XCTAssertEqual(Paged(Array(0..<12), page: 0, per: 5).items, [0, 1, 2, 3, 4])
+    XCTAssertEqual(Paged(Array(0..<12), page: 2, per: 5).items, [10, 11])
+    XCTAssertEqual(Paged(Array(0..<12), page: 9, per: 5).page, 2)
+    XCTAssertEqual(Paged([Int](), page: 3, per: 5).pages, 1)
   }
 }

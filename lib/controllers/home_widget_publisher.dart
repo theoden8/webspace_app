@@ -27,6 +27,23 @@ List<HomeWidgetSearch> widgetSearchesOf(Iterable<WebViewModel> models) => [
             (id: m.siteId, web: c.kind == SearchKind.web),
     ];
 
+/// The page's sites as the widgets see them.
+List<HomeWidgetSite> homeWidgetSitesOf(SiteRuntime sites) {
+  final running = {for (final m in sites.loaded) m.siteId};
+  return [
+    for (final m in sites.models)
+      (
+        id: m.siteId,
+        name: m.getDisplayName(),
+        url: m.initUrl,
+        incognito: m.incognito,
+        archived: m.isArchiveTier,
+        running: running.contains(m.siteId),
+        unread: unreadCountFromTitle(m.pageTitle),
+      ),
+  ];
+}
+
 /// Keeps the home screen widgets (HSW-001) on the page's sites: [changed]
 /// after any save that moves what they show, and once more whenever the app
 /// leaves the screen, which also carries the icons learned since.
@@ -61,19 +78,7 @@ class HomeWidgetPublisher {
 
   void _publish() {
     if (isDemoMode) return;
-    final running = {for (final m in sites.loaded) m.siteId};
-    final all = [
-      for (final m in sites.models)
-        (
-          id: m.siteId,
-          name: m.getDisplayName(),
-          url: m.initUrl,
-          incognito: m.incognito,
-          archived: m.isArchiveTier,
-          running: running.contains(m.siteId),
-          unread: unreadCountFromTitle(m.pageTitle),
-        ),
-    ];
+    final all = homeWidgetSitesOf(sites);
     final shownIds = {
       for (final s in all)
         if (shownOnHomeScreen(s)) s.id,

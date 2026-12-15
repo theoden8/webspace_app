@@ -175,19 +175,17 @@ void main() {
 
   group('a widget search (HSW-007)', () {
     final sites = [SiteId('ddg'), SiteId('wiki')];
-    WidgetSearchPlan plan(String q, {String? site, bool shown = true}) =>
+    WidgetSearchPlan plan(String q, {String? site}) =>
         planWidgetSearch(WidgetSearch(query: q, site: SiteId.parse(site)),
-            searchSites: sites, siteShown: shown);
+            searchSites: sites);
 
-    test('nothing typed asks, over the picked site', () {
+    test('nothing typed finds over the sites, offering the picked search', () {
       expect(plan(''),
-          isA<SearchAsk>().having((p) => p.inSite, 'inSite', isNull));
+          isA<SearchFind>().having((p) => p.search, 'search', 'ddg'));
       expect(plan('', site: 'wiki'),
-          isA<SearchAsk>().having((p) => p.inSite, 'inSite', 'wiki'));
-      expect(plan('', shown: false),
-          isA<SearchAsk>().having((p) => p.inSite, 'inSite', 'ddg'));
-      expect(plan('', site: 'gone', shown: false),
-          isA<SearchAsk>().having((p) => p.inSite, 'inSite', 'ddg'));
+          isA<SearchFind>().having((p) => p.search, 'search', 'wiki'));
+      expect(plan('', site: 'gone'),
+          isA<SearchFind>().having((p) => p.search, 'search', 'ddg'));
     });
 
     test('a picked search site searches, even for an address', () {
@@ -211,8 +209,49 @@ void main() {
     test('with no search site, the app asks on the words', () {
       expect(
           planWidgetSearch(const WidgetSearch(query: 'words', site: null),
-              searchSites: const [], siteShown: false),
+              searchSites: const []),
           isA<SearchAsk>().having((p) => p.query, 'query', 'words'));
+    });
+  });
+
+  group('the app\'s own search (HSW-003)', () {
+    HomeWidgetSite site(String id, {required String name, required String url, bool incognito = false}) => (
+          id: SiteId(id),
+          name: name,
+          url: url,
+          incognito: incognito,
+          archived: false,
+          running: false,
+          unread: null,
+        );
+    final sites = [
+      site('m', name: 'Mastodon', url: 'https://www.mastodon.social'),
+      site('d', name: 'DuckDuckGo', url: 'https://duckduckgo.com'),
+      site('h', name: 'Hidden', url: 'https://mail.example', incognito: true),
+    ];
+    String rows(String typed, {String? search = 'd'}) => [
+          for (final r in findRows(typed, sites: sites, search: SiteId.parse(search)))
+            switch (r) {
+              FindSite(:final id) => 'site $id',
+              FindSearch(:final query, :final site) => 'search $query in $site',
+              FindGo(:final query) => 'go $query',
+            },
+        ].join(', ');
+
+    test('nothing typed lists the sites a widget may name', () {
+      expect(rows(''), 'site m, site d');
+    });
+
+    test('a name or a host matches, then going and searching', () {
+      expect(rows('MASTO'), 'site m, search MASTO in d, go MASTO');
+      expect(rows('social'), 'site m, search social in d, go social');
+      expect(rows('www'), 'go www, search www in d', reason: 'a host is matched without its www');
+    });
+
+    test('nothing matched goes first; no search site, no search', () {
+      expect(rows('example.org'), 'go example.org, search example.org in d');
+      expect(rows('mail'), 'go mail, search mail in d', reason: 'an incognito site is never offered');
+      expect(rows('zzz', search: null), 'go zzz');
     });
   });
 }

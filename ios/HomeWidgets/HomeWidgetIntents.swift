@@ -115,6 +115,7 @@ struct OpenLibraryFolder: AppIntent {
 
   func perform() async throws -> some IntentResult {
     AppGroup.defaults?.set(webspaceId, forKey: AppGroup.libraryOpenedKey)
+    AppGroup.defaults?.removeObject(forKey: AppGroup.libraryPageKey)
     return .result()
   }
 }
@@ -126,6 +127,28 @@ struct CloseLibraryFolder: AppIntent {
 
   func perform() async throws -> some IntentResult {
     AppGroup.defaults?.removeObject(forKey: AppGroup.libraryOpenedKey)
+    AppGroup.defaults?.removeObject(forKey: AppGroup.libraryPageKey)
+    return .result()
+  }
+}
+
+/// An arrow on the Webspace widget: the next or the previous page of what it
+/// shows, since a widget does not scroll.
+struct TurnLibraryPage: AppIntent {
+  static let title: LocalizedStringResource = "Turn page"
+  static let isDiscoverable = false
+
+  @Parameter(title: "Page")
+  var page: Int
+
+  init() {}
+
+  init(page: Int) {
+    self.page = page
+  }
+
+  func perform() async throws -> some IntentResult {
+    AppGroup.defaults?.set(max(0, page), forKey: AppGroup.libraryPageKey)
     return .result()
   }
 }
