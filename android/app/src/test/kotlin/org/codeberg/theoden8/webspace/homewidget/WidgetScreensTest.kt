@@ -121,7 +121,9 @@ class WidgetScreensTest {
         activity.textView(context.getString(R.string.home_widget_config_done)).performClick()
         assertEquals(Activity.RESULT_OK, shadowOf(activity).resultCode)
         assertEquals(id, shadowOf(activity).resultIntent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1))
-        val label = shadowOf(manager).getViewFor(id).findViewById<TextView>(R.id.w_label)
+        val drawn = shadowOf(manager).getViewFor(id)
+        assertNotNull("Done redraws the widget it configured", drawn)
+        val label = drawn.findViewById<TextView>(R.id.w_label)
         assertEquals("Social", label.text.toString())
     }
 

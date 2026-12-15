@@ -6,7 +6,7 @@
     android:previewLayout="@layout/widget_folder_tile"
     android:previewImage="@mipmap/ic_launcher"
     android:minWidth="40dp"
-    android:minHeight="40dp"
+    android:minHeight="20dp"
     android:targetCellWidth="1"
     android:targetCellHeight="1"
     android:resizeMode="none"

@@ -118,9 +118,10 @@ test('a 1x1 widget is an icon-sized plate with a label, as the icons beside it',
   }
 });
 
-// The configure screen once read a pick back as `checkedId - 1000`, with the
-// buttons' ids set inside `apply { id = ... }` in an activity that had an `id`
-// of its own: every pick saved "follow the app". Rung 5: both compile.
+// The configure screen's Done button redrew the widget with `refresh(..., id)`
+// inside `TextView(this).apply { }`, where `id` is the button's own view id:
+// the widget was never redrawn and kept the webspace it was placed with.
+// Rung 5: both readings compile. WidgetScreensTest catches it as it runs.
 test('a configure choice is saved by the button it was made for', () => {
   const src = read('android/app/src/main/kotlin/org/codeberg/theoden8/webspace/homewidget/WidgetConfigureActivity.kt');
   assert.doesNotMatch(src, /setOnCheckedChangeListener/, 'no pick read back from a view id');
@@ -141,4 +142,25 @@ test('every widget screen is opened by a Robolectric test', () => {
   const tests = read('android/app/src/test/kotlin/org/codeberg/theoden8/webspace/homewidget/WidgetScreensTest.kt');
   assert.match(tests, /@RunWith\(RobolectricTestRunner::class\)/);
   for (const s of screens) assert.match(tests, new RegExp(`buildActivity\\(${s}::class\\.java`), `${s} is opened`);
+});
+
+// Launcher3 honours targetCellWidth/Height only when the minimum size fits
+// that many cells in every profile it supports, landscape included, and takes
+// the largest span any profile needs otherwise: a 1x1 whose minHeight
+// overflows a landscape row was placed two rows tall in portrait. A landscape
+// row is 66m - 15 dp (Android's widget sizing table), less the launcher's
+// padding and spacing, for which 30dp is left. Rung 5: aapt takes any size.
+test('every widget fits its target rows in a landscape grid', () => {
+  const { readdirSync } = require('node:fs');
+  const path = require('node:path');
+  const res = 'android/app/src/main/res/xml';
+  for (const f of readdirSync(path.join(__dirname, '..', '..', res)).filter((n) => n.startsWith('home_widget_'))) {
+    const d = read(`${res}/${f}`);
+    const rows = Number(d.match(/targetCellHeight="(\d+)"/)[1]);
+    const room = 66 * rows - 15 - 30;
+    for (const key of ['minHeight', 'minResizeHeight']) {
+      const m = d.match(new RegExp(`android:${key}="(\\d+)dp"`));
+      if (m) assert.ok(Number(m[1]) <= room, `${f}: ${key} ${m[1]}dp overflows ${rows} landscape row(s) (${room}dp)`);
+    }
+  }
 });
