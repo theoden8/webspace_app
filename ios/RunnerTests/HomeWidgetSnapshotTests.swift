@@ -35,6 +35,9 @@ final class HomeWidgetSnapshotTests: XCTestCase {
     XCTAssertEqual(s.webspaces.map(\.id), ["__all_webspace__", "w-social"])
     XCTAssertEqual(s.spaceOrAll("gone")?.id, "__all_webspace__")
     XCTAssertEqual(s.sites(of: s.space("w-social")).map(\.id), ["s-mastodon"])
+    let all = s.space("__all_webspace__")
+    XCTAssertEqual(s.sites(of: all, room: 2).map(\.id), ["s-mastodon", "s-ddg"], "what fits keeps the app's order")
+    XCTAssertEqual(s.sites(of: all, room: 1).map(\.id), ["s-ddg", "s-mastodon"], "what does not fit is most recent first")
     XCTAssertEqual(s.search.map(\.id), ["s-ddg", "s-mastodon"])
     XCTAssertEqual(s.unread.map(\.id), ["s-mastodon"])
   }

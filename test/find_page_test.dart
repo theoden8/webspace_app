@@ -19,6 +19,7 @@ void main() {
         archived: false,
         running: false,
         unread: null,
+        used: DateTime.fromMillisecondsSinceEpoch(0),
       );
 
   Future<Future<FindRow?>> open(WidgetTester tester) async {

@@ -15,6 +15,9 @@ import android.graphics.Typeface
  * draws it, and a webspace's tile of up to four of its sites.
  */
 object SiteArt {
+    /** How many sites a folder tile shows: past that, three and a count. */
+    const val TILE_ROOM = 4
+
     /** A site's icon in a rounded well [px] on a side. */
     fun well(context: Context, site: WidgetSite, px: Int, dark: Boolean): Bitmap {
         val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
@@ -44,8 +47,8 @@ object SiteArt {
         val pad = px * 0.12f
         val gap = px * 0.07f
         val cell = (px - 2 * pad - gap) / 2
-        val more = sites.size - 4
-        for (i in 0 until minOf(4, sites.size)) {
+        val more = sites.size - TILE_ROOM
+        for (i in 0 until minOf(TILE_ROOM, sites.size)) {
             val x = pad + (i % 2) * (cell + gap)
             val y = pad + (i / 2) * (cell + gap)
             val rect = RectF(x, y, x + cell, y + cell)

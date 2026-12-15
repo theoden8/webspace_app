@@ -25,8 +25,8 @@ data class WidgetSite(
     val link: String,
 )
 
-/** A webspace and its sites, in display order; [all] is the All webspace. */
-data class WidgetSpace(val id: String, val name: String, val all: Boolean, val siteIds: List<String>, val link: String)
+/** A webspace and its sites, in display order and most recently used first; [all] is the All webspace. */
+data class WidgetSpace(val id: String, val name: String, val all: Boolean, val siteIds: List<String>, val recent: List<String>, val link: String)
 
 /** A site a search can run in. */
 data class WidgetSearch(val siteId: String, val web: Boolean)
@@ -57,8 +57,17 @@ data class HomeWidgetSnapshot(
     /** The webspace a widget set to [id] shows: that one, else All. */
     fun spaceOrAll(id: String?): WidgetSpace? = space(id) ?: spaces.firstOrNull { it.all } ?: spaces.firstOrNull()
 
-    fun sitesOf(space: WidgetSpace?): List<WidgetSite> =
-        (space?.siteIds ?: sites.map { it.id }).mapNotNull { byId[it] }
+    /** A webspace's sites in the app's order, or most recently used first
+     * when there are more than [room] of them, so what a widget shows of a
+     * list it cannot hold whole is what the user opens most (HSW-009). */
+    fun sitesOf(space: WidgetSpace?, room: Int = Int.MAX_VALUE): List<WidgetSite> {
+        val ids = when {
+            space == null -> sites.map { it.id }
+            space.siteIds.size > room && space.recent.isNotEmpty() -> space.recent
+            else -> space.siteIds
+        }
+        return ids.mapNotNull { byId[it] }
+    }
 
     /** The search a widget set to [siteId] runs in: that site, else the app's default. */
     fun searchOf(siteId: String?): WidgetSearch? =
@@ -119,6 +128,7 @@ data class HomeWidgetSnapshot(
                         name = it.optString("name"),
                         all = it.optBoolean("all"),
                         siteIds = strings(it.optJSONArray("sites")),
+                        recent = strings(it.optJSONArray("recent")),
                         link = it.optString("link"),
                     )
                 },

@@ -22,13 +22,13 @@ struct WebspaceWidget: Widget {
   static func shown(_ s: HomeWidgetSnapshot, pick: String?, opened: String?, page: Int, large: Bool) -> [HomeWidgetSnapshot.Site] {
     let inFolders: [HomeWidgetSnapshot.Site]
     if let space = s.space(opened) {
-      inFolders = Paged(s.sites(of: space), page: page, per: OpenFolder.per(large: large)).items
+      inFolders = Paged(s.sites(of: space, room: OpenFolder.per(large: large)), page: page, per: OpenFolder.per(large: large)).items
     } else {
       inFolders = Paged(s.webspaces, page: page, per: FoldersView.per(large: large)).items
-        .flatMap { s.sites(of: $0).prefix(FolderTile.shows) }
+        .flatMap { s.sites(of: $0, room: FolderTile.shows).prefix(FolderTile.shows) }
     }
     var seen = Set<String>()
-    return (Array(s.sites(of: s.spaceOrAll(pick)).prefix(FolderTile.shows)) + inFolders)
+    return (Array(s.sites(of: s.spaceOrAll(pick), room: FolderTile.shows).prefix(FolderTile.shows)) + inFolders)
       .filter { seen.insert($0.id).inserted }
   }
 
@@ -79,7 +79,7 @@ struct WebspaceView: View {
     let space = s.spaceOrAll(entry.pick)
     let link = space.flatMap { URL(string: $0.link) } ?? HomeWidgetLinks.search
     let search = s.searchURL(query: nil, site: entry.search) ?? HomeWidgetLinks.search
-    let sites = s.sites(of: space)
+    let sites = s.sites(of: space, room: FolderTile.shows)
     if entry.searchOnly && family != .accessoryCircular && family != .accessoryRectangular {
       SearchBarView(entry: entry, look: look)
     } else {
@@ -233,7 +233,7 @@ struct FolderTile: View {
   let size: CGFloat
 
   var body: some View {
-    let sites = Array(snapshot.sites(of: space).prefix(Self.shows))
+    let sites = Array(snapshot.sites(of: space, room: Self.shows).prefix(Self.shows))
     let inner = (size - 10) / 2
     VStack(spacing: 4) {
       VStack(spacing: 2) {
@@ -302,7 +302,7 @@ struct OpenFolder: View {
   let page: Int
 
   var body: some View {
-    let sites = Paged(snapshot.sites(of: space), page: page, per: Self.per(large: large))
+    let sites = Paged(snapshot.sites(of: space, room: Self.per(large: large)), page: page, per: Self.per(large: large))
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 8) {
         Button(intent: CloseLibraryFolder()) {

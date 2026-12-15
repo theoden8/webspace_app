@@ -49,7 +49,7 @@ class HomeWidgetListService : RemoteViewsService() {
             val snapshot = HomeWidgetStore.read(context)
             val prefs = WidgetPrefs(context, id)
             val items = when (shows) {
-                Shows.folders -> snapshot.spaces.map { Item.Folder(it, snapshot.sitesOf(it)) }
+                Shows.folders -> snapshot.spaces.map { Item.Folder(it, snapshot.sitesOf(it, room = SiteArt.TILE_ROOM)) }
                 Shows.sites -> WebspaceWidget.openedIn(snapshot, prefs)?.let { opened -> snapshot.sitesOf(opened).map { Item.Site(it) } }.orEmpty()
             }
             val form = WebspaceWidget.placement(context, id, shows, items.size, prefs.layout).form

@@ -20,6 +20,7 @@ typedef HomeWidgetSite = ({
   bool archived,
   bool running,
   int? unread,
+  DateTime used,
 });
 
 /// A webspace as the widgets see it; [all] lists every shown site.
@@ -72,6 +73,7 @@ Map<String, Object?> homeWidgetSnapshot({
 }) {
   final shown = [for (final s in sites) if (shownOnHomeScreen(s)) s];
   final ids = {for (final s in shown) s.id};
+  final byId = {for (final s in shown) s.id: s};
   final ordered = widgetSearchOrder(
       [for (final s in searches) if (ids.contains(s.id)) s],
       searchDefault: searchDefault);
@@ -107,6 +109,9 @@ Map<String, Object?> homeWidgetSnapshot({
             'sites': w.all
                 ? [for (final s in shown) s.id]
                 : [for (final id in w.siteIds) if (ids.contains(id)) id],
+            'recent': _byRecency(w.all
+                ? shown
+                : [for (final id in w.siteIds) ?byId[id]]),
             'link': webspaceLink(w.id).toString(),
           },
     ],
@@ -115,6 +120,12 @@ Map<String, Object?> homeWidgetSnapshot({
     ],
   };
 }
+
+/// A webspace's sites most recently used first, the app's order kept among
+/// equals: the order a widget shows them in when they do not all fit.
+List<SiteId> _byRecency(List<HomeWidgetSite> sites) => [
+      for (final s in [...sites]..sort((a, b) => b.used.compareTo(a.used))) s.id,
+    ];
 
 /// What a site is found by as text is typed: its name and host.
 String _matchKey(HomeWidgetSite s) => '${s.name} ${_host(s.url)}'.toLowerCase();

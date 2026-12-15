@@ -12,7 +12,8 @@ HomeWidgetSite _site(String id,
         bool incognito = false,
         bool archived = false,
         bool running = false,
-        int? unread}) =>
+        int? unread,
+        int used = 0}) =>
     (
       id: SiteId(id),
       name: name ?? id.toUpperCase(),
@@ -21,6 +22,7 @@ HomeWidgetSite _site(String id,
       archived: archived,
       running: running,
       unread: unread,
+      used: DateTime.fromMillisecondsSinceEpoch(used),
     );
 
 Map<String, Object?> _snapshot({
@@ -51,8 +53,10 @@ Map<String, Object?> _fixtureSnapshot() => homeWidgetSnapshot(
             name: 'Mastodon',
             url: 'https://mastodon.social/home',
             running: true,
-            unread: 3),
-        _site('s-ddg', name: 'DuckDuckGo', url: 'https://www.duckduckgo.com/'),
+            unread: 3,
+            used: 1),
+        _site('s-ddg',
+            name: 'DuckDuckGo', url: 'https://www.duckduckgo.com/', used: 2),
         _site('s-secret', name: 'Secret', incognito: true),
         _site('s-vault', name: 'Vault', archived: true),
       ],
@@ -140,6 +144,40 @@ void main() {
     });
   });
 
+  group('the order a widget shows sites in when they do not fit (HSW-009)', () {
+    List<Object?> recent(String space, {required List<HomeWidgetSite> sites}) {
+      final snap = _snapshot(sites: sites, spaces: [
+        (id: WebspaceId.all, name: 'All', siteIds: const [], all: true, archived: false),
+        (
+          id: WebspaceId('w'),
+          name: 'W',
+          siteIds: [for (final s in sites) s.id],
+          all: false,
+          archived: false,
+        ),
+      ]);
+      final w = (snap['webspaces']! as List)
+          .cast<Map<String, Object?>>()
+          .firstWhere((w) => w['id'] == space);
+      return w['recent']! as List;
+    }
+
+    test('the most recently used first, the app order kept among equals', () {
+      final sites = [
+        _site('a', used: 1),
+        _site('b', used: 3),
+        _site('c', used: 1),
+        _site('d', used: 2),
+      ];
+      expect(recent('w', sites: sites), ['b', 'd', 'a', 'c']);
+      expect(recent(WebspaceId.all, sites: sites), ['b', 'd', 'a', 'c']);
+    });
+
+    test('a site no widget shows is in no order', () {
+      expect(recent('w', sites: [_site('a', used: 1), _site('h', incognito: true, used: 9)]), ['a']);
+    });
+  });
+
   group('one snapshot for every platform (HSW-008)', () {
     test('the engine builds the committed fixture', () {
       final committed = jsonDecode(File(_fixture).readAsStringSync());
@@ -223,6 +261,7 @@ void main() {
           archived: false,
           running: false,
           unread: null,
+          used: DateTime.fromMillisecondsSinceEpoch(0),
         );
     final sites = [
       site('m', name: 'Mastodon', url: 'https://www.mastodon.social'),

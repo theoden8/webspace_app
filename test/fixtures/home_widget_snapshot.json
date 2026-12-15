@@ -53,6 +53,10 @@
         "s-mastodon",
         "s-ddg"
       ],
+      "recent": [
+        "s-ddg",
+        "s-mastodon"
+      ],
       "link": "webspace://webspace?id=__all_webspace__"
     },
     {
@@ -60,6 +64,9 @@
       "name": "Social",
       "all": false,
       "sites": [
+        "s-mastodon"
+      ],
+      "recent": [
         "s-mastodon"
       ],
       "link": "webspace://webspace?id=w-social"

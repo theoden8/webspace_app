@@ -41,6 +41,8 @@ struct HomeWidgetSnapshot: Decodable, Equatable {
     let name: String
     let all: Bool
     let sites: [String]
+    /// The same sites most recently used first, absent from older apps.
+    var recent: [String]? = nil
     let link: String
   }
 
@@ -112,9 +114,13 @@ struct HomeWidgetSnapshot: Decodable, Equatable {
     space(id) ?? webspaces.first { $0.all } ?? webspaces.first
   }
 
-  func sites(of space: Space?) -> [Site] {
+  /// A webspace's sites in the app's order, or most recently used first
+  /// when there are more than `room` of them, so what a widget shows of a
+  /// list it cannot hold whole is what the user opens most (HSW-009).
+  func sites(of space: Space?, room: Int = .max) -> [Site] {
     guard let space else { return sites }
-    return space.sites.compactMap(site)
+    let ids = space.sites.count > room ? (space.recent ?? space.sites) : space.sites
+    return ids.compactMap(site)
   }
 
   /// Sites with an unread count, in the app's order.

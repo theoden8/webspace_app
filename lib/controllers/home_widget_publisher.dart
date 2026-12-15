@@ -40,6 +40,9 @@ List<HomeWidgetSite> homeWidgetSitesOf(SiteRuntime sites) {
         archived: m.isArchiveTier,
         running: running.contains(m.siteId),
         unread: unreadCountFromTitle(m.pageTitle),
+        used: m.tabs.map((t) => t.lastActiveAt).fold(
+            DateTime.fromMillisecondsSinceEpoch(0),
+            (a, b) => b.isAfter(a) ? b : a),
       ),
   ];
 }

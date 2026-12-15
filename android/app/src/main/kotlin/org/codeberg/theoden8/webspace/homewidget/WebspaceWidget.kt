@@ -101,7 +101,7 @@ class WebspaceWidget : AppWidgetProvider() {
     private fun folder(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook) =
         RemoteViews(context.packageName, R.layout.widget_folder_tile).also { v ->
             val space = snapshot.spaceOrAll(prefs.space)
-            v.setImageViewBitmap(R.id.w_tile, SiteArt.spaceTile(context, snapshot.sitesOf(space), 174, look.nightNow, look.now.accent))
+            v.setImageViewBitmap(R.id.w_tile, SiteArt.spaceTile(context, snapshot.sitesOf(space, room = SiteArt.TILE_ROOM), 174, look.nightNow, look.now.accent))
             v.setTextViewText(R.id.w_label, space?.name ?: context.getString(R.string.app_name))
             v.setContentDescription(R.id.w_root, space?.name)
             v.setOnClickPendingIntent(R.id.w_root, WidgetIntents.activity(context, code(id, 0), WidgetIntents.folder(context, id)))
