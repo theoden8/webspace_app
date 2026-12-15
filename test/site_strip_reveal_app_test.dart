@@ -29,7 +29,7 @@ void main() {
             name: 'B',
             fullscreenMode: fullscreen),
       ],
-      prefs: {'siteNavigation': 'strip', 'fullscreenNavigation': 'button'},
+      prefs: {'siteNavigation': 'strip'},
     );
     await openWebspace(tester, name: 'All');
     await openSiteFromDrawer(tester, name: 'A');

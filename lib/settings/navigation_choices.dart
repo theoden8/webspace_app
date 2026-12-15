@@ -16,18 +16,6 @@ enum SiteNavigation {
       values.asNameMap()[raw] ?? sidebar;
 }
 
-/// What full screen does with the strip or the sidebar: hides it, or leaves
-/// its control, which brings it back over the page.
-enum FullscreenNavigation {
-  hidden,
-  button;
-
-  /// The value [raw] names; anything else, an earlier build's `kept`
-  /// among them, the button.
-  static FullscreenNavigation parse(String raw) =>
-      values.asNameMap()[raw] ?? button;
-}
-
 /// The sidebar's state, one for the app: open, collapsed to a rail, hidden.
 enum SidebarState {
   open,

@@ -165,17 +165,6 @@ class _AppAppearanceScreenState extends State<AppAppearanceScreen>
             ),
           // TAB-038: the sidebar and the strip are not a choice here; where
           // their control rests says which is in use.
-          SettingsSection(loc.appSettingsGroupNavigation),
-          SettingTile(
-            title: loc.appSettingsFullscreenButton,
-            hint: loc.appSettingsFullscreenButtonHint,
-            control: Toggle(
-              value: currentFullscreenNavigation == FullscreenNavigation.button,
-              onChanged: (on) => unawaited(AppPref.fullscreenNavigation.set(
-                  (on ? FullscreenNavigation.button : FullscreenNavigation.hidden)
-                      .name)),
-            ),
-          ),
           if (railHoverOffered(
             desktop: hostIsDesktop,
             pointer: RendererBinding.instance.mouseTracker.mouseIsConnected,

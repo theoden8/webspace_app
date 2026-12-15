@@ -1031,7 +1031,6 @@ String _prefTitle(AppPref pref, {required AppLocalizations loc}) =>
       AppPref.routeOutboundLinks => loc.siteSettingsRouteOutboundLinks,
       AppPref.signInPopups => loc.siteSettingsSignInPopups,
       AppPref.siteNavigation => loc.appSettingsSiteNavigation,
-      AppPref.fullscreenNavigation => loc.appSettingsFullscreenButton,
       AppPref.sidebarState => loc.backupPrefSidebarState,
       AppPref.sidebarStyle => loc.appSettingsSidebarStyle,
       AppPref.sidebarWidth => loc.backupPrefSidebarWidth,

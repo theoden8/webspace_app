@@ -1063,8 +1063,7 @@ show; a locked kiosk session and a page with no site on screen SHALL show
 none (KIOSK-002), but for the legacy design's sidebar (TAB-036).
 
 An upgrade and an old backup SHALL map the earlier choice onto this: a
-pinned strip or the strip's button to the site strip (the button, or a strip
-kept in full screen, to Button in full screen on, FS-007), and the tab button
+pinned strip or the strip's button to the site strip, and the tab button
 alone, or nothing set, to the sidebar hidden behind its arrow tab, which
 shows no more of the page than the tab button did. A new install SHALL start
 the same way. A strip or a sidebar already in use, or named by a backup,

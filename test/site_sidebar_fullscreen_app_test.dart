@@ -1,6 +1,5 @@
-// The sidebar in full screen, as the Button in full screen switch says: off
-// shows nothing, on gives the arrow tab, which shows the sidebar over the
-// page until its collapse button puts it away.
+// The sidebar in full screen: its arrow tab stays over the page and shows
+// the sidebar over it until its collapse button puts it away (FS-007).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,7 +15,7 @@ import 'helpers/real_app.dart';
 
 Future<void> start(
   WidgetTester tester, {
-  required String inFullscreen,
+  Map<String, Object> prefs = const {},
   Size size = const Size(1200, 900),
 }) async {
   setViewSize(tester, size: size);
@@ -34,7 +33,7 @@ Future<void> start(
       'legacyDesign': false,
       'siteNavigation': 'sidebar',
       'sidebarState': 'open',
-      'fullscreenNavigation': inFullscreen,
+      ...prefs,
     },
   );
   await openWebspace(tester, name: 'All');
@@ -55,17 +54,18 @@ Finder floating() => find.descendant(
 );
 
 void main() {
-  testWidgets('full screen hidden shows nothing (FS-007)', (tester) async {
-    await start(tester, inFullscreen: 'hidden');
+  testWidgets('FS-007 full screen always leaves the arrow tab, also where an '
+      'earlier build saved it hidden', (tester) async {
+    await start(tester, prefs: {'fullscreenNavigation': 'hidden'});
     expect(find.byType(AppBar), findsNothing);
-    expect(find.byType(SidebarArrowTab), findsNothing);
+    expect(find.byType(SidebarArrowTab), findsOneWidget);
     expect(find.byType(SidebarSquares), findsNothing);
     expect(pageLeft(tester), 0);
   });
 
   testWidgets('FS-009 button: arrow tab reveals the sidebar over the page, collapse '
       'button puts it away, leaving restores', (tester) async {
-    await start(tester, inFullscreen: 'button');
+    await start(tester);
     expect(find.byType(SidebarSquares), findsNothing);
     expect(pageLeft(tester), 0);
 
@@ -103,7 +103,7 @@ void main() {
 
   testWidgets('FS-009, TAB-033: Back puts the phone sidebar revealed in full '
       'screen away and leaves its state', (tester) async {
-    await start(tester, inFullscreen: 'button', size: const Size(360, 740));
+    await start(tester, size: const Size(360, 740));
     await tester.tap(find.byType(SidebarArrowTab));
     await settleRealApp(tester);
     expect(find.byType(SidebarSquares), findsOneWidget);

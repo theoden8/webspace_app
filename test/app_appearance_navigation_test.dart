@@ -7,16 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webspace/screens/app_appearance.dart';
 import 'package:webspace/screens/app_behaviour.dart';
-import 'package:webspace/settings/app_prefs.dart';
-import 'package:webspace/settings/site_navigation.dart';
 import 'package:webspace/theme/app_theme.dart';
 
 import 'helpers/localized.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  tearDown(() => AppPref.fullscreenNavigation.debugValue =
-      AppPref.fullscreenNavigation.fallback);
 
   Future<void> appearance(WidgetTester tester) async {
     await pumpLocalized(
@@ -34,7 +30,6 @@ void main() {
       'groups, not a choice, and Behaviour has neither', (tester) async {
     await appearance(tester);
     for (final row in [
-      'Button in full screen',
       'Site strip',
       'Position',
       'Tab Width Limit',
@@ -65,16 +60,9 @@ void main() {
     }
   });
 
-  testWidgets('FS-007 the Button in full screen switch sets whether full '
-      'screen leaves the control', (tester) async {
+  testWidgets('FS-007 Appearance has no switch for full screen: its control '
+      'always stays, and a kiosk site is what shows none', (tester) async {
     await appearance(tester);
-    expect(currentFullscreenNavigation, FullscreenNavigation.button,
-        reason: 'on by default');
-    await tester.tap(find.text('Button in full screen'));
-    await tester.pumpAndSettle();
-    expect(currentFullscreenNavigation, FullscreenNavigation.hidden);
-    await tester.tap(find.text('Button in full screen'));
-    await tester.pumpAndSettle();
-    expect(currentFullscreenNavigation, FullscreenNavigation.button);
+    expect(find.text('Button in full screen'), findsNothing);
   });
 }

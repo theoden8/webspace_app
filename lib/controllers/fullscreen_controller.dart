@@ -5,9 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:webspace/controllers/page_host.dart';
 import 'package:webspace/controllers/surface_repaint_controller.dart';
 import 'package:webspace/services/fullscreen_system_ui.dart';
-import 'package:webspace/services/navigation_surface_engine.dart';
 import 'package:webspace/settings/app_prefs.dart';
-import 'package:webspace/settings/site_navigation.dart';
 import 'package:webspace/settings/site_strip_edge.dart';
 
 /// What full screen asks of the page.
@@ -44,7 +42,6 @@ class FullscreenController {
 
   void start() {
     AppPref.siteNavigation.listenable.addListener(_onSiteStripPrefChanged);
-    AppPref.fullscreenNavigation.listenable.addListener(_onSiteStripPrefChanged);
     AppPref.tabStripEdge.listenable.addListener(_onSiteStripPrefChanged);
     // Only Android's embedder implements the listener; elsewhere registering
     // it throws MissingPluginException.
@@ -56,21 +53,11 @@ class FullscreenController {
   void dispose() {
     _revealedBarsHideTimer?.cancel();
     AppPref.siteNavigation.listenable.removeListener(_onSiteStripPrefChanged);
-    AppPref.fullscreenNavigation.listenable
-        .removeListener(_onSiteStripPrefChanged);
     AppPref.tabStripEdge.listenable.removeListener(_onSiteStripPrefChanged);
     unawaited(SystemChrome.setSystemUIChangeCallback(null));
   }
 
-  /// Whether full screen leaves a control to bring the strip or the sidebar
-  /// back.
-  static bool get _floats =>
-      floatsInFullscreen(inFullscreen: currentFullscreenNavigation);
-
   void _onSiteStripPrefChanged() {
-    if (!_floats) {
-      _setNavigationRevealed(revealed: false, nudge: 'tab-overlay-hide');
-    }
     if (active) apply();
   }
 
@@ -149,7 +136,6 @@ class FullscreenController {
   FullscreenSystemUi get _systemUi => FullscreenSystemUi.of(
         kioskLocked: _host.kioskLocked,
         siteStripEdge: _host.siteStripEdge,
-        floatingControl: _floats,
       );
 
   /// Asks for the system UI full screen holds now.

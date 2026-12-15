@@ -62,7 +62,7 @@ void main() {
         WebViewModel(
             initUrl: 'https://example.test', name: 'Site', fullscreenMode: true),
       ],
-      prefs: {'siteNavigation': 'strip', 'fullscreenNavigation': 'button', 'tabStripEdge': 'top', 'showUrlBar': true},
+      prefs: {'siteNavigation': 'strip', 'tabStripEdge': 'top', 'showUrlBar': true},
     );
     await openWebspace(tester, name: 'All');
     await openSiteFromDrawer(tester, name: 'Site');

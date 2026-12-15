@@ -131,7 +131,6 @@ extension _PageNavigation on _WebSpacePageState {
   /// Which navigation surfaces show, decided once by the engine.
   NavigationSurfaces get _surfaces => navigationSurfaces((
         navigation: currentSiteNavigation,
-        inFullscreen: currentFullscreenNavigation,
         fullscreen: _fullscreen.active,
         sidebar: currentSidebarState,
         drawerShown: _sidebar.drawerShown,
@@ -296,11 +295,8 @@ extension _PageNavigation on _WebSpacePageState {
   double get _floatWidth =>
       _wideNavigation ? AppPref.sidebarWidth.value.toDouble() : 290;
 
-  /// Whether the arrow tab reveals the sidebar over the page, full screen
-  /// being set to Button.
-  bool get _revealsOverlay =>
-      _fullscreen.active &&
-      currentFullscreenNavigation == FullscreenNavigation.button;
+  /// Whether the arrow tab reveals the sidebar over the page: in full screen.
+  bool get _revealsOverlay => _fullscreen.active;
 
   /// The app bar's leading button: the Alternative design's way back to the
   /// webspaces. A hidden sidebar comes back by its arrow tab alone.
