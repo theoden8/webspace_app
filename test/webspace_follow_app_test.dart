@@ -1,10 +1,12 @@
 // The list follows the site on screen (WEBSPACE-021), in the running app:
 // the header's selector, the webspace a site remembers, and a launch from a
-// notification.
+// notification or a home screen shortcut.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:webspace/services/shortcut_service.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
 import 'package:webspace/widgets/site_sidebar.dart';
@@ -212,5 +214,61 @@ void main() {
         prefs: {'selectedWebspaceId': work.id},
         launchedByNotificationFor: mail.siteId);
     expect(await savedWebspace(), work.id);
+  });
+
+  group('a home screen shortcut', () {
+    const channel = MethodChannel('org.codeberg.theoden8.webspace/shortcuts');
+
+    Future<void> tapShortcut(WidgetTester tester, {required WebViewModel site}) async {
+      Map<String, String>? pending = {
+        'siteId': site.siteId,
+        'url': site.initUrl,
+      };
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
+          (call) async {
+        if (call.method != 'getLaunchSiteId') return null;
+        final launch = pending;
+        pending = null;
+        return launch;
+      });
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        channel.name,
+        channel.codec.encodeMethodCall(const MethodCall('launchPending')),
+        (_) {},
+      );
+      await settleRealApp(tester);
+    }
+
+    setUp(() => ShortcutService.debugAppIntentsOverride = true);
+    tearDown(() => ShortcutService.debugAppIntentsOverride = null);
+
+    testWidgets('WEBSPACE-021 brings the list to the webspace of the site it '
+        'opens', (tester) async {
+      mail.openedFrom = travel.id;
+      await start(tester);
+      await openWebspace(tester, name: 'Personal');
+      await openSiteFromDrawer(tester, name: 'Docs');
+
+      await tapShortcut(tester, site: mail);
+
+      expect(await savedWebspace(), travel.id);
+    });
+
+    testWidgets('WEBSPACE-021 brings the list back to the site it opens when '
+        'that site is already on screen', (tester) async {
+      await start(tester);
+      await openWebspace(tester, name: 'Travel');
+      await openSiteFromDrawer(tester, name: 'Mail');
+      await tester.tap(inSidebar(find.byTooltip('Choose webspace')));
+      await settleRealApp(tester);
+      await tester.tap(find.byKey(Key('webspace_pick_${personal.id}')));
+      await settleRealApp(tester);
+      expect(await savedWebspace(), personal.id);
+
+      await tapShortcut(tester, site: mail);
+
+      expect(await savedWebspace(), travel.id,
+          reason: 'the shortcut shows Mail, so the list shows its webspace');
+    });
   });
 }
