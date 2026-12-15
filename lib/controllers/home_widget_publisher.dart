@@ -10,7 +10,9 @@ import 'package:webspace/services/background_wake_engine.dart'
 import 'package:webspace/services/home_widget_engine.dart';
 import 'package:webspace/services/home_widgets.dart';
 import 'package:webspace/services/icon_png_export.dart';
+import 'package:webspace/services/icon_image_store.dart';
 import 'package:webspace/services/icon_service.dart' show cachedIconBytes;
+import 'package:webspace/utils/concurrency.dart' show SerialQueue;
 import 'package:webspace/services/web_search_engine.dart' show SearchKind;
 import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/settings/demo_mode.dart';
@@ -61,6 +63,7 @@ class HomeWidgetPublisher {
   final AppThemeSettings Function() theme;
   AppLifecycleListener? _lifecycle;
   bool _scheduled = false;
+  final SerialQueue _icons = SerialQueue('homeWidgetIcons');
 
   /// What the widgets show may have changed; a burst of saves sends once.
   void changed() {
@@ -86,41 +89,67 @@ class HomeWidgetPublisher {
       for (final s in all)
         if (shownOnHomeScreen(s)) s.id,
     };
-    final icons = <SiteId, Uint8List>{};
-    for (final m in sites.models) {
-      if (!shownIds.contains(m.siteId)) continue;
-      final icon = knownSiteIcon(m.initUrl, customIcon: m.customIconPng) ??
-          switch (FaviconUrlCache.get(m.initUrl)) {
-            final url? => cachedIconBytes(url),
-            null => null,
-          };
-      if (icon != null) icons[m.siteId] = icon;
-    }
     final look = theme();
-    HomeWidgets.instance.publish(
-      snapshot: homeWidgetSnapshot(
-        sites: all,
-        spaces: [
-          for (final w in sites.webspaces)
-            (
-              id: w.id,
-              name: w.name,
-              siteIds: w.siteIds,
-              all: w.isAll,
-              archived: w.isArchiveTier,
-            ),
-        ],
-        searches: widgetSearchesOf(sites.models),
-        searchDefault: SiteId.parse(AppPref.webSearchDefaultSite.value),
-        selected: sites.selectedWebspaceId,
-        theme: switch (look.themeMode) {
-          ThemeMode.system => HomeWidgetTheme.system,
-          ThemeMode.light => HomeWidgetTheme.light,
-          ThemeMode.dark => HomeWidgetTheme.dark,
-        },
-        accent: look.accentColor.color.toARGB32(),
-      ),
-      icons: icons,
+    final snapshot = homeWidgetSnapshot(
+      sites: all,
+      spaces: [
+        for (final w in sites.webspaces)
+          (
+            id: w.id,
+            name: w.name,
+            siteIds: w.siteIds,
+            all: w.isAll,
+            archived: w.isArchiveTier,
+          ),
+      ],
+      searches: widgetSearchesOf(sites.models),
+      searchDefault: SiteId.parse(AppPref.webSearchDefaultSite.value),
+      selected: sites.selectedWebspaceId,
+      theme: switch (look.themeMode) {
+        ThemeMode.system => HomeWidgetTheme.system,
+        ThemeMode.light => HomeWidgetTheme.light,
+        ThemeMode.dark => HomeWidgetTheme.dark,
+      },
+      accent: look.accentColor.color.toARGB32(),
     );
+    final models = [
+      for (final m in sites.models)
+        if (shownIds.contains(m.siteId)) m,
+    ];
+    _icons.enqueue(() async {
+      HomeWidgets.instance.publish(
+        snapshot: snapshot,
+        icons: await widgetIconsOf(models),
+      );
+    });
   }
 }
+
+/// The icon a widget draws for each of [models] that has one: a known or
+/// custom icon, else its favicon from this run's memory, else from the
+/// icons the app keeps on disk (ICON-008), so a site whose icon the app has
+/// not drawn since it started still sends it (HSW-001).
+Future<Map<SiteId, Uint8List>> widgetIconsOf(List<WebViewModel> models) async {
+  final icons = <SiteId, Uint8List>{};
+  for (final m in models) {
+    final icon = knownSiteIcon(m.initUrl, customIcon: m.customIconPng) ??
+        switch (FaviconUrlCache.get(m.initUrl)) {
+          final url? => cachedIconBytes(url) ?? await _keptIcon(url),
+          null => null,
+        };
+    if (icon != null) icons[m.siteId] = icon;
+  }
+  return icons;
+}
+
+/// An icon read from disk once, held so a later publish hands the same
+/// bytes and [HomeWidgets.publish] sends them only once.
+final Map<String, Uint8List> _kept = {};
+
+Future<Uint8List?> _keptIcon(String url) async {
+  if (_kept[url] case final bytes?) return bytes;
+  final bytes = await IconImageStore.instance.read(url);
+  if (bytes != null) _kept[url] = bytes;
+  return bytes;
+}
+

@@ -153,7 +153,8 @@ struct FoldersView: View {
     ZStack(alignment: .top) {
       if let opened {
         let column = folders.items.firstIndex { $0.id == opened.id }.map { $0 % columns } ?? columns / 2
-        OpenFolder(space: opened, snapshot: s, icons: entry.icons, look: look, large: large, page: entry.page)
+        OpenFolder(space: opened, snapshot: s, icons: entry.icons, look: look, large: large, page: entry.page,
+                   search: s.searchURL(query: nil, site: entry.search) ?? HomeWidgetLinks.search)
           .id(opened.id)
           .transition(
             .scale(scale: 0.2, anchor: UnitPoint(x: (CGFloat(column) + 0.5) / CGFloat(columns), y: 0.6))
@@ -300,6 +301,9 @@ struct OpenFolder: View {
   let look: Look
   let large: Bool
   let page: Int
+  /// Where the search goes: the search field gives way to the folder, so
+  /// its header keeps a way to it.
+  let search: URL
 
   var body: some View {
     let sites = Paged(snapshot.sites(of: space, room: Self.per(large: large)), page: page, per: Self.per(large: large))
@@ -317,6 +321,13 @@ struct OpenFolder: View {
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        Link(destination: search) {
+          Image(systemName: "magnifyingglass")
+            .font(.body.weight(.semibold))
+            .frame(width: 36, height: 32)
+            .background(Circle().fill(look.field))
+            .foregroundStyle(look.text)
+        }
         PageArrows(paged: sites, look: look)
       }
       if sites.items.isEmpty {
