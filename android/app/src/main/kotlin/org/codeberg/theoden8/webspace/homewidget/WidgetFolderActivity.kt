@@ -38,8 +38,10 @@ class WidgetFolderActivity : Activity() {
         palette = look.now
         dark = look.nightNow
         spaceId = snapshot.spaceOrAll(prefs.space)?.id
-        window.setBackgroundDrawable(ColorDrawable(0x66000000))
+        window.setBackgroundDrawable(ColorDrawable(0x00000000))
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        // A window's dim defaults to 1.0, black: only a theme that dims sets less.
+        window.setDimAmount(DIM)
 
         val scrim = FrameLayout(this).apply { setOnClickListener { finish() } }
         val card = LinearLayout(this).apply {
@@ -157,4 +159,9 @@ class WidgetFolderActivity : Activity() {
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    companion object {
+        /** How far the home screen behind the panel is dimmed. */
+        const val DIM = 0.45f
+    }
 }

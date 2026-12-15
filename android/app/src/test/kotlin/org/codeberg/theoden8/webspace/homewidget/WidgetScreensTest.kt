@@ -157,6 +157,8 @@ class WidgetScreensTest {
         val id = place(WidgetKind.folderTile, R.layout.widget_folder_tile)
         WidgetPrefs(context, id).space = "w-social"
         val activity = Robolectric.buildActivity(WidgetFolderActivity::class.java, widgetIntent(WidgetFolderActivity::class.java, id)).setup().get()
+        val dims = (activity.window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND) != 0
+        assertTrue("the home screen shows through, dimmed, not black", !dims || activity.window.attributes.dimAmount < 0.6f)
         val cells = views(activity.root()).filter { it.contentDescription != null && it.isClickable }
         assertTrue("Social holds Mastodon", cells.any { it.contentDescription == "Mastodon" })
         assertFalse("and not DuckDuckGo", cells.any { it.contentDescription == "DuckDuckGo" })
