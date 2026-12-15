@@ -41,20 +41,24 @@ enum class WebspaceFace(val minWidthDp: Float, val minHeightDp: Float) {
 class WebspaceWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val snapshot = HomeWidgetStore.read(context)
-        for (id in ids) draw(context, manager, id, snapshot)
+        for (id in ids) draw(context, id, snapshot)
     }
 
     override fun onDeleted(context: Context, ids: IntArray) {
         for (id in ids) WidgetPrefs(context, id).forget()
     }
 
-    fun draw(context: Context, manager: AppWidgetManager, id: Int, snapshot: HomeWidgetSnapshot) {
-        if (!isPlaced(context, id)) return
-        val prefs = WidgetPrefs(context, id)
-        val look = WidgetLook.of(context, prefs.style, snapshot)
+    /** Draws from the application's context: a manager got from an activity
+     * binds the grids' service to it, and the folder panel finishes at once. */
+    fun draw(context: Context, id: Int, snapshot: HomeWidgetSnapshot) {
+        val app = context.applicationContext
+        if (!isPlaced(app, id)) return
+        val manager = AppWidgetManager.getInstance(app)
+        val prefs = WidgetPrefs(app, id)
+        val look = WidgetLook.of(app, prefs.style, snapshot)
         manager.notifyAppWidgetViewDataChanged(id, R.id.w_grid)
         manager.notifyAppWidgetViewDataChanged(id, R.id.w_sites)
-        manager.updateAppWidget(id, render(context, id, snapshot, prefs, look))
+        manager.updateAppWidget(id, render(app, id, snapshot, prefs, look))
     }
 
     private fun code(id: Int, purpose: Int) = id * 16 + purpose
@@ -64,7 +68,7 @@ class WebspaceWidget : AppWidgetProvider() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             return RemoteViews(WebspaceFace.entries.associate { SizeF(it.minWidthDp, it.minHeightDp) to face(it) })
         }
-        val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
+        val options = AppWidgetManager.getInstance(context.applicationContext).getAppWidgetOptions(id)
         return face(WebspaceFace.of(
             widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).toFloat(),
             heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).toFloat(),
@@ -87,11 +91,11 @@ class WebspaceWidget : AppWidgetProvider() {
             ACTION_LAYOUT -> prefs.layout = prefs.layout.next
             else -> return super.onReceive(context, intent)
         }
-        draw(context, AppWidgetManager.getInstance(context), id, HomeWidgetStore.read(context))
+        draw(context, id, HomeWidgetStore.read(context))
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
-        draw(context, manager, id, HomeWidgetStore.read(context))
+        draw(context, id, HomeWidgetStore.read(context))
     }
 
     private fun folder(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook) =
@@ -183,19 +187,19 @@ class WebspaceWidget : AppWidgetProvider() {
 
     companion object {
         fun refreshAll(context: Context) {
-            val manager = AppWidgetManager.getInstance(context)
+            val manager = AppWidgetManager.getInstance(context.applicationContext)
             val snapshot = HomeWidgetStore.read(context)
             for (id in manager.getAppWidgetIds(ComponentName(context, WebspaceWidget::class.java))) {
-                WebspaceWidget().draw(context, manager, id, snapshot)
+                WebspaceWidget().draw(context, id, snapshot)
             }
         }
 
         fun isPlaced(context: Context, id: Int): Boolean =
-            AppWidgetManager.getInstance(context).getAppWidgetInfo(id) != null
+            AppWidgetManager.getInstance(context.applicationContext).getAppWidgetInfo(id) != null
 
         fun refresh(context: Context, id: Int) {
             if (!isPlaced(context, id)) return
-            WebspaceWidget().draw(context, AppWidgetManager.getInstance(context), id, HomeWidgetStore.read(context))
+            WebspaceWidget().draw(context, id, HomeWidgetStore.read(context))
         }
 
         const val ACTION_BACK = "org.codeberg.theoden8.webspace.homewidget.BACK"
@@ -205,7 +209,7 @@ class WebspaceWidget : AppWidgetProvider() {
         private const val HEAD_DP = 34 + 8 + 16
 
         private fun roomOf(context: Context, id: Int, shows: HomeWidgetListService.Shows): WidgetRoom {
-            val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
+            val options = AppWidgetManager.getInstance(context.applicationContext).getAppWidgetOptions(id)
             val face = WebspaceFace.barAndFolders
             val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: face.minWidthDp.toInt()
             val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: face.minHeightDp.toInt()

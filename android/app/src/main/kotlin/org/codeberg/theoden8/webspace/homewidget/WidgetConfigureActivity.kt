@@ -37,7 +37,7 @@ class WidgetConfigureActivity : Activity() {
         super.onCreate(savedInstanceState)
         setResult(RESULT_CANCELED, done())
         // Exported for the launcher: an id that is not one of ours is refused.
-        if (AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)?.provider?.className != WebspaceWidget::class.java.name) {
+        if (AppWidgetManager.getInstance(applicationContext).getAppWidgetInfo(widgetId)?.provider?.className != WebspaceWidget::class.java.name) {
             finish()
             return
         }

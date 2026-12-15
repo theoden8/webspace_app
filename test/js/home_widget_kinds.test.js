@@ -218,3 +218,16 @@ test('HSW-002: an opened folder animates once, by its own layout', () => {
     assert.match(read(`${res}/widget_search_open_${origin}.xml`), new RegExp(`android:layoutAnimation="@anim/widget_card_${origin}"`));
   }
 });
+
+// A widget drawn through a manager got from an activity binds its grids'
+// RemoteViewsService to that activity, which the folder panel finishes at once:
+// Android logs a leaked ServiceConnection on every folder opened.
+// Rung 5: any Context compiles; Robolectric's manager binds no service.
+test('the widget manager is got from the application context', () => {
+  const dir = 'android/app/src/main/kotlin/org/codeberg/theoden8/webspace/homewidget';
+  for (const f of fs.readdirSync(path.join(ROOT, dir))) {
+    for (const m of read(`${dir}/${f}`).matchAll(/AppWidgetManager\.getInstance\(([^)]*)\)/g)) {
+      assert.match(m[1], /^(app|applicationContext|context\.applicationContext)$/, `${f}: getInstance(${m[1]})`);
+    }
+  }
+});
