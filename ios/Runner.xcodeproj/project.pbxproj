@@ -39,6 +39,7 @@
 		C0471E5100000000000000F9 /* ShareHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000F7 /* ShareHandoff.swift */; };
 		C0471E5100000000000000FB /* ShareHandoffTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000FA /* ShareHandoffTests.swift */; };
 		4D0E00000000000000000013 /* HomeWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0E0000000000000000000A /* HomeWidgets.swift */; };
+		4D0E00000000000000000031 /* HomeWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0E00000000000000000030 /* HomeWidgetsBundle.swift */; };
 		4D0E00000000000000000014 /* HomeWidgetIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0E0000000000000000000D /* HomeWidgetIntents.swift */; };
 		4D0E00000000000000000015 /* HomeWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0E0000000000000000000E /* HomeWidgetViews.swift */; };
 		4D0E00000000000000000016 /* HomeWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0E0000000000000000000F /* HomeWidgetSnapshot.swift */; };
@@ -155,6 +156,7 @@
 		23E18AAFC1E09E6C6EC499ED /* Pods-Runner.debug-direct.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug-direct.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug-direct.xcconfig"; sourceTree = "<group>"; };
 		4D0E00000000000000000009 /* HomeWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HomeWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		4D0E0000000000000000000A /* HomeWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgets.swift; sourceTree = "<group>"; };
+		4D0E00000000000000000030 /* HomeWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetsBundle.swift; sourceTree = "<group>"; };
 		4D0E0000000000000000000B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		4D0E0000000000000000000C /* HomeWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HomeWidgets.entitlements; sourceTree = "<group>"; };
 		4D0E0000000000000000000D /* HomeWidgetIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetIntents.swift; sourceTree = "<group>"; };
@@ -321,6 +323,7 @@
 		4D0E00000000000000000008 /* HomeWidgets */ = {
 			isa = PBXGroup;
 			children = (
+				4D0E00000000000000000030 /* HomeWidgetsBundle.swift */,
 				4D0E0000000000000000000A /* HomeWidgets.swift */,
 				4D0E0000000000000000000D /* HomeWidgetIntents.swift */,
 				4D0E0000000000000000000E /* HomeWidgetViews.swift */,
@@ -645,6 +648,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4D0E00000000000000000031 /* HomeWidgetsBundle.swift in Sources */,
 				4D0E00000000000000000013 /* HomeWidgets.swift in Sources */,
 				4D0E00000000000000000014 /* HomeWidgetIntents.swift in Sources */,
 				4D0E00000000000000000015 /* HomeWidgetViews.swift in Sources */,

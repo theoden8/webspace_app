@@ -1031,6 +1031,12 @@ jobs:
           (cd build/ios/ipa && zip -qry webspace-unsigned.ipa Payload && rm -rf Payload)
           ls -l build/ios/ipa
 
+      # The widget extension's views and intents on an iOS simulator (HSW-009):
+      # WidgetKit exists only in Apple's SDKs, so no other job can run them.
+      - name: iOS widget tests
+        timeout-minutes: 20
+        run: ./tool/ios_widget_tests/run.sh
+
       # The ad-hoc re-sign is what makes the artifact launchable without a
       # signing identity (docs/releasing-macos.md).
       - name: Build macOS

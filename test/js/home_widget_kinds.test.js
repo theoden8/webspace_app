@@ -6,7 +6,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { read, exists } = require('./helpers/source');
+const fs = require('node:fs');
+const path = require('node:path');
+const { read, exists, REPO: ROOT } = require('./helpers/source');
 
 const KOTLIN = 'android/app/src/main/kotlin/org/codeberg/theoden8/webspace/homewidget/WidgetConfig.kt';
 const MANIFEST = 'android/app/src/main/AndroidManifest.xml';
@@ -50,7 +52,7 @@ test('HSW-009: the iOS bundle offers every widget and control it declares', () =
   const src = read(IOS_WIDGETS);
   const declared = [...src.matchAll(/^struct (\w+): (?:Widget|ControlWidget) \{/gm)].map((m) => m[1]);
   assert.equal(declared.length, 7, 'five widgets and two controls');
-  const body = src.slice(src.indexOf('struct HomeWidgetsBundle'), src.indexOf('protocol PicksOne'));
+  const body = read('ios/HomeWidgets/HomeWidgetsBundle.swift');
   for (const name of declared) {
     assert.match(body, new RegExp(`\\b${name}\\(\\)`), `${name} is in the bundle`);
   }
@@ -168,4 +170,23 @@ test('every widget fits its target rows in a landscape grid', () => {
       if (m) assert.ok(Number(m[1]) <= room, `${f}: ${key} ${m[1]}dp overflows ${rows} landscape row(s) (${room}dp)`);
     }
   }
+});
+
+// HSW-009: the iOS widgets' tests on a simulator compile every file of the
+// extension but its entry point, each a link to the file the Xcode project
+// compiles, and CI's Apple job runs them. Rung 5: a file left out of the
+// package compiles in the app and is drawn by no test.
+test('HSW-009: the iOS widget tests reach every widget file and run in CI', () => {
+  const dir = 'tool/ios_widget_tests/Sources/HomeWidgets';
+  const linked = fs.readdirSync(path.join(ROOT, dir)).sort();
+  const sources = fs.readdirSync(path.join(ROOT, 'ios/HomeWidgets'))
+    .filter((f) => f.endsWith('.swift') && f !== 'HomeWidgetsBundle.swift');
+  assert.deepEqual(linked, [...sources, 'AppGroup.swift'].sort());
+  for (const f of linked) {
+    const target = fs.readlinkSync(path.join(ROOT, dir, f));
+    const expected = f === 'AppGroup.swift' ? '../../../../ios/Runner/AppGroup.swift' : `../../../../ios/HomeWidgets/${f}`;
+    assert.equal(target, expected, `${f} links to the file the app compiles`);
+  }
+  assert.match(read('.github/workflows/build-and-test.yml'), /tool\/ios_widget_tests\/run\.sh/);
+  assert.doesNotMatch(read('ios/HomeWidgets/HomeWidgets.swift'), /@main/, 'the entry point stays in its own file');
 });
