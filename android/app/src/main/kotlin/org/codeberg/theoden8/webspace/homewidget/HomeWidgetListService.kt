@@ -14,8 +14,10 @@ class HomeWidgetListService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(
         applicationContext,
         intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID),
-        inPlace = intent.getBooleanExtra(EXTRA_IN_PLACE, false),
+        shows = Shows.entries.getOrElse(intent.getIntExtra(EXTRA_SHOWS, 0)) { Shows.folders },
     )
+
+    enum class Shows { folders, sites }
 
     private sealed interface Item {
         data class Folder(val space: WidgetSpace, val sites: List<WidgetSite>) : Item
@@ -24,35 +26,42 @@ class HomeWidgetListService : RemoteViewsService() {
 
     /** What the widget showed when the launcher last asked, replaced whole
      * on the binder thread that asks, and read there. */
-    private class Shown(val items: List<Item>, val look: WidgetLook)
+    private class Shown(val items: List<Item>, val look: WidgetLook, val form: WidgetForm)
 
-    internal class Factory(val context: Context, val id: Int, val inPlace: Boolean) : RemoteViewsFactory {
+    internal class Factory(val context: Context, val id: Int, val shows: Shows) : RemoteViewsFactory {
         @Volatile private var shown: Shown? = null
 
         override fun onCreate() = Unit
         override fun onDestroy() = Unit
         override fun getLoadingView(): RemoteViews? = null
-        override fun getViewTypeCount() = 1
-        override fun getItemId(position: Int) = position.toLong()
-        override fun hasStableIds() = false
+        override fun getViewTypeCount() = WidgetForm.entries.size
+        override fun getItemId(position: Int) = when (val item = shown?.items?.getOrNull(position)) {
+            is Item.Folder -> item.space.id.hashCode().toLong()
+            is Item.Site -> item.site.id.hashCode().toLong()
+            null -> position.toLong()
+        }
+        override fun hasStableIds() = true
         override fun getCount() = shown?.items?.size ?: 0
 
         override fun onDataSetChanged() {
             val snapshot = HomeWidgetStore.read(context)
             val prefs = WidgetPrefs(context, id)
-            val opened = if (inPlace) SearchWidget.openedIn(snapshot, prefs) else null
-            val items = if (opened == null) {
-                snapshot.spaces.map { Item.Folder(it, snapshot.sitesOf(it)) }
-            } else {
-                snapshot.sitesOf(opened).map { Item.Site(it) }
+            val items = when (shows) {
+                Shows.folders -> snapshot.spaces.map { Item.Folder(it, snapshot.sitesOf(it)) }
+                Shows.sites -> SearchWidget.openedIn(snapshot, prefs)?.let { opened -> snapshot.sitesOf(opened).map { Item.Site(it) } }.orEmpty()
             }
-            shown = Shown(items, WidgetLook.of(context, prefs.style, snapshot))
+            val form = SearchWidget.placement(context, id, shows, items.size, prefs.layout).form
+            shown = Shown(items, WidgetLook.of(context, prefs.style, snapshot), form)
         }
 
         override fun getViewAt(position: Int): RemoteViews? {
             val s = shown ?: return null
             val item = s.items.getOrNull(position) ?: return null
-            return RemoteViews(context.packageName, R.layout.widget_item_folder).also { v ->
+            val layout = when (s.form) {
+                WidgetForm.icons -> R.layout.widget_item_folder
+                WidgetForm.rows -> R.layout.widget_item_row
+            }
+            return RemoteViews(context.packageName, layout).also { v ->
                 s.look.text(v, R.id.i_name) { it.text }
                 when (item) {
                     is Item.Folder -> {
@@ -73,6 +82,12 @@ class HomeWidgetListService : RemoteViewsService() {
     }
 
     companion object {
-        const val EXTRA_IN_PLACE = "inPlace"
+        private const val EXTRA_SHOWS = "shows"
+
+        fun adapter(context: Context, id: Int, shows: Shows): Intent =
+            Intent(context, HomeWidgetListService::class.java)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                .putExtra(EXTRA_SHOWS, shows.ordinal)
+                .also { it.data = Uri.parse(it.toUri(Intent.URI_INTENT_SCHEME)) }
     }
 }

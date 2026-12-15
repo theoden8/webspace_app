@@ -63,47 +63,79 @@
                     android:layout_height="24dp"
                     android:src="@drawable/ic_widget_search"
                     android:importantForAccessibility="no" />
+
+                <ImageView
+                    android:id="@+id/w_layout"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_marginStart="4dp"
+                    android:padding="5dp"
+                    android:src="@drawable/ic_widget_auto" />
             </LinearLayout>
         </FrameLayout>
 
-        <LinearLayout
-            android:id="@+id/w_head"
-            android:layout_width="match_parent"
-            android:layout_height="34dp"
-            android:layout_marginTop="6dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:visibility="gone">
-
-            <ImageView
-                android:id="@+id/w_back"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:contentDescription="@string/home_widget_back"
-                android:src="@drawable/ic_widget_back" />
-
-            <TextView
-                android:id="@+id/w_title"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <GridView
-            android:id="@+id/w_grid"
+        <ViewFlipper
+            android:id="@+id/w_pages"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:layout_marginTop="6dp"
-            android:columnWidth="56dp"
-            android:gravity="center"
-            android:numColumns="auto_fit"
-            android:stretchMode="columnWidth"
-            android:verticalSpacing="4dp" />
+            android:animateFirstView="false"
+            android:inAnimation="@anim/widget_open_in"
+            android:outAnimation="@anim/widget_open_out">
+
+            <GridView
+                android:id="@+id/w_grid"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:columnWidth="56dp"
+                android:gravity="center"
+                android:numColumns="auto_fit"
+                android:stretchMode="columnWidth"
+                android:verticalSpacing="4dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/w_head"
+                    android:layout_width="match_parent"
+                    android:layout_height="34dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/w_back"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:contentDescription="@string/home_widget_back"
+                        android:src="@drawable/ic_widget_back" />
+
+                    <TextView
+                        android:id="@+id/w_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <GridView
+                    android:id="@+id/w_sites"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:columnWidth="56dp"
+                    android:gravity="center"
+                    android:numColumns="auto_fit"
+                    android:stretchMode="columnWidth"
+                    android:verticalSpacing="4dp" />
+            </LinearLayout>
+        </ViewFlipper>
     </LinearLayout>
 </FrameLayout>

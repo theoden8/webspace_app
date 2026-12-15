@@ -29,6 +29,11 @@
     <string name="home_widget_follow_app_space">The one on screen in the app</string>
     <string name="home_widget_config_search">Searches in</string>
     <string name="home_widget_follow_app_search">Follow the app\'s default</string>
+    <string name="home_widget_config_layout">Layout</string>
+    <string name="home_widget_layout_auto">Automatic</string>
+    <string name="home_widget_layout_grid">Grid</string>
+    <string name="home_widget_layout_list">List</string>
+    <string name="home_widget_layout_now">Layout: %1$s. Tap to change</string>
     <string name="home_widget_config_style">Colours</string>
     <string name="home_widget_style_app">Follow the app</string>
     <string name="home_widget_style_light">Light</string>

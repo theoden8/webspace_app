@@ -224,8 +224,20 @@ class WidgetScreensTest {
         return view
     }
 
-    private fun folders(id: Int, inPlace: Boolean = false): HomeWidgetListService.Factory =
-        HomeWidgetListService.Factory(context, id, inPlace = inPlace).also { it.onDataSetChanged() }
+    private fun folders(id: Int): HomeWidgetListService.Factory = grid(id, HomeWidgetListService.Shows.folders)
+
+    private fun sites(id: Int): HomeWidgetListService.Factory = grid(id, HomeWidgetListService.Shows.sites)
+
+    private fun grid(id: Int, shows: HomeWidgetListService.Shows): HomeWidgetListService.Factory =
+        HomeWidgetListService.Factory(context, id, shows = shows).also { it.onDataSetChanged() }
+
+    private fun page(id: Int): Int {
+        val snapshot = HomeWidgetStore.read(context)
+        val prefs = WidgetPrefs(context, id)
+        val face = SearchWidget().face(context, id, snapshot, prefs, WidgetLook.of(context, prefs.style, snapshot), SearchFace.barAndFoldersInPlace)
+            .apply(context, android.widget.FrameLayout(context))
+        return face.findViewById<android.widget.ViewFlipper>(R.id.w_pages).displayedChild
+    }
 
     private fun HomeWidgetListService.Factory.names(): List<String> = (0 until count).map {
         getViewAt(it)!!.apply(context, android.widget.FrameLayout(context)).contentDescription.toString()
@@ -240,16 +252,18 @@ class WidgetScreensTest {
         tap.fillIn(Intent().putExtra(WidgetIntents.EXTRA_SPACE, "w-social"), 0)
         provider.onReceive(context, tap)
         assertEquals("w-social", WidgetPrefs(context, id).opened)
-        assertEquals("the tall face shows Social's sites", listOf("Mastodon"), folders(id, inPlace = true).names())
-        assertEquals("a two-row face still shows the folders", listOf("All", "Social"), folders(id).names())
+        assertEquals("the tall face turns to Social's sites", 1, page(id))
+        assertEquals(listOf("Mastodon"), sites(id).names())
+        assertEquals("the folders keep their own grid, so no site's cell is drawn as a folder", listOf("All", "Social"), folders(id).names())
 
         provider.onReceive(context, Intent(context, SearchWidget::class.java).setAction(SearchWidget.ACTION_BACK)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
         assertEquals(null, WidgetPrefs(context, id).opened)
-        assertEquals(listOf("All", "Social"), folders(id, inPlace = true).names())
+        assertEquals("back turns to the folders", 0, page(id))
 
         WidgetPrefs(context, id).opened = "w-gone"
-        assertEquals("a deleted webspace shows the folders", listOf("All", "Social"), folders(id, inPlace = true).names())
+        assertEquals("a deleted webspace shows the folders", 0, page(id))
+        assertEquals(emptyList<String>(), sites(id).names())
     }
 
     @Test
@@ -297,6 +311,34 @@ class WidgetScreensTest {
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
         )
         assertTrue("one row of folders shows whole (${item.height} <= ${grid.height})", item.height <= grid.height)
+    }
+
+    @Test
+    fun theLayoutButtonGoesThroughAutomaticGridAndList() {
+        val id = place(WidgetKind.search, R.layout.widget_search_folders)
+        assertEquals(WidgetLayout.auto, WidgetPrefs(context, id).layout)
+        val seen = (1..3).map {
+            SearchWidget().onReceive(context, Intent(context, SearchWidget::class.java).setAction(SearchWidget.ACTION_LAYOUT)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+            WidgetPrefs(context, id).layout
+        }
+        assertEquals(listOf(WidgetLayout.grid, WidgetLayout.list, WidgetLayout.auto), seen)
+
+        WidgetPrefs(context, id).layout = WidgetLayout.list
+        assertEquals("List draws rows", R.layout.widget_item_row, folders(id).getViewAt(0)!!.layoutId)
+        WidgetPrefs(context, id).layout = WidgetLayout.grid
+        assertEquals("Grid draws icons", R.layout.widget_item_folder, folders(id).getViewAt(0)!!.layoutId)
+    }
+
+    @Test
+    fun theLayoutsPlaceItemsAsTheAppsLibraryDoes() {
+        val room = WidgetRoom.of(widthDp = 320, heightDp = 160)
+        assertEquals(WidgetPlacement(WidgetForm.rows, 1), WidgetLayout.list.place(count = 9, room = room))
+        assertEquals(WidgetPlacement(WidgetForm.icons, room.gridColumns), WidgetLayout.grid.place(count = 2, room = room))
+        assertEquals("a few fit in one column of rows", WidgetPlacement(WidgetForm.rows, 1), WidgetLayout.auto.place(count = 3, room = room))
+        assertEquals("more take a second column of rows", WidgetPlacement(WidgetForm.rows, 2), WidgetLayout.auto.place(count = 5, room = room))
+        assertEquals("past the rows' room they are icons", WidgetForm.icons, WidgetLayout.auto.place(count = 8, room = room).form)
+        assertEquals("too many to show scroll in the most columns", room.mostColumns, WidgetLayout.auto.place(count = 99, room = room).columns)
     }
 
     @Test

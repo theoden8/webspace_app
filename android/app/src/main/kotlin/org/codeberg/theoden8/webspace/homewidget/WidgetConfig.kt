@@ -10,9 +10,9 @@ import org.codeberg.theoden8.webspace.MainActivity
 /** The kinds of home screen widget, each its own provider (HSW-002). What a
  * kind's configure screen asks is a property of the kind, so a new kind does
  * not compile until it answers each. */
-enum class WidgetKind(val asksSearch: Boolean, val asksSpace: Boolean) {
-    search(asksSearch = true, asksSpace = false),
-    folderTile(asksSearch = false, asksSpace = true);
+enum class WidgetKind(val asksSearch: Boolean, val asksSpace: Boolean, val asksLayout: Boolean) {
+    search(asksSearch = true, asksSpace = false, asksLayout = true),
+    folderTile(asksSearch = false, asksSpace = true, asksLayout = false);
 
     fun provider(): Class<out HomeWidgetProvider> = when (this) {
         search -> SearchWidget::class.java
@@ -32,6 +32,10 @@ class WidgetPrefs(context: Context, private val id: Int) {
     var style: WidgetStyle
         get() = WidgetStyle.entries.firstOrNull { it.name == prefs.getString("$id.style", null) } ?: WidgetStyle.app
         set(v) = prefs.edit().putString("$id.style", v.name).apply()
+
+    var layout: WidgetLayout
+        get() = WidgetLayout.entries.firstOrNull { it.name == prefs.getString("$id.layout", null) } ?: WidgetLayout.auto
+        set(v) = prefs.edit().putString("$id.layout", v.name).apply()
 
     /** The site a search widget searches in; null follows the app's default. */
     var searchSite: String?

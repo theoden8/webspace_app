@@ -37,6 +37,7 @@ abstract class HomeWidgetProvider : AppWidgetProvider() {
         val look = WidgetLook.of(context, prefs.style, snapshot)
         manager.updateAppWidget(id, render(context, id, snapshot, prefs, look))
         manager.notifyAppWidgetViewDataChanged(id, R.id.w_grid)
+        manager.notifyAppWidgetViewDataChanged(id, R.id.w_sites)
     }
 
     protected fun code(id: Int, purpose: Int) = id * 16 + purpose
@@ -115,13 +116,14 @@ class SearchWidget : HomeWidgetProvider() {
         when (intent.action) {
             ACTION_OPEN -> prefs.opened = intent.getStringExtra(WidgetIntents.EXTRA_SPACE)
             ACTION_BACK -> prefs.opened = null
+            ACTION_LAYOUT -> prefs.layout = prefs.layout.next
             else -> return super.onReceive(context, intent)
         }
         draw(context, AppWidgetManager.getInstance(context), id, HomeWidgetStore.read(context))
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) draw(context, manager, id, HomeWidgetStore.read(context))
+        draw(context, manager, id, HomeWidgetStore.read(context))
     }
 
     private fun button(context: Context, id: Int, look: WidgetLook) =
@@ -164,24 +166,29 @@ class SearchWidget : HomeWidgetProvider() {
                 v.setTextViewText(R.id.w_hint, context.getString(R.string.home_widget_search_in, search.name))
             }
             v.setOnClickPendingIntent(R.id.w_field, WidgetIntents.activity(context, code(id, 0), WidgetIntents.searchScreen(context, id)))
+            look.tint(v, R.id.w_layout) { it.subtext }
+            v.setImageViewResource(R.id.w_layout, iconOf(prefs.layout))
+            v.setContentDescription(R.id.w_layout, context.getString(R.string.home_widget_layout_now, context.getString(labelOf(prefs.layout))))
+            v.setOnClickPendingIntent(R.id.w_layout, WidgetIntents.broadcast(context, code(id, 6), layoutNext(context, id)))
+            val folders = placement(context, id, HomeWidgetListService.Shows.folders, snapshot.spaces.size, prefs.layout)
+            v.setInt(R.id.w_grid, "setNumColumns", folders.columns)
+            v.setRemoteAdapter(R.id.w_grid, HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.folders))
+            val folderTemplate = if (inPlace) {
+                WidgetIntents.broadcast(context, code(id, 3), openTemplate(context, id), mutable = true)
+            } else {
+                WidgetIntents.activity(context, code(id, 2), folderTap(context, id), mutable = true)
+            }
+            v.setPendingIntentTemplate(R.id.w_grid, folderTemplate)
             val opened = if (inPlace) openedIn(snapshot, prefs) else null
-            v.setViewVisibility(R.id.w_head, if (opened == null) View.GONE else View.VISIBLE)
             if (opened != null) {
                 v.setTextViewText(R.id.w_title, opened.name)
                 v.setOnClickPendingIntent(R.id.w_head, WidgetIntents.broadcast(context, code(id, 4), back(context, id)))
+                val sites = placement(context, id, HomeWidgetListService.Shows.sites, snapshot.sitesOf(opened).size, prefs.layout)
+                v.setInt(R.id.w_sites, "setNumColumns", sites.columns)
+                v.setRemoteAdapter(R.id.w_sites, HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.sites))
+                v.setPendingIntentTemplate(R.id.w_sites, WidgetIntents.activity(context, code(id, 5), WidgetIntents.linkTemplate(context), mutable = true))
             }
-            val adapter = Intent(context, HomeWidgetListService::class.java)
-                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-                .putExtra(HomeWidgetListService.EXTRA_IN_PLACE, inPlace)
-            adapter.data = Uri.parse(adapter.toUri(Intent.URI_INTENT_SCHEME))
-            @Suppress("DEPRECATION")
-            v.setRemoteAdapter(R.id.w_grid, adapter)
-            val template = when {
-                opened != null -> WidgetIntents.activity(context, code(id, 5), WidgetIntents.linkTemplate(context), mutable = true)
-                inPlace -> WidgetIntents.broadcast(context, code(id, 3), openTemplate(context, id), mutable = true)
-                else -> WidgetIntents.activity(context, code(id, 2), folderTap(context, id), mutable = true)
-            }
-            v.setPendingIntentTemplate(R.id.w_grid, template)
+            v.setDisplayedChild(R.id.w_pages, if (opened == null) 0 else 1)
         }
 
     /** What a tap on a folder of a tall widget sends, before the folder
@@ -191,6 +198,10 @@ class SearchWidget : HomeWidgetProvider() {
         Intent(context, SearchWidget::class.java).setAction(ACTION_OPEN)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
 
+    private fun layoutNext(context: Context, id: Int): Intent =
+        Intent(context, SearchWidget::class.java).setAction(ACTION_LAYOUT)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+
     private fun back(context: Context, id: Int): Intent =
         Intent(context, SearchWidget::class.java).setAction(ACTION_BACK)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
@@ -198,6 +209,31 @@ class SearchWidget : HomeWidgetProvider() {
     companion object {
         const val ACTION_OPEN = "org.codeberg.theoden8.webspace.homewidget.OPEN"
         const val ACTION_BACK = "org.codeberg.theoden8.webspace.homewidget.BACK"
+        const val ACTION_LAYOUT = "org.codeberg.theoden8.webspace.homewidget.LAYOUT"
+
+        private const val ABOVE_FOLDERS_DP = 8 + 40 + 6 + 8
+        private const val HEAD_DP = 34
+
+        fun placement(context: Context, id: Int, shows: HomeWidgetListService.Shows, count: Int, layout: WidgetLayout): WidgetPlacement {
+            val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
+            val face = SearchFace.barAndFolders
+            val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: face.minWidthDp.toInt()
+            val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: face.minHeightDp.toInt()
+            val above = ABOVE_FOLDERS_DP + if (shows == HomeWidgetListService.Shows.sites) HEAD_DP else 0
+            return layout.place(count, WidgetRoom.of(widthDp = width - 16, heightDp = maxOf(1, height - above)))
+        }
+
+        fun labelOf(layout: WidgetLayout): Int = when (layout) {
+            WidgetLayout.auto -> R.string.home_widget_layout_auto
+            WidgetLayout.grid -> R.string.home_widget_layout_grid
+            WidgetLayout.list -> R.string.home_widget_layout_list
+        }
+
+        private fun iconOf(layout: WidgetLayout): Int = when (layout) {
+            WidgetLayout.auto -> R.drawable.ic_widget_auto
+            WidgetLayout.grid -> R.drawable.ic_widget_grid
+            WidgetLayout.list -> R.drawable.ic_widget_rows
+        }
 
         fun openedIn(snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs): WidgetSpace? = prefs.opened?.let { snapshot.space(it) }
     }

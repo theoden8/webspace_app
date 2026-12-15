@@ -79,6 +79,12 @@ class WidgetConfigureActivity : Activity() {
             choose(list, p, R.string.home_widget_config_search, options, prefs.searchSite) { prefs.searchSite = it }
             if (snapshot.searches.isEmpty()) list.addView(note(R.string.home_widget_no_search, p))
         }
+        if (kind.asksLayout) {
+            val layouts = WidgetLayout.entries.map { it.name to getString(SearchWidget.labelOf(it)) }
+            choose(list, p, R.string.home_widget_config_layout, layouts, prefs.layout.name) { v ->
+                prefs.layout = WidgetLayout.entries.first { it.name == v }
+            }
+        }
         val styles = buildList {
             add(WidgetStyle.app.name to getString(R.string.home_widget_style_app))
             add(WidgetStyle.light.name to getString(R.string.home_widget_style_light))
