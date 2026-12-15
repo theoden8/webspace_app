@@ -43,7 +43,7 @@
     <string name="home_widget_config_done">Done</string>
 
     <string name="home_widget_search_label">Webspace search</string>
-    <string name="home_widget_search_description">Search in one of your sites, or open a site by typing its name. A button in one cell, a bar across a row, your sites under it from two rows</string>
+    <string name="home_widget_search_description">Search in one of your sites, or open a site by typing its name. A button in one cell, a bar across a row, the folders of your webspaces under it from two rows</string>
     <string name="home_widget_library_label">Webspaces</string>
     <string name="home_widget_library_description">Every webspace, opened in place, as the library shows them</string>
     <string name="home_widget_folder_tile_label">Webspace tile</string>

@@ -11,7 +11,7 @@ import org.codeberg.theoden8.webspace.MainActivity
  * kind's configure screen asks is a property of the kind, so a new kind does
  * not compile until it answers each. */
 enum class WidgetKind(val asksSearch: Boolean, val asksSpace: Boolean, val asksLayout: Boolean) {
-    search(asksSearch = true, asksSpace = true, asksLayout = false),
+    search(asksSearch = true, asksSpace = false, asksLayout = false),
     library(asksSearch = false, asksSpace = false, asksLayout = true),
     folderTile(asksSearch = false, asksSpace = true, asksLayout = false);
 
@@ -96,9 +96,10 @@ object WidgetIntents {
             .putExtra(EXTRA_PASTE, paste)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
 
-    fun folder(context: Context, widgetId: Int): Intent =
+    fun folder(context: Context, widgetId: Int, space: String? = null): Intent =
         Intent(context, WidgetFolderActivity::class.java)
             .putExtra(EXTRA_ID, widgetId)
+            .also { if (space != null) it.putExtra(EXTRA_SPACE, space) }
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
 
     /** A tap's activity, one request code per widget and purpose so their
@@ -114,4 +115,5 @@ object WidgetIntents {
 
     const val EXTRA_ID = "appWidgetId"
     const val EXTRA_PASTE = "paste"
+    const val EXTRA_SPACE = "space"
 }

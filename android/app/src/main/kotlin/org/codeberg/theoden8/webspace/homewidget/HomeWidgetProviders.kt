@@ -85,14 +85,23 @@ abstract class HomeWidgetProvider : AppWidgetProvider() {
     }
 }
 
+private const val FOLDER_DP = 52f
+
 /** What a search widget shows at a size: the button in one cell, the bar
- * across a row, the bar over a row of sites from two portrait rows up. */
+ * across a row, the bar over a row of folders from two portrait rows up. */
 enum class SearchFace(val minWidthDp: Float, val minHeightDp: Float) {
     button(1f, 1f),
     bar(110f, 1f),
-    barAndSites(110f, 130f);
+    barAndFolders(16f + FOLDER_DP * 2, 130f);
 
     companion object {
+        const val MAX_FOLDERS = 5
+
+        /** The folders a row [widthDp] wide holds whole. */
+        fun folders(widthDp: Float): Int = ((widthDp - 16f) / FOLDER_DP).toInt().coerceIn(2, MAX_FOLDERS)
+
+        fun widthFor(folders: Int): Float = 16f + FOLDER_DP * folders
+
         /** The largest face that fits [widthDp] x [heightDp], as a launcher
          * picks from a size map (Android 12 and later). */
         fun of(widthDp: Float, heightDp: Float): SearchFace =
@@ -102,7 +111,7 @@ enum class SearchFace(val minWidthDp: Float, val minHeightDp: Float) {
 
 /**
  * The search widget (HSW-002): one widget the user resizes between a button
- * (1x1), a bar (a row) and a bar over a row of sites (two rows), each a
+ * (1x1), a bar (a row) and a bar over a row of folders (two rows), each a
  * [SearchFace]. Android 12 and later pick the face from a size map as the
  * widget is resized; earlier, the size the launcher reports picks it.
  */
@@ -114,20 +123,37 @@ class SearchWidget : HomeWidgetProvider() {
     private val labels = intArrayOf(R.id.w_label0, R.id.w_label1, R.id.w_label2, R.id.w_label3, R.id.w_label4)
 
     override fun render(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook): RemoteViews {
-        fun face(f: SearchFace) = when (f) {
-            SearchFace.button -> button(context, id, look)
-            SearchFace.bar -> bar(context, id, snapshot, prefs, look)
-            SearchFace.barAndSites -> barAndSites(context, id, snapshot, prefs, look)
-        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            return RemoteViews(SearchFace.entries.associate { SizeF(it.minWidthDp, it.minHeightDp) to face(it) })
+            val sized = mutableMapOf<SizeF, RemoteViews>()
+            for (f in SearchFace.entries) {
+                if (f == SearchFace.barAndFolders) {
+                    for (n in 2..SearchFace.MAX_FOLDERS) {
+                        sized[SizeF(SearchFace.widthFor(n), f.minHeightDp)] = face(context, id, snapshot, prefs, look, f, folders = n)
+                    }
+                } else {
+                    sized[SizeF(f.minWidthDp, f.minHeightDp)] = face(context, id, snapshot, prefs, look, f)
+                }
+            }
+            return RemoteViews(sized)
         }
         val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
-        // Portrait's width and height, as the launcher reports them.
-        return face(SearchFace.of(
-            widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).toFloat(),
-            heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).toFloat(),
-        ))
+        val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).toFloat()
+        val face = SearchFace.of(widthDp = width, heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).toFloat())
+        return face(context, id, snapshot, prefs, look, face, folders = SearchFace.folders(width))
+    }
+
+    internal fun face(
+        context: Context,
+        id: Int,
+        snapshot: HomeWidgetSnapshot,
+        prefs: WidgetPrefs,
+        look: WidgetLook,
+        face: SearchFace,
+        folders: Int = SearchFace.MAX_FOLDERS,
+    ) = when (face) {
+        SearchFace.button -> button(context, id, look)
+        SearchFace.bar -> bar(context, id, snapshot, prefs, look)
+        SearchFace.barAndFolders -> barAndFolders(context, id, snapshot, prefs, look, folders)
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
@@ -161,8 +187,8 @@ class SearchWidget : HomeWidgetProvider() {
             v.setOnClickPendingIntent(R.id.w_paste, WidgetIntents.activity(context, code(id, 1), WidgetIntents.searchScreen(context, id, paste = true)))
         }
 
-    private fun barAndSites(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook) =
-        RemoteViews(context.packageName, R.layout.widget_search_sites).also { v ->
+    private fun barAndFolders(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook, folders: Int) =
+        RemoteViews(context.packageName, R.layout.widget_search_folders).also { v ->
             look.tint(v, R.id.w_bg) { it.surface }
             look.tint(v, R.id.w_field_bg) { it.field }
             look.text(v, R.id.w_hint) { it.subtext }
@@ -172,21 +198,24 @@ class SearchWidget : HomeWidgetProvider() {
                 v.setTextViewText(R.id.w_hint, context.getString(R.string.home_widget_search_in, search.name))
             }
             v.setOnClickPendingIntent(R.id.w_field, WidgetIntents.activity(context, code(id, 0), WidgetIntents.searchScreen(context, id)))
-            val sites = snapshot.sitesOf(snapshot.spaceOrAll(prefs.space ?: snapshot.selected))
             for (i in cells.indices) {
-                val site = sites.getOrNull(i)
-                if (site == null) {
+                val space = snapshot.spaces.getOrNull(i)
+                if (i >= folders) {
+                    v.setViewVisibility(cells[i], View.GONE)
+                    continue
+                }
+                if (space == null) {
                     v.setViewVisibility(cells[i], View.INVISIBLE)
                     continue
                 }
                 v.setViewVisibility(cells[i], View.VISIBLE)
-                v.setImageViewBitmap(icons[i], SiteArt.well(context, site, 132, look.nightNow))
-                v.setTextViewText(labels[i], site.name)
-                v.setContentDescription(cells[i], site.name)
+                v.setImageViewBitmap(icons[i], SiteArt.spaceTile(context, snapshot.sitesOf(space), 120, look.nightNow, look.now.accent))
+                v.setTextViewText(labels[i], space.name)
+                v.setContentDescription(cells[i], space.name)
                 look.text(v, labels[i]) { it.text }
                 v.setOnClickPendingIntent(
                     cells[i],
-                    WidgetIntents.activity(context, code(id, 2 + i), WidgetIntents.link(context, site.link)),
+                    WidgetIntents.activity(context, code(id, 2 + i), WidgetIntents.folder(context, id, space = space.id)),
                 )
             }
         }
@@ -229,6 +258,10 @@ class LibraryWidget : HomeWidgetProvider() {
         return true
     }
 
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
+        draw(context, manager, id, HomeWidgetStore.read(context))
+    }
+
     override fun render(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook) =
         RemoteViews(context.packageName, R.layout.widget_collection).also { v ->
             look.tint(v, R.id.w_bg) { it.surface }
@@ -238,7 +271,8 @@ class LibraryWidget : HomeWidgetProvider() {
             for (b in intArrayOf(R.id.w_back, R.id.w_layout, R.id.w_search, R.id.w_open)) look.tint(v, b) { it.subtext }
             val space = shown(snapshot, prefs)
             heading(context, v, space, snapshot)
-            val rows = prefs.layout == WidgetLayout.rows
+            val rows = layoutOf(context, id, snapshot, prefs) == WidgetLayout.rows
+            v.setViewVisibility(R.id.w_layout, if (space != null || rowsOffered(snapshot.spaces.size, gridColumns(context, id))) View.VISIBLE else View.GONE)
             v.setImageViewResource(R.id.w_layout, if (rows) R.drawable.ic_widget_grid else R.drawable.ic_widget_rows)
             v.setOnClickPendingIntent(R.id.w_layout, WidgetIntents.broadcast(context, code(id, 1), self(context, id, ACTION_LAYOUT)))
             v.setOnClickPendingIntent(R.id.w_back, WidgetIntents.broadcast(context, code(id, 2), self(context, id, ACTION_BACK)))
@@ -285,6 +319,23 @@ class LibraryWidget : HomeWidgetProvider() {
     }
 
     companion object {
+        private const val COLUMN_DP = 74
+        private const val PADDING_DP = 8
+
+        fun rowsOffered(folders: Int, columns: Int): Boolean = folders == 1 || folders > columns
+
+        fun gridColumns(context: Context, id: Int): Int {
+            val width = AppWidgetManager.getInstance(context).getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+            return if (width <= 0) 4 else maxOf(1, (width - PADDING_DP) / COLUMN_DP)
+        }
+
+        fun layoutOf(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs): WidgetLayout =
+            when {
+                prefs.opened?.let { snapshot.space(it) } != null -> prefs.layout
+                rowsOffered(snapshot.spaces.size, gridColumns(context, id)) -> prefs.layout
+                else -> WidgetLayout.grid
+            }
+
         const val ACTION_OPEN = "org.codeberg.theoden8.webspace.homewidget.OPEN"
         const val ACTION_BACK = "org.codeberg.theoden8.webspace.homewidget.BACK"
         const val ACTION_LAYOUT = "org.codeberg.theoden8.webspace.homewidget.LAYOUT"

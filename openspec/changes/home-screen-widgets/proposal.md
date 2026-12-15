@@ -12,7 +12,7 @@ reach a site in one tap without the app's own launcher.
   colours) to a file of its own after each save and whenever it leaves the
   screen. The widgets read only that file.
 - **Three kinds** (HSW-002): search, one widget resized between a button
-  (1x1), a bar (4x1) and a bar over a row of sites (4x2); the library of
+  (1x1), a bar (4x1) and a bar over the webspaces' folders (4x2); the library of
   webspaces opened in place (4x3); and a webspace tile (1x1) that opens its
   sites in a panel over the home screen.
 - **Search screen** (HSW-003): a light screen with the keyboard up. It matches

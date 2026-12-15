@@ -47,7 +47,7 @@ class HomeWidgetListService : RemoteViewsService() {
             } else {
                 snapshot.sitesOf(space).map { Item.Site(it) }
             }
-            shown = Shown(items, prefs.layout == WidgetLayout.rows, WidgetLook.of(context, prefs.style, snapshot))
+            shown = Shown(items, LibraryWidget.layoutOf(context, id, snapshot, prefs) == WidgetLayout.rows, WidgetLook.of(context, prefs.style, snapshot))
         }
 
         override fun getViewAt(position: Int): RemoteViews? {

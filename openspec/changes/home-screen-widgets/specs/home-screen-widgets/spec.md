@@ -12,13 +12,13 @@ The home screen widgets on Android and iOS SHALL draw only from a snapshot the a
 
 ### Requirement: HSW-002 - Three Kinds of Widget
 
-On Android the app SHALL offer three widgets: search, the library of webspaces opened in place, and a webspace's tile. The search widget SHALL be one widget the user resizes: a button in one cell, a search bar across a row, and the bar over a row of a webspace's sites from two rows. A tap on a site SHALL open the app on it as a pinned shortcut does (HS-006), carrying no tile id to rebind.
+On Android the app SHALL offer three widgets: search, the library of webspaces opened in place, and a webspace's tile. The search widget SHALL be one widget the user resizes: a button in one cell, a search bar across a row, and the bar over a row of the webspaces' folders from two rows, as many folders as its width holds whole, each opening its folder panel. The library SHALL list its folders as rows only where its grid would wrap them or there is one folder. A tap on a site SHALL open the app on it as a pinned shortcut does (HS-006), carrying no tile id to rebind.
 
 #### Scenario: The search widget resized
 
 - **GIVEN** a search widget placed as a bar
 - **WHEN** the user resizes it to one cell, then to two rows
-- **THEN** it shows the search button, then the bar over a row of sites, with the same search site and webspace
+- **THEN** it shows the search button, then the bar over the webspaces' folders, with the same search site
 
 #### Scenario: A site in the library widget
 

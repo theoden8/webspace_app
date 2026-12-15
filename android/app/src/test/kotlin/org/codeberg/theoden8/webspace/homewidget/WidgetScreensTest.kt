@@ -136,10 +136,10 @@ class WidgetScreensTest {
         val activity = Robolectric.buildActivity(WidgetConfigureActivity::class.java, intent).setup().get()
         views(activity.root()).filterIsInstance<RadioButton>().first { it.text == "Mastodon" }.performClick()
         assertEquals("s-mastodon", WidgetPrefs(context, id).searchSite)
-        assertEquals("the webspace still follows the app", null, WidgetPrefs(context, id).space)
-        views(activity.root()).filterIsInstance<RadioButton>().first { it.text == "Social" }.performClick()
+        assertEquals("the colours still follow the app", WidgetStyle.app, WidgetPrefs(context, id).style)
+        views(activity.root()).filterIsInstance<RadioButton>().first { it.text == context.getString(R.string.home_widget_style_dark) }.performClick()
         assertEquals("s-mastodon", WidgetPrefs(context, id).searchSite)
-        assertEquals("w-social", WidgetPrefs(context, id).space)
+        assertEquals(WidgetStyle.dark, WidgetPrefs(context, id).style)
     }
 
     @Test
@@ -204,15 +204,111 @@ class WidgetScreensTest {
     }
 
     @Test
-    fun theSearchWidgetIsAButtonABarOrABarOverSitesBySize() {
+    fun theSearchWidgetIsAButtonABarOrABarOverFoldersBySize() {
         // Android's widget sizing table: a portrait cell is about 57dp wide
         // and 102dp tall, two rows about 220dp; a landscape row about 51dp.
         assertEquals(SearchFace.button, SearchFace.of(widthDp = 57f, heightDp = 102f))
         assertEquals(SearchFace.button, SearchFace.of(widthDp = 57f, heightDp = 220f))
         assertEquals(SearchFace.bar, SearchFace.of(widthDp = 276f, heightDp = 102f))
         assertEquals(SearchFace.bar, SearchFace.of(widthDp = 276f, heightDp = 51f))
-        assertEquals(SearchFace.barAndSites, SearchFace.of(widthDp = 276f, heightDp = 220f))
+        assertEquals(SearchFace.barAndFolders, SearchFace.of(widthDp = 276f, heightDp = 220f))
         assertEquals("a size below every face is still drawn", SearchFace.button, SearchFace.of(widthDp = 0f, heightDp = 0f))
+    }
+
+    /** The search widget's two-row face, as a launcher inflates it into
+     * [widthDp] x [heightDp]. */
+    private fun foldersFace(id: Int, widthDp: Int, heightDp: Int): ViewGroup {
+        val prefs = WidgetPrefs(context, id)
+        val snapshot = HomeWidgetStore.read(context)
+        val remote = SearchWidget().face(
+            context, id, snapshot, prefs, WidgetLook.of(context, prefs.style, snapshot), SearchFace.barAndFolders,
+            folders = SearchFace.folders(widthDp.toFloat()),
+        )
+        val host = android.widget.FrameLayout(context)
+        val view = remote.apply(context, host)
+        val density = context.resources.displayMetrics.density
+        val w = (widthDp * density).toInt()
+        val h = (heightDp * density).toInt()
+        view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        view.layout(0, 0, w, h)
+        return view as ViewGroup
+    }
+
+    @Test
+    fun theSearchWidgetsFoldersAreTheWebspacesAndOpenTheirPanel() {
+        val id = place(WidgetKind.search, R.layout.widget_search_folders)
+        val face = foldersFace(id, widthDp = 276, heightDp = 220)
+        val folders = views(face).filter { it.contentDescription != null && it.visibility == View.VISIBLE }.map { it.contentDescription.toString() }
+        assertEquals("a folder per webspace, in the app's order", listOf("All", "Social"), folders)
+        val social = views(face).first { it.contentDescription == "Social" }
+        social.performClick()
+        val opened = shadowOf(context as android.app.Application).nextStartedActivity
+        assertEquals(WidgetFolderActivity::class.java.name, opened.component?.className)
+        assertEquals("w-social", opened.getStringExtra(WidgetIntents.EXTRA_SPACE))
+
+        val panel = Robolectric.buildActivity(WidgetFolderActivity::class.java, opened).setup().get()
+        val cells = views(panel.root()).filter { it.contentDescription != null && it.isClickable }
+        assertTrue("the panel opens on Social", cells.any { it.contentDescription == "Mastodon" })
+        views(panel.root()).filterIsInstance<TextView>().first { it.text.toString() == "All" && it.isClickable }.performClick()
+        assertEquals("a pick in a search widget's panel is not kept as its webspace", null, WidgetPrefs(context, id).space)
+    }
+
+    @Test
+    fun theFoldersRowFitsTheSmallestSizeItIsShownAt() {
+        val id = place(WidgetKind.search, R.layout.widget_search_folders)
+        val min = SearchFace.barAndFolders
+        val face = foldersFace(id, widthDp = min.minWidthDp.toInt(), heightDp = min.minHeightDp.toInt())
+        val labels = listOf(R.id.w_label0, R.id.w_label1).map { face.findViewById<TextView>(it) }
+        for (label in labels) {
+            var bottom = label.bottom
+            var p = label.parent
+            while (p is View && p !== face) { bottom += p.top; p = p.parent }
+            assertTrue("${label.text} ends inside the widget (${bottom} <= ${face.height})", bottom <= face.height)
+            assertTrue("${label.text} is drawn whole (${label.height} >= ${label.textSize})", label.height >= label.textSize)
+        }
+    }
+
+    @Test
+    fun aNarrowSearchWidgetShowsTheFoldersItHoldsWhole() {
+        assertEquals(2, SearchFace.folders(130f))
+        assertEquals(4, SearchFace.folders(240f))
+        assertEquals(SearchFace.MAX_FOLDERS, SearchFace.folders(400f))
+        val id = place(WidgetKind.search, R.layout.widget_search_folders)
+        val face = foldersFace(id, widthDp = 130, heightDp = 220)
+        assertEquals(View.GONE, face.findViewById<View>(R.id.w_cell2).visibility)
+        val icons = listOf(R.id.w_icon0, R.id.w_icon1).map { face.findViewById<View>(it) }
+        val density = context.resources.displayMetrics.density
+        assertTrue("each folder keeps its icon's size", icons.all { it.width >= (40 * density).toInt() })
+    }
+
+    private fun sized(id: Int, widthDp: Int) {
+        manager.updateAppWidgetOptions(id, android.os.Bundle().apply {
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, widthDp)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, widthDp)
+        })
+    }
+
+    @Test
+    fun theLibraryOffersRowsOnlyWhereTheGridWouldWrapItsFolders() {
+        assertTrue("one folder", LibraryWidget.rowsOffered(folders = 1, columns = 4))
+        assertFalse("two folders in one grid row", LibraryWidget.rowsOffered(folders = 2, columns = 4))
+        assertTrue("five folders over two grid rows", LibraryWidget.rowsOffered(folders = 5, columns = 4))
+
+        val id = place(WidgetKind.library, R.layout.widget_collection)
+        WidgetPrefs(context, id).layout = WidgetLayout.rows
+        val snapshot = HomeWidgetStore.read(context)
+        sized(id, widthDp = 300)
+        HomeWidgetProvider.refresh(context, id)
+        assertEquals("the fixture's two folders fit one grid row", WidgetLayout.grid, LibraryWidget.layoutOf(context, id, snapshot, WidgetPrefs(context, id)))
+        assertEquals(View.GONE, shadowOf(manager).getViewFor(id).findViewById<View>(R.id.w_layout).visibility)
+        sized(id, widthDp = 100)
+        HomeWidgetProvider.refresh(context, id)
+        assertEquals("one column wraps them", WidgetLayout.rows, LibraryWidget.layoutOf(context, id, snapshot, WidgetPrefs(context, id)))
+        assertEquals(View.VISIBLE, shadowOf(manager).getViewFor(id).findViewById<View>(R.id.w_layout).visibility)
+
+        WidgetPrefs(context, id).opened = "w-social"
+        sized(id, widthDp = 300)
+        assertEquals("inside a folder the pick stands", WidgetLayout.rows, LibraryWidget.layoutOf(context, id, snapshot, WidgetPrefs(context, id)))
     }
 
     @Test

@@ -29,6 +29,7 @@ class WidgetFolderActivity : Activity() {
     private var dark = false
     private var spaceId: String? = null
     private var widgetId = 0
+    private var keepsPick = true
     private lateinit var body: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,7 +40,9 @@ class WidgetFolderActivity : Activity() {
         val look = WidgetLook.of(this, prefs.style, snapshot)
         palette = look.now
         dark = look.nightNow
-        spaceId = snapshot.spaceOrAll(prefs.space)?.id
+        val named = intent.getStringExtra(WidgetIntents.EXTRA_SPACE)
+        keepsPick = named == null
+        spaceId = snapshot.spaceOrAll(named ?: prefs.space)?.id
         window.setBackgroundDrawable(ColorDrawable(0x00000000))
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         // A window's dim defaults to 1.0, black: only a theme that dims sets less.
@@ -106,10 +109,11 @@ class WidgetFolderActivity : Activity() {
                     }
                     setPadding(dp(12), dp(5), dp(12), dp(5))
                     setOnClickListener {
-                        // The tile shows the webspace picked here from now on.
                         spaceId = s.id
-                        WidgetPrefs(this@WidgetFolderActivity, widgetId).space = s.id
-                        HomeWidgetProvider.refresh(this@WidgetFolderActivity, widgetId)
+                        if (keepsPick) {
+                            WidgetPrefs(this@WidgetFolderActivity, widgetId).space = s.id
+                            HomeWidgetProvider.refresh(this@WidgetFolderActivity, widgetId)
+                        }
                         draw()
                     }
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6) })
