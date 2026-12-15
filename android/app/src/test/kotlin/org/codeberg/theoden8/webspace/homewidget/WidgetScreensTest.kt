@@ -1,0 +1,181 @@
+package org.codeberg.theoden8.webspace.homewidget
+
+import android.app.Activity
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
+import android.widget.RadioButton
+import android.widget.TextView
+import androidx.test.core.app.ApplicationProvider
+import java.io.File
+import org.codeberg.theoden8.webspace.R
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/**
+ * The widget screens and providers run in Android's own framework code, on
+ * the snapshot the Dart engine builds (HSW-008's fixture): each screen opens,
+ * a pick is saved where the widget reads it, and a tap sends the link its
+ * row names. What only a launcher decides (the cells a widget takes, how it
+ * looks beside the icons) is the emulator tier's.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class WidgetScreensTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val manager = AppWidgetManager.getInstance(context)
+
+    @Before
+    fun writeSnapshot() {
+        HomeWidgetStore.write(context, File("../../test/fixtures/home_widget_snapshot.json").readText(), emptyMap())
+    }
+
+    /** A widget of [kind] placed on the home screen, as a launcher binds one. */
+    private fun place(kind: WidgetKind, layout: Int): Int {
+        val info = AppWidgetProviderInfo().apply { provider = ComponentName(context, kind.provider()) }
+        shadowOf(manager).addInstalledProvider(info)
+        val id = shadowOf(manager).createWidget(kind.provider(), layout)
+        shadowOf(manager).bindAppWidgetId(id, info.provider)
+        return id
+    }
+
+    private fun widgetIntent(cls: Class<out Activity>, id: Int) =
+        Intent(context, cls).putExtra(WidgetIntents.EXTRA_ID, id)
+
+    private fun views(root: View): List<View> =
+        if (root is ViewGroup) listOf(root) + (0 until root.childCount).flatMap { views(root.getChildAt(it)) } else listOf(root)
+
+    private fun Activity.root(): View = window.decorView
+
+    private fun Activity.textView(text: String): TextView =
+        views(root()).filterIsInstance<TextView>().first { it.text.toString() == text }
+
+    private fun Activity.started(): Intent = shadowOf(this).nextStartedActivity
+
+    private fun searchFor(q: String): Activity {
+        val activity = Robolectric.buildActivity(WidgetSearchActivity::class.java, widgetIntent(WidgetSearchActivity::class.java, 0)).setup().get()
+        val field = views(activity.root()).filterIsInstance<EditText>().single()
+        field.setText(q)
+        field.onEditorAction(EditorInfo.IME_ACTION_GO)
+        return activity
+    }
+
+    @Test
+    fun theSearchScreenOpensWithTheKeyboardsField() {
+        val activity = Robolectric.buildActivity(WidgetSearchActivity::class.java, widgetIntent(WidgetSearchActivity::class.java, 0)).setup().get()
+        assertFalse(activity.isFinishing)
+        assertTrue("the field has focus", views(activity.root()).filterIsInstance<EditText>().single().hasFocus())
+        activity.textView(context.getString(R.string.home_widget_your_sites))
+    }
+
+    @Test
+    fun enterOpensTheFirstMatchingSite() {
+        val activity = searchFor("duck")
+        assertEquals("webspace://site?id=s-ddg", activity.started().dataString)
+        assertTrue(activity.isFinishing)
+    }
+
+    @Test
+    fun enterHandsWhatNoSiteMatchesToTheAppToOpenOrSearch() {
+        val activity = searchFor("example.org/x")
+        assertEquals("webspace://search?q=example.org%2Fx", activity.started().dataString)
+    }
+
+    @Test
+    fun theEnterKeyOfAHardwareKeyboardDoesTheSame() {
+        val activity = Robolectric.buildActivity(WidgetSearchActivity::class.java, widgetIntent(WidgetSearchActivity::class.java, 0)).setup().get()
+        val field = views(activity.root()).filterIsInstance<EditText>().single()
+        field.setText("mast")
+        field.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+        assertEquals("webspace://site?id=s-mastodon", activity.started().dataString)
+    }
+
+    @Test
+    fun aWebspacePickedOnTheConfigureScreenIsTheOneTheTileShows() {
+        val id = place(WidgetKind.folderTile, R.layout.widget_folder_tile)
+        val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
+            .setClass(context, WidgetConfigureActivity::class.java)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+        val activity = Robolectric.buildActivity(WidgetConfigureActivity::class.java, intent).setup().get()
+        assertFalse("its own widget is not refused", activity.isFinishing)
+
+        views(activity.root()).filterIsInstance<RadioButton>().first { it.text == "Social" }.performClick()
+        assertEquals("w-social", WidgetPrefs(context, id).space)
+
+        activity.textView(context.getString(R.string.home_widget_config_done)).performClick()
+        assertEquals(Activity.RESULT_OK, shadowOf(activity).resultCode)
+        assertEquals(id, shadowOf(activity).resultIntent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1))
+        val label = shadowOf(manager).getViewFor(id).findViewById<TextView>(R.id.w_label)
+        assertEquals("Social", label.text.toString())
+    }
+
+    @Test
+    fun aPickOnOneQuestionLeavesTheOthersAlone() {
+        val id = place(WidgetKind.searchSites, R.layout.widget_search_sites)
+        val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
+            .setClass(context, WidgetConfigureActivity::class.java)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+        val activity = Robolectric.buildActivity(WidgetConfigureActivity::class.java, intent).setup().get()
+        views(activity.root()).filterIsInstance<RadioButton>().first { it.text == "Mastodon" }.performClick()
+        assertEquals("s-mastodon", WidgetPrefs(context, id).searchSite)
+        assertEquals("the webspace still follows the app", null, WidgetPrefs(context, id).space)
+        views(activity.root()).filterIsInstance<RadioButton>().first { it.text == "Social" }.performClick()
+        assertEquals("s-mastodon", WidgetPrefs(context, id).searchSite)
+        assertEquals("w-social", WidgetPrefs(context, id).space)
+    }
+
+    @Test
+    fun aWidgetIdThatIsNotOursIsRefused() {
+        val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
+            .setClass(context, WidgetConfigureActivity::class.java)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 4242)
+        val activity = Robolectric.buildActivity(WidgetConfigureActivity::class.java, intent).setup().get()
+        assertTrue(activity.isFinishing)
+        assertEquals(Activity.RESULT_CANCELED, shadowOf(activity).resultCode)
+    }
+
+    @Test
+    fun theFolderPanelOpensItsWebspaceAndATapOpensTheSite() {
+        val id = place(WidgetKind.folderTile, R.layout.widget_folder_tile)
+        WidgetPrefs(context, id).space = "w-social"
+        val activity = Robolectric.buildActivity(WidgetFolderActivity::class.java, widgetIntent(WidgetFolderActivity::class.java, id)).setup().get()
+        val cells = views(activity.root()).filter { it.contentDescription != null && it.isClickable }
+        assertTrue("Social holds Mastodon", cells.any { it.contentDescription == "Mastodon" })
+        assertFalse("and not DuckDuckGo", cells.any { it.contentDescription == "DuckDuckGo" })
+        cells.first { it.contentDescription == "Mastodon" }.performClick()
+        assertEquals("webspace://site?id=s-mastodon", activity.started().dataString)
+    }
+
+    @Test
+    fun everyKindDrawsOnTheSnapshot() {
+        val layouts = mapOf(
+            WidgetKind.searchBar to R.layout.widget_search_bar,
+            WidgetKind.searchSites to R.layout.widget_search_sites,
+            WidgetKind.searchIcon to R.layout.widget_search_icon,
+            WidgetKind.library to R.layout.widget_collection,
+            WidgetKind.webspace to R.layout.widget_collection,
+            WidgetKind.folderTile to R.layout.widget_folder_tile,
+        )
+        for (kind in WidgetKind.entries) {
+            val id = place(kind, layouts.getValue(kind))
+            HomeWidgetProvider.refresh(context, id)
+            assertNotNull("$kind drew", shadowOf(manager).getViewFor(id))
+        }
+    }
+}

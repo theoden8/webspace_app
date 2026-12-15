@@ -44,16 +44,13 @@ android {
     }
 
     testOptions {
-        // Make Android-framework references in our plugins (Log, etc.)
-        // return their default Java values instead of throwing
-        // RuntimeException at unit-test time, so we can JVM-test the
-        // pure-Kotlin glue (mapResourceType, AdblockEngineNative
-        // soft-fallback) without dragging in Robolectric. Anything
-        // touching real Android UI lives in instrumentation tests
-        // proper, not here.
+        // Plain JVM tests read the framework's stubs, which return their
+        // default Java values instead of throwing. A test that needs the
+        // framework itself (an activity, a view, a widget) runs under
+        // Robolectric, which takes the app's resources.
         unitTests {
             returnDefaultValues = true
-            includeAndroidResources = false
+            includeAndroidResources = true
         }
     }
 
@@ -303,14 +300,14 @@ dependencies {
     // mirroring iOS BGAppRefreshTask without a foreground service.
     implementation "androidx.work:work-runtime-ktx:2.9.1"
 
-    // JVM unit tests for the Kotlin plugins. Run with:
-    //   ./gradlew :app:testFdroidDebugUnitTest
-    // Catches Kotlin compile errors and pure-Kotlin logic bugs in
-    // CI's "Build Android" job before the much-slower flutter build
-    // step would. We deliberately do NOT pull Robolectric — the
-    // returnDefaultValues=true testOption above stubs the Android
-    // framework SDK calls so any pure-Kotlin code path is testable.
+    // JVM unit tests for the Kotlin plugins, run in CI's "Build Android"
+    // job: ./gradlew :app:testFdroidReleaseUnitTest
     testImplementation "junit:junit:4.13.2"
+    // Android's framework on the JVM, for the home screen widgets' screens
+    // and providers (WidgetScreensTest). What only a launcher or the
+    // WebView decides stays in the emulator tier.
+    testImplementation "org.robolectric:robolectric:4.18.1"
+    testImplementation "androidx.test:core:1.6.1"
     // The real org.json: android.jar's stubs return defaults, and the
     // home widget snapshot test (HSW-008) parses JSON.
     testImplementation "org.json:json:20240303"

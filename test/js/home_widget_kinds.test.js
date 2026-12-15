@@ -127,3 +127,18 @@ test('a configure choice is saved by the button it was made for', () => {
   assert.doesNotMatch(src, /\bva[lr] id\b/, 'no field named id for an apply block to shadow');
   assert.match(src, /setOnClickListener \{ save\(option\.first\) \}/);
 });
+
+// Robolectric runs each widget screen in Android's own framework code: a
+// screen no test opens is one only a phone finds broken. Rung 5: nothing
+// ties an Activity to a test that launches it.
+test('every widget screen is opened by a Robolectric test', () => {
+  const { readdirSync } = require('node:fs');
+  const path = require('node:path');
+  const dir = 'android/app/src/main/kotlin/org/codeberg/theoden8/webspace/homewidget';
+  const screens = readdirSync(path.join(__dirname, '..', '..', dir))
+    .flatMap((f) => [...read(`${dir}/${f}`).matchAll(/^class (\w+) : Activity\(\)/gm)].map((m) => m[1]));
+  assert.ok(screens.length >= 3, 'search, configure, folder');
+  const tests = read('android/app/src/test/kotlin/org/codeberg/theoden8/webspace/homewidget/WidgetScreensTest.kt');
+  assert.match(tests, /@RunWith\(RobolectricTestRunner::class\)/);
+  for (const s of screens) assert.match(tests, new RegExp(`buildActivity\\(${s}::class\\.java`), `${s} is opened`);
+});
