@@ -53,9 +53,13 @@ class WidgetPrefs(context: Context, private val id: Int) {
         get() = prefs.getString("$id.opened", null)
         set(v) = prefs.edit().putString("$id.opened", v).apply()
 
+    var from: String?
+        get() = prefs.getString("$id.from", null)
+        set(v) = prefs.edit().putString("$id.from", v).apply()
+
     fun forget() {
         val e = prefs.edit()
-        for (k in listOf("style", "search", "space", "layout", "opened")) e.remove("$id.$k")
+        for (k in listOf("style", "search", "space", "layout", "opened", "from")) e.remove("$id.$k")
         e.apply()
     }
 }

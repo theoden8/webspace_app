@@ -37,7 +37,7 @@ abstract class HomeWidgetProvider : AppWidgetProvider() {
         val prefs = WidgetPrefs(context, id)
         val look = WidgetLook.of(context, prefs.style, snapshot)
         manager.notifyAppWidgetViewDataChanged(id, R.id.w_grid)
-        manager.notifyAppWidgetViewDataChanged(id, R.id.w_sites)
+        for (o in SearchWidget.Origin.entries) manager.notifyAppWidgetViewDataChanged(id, o.sites)
         manager.updateAppWidget(id, render(context, id, snapshot, prefs, look))
     }
 
@@ -119,7 +119,13 @@ class SearchWidget : HomeWidgetProvider() {
         if (intent.action in listOf(ACTION_OPEN, ACTION_BACK, ACTION_LAYOUT) && !isPlaced(context, id)) return
         val prefs = WidgetPrefs(context, id)
         when (intent.action) {
-            ACTION_OPEN -> prefs.opened = intent.getStringExtra(WidgetIntents.EXTRA_SPACE)
+            ACTION_OPEN -> {
+                val snapshot = HomeWidgetStore.read(context)
+                val space = intent.getStringExtra(WidgetIntents.EXTRA_SPACE)
+                val columns = placement(context, id, HomeWidgetListService.Shows.folders, snapshot.spaces.size, prefs.layout).columns
+                prefs.from = Origin.of(index = snapshot.spaces.indexOfFirst { it.id == space }, columns = columns).name
+                prefs.opened = space
+            }
             ACTION_BACK -> prefs.opened = null
             ACTION_LAYOUT -> prefs.layout = prefs.layout.next
             else -> return super.onReceive(context, intent)
@@ -164,8 +170,6 @@ class SearchWidget : HomeWidgetProvider() {
             look.tint(v, R.id.w_field_bg) { it.field }
             look.text(v, R.id.w_hint) { it.subtext }
             look.tint(v, R.id.w_search) { it.subtext }
-            look.tint(v, R.id.w_back) { it.subtext }
-            look.text(v, R.id.w_title) { it.text }
             val search = snapshot.searchOf(prefs.searchSite)?.let { snapshot.site(it.siteId) }
             if (search != null) {
                 v.setTextViewText(R.id.w_hint, context.getString(R.string.home_widget_search_in, search.name))
@@ -185,15 +189,22 @@ class SearchWidget : HomeWidgetProvider() {
             }
             v.setPendingIntentTemplate(R.id.w_grid, folderTemplate)
             val opened = if (inPlace) openedIn(snapshot, prefs) else null
+            val origin = Origin.entries.firstOrNull { it.name == prefs.from } ?: Origin.middle
+            for (o in Origin.entries) v.setViewVisibility(o.flipper, if (o == origin && inPlace) View.VISIBLE else View.GONE)
+            look.tint(v, origin.card) { it.surface }
+            look.tint(v, origin.back) { it.subtext }
+            look.text(v, origin.title) { it.text }
             if (opened != null) {
-                v.setTextViewText(R.id.w_title, opened.name)
-                v.setOnClickPendingIntent(R.id.w_head, WidgetIntents.broadcast(context, code(id, 4), back(context, id)))
+                val close = WidgetIntents.broadcast(context, code(id, 4), back(context, id))
+                v.setTextViewText(origin.title, opened.name)
+                v.setOnClickPendingIntent(origin.head, close)
+                v.setOnClickPendingIntent(origin.scrim, close)
                 val sites = placement(context, id, HomeWidgetListService.Shows.sites, snapshot.sitesOf(opened).size, prefs.layout)
-                v.setInt(R.id.w_sites, "setNumColumns", sites.columns)
-                v.setRemoteAdapter(R.id.w_sites, HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.sites))
-                v.setPendingIntentTemplate(R.id.w_sites, WidgetIntents.activity(context, code(id, 5), WidgetIntents.linkTemplate(context), mutable = true))
+                v.setInt(origin.sites, "setNumColumns", sites.columns)
+                v.setRemoteAdapter(origin.sites, HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.sites))
+                v.setPendingIntentTemplate(origin.sites, WidgetIntents.activity(context, code(id, 5), WidgetIntents.linkTemplate(context), mutable = true))
             }
-            v.setDisplayedChild(R.id.w_pages, if (opened == null) 0 else 1)
+            v.setDisplayedChild(origin.flipper, if (opened == null) 0 else 1)
         }
 
     /** What a tap on a folder of a tall widget sends, before the folder
@@ -211,13 +222,24 @@ class SearchWidget : HomeWidgetProvider() {
         Intent(context, SearchWidget::class.java).setAction(ACTION_BACK)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
 
+    enum class Origin(val flipper: Int, val scrim: Int, val card: Int, val head: Int, val back: Int, val title: Int, val sites: Int) {
+        start(R.id.w_open_start, R.id.w_scrim_start, R.id.w_card_start, R.id.w_head_start, R.id.w_back_start, R.id.w_title_start, R.id.w_sites_start),
+        middle(R.id.w_open_middle, R.id.w_scrim_middle, R.id.w_card_middle, R.id.w_head_middle, R.id.w_back_middle, R.id.w_title_middle, R.id.w_sites_middle),
+        end(R.id.w_open_end, R.id.w_scrim_end, R.id.w_card_end, R.id.w_head_end, R.id.w_back_end, R.id.w_title_end, R.id.w_sites_end);
+
+        companion object {
+            fun of(index: Int, columns: Int): Origin =
+                if (index < 0 || columns < 2) middle else entries[(index % columns) * entries.size / columns]
+        }
+    }
+
     companion object {
         const val ACTION_OPEN = "org.codeberg.theoden8.webspace.homewidget.OPEN"
         const val ACTION_BACK = "org.codeberg.theoden8.webspace.homewidget.BACK"
         const val ACTION_LAYOUT = "org.codeberg.theoden8.webspace.homewidget.LAYOUT"
 
         private const val ABOVE_FOLDERS_DP = 8 + 40 + 6 + 8
-        private const val HEAD_DP = 34
+        private const val HEAD_DP = 34 + 8 + 16
 
         fun placement(context: Context, id: Int, shows: HomeWidgetListService.Shows, count: Int, layout: WidgetLayout): WidgetPlacement {
             val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)

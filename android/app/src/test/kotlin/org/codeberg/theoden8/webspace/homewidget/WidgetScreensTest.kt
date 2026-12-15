@@ -236,7 +236,8 @@ class WidgetScreensTest {
         val prefs = WidgetPrefs(context, id)
         val face = SearchWidget().face(context, id, snapshot, prefs, WidgetLook.of(context, prefs.style, snapshot), SearchFace.barAndFoldersInPlace)
             .apply(context, android.widget.FrameLayout(context))
-        return face.findViewById<android.widget.ViewFlipper>(R.id.w_pages).displayedChild
+        return SearchWidget.Origin.entries.map { face.findViewById<android.widget.ViewFlipper>(it.flipper) }
+            .single { it.visibility == View.VISIBLE }.displayedChild
     }
 
     private fun HomeWidgetListService.Factory.names(): List<String> = (0 until count).map {
@@ -311,6 +312,15 @@ class WidgetScreensTest {
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
         )
         assertTrue("one row of folders shows whole (${item.height} <= ${grid.height})", item.height <= grid.height)
+    }
+
+    @Test
+    fun anOpenFolderGrowsFromItsOwnColumn() {
+        val of = SearchWidget.Origin::of
+        assertEquals(listOf(SearchWidget.Origin.start, SearchWidget.Origin.middle, SearchWidget.Origin.end), (0..2).map { of(it, 3) })
+        assertEquals(SearchWidget.Origin.end, of(5, 6))
+        assertEquals("one column grows from the middle", SearchWidget.Origin.middle, of(0, 1))
+        assertEquals("a folder no longer listed grows from the middle", SearchWidget.Origin.middle, of(-1, 4))
     }
 
     @Test

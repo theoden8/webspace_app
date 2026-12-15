@@ -158,7 +158,7 @@ class WidgetScheduleTest {
             assertTrue("Inv_Settled, form, after: $where", (0 until folders.count).all { folders.getViewAt(it)!!.layoutId == layoutOf(place.form) })
             if (face == Face.inPlace) {
                 val opened = SearchWidget.openedIn(snapshot, prefs)
-                assertEquals("Inv_Settled, page, after: $where", if (opened == null) 0 else 1, shown.findViewById<ViewFlipper>(R.id.w_pages).displayedChild)
+                assertEquals("Inv_Settled, page, after: $where", if (opened == null) 0 else 1, openPage(shown))
                 assertEquals("Inv_Settled, sites, after: $where", snapshot.sitesOf(opened).takeIf { opened != null }.orEmpty().map { it.name },
                     names(filled(HomeWidgetListService.Shows.sites)))
             }
@@ -205,6 +205,10 @@ class WidgetScheduleTest {
             .apply { isAccessible = true }
         return (pick.invoke(views, context, size) as RemoteViews).apply(context, FrameLayout(context))
     }
+
+    private fun openPage(face: View): Int = SearchWidget.Origin.entries
+        .map { face.findViewById<ViewFlipper>(it.flipper) }
+        .single { it.visibility == View.VISIBLE }.displayedChild
 
     private fun requestedColumns(grid: GridView): Int =
         GridView::class.java.getDeclaredField("mRequestedNumColumns").apply { isAccessible = true }.getInt(grid)
