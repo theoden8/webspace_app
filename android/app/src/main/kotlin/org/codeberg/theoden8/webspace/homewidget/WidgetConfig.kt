@@ -11,19 +11,13 @@ import org.codeberg.theoden8.webspace.MainActivity
  * kind's configure screen asks is a property of the kind, so a new kind does
  * not compile until it answers each. */
 enum class WidgetKind(val asksSearch: Boolean, val asksSpace: Boolean, val asksLayout: Boolean) {
-    searchBar(asksSearch = true, asksSpace = false, asksLayout = false),
-    searchSites(asksSearch = true, asksSpace = true, asksLayout = false),
-    searchIcon(asksSearch = true, asksSpace = false, asksLayout = false),
+    search(asksSearch = true, asksSpace = true, asksLayout = false),
     library(asksSearch = false, asksSpace = false, asksLayout = true),
-    webspace(asksSearch = false, asksSpace = true, asksLayout = true),
     folderTile(asksSearch = false, asksSpace = true, asksLayout = false);
 
     fun provider(): Class<out HomeWidgetProvider> = when (this) {
-        searchBar -> SearchBarWidget::class.java
-        searchSites -> SearchSitesWidget::class.java
-        searchIcon -> SearchIconWidget::class.java
+        search -> SearchWidget::class.java
         library -> LibraryWidget::class.java
-        webspace -> WebspaceWidget::class.java
         folderTile -> FolderTileWidget::class.java
     }
 

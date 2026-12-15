@@ -129,7 +129,7 @@ class WidgetScreensTest {
 
     @Test
     fun aPickOnOneQuestionLeavesTheOthersAlone() {
-        val id = place(WidgetKind.searchSites, R.layout.widget_search_sites)
+        val id = place(WidgetKind.search, R.layout.widget_search_bar)
         val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
             .setClass(context, WidgetConfigureActivity::class.java)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
@@ -204,13 +204,22 @@ class WidgetScreensTest {
     }
 
     @Test
+    fun theSearchWidgetIsAButtonABarOrABarOverSitesBySize() {
+        // Android's widget sizing table: a portrait cell is about 57dp wide
+        // and 102dp tall, two rows about 220dp; a landscape row about 51dp.
+        assertEquals(SearchFace.button, SearchFace.of(widthDp = 57f, heightDp = 102f))
+        assertEquals(SearchFace.button, SearchFace.of(widthDp = 57f, heightDp = 220f))
+        assertEquals(SearchFace.bar, SearchFace.of(widthDp = 276f, heightDp = 102f))
+        assertEquals(SearchFace.bar, SearchFace.of(widthDp = 276f, heightDp = 51f))
+        assertEquals(SearchFace.barAndSites, SearchFace.of(widthDp = 276f, heightDp = 220f))
+        assertEquals("a size below every face is still drawn", SearchFace.button, SearchFace.of(widthDp = 0f, heightDp = 0f))
+    }
+
+    @Test
     fun everyKindDrawsOnTheSnapshot() {
         val layouts = mapOf(
-            WidgetKind.searchBar to R.layout.widget_search_bar,
-            WidgetKind.searchSites to R.layout.widget_search_sites,
-            WidgetKind.searchIcon to R.layout.widget_search_icon,
+            WidgetKind.search to R.layout.widget_search_bar,
             WidgetKind.library to R.layout.widget_collection,
-            WidgetKind.webspace to R.layout.widget_collection,
             WidgetKind.folderTile to R.layout.widget_folder_tile,
         )
         for (kind in WidgetKind.entries) {

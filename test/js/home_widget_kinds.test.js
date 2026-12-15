@@ -17,10 +17,10 @@ function providers() {
   return [...body.matchAll(/(\w+) -> (\w+)::class\.java/g)].map((m) => ({ kind: m[1], cls: m[2] }));
 }
 
-test('HSW-002: WidgetKind names six providers', () => {
+test('HSW-002: WidgetKind names three providers', () => {
   const found = providers();
-  assert.equal(found.length, 6, 'one provider per kind');
-  assert.equal(new Set(found.map((p) => p.cls)).size, 6, 'each kind its own provider');
+  assert.equal(found.length, 3, 'search, library and folder tile');
+  assert.equal(new Set(found.map((p) => p.cls)).size, 3, 'each kind its own provider');
 });
 
 test('HSW-002: each provider is a receiver with its descriptor', () => {
@@ -99,19 +99,24 @@ test('every activity asks for its insets controller once its window has content'
   assert.deepEqual(late, [], 'getInsetsController before setContentView');
 });
 
-// A launcher cell is taller than wide, since it holds an icon's label too, so
-// a 1x1 widget that fills it with its background shows as a tall bar. Rung 5:
-// RemoteViews has no aspect ratio a layout could hold.
-test('a 1x1 widget is an icon-sized plate with a label, as the icons beside it', () => {
+// What a widget shows in one cell sits among app icons: an icon-sized plate
+// with a label under it, not a background stretched over the cell. The 1x1
+// widgets and the search widget's button face (SearchFace.button) are those.
+// Rung 5: RemoteViews has no aspect ratio a layout could hold.
+test('a one-cell face is an icon-sized plate with a label, as the icons beside it', () => {
   const { readdirSync } = require('node:fs');
   const path = require('node:path');
   const res = 'android/app/src/main/res';
   const dir = path.join(__dirname, '..', '..', res, 'xml');
   const ones = readdirSync(dir).filter((f) => f.startsWith('home_widget_')).map((f) => read(`${res}/xml/${f}`))
-    .filter((d) => /targetCellWidth="1"/.test(d) && /targetCellHeight="1"/.test(d));
-  assert.ok(ones.length >= 2, 'the search button and the folder tile');
-  for (const d of ones) {
-    const name = d.match(/initialLayout="@layout\/(\w+)"/)[1];
+    .filter((d) => /targetCellWidth="1"/.test(d) && /targetCellHeight="1"/.test(d))
+    .map((d) => d.match(/initialLayout="@layout\/(\w+)"/)[1]);
+  const providers = read('android/app/src/main/kotlin/org/codeberg/theoden8/webspace/homewidget/HomeWidgetProviders.kt');
+  const fn = providers.match(/SearchFace\.button -> (\w+)\(/)[1];
+  const button = providers.match(new RegExp(`private fun ${fn}\\([^)]*\\) =\\s+RemoteViews\\(context\\.packageName, R\\.layout\\.(\\w+)\\)`))[1];
+  const names = [...ones, button];
+  assert.deepEqual(names, ['widget_folder_tile', 'widget_search_icon']);
+  for (const name of names) {
     const layout = read(`${res}/layout/${name}.xml`);
     assert.match(layout, /android:layout_width="58dp"\s+android:layout_height="58dp"/, `${name}: an icon-sized plate`);
     assert.match(layout, /<TextView/, `${name}: a label under it`);

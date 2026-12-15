@@ -6,6 +6,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import org.codeberg.theoden8.webspace.R
@@ -82,11 +85,63 @@ abstract class HomeWidgetProvider : AppWidgetProvider() {
     }
 }
 
-/** The search pill (4x1): the app's mark, the site a search runs in, paste. */
-class SearchBarWidget : HomeWidgetProvider() {
-    override val kind = WidgetKind.searchBar
+/** What a search widget shows at a size: the button in one cell, the bar
+ * across a row, the bar over a row of sites from two portrait rows up. */
+enum class SearchFace(val minWidthDp: Float, val minHeightDp: Float) {
+    button(1f, 1f),
+    bar(110f, 1f),
+    barAndSites(110f, 130f);
 
-    override fun render(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook) =
+    companion object {
+        /** The largest face that fits [widthDp] x [heightDp], as a launcher
+         * picks from a size map (Android 12 and later). */
+        fun of(widthDp: Float, heightDp: Float): SearchFace =
+            entries.lastOrNull { widthDp >= it.minWidthDp && heightDp >= it.minHeightDp } ?: button
+    }
+}
+
+/**
+ * The search widget (HSW-002): one widget the user resizes between a button
+ * (1x1), a bar (a row) and a bar over a row of sites (two rows), each a
+ * [SearchFace]. Android 12 and later pick the face from a size map as the
+ * widget is resized; earlier, the size the launcher reports picks it.
+ */
+class SearchWidget : HomeWidgetProvider() {
+    override val kind = WidgetKind.search
+
+    private val cells = intArrayOf(R.id.w_cell0, R.id.w_cell1, R.id.w_cell2, R.id.w_cell3, R.id.w_cell4)
+    private val icons = intArrayOf(R.id.w_icon0, R.id.w_icon1, R.id.w_icon2, R.id.w_icon3, R.id.w_icon4)
+    private val labels = intArrayOf(R.id.w_label0, R.id.w_label1, R.id.w_label2, R.id.w_label3, R.id.w_label4)
+
+    override fun render(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook): RemoteViews {
+        fun face(f: SearchFace) = when (f) {
+            SearchFace.button -> button(context, id, look)
+            SearchFace.bar -> bar(context, id, snapshot, prefs, look)
+            SearchFace.barAndSites -> barAndSites(context, id, snapshot, prefs, look)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return RemoteViews(SearchFace.entries.associate { SizeF(it.minWidthDp, it.minHeightDp) to face(it) })
+        }
+        val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
+        // Portrait's width and height, as the launcher reports them.
+        return face(SearchFace.of(
+            widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).toFloat(),
+            heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).toFloat(),
+        ))
+    }
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) draw(context, manager, id, HomeWidgetStore.read(context))
+    }
+
+    private fun button(context: Context, id: Int, look: WidgetLook) =
+        RemoteViews(context.packageName, R.layout.widget_search_icon).also { v ->
+            look.tint(v, R.id.w_badge_bg) { it.accent }
+            look.tint(v, R.id.w_badge) { it.onAccent }
+            v.setOnClickPendingIntent(R.id.w_root, WidgetIntents.activity(context, code(id, 0), WidgetIntents.searchScreen(context, id)))
+        }
+
+    private fun bar(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook) =
         RemoteViews(context.packageName, R.layout.widget_search_bar).also { v ->
             look.tint(v, R.id.w_bg) { it.surface }
             look.text(v, R.id.w_hint) { it.subtext }
@@ -105,29 +160,8 @@ class SearchBarWidget : HomeWidgetProvider() {
             v.setOnClickPendingIntent(R.id.w_root, WidgetIntents.activity(context, code(id, 0), WidgetIntents.searchScreen(context, id)))
             v.setOnClickPendingIntent(R.id.w_paste, WidgetIntents.activity(context, code(id, 1), WidgetIntents.searchScreen(context, id, paste = true)))
         }
-}
 
-/** A 1x1 search button: the app's icon with a search badge, labelled. */
-class SearchIconWidget : HomeWidgetProvider() {
-    override val kind = WidgetKind.searchIcon
-
-    override fun render(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook) =
-        RemoteViews(context.packageName, R.layout.widget_search_icon).also { v ->
-            look.tint(v, R.id.w_badge_bg) { it.accent }
-            look.tint(v, R.id.w_badge) { it.onAccent }
-            v.setOnClickPendingIntent(R.id.w_root, WidgetIntents.activity(context, code(id, 0), WidgetIntents.searchScreen(context, id)))
-        }
-}
-
-/** The search pill over a row of a webspace's first five sites (4x2). */
-class SearchSitesWidget : HomeWidgetProvider() {
-    override val kind = WidgetKind.searchSites
-
-    private val cells = intArrayOf(R.id.w_cell0, R.id.w_cell1, R.id.w_cell2, R.id.w_cell3, R.id.w_cell4)
-    private val icons = intArrayOf(R.id.w_icon0, R.id.w_icon1, R.id.w_icon2, R.id.w_icon3, R.id.w_icon4)
-    private val labels = intArrayOf(R.id.w_label0, R.id.w_label1, R.id.w_label2, R.id.w_label3, R.id.w_label4)
-
-    override fun render(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook) =
+    private fun barAndSites(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook) =
         RemoteViews(context.packageName, R.layout.widget_search_sites).also { v ->
             look.tint(v, R.id.w_bg) { it.surface }
             look.tint(v, R.id.w_field_bg) { it.field }
@@ -174,14 +208,13 @@ class FolderTileWidget : HomeWidgetProvider() {
 
 /**
  * The library (4x3): every webspace as the library shows them, and one
- * opened in place, its sites as a grid or as rows. [WebspaceWidget] is the
- * same face bound to one webspace.
+ * opened in place, its sites as a grid or as rows.
  */
-open class LibraryWidget : HomeWidgetProvider() {
+class LibraryWidget : HomeWidgetProvider() {
     override val kind = WidgetKind.library
 
     /** The webspace whose sites show, or null for the list of webspaces. */
-    open fun shown(snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs): WidgetSpace? =
+    private fun shown(snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs): WidgetSpace? =
         prefs.opened?.let { snapshot.space(it) }
 
     override fun act(context: Context, id: Int, intent: Intent): Boolean {
@@ -218,7 +251,6 @@ open class LibraryWidget : HomeWidgetProvider() {
             v.setViewVisibility(hiddenView, View.GONE)
             val adapter = Intent(context, HomeWidgetListService::class.java)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-                .putExtra(HomeWidgetListService.EXTRA_KIND, kind.name)
             adapter.data = Uri.parse(adapter.toUri(Intent.URI_INTENT_SCHEME))
             @Suppress("DEPRECATION")
             v.setRemoteAdapter(shownView, adapter)
@@ -236,7 +268,7 @@ open class LibraryWidget : HomeWidgetProvider() {
      * which one. */
     fun openTemplate(context: Context, id: Int): Intent = self(context, id, ACTION_OPEN)
 
-    protected open fun heading(context: Context, v: RemoteViews, space: WidgetSpace?, snapshot: HomeWidgetSnapshot) {
+    private fun heading(context: Context, v: RemoteViews, space: WidgetSpace?, snapshot: HomeWidgetSnapshot) {
         if (space == null) {
             v.setViewVisibility(R.id.w_back, View.GONE)
             v.setViewVisibility(R.id.w_logo, View.VISIBLE)
@@ -256,24 +288,5 @@ open class LibraryWidget : HomeWidgetProvider() {
         const val ACTION_OPEN = "org.codeberg.theoden8.webspace.homewidget.OPEN"
         const val ACTION_BACK = "org.codeberg.theoden8.webspace.homewidget.BACK"
         const val ACTION_LAYOUT = "org.codeberg.theoden8.webspace.homewidget.LAYOUT"
-    }
-}
-
-/** One webspace's sites (2x2 and up), like a folder on the home screen. */
-class WebspaceWidget : LibraryWidget() {
-    override val kind = WidgetKind.webspace
-
-    override fun shown(snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs): WidgetSpace? =
-        snapshot.spaceOrAll(prefs.space)
-
-    override fun act(context: Context, id: Int, intent: Intent): Boolean =
-        intent.action == ACTION_LAYOUT && super.act(context, id, intent)
-
-    override fun heading(context: Context, v: RemoteViews, space: WidgetSpace?, snapshot: HomeWidgetSnapshot) {
-        v.setViewVisibility(R.id.w_back, View.GONE)
-        v.setViewVisibility(R.id.w_logo, View.GONE)
-        v.setViewVisibility(R.id.w_search, View.GONE)
-        v.setViewVisibility(R.id.w_subtitle, View.GONE)
-        v.setTextViewText(R.id.w_title, space?.name ?: context.getString(R.string.app_name))
     }
 }

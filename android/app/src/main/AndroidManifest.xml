@@ -106,37 +106,15 @@
              snapshot the app writes; a tap opens MainActivity as a pinned
              shortcut does, or one of the light screens below. -->
         <receiver
-            android:name=".homewidget.SearchBarWidget"
+            android:name=".homewidget.SearchWidget"
             android:exported="false"
-            android:label="@string/home_widget_search_bar_label">
+            android:label="@string/home_widget_search_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/home_widget_search_bar" />
-        </receiver>
-        <receiver
-            android:name=".homewidget.SearchSitesWidget"
-            android:exported="false"
-            android:label="@string/home_widget_search_sites_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/home_widget_search_sites" />
-        </receiver>
-        <receiver
-            android:name=".homewidget.SearchIconWidget"
-            android:exported="false"
-            android:label="@string/home_widget_search_icon_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/home_widget_search_icon" />
+                android:resource="@xml/home_widget_search" />
         </receiver>
         <receiver
             android:name=".homewidget.LibraryWidget"
@@ -148,17 +126,6 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/home_widget_library" />
-        </receiver>
-        <receiver
-            android:name=".homewidget.WebspaceWidget"
-            android:exported="false"
-            android:label="@string/home_widget_webspace_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/home_widget_webspace" />
         </receiver>
         <receiver
             android:name=".homewidget.FolderTileWidget"

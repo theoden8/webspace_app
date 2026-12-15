@@ -9,13 +9,12 @@ import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import org.codeberg.theoden8.webspace.R
 
-/** The items of a library or webspace widget: webspace tiles, or a
- * webspace's sites, as tiles or rows. */
+/** The items of a library widget: webspace tiles, or the open webspace's
+ * sites, as tiles or rows. */
 class HomeWidgetListService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(
         applicationContext,
         intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID),
-        WidgetKind.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_KIND) } ?: WidgetKind.library,
     )
 
     /** One entry: a webspace to open, or a site to launch. */
@@ -28,7 +27,7 @@ class HomeWidgetListService : RemoteViewsService() {
      * on the binder thread that asks, and read there. */
     private class Shown(val items: List<Item>, val rows: Boolean, val look: WidgetLook)
 
-    private class Factory(val context: Context, val id: Int, val kind: WidgetKind) : RemoteViewsFactory {
+    private class Factory(val context: Context, val id: Int) : RemoteViewsFactory {
         @Volatile private var shown: Shown? = null
 
         override fun onCreate() = Unit
@@ -42,10 +41,7 @@ class HomeWidgetListService : RemoteViewsService() {
         override fun onDataSetChanged() {
             val snapshot = HomeWidgetStore.read(context)
             val prefs = WidgetPrefs(context, id)
-            val space = when (kind) {
-                WidgetKind.webspace -> snapshot.spaceOrAll(prefs.space)
-                else -> prefs.opened?.let { snapshot.space(it) }
-            }
+            val space = prefs.opened?.let { snapshot.space(it) }
             val items: List<Item> = if (space == null) {
                 snapshot.spaces.map { Item.Space(it, snapshot.sitesOf(it), it.id == snapshot.selected) }
             } else {
@@ -84,9 +80,5 @@ class HomeWidgetListService : RemoteViewsService() {
             }
             return v
         }
-    }
-
-    companion object {
-        const val EXTRA_KIND = "kind"
     }
 }

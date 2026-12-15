@@ -1,15 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Placed as a bar (4x1); resized down to one cell it is a button, up to
+     two rows a bar over a row of sites (SearchFace). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:configure="org.codeberg.theoden8.webspace.homewidget.WidgetConfigureActivity"
-    android:description="@string/home_widget_search_bar_description"
+    android:description="@string/home_widget_search_description"
     android:initialLayout="@layout/widget_search_bar"
     android:previewLayout="@layout/widget_search_bar"
     android:previewImage="@mipmap/ic_launcher"
     android:minWidth="250dp"
     android:minHeight="20dp"
+    android:minResizeWidth="40dp"
+    android:minResizeHeight="20dp"
     android:targetCellWidth="4"
     android:targetCellHeight="1"
-    android:resizeMode="horizontal"
+    android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
     android:widgetFeatures="reconfigurable|configuration_optional" />

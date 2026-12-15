@@ -5,8 +5,8 @@
 
 ## 2. Widgets
 
-- [x] 2.1 Search bar, search with sites, search button (HSW-002)
-- [x] 2.2 Library widget, webspace folder, webspace tile
+- [x] 2.1 Search, resized between a button, a bar and a bar over sites (HSW-002)
+- [x] 2.2 Library widget, webspace tile
 - [x] 2.3 Search screen (HSW-003), folder panel (HSW-004), configure (HSW-005)
 - [ ] 2.4 Translate the widget strings
 - [ ] 2.5 An emulator check that places each kind and taps through it
