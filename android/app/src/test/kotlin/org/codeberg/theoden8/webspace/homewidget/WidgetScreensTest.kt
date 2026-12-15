@@ -167,6 +167,27 @@ class WidgetScreensTest {
     }
 
     @Test
+    fun theFolderPanelSearchesInPlace() {
+        val id = place(WidgetKind.folderTile, R.layout.widget_folder_tile)
+        WidgetPrefs(context, id).space = "w-social"
+        val activity = Robolectric.buildActivity(WidgetFolderActivity::class.java, widgetIntent(WidgetFolderActivity::class.java, id)).setup().get()
+        val field = views(activity.root()).filterIsInstance<EditText>().single()
+        field.setText("duck")
+        val texts = views(activity.root()).filterIsInstance<TextView>().map { it.text.toString() }
+        assertTrue("a site outside the folder matches too", texts.any { it == "DuckDuckGo" })
+        assertFalse("the folder's grid gives way to the results", views(activity.root()).any { it.contentDescription == "Mastodon" && it.isClickable })
+        field.onEditorAction(EditorInfo.IME_ACTION_GO)
+        assertEquals("webspace://site?id=s-ddg", activity.started().dataString)
+        assertTrue(activity.isFinishing)
+
+        val again = Robolectric.buildActivity(WidgetFolderActivity::class.java, widgetIntent(WidgetFolderActivity::class.java, id)).setup().get()
+        val emptied = views(again.root()).filterIsInstance<EditText>().single()
+        emptied.setText("x")
+        emptied.setText("")
+        assertTrue("an emptied field shows the folder again", views(again.root()).any { it.contentDescription == "Mastodon" && it.isClickable })
+    }
+
+    @Test
     fun aTapOnAWebspaceInTheLibraryOpensItInPlace() {
         val id = place(WidgetKind.library, R.layout.widget_collection)
         val provider = LibraryWidget()

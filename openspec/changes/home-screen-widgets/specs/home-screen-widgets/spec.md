@@ -38,12 +38,17 @@ On Android a tap on a search widget SHALL open a screen with the keyboard up tha
 
 ### Requirement: HSW-004 - The Folder Panel
 
-A tap on a webspace tile SHALL open that webspace's sites in a panel over the home screen, with the other webspaces a tap away. A tap outside the panel SHALL close it.
+A tap on a webspace tile SHALL open that webspace's sites in a panel over the home screen, with the other webspaces a tap away and a search field above them that searches as the search screen does (HSW-003), in the panel itself. A tap outside the panel SHALL close it.
 
 #### Scenario: Switching webspaces in the panel
 
 - **WHEN** the user taps another webspace's name in the panel
 - **THEN** the panel shows that webspace's sites
+
+#### Scenario: Searching in the panel
+
+- **WHEN** the user types in the panel's field
+- **THEN** the panel's sites give way to what the search screen would show for it, and Enter opens the first
 
 ### Requirement: HSW-005 - A Widget's Choices
 

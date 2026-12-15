@@ -2,19 +2,12 @@ package org.codeberg.theoden8.webspace.homewidget
 
 import android.app.Activity
 import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.Editable
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.StyleSpan
 import android.text.InputType
-import android.text.TextUtils
 import android.text.TextWatcher
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -44,10 +37,8 @@ class WidgetSearchActivity : Activity() {
     private lateinit var palette: Palette
     private var dark = false
     private lateinit var field: EditText
-    private lateinit var results: LinearLayout
+    private lateinit var list: SearchList
     private lateinit var chips: LinearLayout
-    private var search: WidgetSearch? = null
-    private var first: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         snapshot = HomeWidgetStore.read(this)
@@ -58,9 +49,10 @@ class WidgetSearchActivity : Activity() {
         dark = look.nightNow
         setTheme(if (look.nightNow) android.R.style.Theme_DeviceDefault_NoActionBar else android.R.style.Theme_DeviceDefault_Light_NoActionBar)
         super.onCreate(savedInstanceState)
-        search = snapshot.searchOf(prefs.searchSite)
+        list = SearchList(this, snapshot, palette, dark) { startActivity(it); finish() }
+        list.search = snapshot.searchOf(prefs.searchSite)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        if (blocksCapture()) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (SearchList.blocksCapture(this)) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -74,8 +66,7 @@ class WidgetSearchActivity : Activity() {
         root.addView(fieldRow())
         chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(14), dp(2), dp(14), dp(6)) }
         root.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) })
-        results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(ScrollView(this).apply { addView(results) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(ScrollView(this).apply { addView(list.view) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
         // The window has no decor view, so no insets controller, until it has content.
         WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -133,7 +124,7 @@ class WidgetSearchActivity : Activity() {
             setOnEditorActionListener { _, action, event ->
                 val enter = action == EditorInfo.IME_ACTION_GO ||
                     (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
-                if (enter) first?.invoke()
+                if (enter) list.enter()
                 enter
             }
             addTextChangedListener(object : TextWatcher {
@@ -154,7 +145,7 @@ class WidgetSearchActivity : Activity() {
         chips.removeAllViews()
         for (s in snapshot.searches) {
             val site = snapshot.site(s.siteId) ?: continue
-            val on = s.siteId == search?.siteId
+            val on = s.siteId == list.search?.siteId
             val chip = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -165,7 +156,7 @@ class WidgetSearchActivity : Activity() {
                     setStroke(dp(1), if (on) palette.accent else SiteArt.blend(palette.surface, palette.subtext, 0.35f))
                 }
                 setOnClickListener {
-                    search = s
+                    list.search = s
                     drawChips()
                     show()
                 }
@@ -182,119 +173,7 @@ class WidgetSearchActivity : Activity() {
         }
     }
 
-    private fun show() {
-        results.removeAllViews()
-        first = null
-        val q = field.text.toString().trim()
-        val matches = snapshot.matching(q)
-        if (matches.isNotEmpty()) {
-            section(if (q.isEmpty()) R.string.home_widget_your_sites else R.string.home_widget_matching_sites)
-            for (site in matches.take(if (q.isEmpty()) 12 else 8)) {
-                row(SiteArt.well(this, site, dp(36), dark), site.name, highlight = q,
-                    sub = if (site.running) getString(R.string.home_widget_running, site.host) else site.host) {
-                    go(WidgetIntents.link(this, site.link))
-                }
-            }
-        }
-        if (q.isEmpty()) return
-        if (matches.isEmpty()) goSection(q)
-        val s = search
-        val searchSite = s?.let { snapshot.site(it.siteId) }
-        section(R.string.home_widget_search_section)
-        if (s != null && searchSite != null) {
-            row(SiteArt.dot(this, searchSite, dp(36)), getString(R.string.home_widget_search_row, q),
-                sub = getString(R.string.home_widget_in_site, searchSite.name)) {
-                go(WidgetIntents.search(this, snapshot, q, s.siteId))
-            }
-        } else {
-            note(R.string.home_widget_no_search)
-        }
-        if (matches.isNotEmpty()) goSection(q)
-    }
-
-    /** What was typed, handed to the app, which opens it if it is an
-     * address and searches for it if not: the URL bar's rule, not ours. */
-    private fun goSection(q: String) {
-        section(R.string.home_widget_address_section)
-        row(null, getString(R.string.home_widget_open_address, q),
-            sub = getString(R.string.home_widget_open_address_sub)) {
-            go(WidgetIntents.search(this, snapshot, q, null))
-        }
-    }
-
-    private fun go(intent: Intent) {
-        startActivity(intent)
-        finish()
-    }
-
-    private fun section(text: Int) {
-        results.addView(TextView(this).apply {
-            setText(text)
-            isAllCaps = true
-            letterSpacing = 0.06f
-            setTextColor(palette.subtext)
-            textSize = 11f
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(18), dp(14), dp(18), dp(6))
-        })
-    }
-
-    private fun note(text: Int) {
-        results.addView(TextView(this).apply {
-            setText(text)
-            setTextColor(palette.subtext)
-            textSize = 13f
-            setPadding(dp(18), dp(6), dp(18), dp(6))
-        })
-    }
-
-    private fun row(art: android.graphics.Bitmap?, title: String, sub: String, highlight: String = "", onTap: () -> Unit) {
-        val selected = first == null
-        if (selected) first = onTap
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(18), dp(9), dp(18), dp(9))
-            if (selected) setBackgroundColor(SiteArt.blend(palette.surface, palette.accent, 0.16f))
-            isClickable = true
-            setOnClickListener { onTap() }
-            val tv = TypedValue()
-            if (!selected && theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)) {
-                setBackgroundResource(tv.resourceId)
-            }
-        }
-        row.addView(ImageView(this).apply {
-            if (art != null) setImageBitmap(art) else {
-                setImageResource(R.drawable.ic_widget_open)
-                setColorFilter(palette.subtext)
-                setPadding(dp(6), dp(6), dp(6), dp(6))
-            }
-        }, LinearLayout.LayoutParams(dp(36), dp(36)))
-        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, 0, 0) }
-        texts.addView(TextView(this).apply {
-            text = bold(title, highlight)
-            setTextColor(palette.text)
-            textSize = 14.5f
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        })
-        texts.addView(TextView(this).apply {
-            text = sub
-            setTextColor(palette.subtext)
-            textSize = 12f
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        })
-        row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        if (selected) {
-            row.addView(TextView(this).apply {
-                setText(R.string.home_widget_enter)
-                setTextColor(palette.accent)
-                textSize = 11f
-            })
-        }
-        results.addView(row)
-    }
+    private fun show() = list.show(field.text.toString())
 
     private fun icon(res: Int, tint: Int, label: Int, onTap: () -> Unit) = ImageView(this).apply {
         setImageResource(res)
@@ -306,23 +185,4 @@ class WidgetSearchActivity : Activity() {
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-
-    /** The app-wide screenshot block covers this screen too (SCREENBLOCK-002). */
-    private fun blocksCapture(): Boolean =
-        getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-            .getBoolean("flutter.$SCREENSHOT_BLOCK_KEY", false)
-
-    companion object {
-        private const val SCREENSHOT_BLOCK_KEY = "blockScreenshots"
-    }
-
-    /** [text] with the first occurrence of [q] in bold. */
-    private fun bold(text: String, q: String): CharSequence {
-        if (q.isEmpty()) return text
-        val at = text.lowercase().indexOf(q.lowercase())
-        if (at < 0) return text
-        return SpannableString(text).apply {
-            setSpan(StyleSpan(Typeface.BOLD), at, at + q.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-    }
 }
