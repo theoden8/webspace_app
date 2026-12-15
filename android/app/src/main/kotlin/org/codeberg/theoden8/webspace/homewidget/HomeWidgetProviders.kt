@@ -106,13 +106,12 @@ class SearchBarWidget : HomeWidgetProvider() {
         }
 }
 
-/** A round 1x1 search button. */
+/** A 1x1 search button: the app's icon with a search badge, labelled. */
 class SearchIconWidget : HomeWidgetProvider() {
     override val kind = WidgetKind.searchIcon
 
     override fun render(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook) =
         RemoteViews(context.packageName, R.layout.widget_search_icon).also { v ->
-            look.tint(v, R.id.w_bg) { it.surface }
             look.tint(v, R.id.w_badge_bg) { it.accent }
             look.tint(v, R.id.w_badge) { it.onAccent }
             v.setOnClickPendingIntent(R.id.w_root, WidgetIntents.activity(context, code(id, 0), WidgetIntents.searchScreen(context, id)))

@@ -98,3 +98,22 @@ test('every activity asks for its insets controller once its window has content'
   }
   assert.deepEqual(late, [], 'getInsetsController before setContentView');
 });
+
+// A launcher cell is taller than wide, since it holds an icon's label too, so
+// a 1x1 widget that fills it with its background shows as a tall bar. Rung 5:
+// RemoteViews has no aspect ratio a layout could hold.
+test('a 1x1 widget is an icon-sized plate with a label, as the icons beside it', () => {
+  const { readdirSync } = require('node:fs');
+  const path = require('node:path');
+  const res = 'android/app/src/main/res';
+  const dir = path.join(__dirname, '..', '..', res, 'xml');
+  const ones = readdirSync(dir).filter((f) => f.startsWith('home_widget_')).map((f) => read(`${res}/xml/${f}`))
+    .filter((d) => /targetCellWidth="1"/.test(d) && /targetCellHeight="1"/.test(d));
+  assert.ok(ones.length >= 2, 'the search button and the folder tile');
+  for (const d of ones) {
+    const name = d.match(/initialLayout="@layout\/(\w+)"/)[1];
+    const layout = read(`${res}/layout/${name}.xml`);
+    assert.match(layout, /android:layout_width="58dp"\s+android:layout_height="58dp"/, `${name}: an icon-sized plate`);
+    assert.match(layout, /<TextView/, `${name}: a label under it`);
+  }
+});
