@@ -164,7 +164,7 @@ class WidgetFolderActivity : Activity() {
                     setPadding(dp(12), dp(5), dp(12), dp(5))
                     setOnClickListener {
                         spaceId = s.id
-                        if (keepsPick) {
+                        if (keepsPick && HomeWidgetProvider.isPlaced(this@WidgetFolderActivity, widgetId)) {
                             WidgetPrefs(this@WidgetFolderActivity, widgetId).space = s.id
                             HomeWidgetProvider.refresh(this@WidgetFolderActivity, widgetId)
                         }

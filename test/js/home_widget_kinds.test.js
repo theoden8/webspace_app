@@ -190,3 +190,13 @@ test('HSW-009: the iOS widget tests reach every widget file and run in CI', () =
   assert.match(read('.github/workflows/build-and-test.yml'), /tool\/ios_widget_tests\/run\.sh/);
   assert.doesNotMatch(read('ios/HomeWidgets/HomeWidgets.swift'), /@main/, 'the entry point stays in its own file');
 });
+
+// A grid item's bitmap is resolved by index against a cache the launcher may
+// take from the widget's own views, so it showed the bar's search dot in
+// place of a folder; an item's picture goes as an Icon.
+test('grid items pass their pictures as icons', () => {
+  const src = read('android/app/src/main/kotlin/org/codeberg/theoden8/webspace/homewidget/HomeWidgetListService.kt');
+  const outside = src.replace(/private fun picture\([\s\S]*?\n {8}\}\n/, '');
+  assert.ok(!/setImageViewBitmap/.test(outside), 'an item sets a bitmap outside picture()');
+  assert.ok(/setImageViewIcon\(R\.id\.i_icon, Icon\.createWithBitmap/.test(src));
+});

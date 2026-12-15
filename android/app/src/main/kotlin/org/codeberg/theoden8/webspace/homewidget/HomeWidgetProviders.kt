@@ -33,11 +33,12 @@ abstract class HomeWidgetProvider : AppWidgetProvider() {
     }
 
     fun draw(context: Context, manager: AppWidgetManager, id: Int, snapshot: HomeWidgetSnapshot) {
+        if (!isPlaced(context, id)) return
         val prefs = WidgetPrefs(context, id)
         val look = WidgetLook.of(context, prefs.style, snapshot)
-        manager.updateAppWidget(id, render(context, id, snapshot, prefs, look))
         manager.notifyAppWidgetViewDataChanged(id, R.id.w_grid)
         manager.notifyAppWidgetViewDataChanged(id, R.id.w_sites)
+        manager.updateAppWidget(id, render(context, id, snapshot, prefs, look))
     }
 
     protected fun code(id: Int, purpose: Int) = id * 16 + purpose
@@ -53,6 +54,9 @@ abstract class HomeWidgetProvider : AppWidgetProvider() {
                 }
             }
         }
+
+        fun isPlaced(context: Context, id: Int): Boolean =
+            AppWidgetManager.getInstance(context).getAppWidgetInfo(id) != null
 
         fun refresh(context: Context, id: Int) {
             val manager = AppWidgetManager.getInstance(context)
@@ -112,6 +116,7 @@ class SearchWidget : HomeWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        if (intent.action in listOf(ACTION_OPEN, ACTION_BACK, ACTION_LAYOUT) && !isPlaced(context, id)) return
         val prefs = WidgetPrefs(context, id)
         when (intent.action) {
             ACTION_OPEN -> prefs.opened = intent.getStringExtra(WidgetIntents.EXTRA_SPACE)

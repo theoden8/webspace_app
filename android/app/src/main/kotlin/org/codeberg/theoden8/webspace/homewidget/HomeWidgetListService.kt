@@ -3,6 +3,8 @@ package org.codeberg.theoden8.webspace.homewidget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
+import android.os.Build
 import android.net.Uri
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
@@ -26,7 +28,7 @@ class HomeWidgetListService : RemoteViewsService() {
 
     /** What the widget showed when the launcher last asked, replaced whole
      * on the binder thread that asks, and read there. */
-    private class Shown(val items: List<Item>, val look: WidgetLook, val form: WidgetForm)
+    private class Shown(val items: List<Item>, val views: List<RemoteViews>)
 
     internal class Factory(val context: Context, val id: Int, val shows: Shows) : RemoteViewsFactory {
         @Volatile private var shown: Shown? = null
@@ -51,27 +53,28 @@ class HomeWidgetListService : RemoteViewsService() {
                 Shows.sites -> SearchWidget.openedIn(snapshot, prefs)?.let { opened -> snapshot.sitesOf(opened).map { Item.Site(it) } }.orEmpty()
             }
             val form = SearchWidget.placement(context, id, shows, items.size, prefs.layout).form
-            shown = Shown(items, WidgetLook.of(context, prefs.style, snapshot), form)
+            val look = WidgetLook.of(context, prefs.style, snapshot)
+            shown = Shown(items, items.map { viewOf(it, look, form) })
         }
 
-        override fun getViewAt(position: Int): RemoteViews? {
-            val s = shown ?: return null
-            val item = s.items.getOrNull(position) ?: return null
-            val layout = when (s.form) {
+        override fun getViewAt(position: Int): RemoteViews? = shown?.views?.getOrNull(position)
+
+        private fun viewOf(item: Item, look: WidgetLook, form: WidgetForm): RemoteViews {
+            val layout = when (form) {
                 WidgetForm.icons -> R.layout.widget_item_folder
                 WidgetForm.rows -> R.layout.widget_item_row
             }
             return RemoteViews(context.packageName, layout).also { v ->
-                s.look.text(v, R.id.i_name) { it.text }
+                look.text(v, R.id.i_name) { it.text }
                 when (item) {
                     is Item.Folder -> {
-                        v.setImageViewBitmap(R.id.i_icon, SiteArt.spaceTile(context, item.sites, 120, s.look.nightNow, s.look.now.accent))
+                        picture(v, SiteArt.spaceTile(context, item.sites, 120, look.nightNow, look.now.accent))
                         v.setTextViewText(R.id.i_name, item.space.name)
                         v.setContentDescription(R.id.i_root, item.space.name)
                         v.setOnClickFillInIntent(R.id.i_root, Intent().putExtra(WidgetIntents.EXTRA_SPACE, item.space.id))
                     }
                     is Item.Site -> {
-                        v.setImageViewBitmap(R.id.i_icon, SiteArt.well(context, item.site, 120, s.look.nightNow))
+                        picture(v, SiteArt.well(context, item.site, 120, look.nightNow))
                         v.setTextViewText(R.id.i_name, item.site.name)
                         v.setContentDescription(R.id.i_root, item.site.name)
                         v.setOnClickFillInIntent(R.id.i_root, Intent().setData(Uri.parse(item.site.link)))
@@ -83,6 +86,17 @@ class HomeWidgetListService : RemoteViewsService() {
 
     companion object {
         private const val EXTRA_SHOWS = "shows"
+
+        // An item's bitmap is looked up by its index in a cache some launchers
+        // resolve against the widget's own, showing the bar's search dot in
+        // place of a folder; an Icon carries its bitmap with it.
+        private fun picture(v: RemoteViews, bitmap: android.graphics.Bitmap) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                v.setImageViewIcon(R.id.i_icon, Icon.createWithBitmap(bitmap))
+            } else {
+                v.setImageViewBitmap(R.id.i_icon, bitmap)
+            }
+        }
 
         fun adapter(context: Context, id: Int, shows: Shows): Intent =
             Intent(context, HomeWidgetListService::class.java)
