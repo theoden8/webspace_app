@@ -88,7 +88,9 @@ class _FindPageState extends State<FindPage> {
   Widget _tile(AppLocalizations loc, {required FindRow row}) => switch (row) {
         FindSite(:final id) => switch (_models[id]) {
             final site? => ListTile(
-                leading: UnifiedFaviconImage.site(site, size: TapTargets.compact),
+                dense: true,
+                visualDensity: VisualDensity.compact,
+                leading: UnifiedFaviconImage.site(site, size: IconSizes.siteLeading),
                 title: Text(site.getDisplayName()),
                 subtitle: Text(Uri.tryParse(site.initUrl)?.host ?? ''),
                 onTap: () => _pick(row),
@@ -96,14 +98,18 @@ class _FindPageState extends State<FindPage> {
             null => const SizedBox.shrink(),
           },
         FindSearch(:final query, :final site) => ListTile(
-            leading: const Icon(Icons.travel_explore),
+            dense: true,
+            visualDensity: VisualDensity.compact,
+            leading: const Icon(Icons.travel_explore, size: IconSizes.siteLeading),
             title: Text(query),
             subtitle: Text(loc.webSearchFieldHint(
                 _models[site]?.getDisplayName() ?? site)),
             onTap: () => _pick(row),
           ),
         FindGo(:final query) => ListTile(
-            leading: const Icon(Icons.arrow_outward),
+            dense: true,
+            visualDensity: VisualDensity.compact,
+            leading: const Icon(Icons.arrow_outward, size: IconSizes.siteLeading),
             title: Text(query),
             onTap: () => _pick(row),
           ),

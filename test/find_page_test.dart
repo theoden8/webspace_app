@@ -51,6 +51,9 @@ void main() {
     expect(find.text('open'), findsNothing, reason: 'it covers the screen');
     expect(find.text('GitHub'), findsOneWidget);
     expect(find.text('GitLab'), findsOneWidget);
+    final row = find.ancestor(of: find.text('GitHub'), matching: find.byType(ListTile));
+    expect(tester.getSize(row).height, lessThanOrEqualTo(56),
+        reason: 'rows as dense as the Android screen\'s, so most fit above the keyboard');
     await tester.enterText(find.byType(TextField), 'hub');
     await tester.pumpAndSettle();
     expect(find.text('GitLab'), findsNothing);
