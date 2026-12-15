@@ -67,12 +67,12 @@ class WidgetScheduleTest {
             if (refresh) add(Action.Refresh)
             if (live) {
                 val prefs = WidgetPrefs(context, id)
-                val shown = SearchWidget.openedIn(HomeWidgetStore.read(context), prefs)
+                val shown = WebspaceWidget.openedIn(HomeWidgetStore.read(context), prefs)
                 if (shown == null) {
                     for (s in HomeWidgetStore.read(context).spaces) add(Action.Tap(open(s.id), "open ${s.id}"))
                 }
-                if (shown != null) add(Action.Tap(action(SearchWidget.ACTION_BACK), "back"))
-                add(Action.Tap(action(SearchWidget.ACTION_LAYOUT), "layout"))
+                if (shown != null) add(Action.Tap(action(WebspaceWidget.ACTION_BACK), "back"))
+                add(Action.Tap(action(WebspaceWidget.ACTION_LAYOUT), "layout"))
                 add(Action.Resize(Face.entries.first { it != face }))
                 add(Action.Remove)
             }
@@ -89,7 +89,7 @@ class WidgetScheduleTest {
                 }
                 Action.Refresh -> {
                     refresh = false
-                    HomeWidgetProvider.refreshAll(context)
+                    WebspaceWidget.refreshAll(context)
                 }
                 is Action.Tap -> inbox += a.intent
                 is Action.Resize -> {
@@ -103,16 +103,16 @@ class WidgetScheduleTest {
                 is Action.Receive -> {
                     val m = inbox.removeAt(a.index)
                     if (m.component?.className == WidgetFolderActivity::class.java.name) {
-                        SearchWidget.tapFolder(context, id, m.getStringExtra(WidgetIntents.EXTRA_SPACE)!!)
+                        WebspaceWidget.tapFolder(context, id, m.getStringExtra(WidgetIntents.EXTRA_SPACE)!!)
                     } else {
-                        SearchWidget().onReceive(context, m)
+                        WebspaceWidget().onReceive(context, m)
                     }
                 }
                 is Action.Fill -> asked -= a.grid
                 Action.Remove -> {
                     live = false
                     widgetInfos().remove(id)
-                    SearchWidget().onDeleted(context, intArrayOf(id))
+                    WebspaceWidget().onDeleted(context, intArrayOf(id))
                 }
             }
             if (live) {
@@ -125,10 +125,10 @@ class WidgetScheduleTest {
         }
 
         private fun open(space: String): Intent =
-            Intent(SearchWidget().folderTap(context, id)).apply { fillIn(Intent().putExtra(WidgetIntents.EXTRA_SPACE, space), 0) }
+            Intent(WebspaceWidget().folderTap(context, id)).apply { fillIn(Intent().putExtra(WidgetIntents.EXTRA_SPACE, space), 0) }
 
         private fun action(name: String): Intent =
-            Intent(context, SearchWidget::class.java).setAction(name).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            Intent(context, WebspaceWidget::class.java).setAction(name).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
 
         private fun lastRemoteViews(): RemoteViews? {
             val info = widgetInfos()[id] ?: return null
@@ -159,11 +159,11 @@ class WidgetScheduleTest {
             val shown = shownAt(drawn!!, face.size)
             val folders = filled(HomeWidgetListService.Shows.folders)
             assertEquals("Inv_Settled, folders, after: $where", snapshot.spaces.map { it.name }, names(folders))
-            val place = SearchWidget.placement(context, id, HomeWidgetListService.Shows.folders, snapshot.spaces.size, prefs.layout)
+            val place = WebspaceWidget.placement(context, id, HomeWidgetListService.Shows.folders, snapshot.spaces.size, prefs.layout)
             assertEquals("Inv_Settled, columns, after: $where", place.columns, requestedColumns(shown.findViewById(R.id.w_grid)))
             assertTrue("Inv_Settled, form, after: $where", (0 until folders.count).all { folders.getViewAt(it)!!.layoutId == layoutOf(place.form) })
             run {
-                val opened = SearchWidget.openedIn(snapshot, prefs)
+                val opened = WebspaceWidget.openedIn(snapshot, prefs)
                 assertEquals("Inv_Settled, page, after: $where", if (opened == null) 0 else 1, openPage(shown))
                 assertEquals("Inv_Settled, sites, after: $where", snapshot.sitesOf(opened).takeIf { opened != null }.orEmpty().map { it.name },
                     names(filled(HomeWidgetListService.Shows.sites)))
@@ -186,9 +186,9 @@ class WidgetScheduleTest {
     }
 
     private fun place(): Int {
-        val info = AppWidgetProviderInfo().apply { provider = ComponentName(context, SearchWidget::class.java) }
+        val info = AppWidgetProviderInfo().apply { provider = ComponentName(context, WebspaceWidget::class.java) }
         shadowOf(manager).addInstalledProvider(info)
-        val id = shadowOf(manager).createWidget(SearchWidget::class.java, R.layout.widget_search_folders)
+        val id = shadowOf(manager).createWidget(WebspaceWidget::class.java, R.layout.widget_search_folders)
         shadowOf(manager).bindAppWidgetId(id, info.provider)
         manager.updateAppWidgetOptions(id, sized(Face.large))
         return id
@@ -239,7 +239,7 @@ class WidgetScheduleTest {
     @Test
     fun aTapThatArrivesAfterTheWidgetIsRemovedKeepsNothing() {
         val w = world()
-        w.run(Action.Tap(Intent(context, SearchWidget::class.java).setAction(SearchWidget.ACTION_LAYOUT)
+        w.run(Action.Tap(Intent(context, WebspaceWidget::class.java).setAction(WebspaceWidget.ACTION_LAYOUT)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, w.id), "layout"))
         w.run(Action.Remove)
         w.run(Action.Receive(0))
@@ -261,7 +261,7 @@ class WidgetScheduleTest {
     @Test
     fun aResizeLaysTheGridOutForItsNewSize() {
         val w = world()
-        w.run(Action.Tap(Intent(context, SearchWidget::class.java).setAction(SearchWidget.ACTION_LAYOUT)
+        w.run(Action.Tap(Intent(context, WebspaceWidget::class.java).setAction(WebspaceWidget.ACTION_LAYOUT)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, w.id), "layout"))
         w.drain()
         assertEquals(WidgetLayout.grid, WidgetPrefs(context, w.id).layout)

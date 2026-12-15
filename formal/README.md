@@ -165,7 +165,7 @@ class.
   actions and holds fullscreen) + `Inv_LockMatchesSource` (lock ⇔ kiosk-shortcut launch); the
   `exitfs` and `chrome` demonstrators leave fullscreen / build the drawer while locked and are
   caught. Standalone (a pure UI state machine; no shared kernel state).
-- **`home_widgets.tla`** + `home_widgets*.cfg` — the Android search widget between the app,
+- **`home_widgets.tla`** + `home_widgets*.cfg` — the Android Webspace widget between the app,
   the launcher and its two grids (spec: `home-screen-widgets`, HSW-002, HSW-005). `Inv_Settled`
   (with nothing in flight, the face shown, its page, both grids and their columns agree with the
   widget's choices and the snapshot) + `Inv_NoOrphan` (a removed widget keeps no choices, though

@@ -1,7 +1,7 @@
 ---------------------------- MODULE home_widgets ----------------------------
 (***************************************************************************)
-(* The Android search widget's state between the app, the launcher and its *)
-(* two grids (home-screen-widgets, HSW-002, HSW-005).                      *)
+(* The Android Webspace widget's state between the app, the launcher and   *)
+(* its two grids (home-screen-widgets, HSW-002, HSW-005).                  *)
 (*                                                                         *)
 (* The app writes the snapshot on an IO thread, then draws every widget on *)
 (* the main thread. A tap reaches the widget as a broadcast, later; its    *)
@@ -124,7 +124,7 @@ Resize ==
     /\ UNCHANGED << spaces, refresh, live, kept, opened, layout, page, columns,
                     asked, folders, sites, form >>
 
-\* SearchWidget.onReceive: write the choice and draw, for a placed widget.
+\* WebspaceWidget.onReceive: write the choice and draw, for a placed widget.
 Receive ==
     \E m \in inbox :
         /\ inbox' = inbox \ {m}

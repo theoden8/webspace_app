@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Placed as a bar (4x1); resized down to one cell it is a button, up to
-     two rows and more a bar over every webspace's folder, scrolling
-     past what its height holds (SearchFace). -->
+<!-- Placed as a bar (4x1); resized down to one cell it is a webspace's
+     folder, up to two rows and more the bar over every webspace's folder,
+     scrolling past what its height holds (WebspaceFace). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:configure="org.codeberg.theoden8.webspace.homewidget.WidgetConfigureActivity"
-    android:description="@string/home_widget_search_description"
+    android:description="@string/home_widget_description"
     android:initialLayout="@layout/widget_search_bar"
     android:previewLayout="@layout/widget_search_bar"
     android:previewImage="@mipmap/ic_launcher"

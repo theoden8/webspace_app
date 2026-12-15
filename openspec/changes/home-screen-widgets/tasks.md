@@ -6,7 +6,7 @@
 ## 2. Widgets
 
 - [x] 2.1 Search, resized between a button, a bar and a bar over folders (HSW-002)
-- [x] 2.2 Webspace folder; folders opened in a tall search widget
+- [x] 2.2 One Webspace widget: a folder in one cell, the bar, the bar over folders opened in place
 - [x] 2.3 Search screen (HSW-003), folder panel (HSW-004), configure (HSW-005)
 - [ ] 2.4 Translate the widget strings
 - [ ] 2.5 An emulator check that places each kind and taps through it

@@ -39,7 +39,7 @@ object HomeWidgetChannel {
                         }
                         main.post {
                             if (written == null) {
-                                HomeWidgetProvider.refreshAll(app)
+                                WebspaceWidget.refreshAll(app)
                                 result.success(true)
                             } else {
                                 result.error("WRITE_FAILED", written, null)

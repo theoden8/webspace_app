@@ -12,13 +12,13 @@ The home screen widgets on Android and iOS SHALL draw only from a snapshot the a
 
 ### Requirement: HSW-002 - Two Kinds of Widget
 
-On Android the app SHALL offer two widgets: search and a webspace's folder. The search widget SHALL be one widget the user resizes: a button in one cell, a search bar across a row, and from two rows the bar over every webspace's folder, scrolling past what its height holds. A folder whose sites fit in the widget at its size SHALL open in the widget itself, as a card of its sites growing once from the folder's column over the folders, which stay behind it dimmed; a tap on them or on the card's back arrow SHALL close it. A folder whose sites do not fit SHALL open its folder panel (HSW-004); each folder decides for itself, so one too large for the widget sends no other to the panel. The folders and an open webspace's sites SHALL each lay out by the widget's layout, Automatic, Grid or List, picked in the widget and in its settings, Automatic packing them as the app's library does (WEBSPACE-015). A tap on a site SHALL open the app on it as a pinned shortcut does (HS-006), carrying no tile id to rebind.
+On Android the app SHALL offer one widget, Webspace, which the user resizes: a webspace's folder in one cell, opening its folder panel (HSW-004), a search bar across a row, and from two rows the bar over every webspace's folder, scrolling past what its height holds. A folder whose sites fit in the widget at its size SHALL open in the widget itself, as a card of its sites growing once from the folder's column over the folders, which stay behind it dimmed; a tap on them or on the card's back arrow SHALL close it. A folder whose sites do not fit SHALL open its folder panel (HSW-004); each folder decides for itself, so one too large for the widget sends no other to the panel. The folders and an open webspace's sites SHALL each lay out by the widget's layout, Automatic, Grid or List, picked in the widget and in its settings, Automatic packing them as the app's library does (WEBSPACE-015). A tap on a site SHALL open the app on it as a pinned shortcut does (HS-006), carrying no tile id to rebind.
 
-#### Scenario: The search widget resized
+#### Scenario: The widget resized
 
-- **GIVEN** a search widget placed as a bar
+- **GIVEN** a Webspace widget placed as a bar
 - **WHEN** the user resizes it to one cell, then to two rows
-- **THEN** it shows the search button, then the bar over the webspaces' folders, with the same search site
+- **THEN** it shows the folder of the webspace picked in its settings, then the bar over the webspaces' folders, with the same search site
 
 #### Scenario: A folder opened in a tall search widget
 
@@ -35,7 +35,7 @@ On Android the app SHALL offer two widgets: search and a webspace's folder. The 
 
 ### Requirement: HSW-003 - The Search Screen
 
-On Android a tap on a search widget SHALL open a panel over the home screen with the keyboard up, which a tap outside closes, and which offers the user's sites whose name or host contains what is typed, and hands the text to the app as a `webspace://search` link (HSW-007). The screen SHALL suggest nothing outside the user's own sites and SHALL keep nothing of what was typed.
+On Android a tap on the widget's search bar SHALL open a panel over the home screen with the keyboard up, which a tap outside closes, and which offers the user's sites whose name or host contains what is typed, and hands the text to the app as a `webspace://search` link (HSW-007). The screen SHALL suggest nothing outside the user's own sites and SHALL keep nothing of what was typed.
 
 #### Scenario: Typing a site's name
 

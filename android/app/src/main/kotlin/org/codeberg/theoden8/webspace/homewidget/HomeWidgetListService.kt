@@ -50,9 +50,9 @@ class HomeWidgetListService : RemoteViewsService() {
             val prefs = WidgetPrefs(context, id)
             val items = when (shows) {
                 Shows.folders -> snapshot.spaces.map { Item.Folder(it, snapshot.sitesOf(it)) }
-                Shows.sites -> SearchWidget.openedIn(snapshot, prefs)?.let { opened -> snapshot.sitesOf(opened).map { Item.Site(it) } }.orEmpty()
+                Shows.sites -> WebspaceWidget.openedIn(snapshot, prefs)?.let { opened -> snapshot.sitesOf(opened).map { Item.Site(it) } }.orEmpty()
             }
-            val form = SearchWidget.placement(context, id, shows, items.size, prefs.layout).form
+            val form = WebspaceWidget.placement(context, id, shows, items.size, prefs.layout).form
             val look = WidgetLook.of(context, prefs.style, snapshot)
             shown = Shown(items, items.map { viewOf(it, look, form) })
         }

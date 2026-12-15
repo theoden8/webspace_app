@@ -46,8 +46,7 @@ class WidgetFolderActivity : Activity() {
         super.onCreate(savedInstanceState)
         widgetId = intent.getIntExtra(WidgetIntents.EXTRA_ID, 0)
         val tapped = intent.getStringExtra(WidgetIntents.EXTRA_SPACE)
-        val from = WidgetKind.of(AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)?.provider)
-        if (tapped != null && from == WidgetKind.search && SearchWidget.tapFolder(this, widgetId, tapped) != SearchWidget.FolderTap.panel) {
+        if (tapped != null && WebspaceWidget.tapFolder(this, widgetId, tapped) != WebspaceWidget.FolderTap.panel) {
             finish()
             @Suppress("DEPRECATION")
             overridePendingTransition(0, 0)
@@ -173,9 +172,9 @@ class WidgetFolderActivity : Activity() {
                     setPadding(dp(12), dp(5), dp(12), dp(5))
                     setOnClickListener {
                         spaceId = s.id
-                        if (keepsPick && HomeWidgetProvider.isPlaced(this@WidgetFolderActivity, widgetId)) {
+                        if (keepsPick && WebspaceWidget.isPlaced(this@WidgetFolderActivity, widgetId)) {
                             WidgetPrefs(this@WidgetFolderActivity, widgetId).space = s.id
-                            HomeWidgetProvider.refresh(this@WidgetFolderActivity, widgetId)
+                            WebspaceWidget.refresh(this@WidgetFolderActivity, widgetId)
                         }
                         draw()
                     }

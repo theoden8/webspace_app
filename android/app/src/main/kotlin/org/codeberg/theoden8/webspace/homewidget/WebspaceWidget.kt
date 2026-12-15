@@ -13,16 +13,32 @@ import android.view.View
 import android.widget.RemoteViews
 import org.codeberg.theoden8.webspace.R
 
+/** What the webspace widget shows at a size: a webspace's folder in one
+ * cell, the search bar across a row, the bar over every webspace's folder
+ * from two portrait rows up. */
+enum class WebspaceFace(val minWidthDp: Float, val minHeightDp: Float) {
+    folder(1f, 1f),
+    bar(110f, 1f),
+    barAndFolders(110f, 160f);
+
+    companion object {
+        /** The largest face that fits [widthDp] x [heightDp], as a launcher
+         * picks from a size map (Android 12 and later). */
+        fun of(widthDp: Float, heightDp: Float): WebspaceFace =
+            entries.lastOrNull { widthDp >= it.minWidthDp && heightDp >= it.minHeightDp } ?: folder
+    }
+}
+
 /**
- * A home screen widget (HSW-002). Each kind draws itself from the app's last
- * snapshot and its own choices; [refreshAll] redraws every widget of every
- * kind, after the app sends a new snapshot.
+ * The webspace widget (HSW-002), the one Android widget: the user resizes it
+ * between a webspace's folder (1x1), the search bar (a row) and the bar over
+ * every webspace's folder, scrolling past what its height holds (two rows and
+ * up), each a [WebspaceFace]. Android 12 and later pick the face from a size
+ * map as the widget is resized; earlier, the size the launcher reports picks
+ * it. It draws from the app's last snapshot and its own choices; [refreshAll]
+ * redraws every one after the app sends a new snapshot.
  */
-abstract class HomeWidgetProvider : AppWidgetProvider() {
-    abstract val kind: WidgetKind
-
-    abstract fun render(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook): RemoteViews
-
+class WebspaceWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val snapshot = HomeWidgetStore.read(context)
         for (id in ids) draw(context, manager, id, snapshot)
@@ -41,75 +57,25 @@ abstract class HomeWidgetProvider : AppWidgetProvider() {
         manager.updateAppWidget(id, render(context, id, snapshot, prefs, look))
     }
 
-    protected fun code(id: Int, purpose: Int) = id * 16 + purpose
+    private fun code(id: Int, purpose: Int) = id * 16 + purpose
 
-    companion object {
-        fun refreshAll(context: Context) {
-            val manager = AppWidgetManager.getInstance(context)
-            val snapshot = HomeWidgetStore.read(context)
-            for (kind in WidgetKind.entries) {
-                val provider = kind.provider().getDeclaredConstructor().newInstance()
-                for (id in manager.getAppWidgetIds(ComponentName(context, kind.provider()))) {
-                    provider.draw(context, manager, id, snapshot)
-                }
-            }
-        }
-
-        fun isPlaced(context: Context, id: Int): Boolean =
-            AppWidgetManager.getInstance(context).getAppWidgetInfo(id) != null
-
-        fun refresh(context: Context, id: Int) {
-            val manager = AppWidgetManager.getInstance(context)
-            val kind = WidgetKind.of(manager.getAppWidgetInfo(id)?.provider) ?: return
-            kind.provider().getDeclaredConstructor().newInstance()
-                .draw(context, manager, id, HomeWidgetStore.read(context))
-        }
-    }
-}
-
-/** What a search widget shows at a size: the button in one cell, the bar
- * across a row, the bar over the folders from two portrait rows up, a folder
- * opening in place from three. */
-enum class SearchFace(val minWidthDp: Float, val minHeightDp: Float) {
-    button(1f, 1f),
-    bar(110f, 1f),
-    barAndFolders(110f, 160f);
-
-    companion object {
-        /** The largest face that fits [widthDp] x [heightDp], as a launcher
-         * picks from a size map (Android 12 and later). */
-        fun of(widthDp: Float, heightDp: Float): SearchFace =
-            entries.lastOrNull { widthDp >= it.minWidthDp && heightDp >= it.minHeightDp } ?: button
-    }
-}
-
-/**
- * The search widget (HSW-002): one widget the user resizes between a button
- * (1x1), a bar (a row) and a bar over every webspace's folder, scrolling
- * past what its height holds (two rows and up), each a
- * [SearchFace]. Android 12 and later pick the face from a size map as the
- * widget is resized; earlier, the size the launcher reports picks it.
- */
-class SearchWidget : HomeWidgetProvider() {
-    override val kind = WidgetKind.search
-
-    override fun render(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook): RemoteViews {
-        fun face(f: SearchFace) = face(context, id, snapshot, prefs, look, f)
+    private fun render(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook): RemoteViews {
+        fun face(f: WebspaceFace) = face(context, id, snapshot, prefs, look, f)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            return RemoteViews(SearchFace.entries.associate { SizeF(it.minWidthDp, it.minHeightDp) to face(it) })
+            return RemoteViews(WebspaceFace.entries.associate { SizeF(it.minWidthDp, it.minHeightDp) to face(it) })
         }
         val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
-        return face(SearchFace.of(
+        return face(WebspaceFace.of(
             widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).toFloat(),
             heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).toFloat(),
         ))
     }
 
-    internal fun face(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook, face: SearchFace) =
+    internal fun face(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook, face: WebspaceFace) =
         when (face) {
-            SearchFace.button -> button(context, id, look)
-            SearchFace.bar -> bar(context, id, snapshot, prefs, look)
-            SearchFace.barAndFolders -> barAndFolders(context, id, snapshot, prefs, look)
+            WebspaceFace.folder -> folder(context, id, snapshot, prefs, look)
+            WebspaceFace.bar -> bar(context, id, snapshot, prefs, look)
+            WebspaceFace.barAndFolders -> barAndFolders(context, id, snapshot, prefs, look)
         }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -128,11 +94,13 @@ class SearchWidget : HomeWidgetProvider() {
         draw(context, manager, id, HomeWidgetStore.read(context))
     }
 
-    private fun button(context: Context, id: Int, look: WidgetLook) =
-        RemoteViews(context.packageName, R.layout.widget_search_icon).also { v ->
-            look.tint(v, R.id.w_badge_bg) { it.accent }
-            look.tint(v, R.id.w_badge) { it.onAccent }
-            v.setOnClickPendingIntent(R.id.w_root, WidgetIntents.activity(context, code(id, 0), WidgetIntents.searchScreen(context, id)))
+    private fun folder(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook) =
+        RemoteViews(context.packageName, R.layout.widget_folder_tile).also { v ->
+            val space = snapshot.spaceOrAll(prefs.space)
+            v.setImageViewBitmap(R.id.w_tile, SiteArt.spaceTile(context, snapshot.sitesOf(space), 174, look.nightNow, look.now.accent))
+            v.setTextViewText(R.id.w_label, space?.name ?: context.getString(R.string.app_name))
+            v.setContentDescription(R.id.w_root, space?.name)
+            v.setOnClickPendingIntent(R.id.w_root, WidgetIntents.activity(context, code(id, 0), WidgetIntents.folder(context, id)))
         }
 
     private fun bar(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook) =
@@ -193,11 +161,11 @@ class SearchWidget : HomeWidgetProvider() {
     }
 
     private fun layoutNext(context: Context, id: Int): Intent =
-        Intent(context, SearchWidget::class.java).setAction(ACTION_LAYOUT)
+        Intent(context, WebspaceWidget::class.java).setAction(ACTION_LAYOUT)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
 
     private fun back(context: Context, id: Int): Intent =
-        Intent(context, SearchWidget::class.java).setAction(ACTION_BACK)
+        Intent(context, WebspaceWidget::class.java).setAction(ACTION_BACK)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
 
     enum class Origin(val layout: Int) {
@@ -214,6 +182,22 @@ class SearchWidget : HomeWidgetProvider() {
     enum class FolderTap { inPlace, panel, gone }
 
     companion object {
+        fun refreshAll(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            val snapshot = HomeWidgetStore.read(context)
+            for (id in manager.getAppWidgetIds(ComponentName(context, WebspaceWidget::class.java))) {
+                WebspaceWidget().draw(context, manager, id, snapshot)
+            }
+        }
+
+        fun isPlaced(context: Context, id: Int): Boolean =
+            AppWidgetManager.getInstance(context).getAppWidgetInfo(id) != null
+
+        fun refresh(context: Context, id: Int) {
+            if (!isPlaced(context, id)) return
+            WebspaceWidget().draw(context, AppWidgetManager.getInstance(context), id, HomeWidgetStore.read(context))
+        }
+
         const val ACTION_BACK = "org.codeberg.theoden8.webspace.homewidget.BACK"
         const val ACTION_LAYOUT = "org.codeberg.theoden8.webspace.homewidget.LAYOUT"
 
@@ -222,7 +206,7 @@ class SearchWidget : HomeWidgetProvider() {
 
         private fun roomOf(context: Context, id: Int, shows: HomeWidgetListService.Shows): WidgetRoom {
             val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
-            val face = SearchFace.barAndFolders
+            val face = WebspaceFace.barAndFolders
             val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: face.minWidthDp.toInt()
             val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: face.minHeightDp.toInt()
             val above = ABOVE_FOLDERS_DP + if (shows == HomeWidgetListService.Shows.sites) HEAD_DP else 0
@@ -274,18 +258,4 @@ class SearchWidget : HomeWidgetProvider() {
     /** What a tap on a folder opens, before the folder fills in which: the
      * template names no webspace, since fillIn keeps what it already has. */
     fun folderTap(context: Context, id: Int): Intent = WidgetIntents.folder(context, id)
-}
-
-/** A webspace's tile (1x1) that opens its sites in a panel over the home screen. */
-class FolderTileWidget : HomeWidgetProvider() {
-    override val kind = WidgetKind.folderTile
-
-    override fun render(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook) =
-        RemoteViews(context.packageName, R.layout.widget_folder_tile).also { v ->
-            val space = snapshot.spaceOrAll(prefs.space)
-            v.setImageViewBitmap(R.id.w_tile, SiteArt.spaceTile(context, snapshot.sitesOf(space), 174, look.nightNow, look.now.accent))
-            v.setTextViewText(R.id.w_label, space?.name ?: context.getString(R.string.app_name))
-            v.setContentDescription(R.id.w_root, space?.name)
-            v.setOnClickPendingIntent(R.id.w_root, WidgetIntents.activity(context, code(id, 0), WidgetIntents.folder(context, id)))
-        }
 }

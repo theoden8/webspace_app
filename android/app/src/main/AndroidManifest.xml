@@ -102,30 +102,19 @@
             android:name=".ScreenShareService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
-        <!-- HSW-*: the home screen widgets. Each provider draws from the
-             snapshot the app writes; a tap opens MainActivity as a pinned
-             shortcut does, or one of the light screens below. -->
+        <!-- HSW-*: the home screen widget. It draws from the snapshot the
+             app writes; a tap opens MainActivity as a pinned shortcut does,
+             or one of the light screens below. -->
         <receiver
-            android:name=".homewidget.SearchWidget"
+            android:name=".homewidget.WebspaceWidget"
             android:exported="false"
-            android:label="@string/home_widget_search_label">
+            android:label="@string/home_widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/home_widget_search" />
-        </receiver>
-        <receiver
-            android:name=".homewidget.FolderTileWidget"
-            android:exported="false"
-            android:label="@string/home_widget_folder_tile_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/home_widget_folder_tile" />
+                android:resource="@xml/home_widget_webspace" />
         </receiver>
         <service
             android:name=".homewidget.HomeWidgetListService"

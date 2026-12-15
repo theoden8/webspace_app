@@ -1,29 +1,10 @@
 package org.codeberg.theoden8.webspace.homewidget
 
 import android.app.PendingIntent
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import org.codeberg.theoden8.webspace.MainActivity
-
-/** The kinds of home screen widget, each its own provider (HSW-002). What a
- * kind's configure screen asks is a property of the kind, so a new kind does
- * not compile until it answers each. */
-enum class WidgetKind(val asksSearch: Boolean, val asksSpace: Boolean, val asksLayout: Boolean) {
-    search(asksSearch = true, asksSpace = false, asksLayout = true),
-    folderTile(asksSearch = false, asksSpace = true, asksLayout = false);
-
-    fun provider(): Class<out HomeWidgetProvider> = when (this) {
-        search -> SearchWidget::class.java
-        folderTile -> FolderTileWidget::class.java
-    }
-
-    companion object {
-        fun of(component: ComponentName?): WidgetKind? =
-            entries.firstOrNull { it.provider().name == component?.className }
-    }
-}
 
 /** One widget's choices, by its id. */
 class WidgetPrefs(context: Context, private val id: Int) {

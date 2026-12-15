@@ -47,13 +47,22 @@ class WidgetScreensTest {
     }
 
     /** A widget of [kind] placed on the home screen, as a launcher binds one. */
-    private fun place(kind: WidgetKind, layout: Int): Int {
-        val info = AppWidgetProviderInfo().apply { provider = ComponentName(context, kind.provider()) }
+    private fun place(layout: Int): Int {
+        val info = AppWidgetProviderInfo().apply { provider = ComponentName(context, WebspaceWidget::class.java) }
         shadowOf(manager).addInstalledProvider(info)
-        val id = shadowOf(manager).createWidget(kind.provider(), layout)
+        val id = shadowOf(manager).createWidget(WebspaceWidget::class.java, layout)
         shadowOf(manager).bindAppWidgetId(id, info.provider)
         return id
     }
+
+    private fun shown(id: Int, face: WebspaceFace): View {
+        val snapshot = HomeWidgetStore.read(context)
+        val prefs = WidgetPrefs(context, id)
+        return WebspaceWidget().face(context, id, snapshot, prefs, WidgetLook.of(context, prefs.style, snapshot), face)
+            .apply(context, android.widget.FrameLayout(context))
+    }
+
+    private fun folderLabel(id: Int): String = shown(id, WebspaceFace.folder).findViewById<TextView>(R.id.w_label).text.toString()
 
     private fun widgetIntent(cls: Class<out Activity>, id: Int) =
         Intent(context, cls).putExtra(WidgetIntents.EXTRA_ID, id)
@@ -108,7 +117,7 @@ class WidgetScreensTest {
 
     @Test
     fun aWebspacePickedOnTheConfigureScreenIsTheOneTheTileShows() {
-        val id = place(WidgetKind.folderTile, R.layout.widget_folder_tile)
+        val id = place(R.layout.widget_folder_tile)
         val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
             .setClass(context, WidgetConfigureActivity::class.java)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
@@ -121,15 +130,13 @@ class WidgetScreensTest {
         activity.textView(context.getString(R.string.home_widget_config_done)).performClick()
         assertEquals(Activity.RESULT_OK, shadowOf(activity).resultCode)
         assertEquals(id, shadowOf(activity).resultIntent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1))
-        val drawn = shadowOf(manager).getViewFor(id)
-        assertNotNull("Done redraws the widget it configured", drawn)
-        val label = drawn.findViewById<TextView>(R.id.w_label)
-        assertEquals("Social", label.text.toString())
+        assertNotNull("Done redraws the widget it configured", shadowOf(manager).getViewFor(id))
+        assertEquals("Social", folderLabel(id))
     }
 
     @Test
     fun aPickOnOneQuestionLeavesTheOthersAlone() {
-        val id = place(WidgetKind.search, R.layout.widget_search_bar)
+        val id = place(R.layout.widget_search_bar)
         val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
             .setClass(context, WidgetConfigureActivity::class.java)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
@@ -154,7 +161,7 @@ class WidgetScreensTest {
 
     @Test
     fun theFolderPanelOpensItsWebspaceAndATapOpensTheSite() {
-        val id = place(WidgetKind.folderTile, R.layout.widget_folder_tile)
+        val id = place(R.layout.widget_folder_tile)
         WidgetPrefs(context, id).space = "w-social"
         val activity = Robolectric.buildActivity(WidgetFolderActivity::class.java, widgetIntent(WidgetFolderActivity::class.java, id)).setup().get()
         val dims = (activity.window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND) != 0
@@ -168,7 +175,7 @@ class WidgetScreensTest {
 
     @Test
     fun theFolderPanelSearchesInPlace() {
-        val id = place(WidgetKind.folderTile, R.layout.widget_folder_tile)
+        val id = place(R.layout.widget_folder_tile)
         WidgetPrefs(context, id).space = "w-social"
         val activity = Robolectric.buildActivity(WidgetFolderActivity::class.java, widgetIntent(WidgetFolderActivity::class.java, id)).setup().get()
         val field = views(activity.root()).filterIsInstance<EditText>().single()
@@ -189,33 +196,34 @@ class WidgetScreensTest {
 
     @Test
     fun aWebspacePickedInTheFolderPanelStaysOnTheTile() {
-        val id = place(WidgetKind.folderTile, R.layout.widget_folder_tile)
+        val id = place(R.layout.widget_folder_tile)
         WidgetPrefs(context, id).space = "w-social"
         val activity = Robolectric.buildActivity(WidgetFolderActivity::class.java, widgetIntent(WidgetFolderActivity::class.java, id)).setup().get()
         views(activity.root()).filterIsInstance<TextView>().first { it.text.toString() == "All" && it.isClickable }.performClick()
         assertEquals("__all_webspace__", WidgetPrefs(context, id).space)
-        assertEquals("All", shadowOf(manager).getViewFor(id).findViewById<TextView>(R.id.w_label).text.toString())
+        assertEquals("All", folderLabel(id))
     }
 
     @Test
     fun aDeletedWebspaceFallsBackToAll() {
-        val tile = place(WidgetKind.folderTile, R.layout.widget_folder_tile)
+        val tile = place(R.layout.widget_folder_tile)
         WidgetPrefs(context, tile).space = "w-gone"
-        HomeWidgetProvider.refreshAll(context)
-        assertEquals("All", shadowOf(manager).getViewFor(tile).findViewById<TextView>(R.id.w_label).text.toString())
+        WebspaceWidget.refreshAll(context)
+        assertNotNull(shadowOf(manager).getViewFor(tile))
+        assertEquals("All", folderLabel(tile))
     }
 
     @Test
-    fun theSearchWidgetIsAButtonABarOrABarOverFoldersBySize() {
+    fun theWidgetIsAFolderABarOrABarOverFoldersBySize() {
         // Android's widget sizing table: a portrait cell is about 57dp wide
         // and 102dp tall, two rows about 220dp; a landscape row about 51dp.
-        assertEquals(SearchFace.button, SearchFace.of(widthDp = 57f, heightDp = 102f))
-        assertEquals(SearchFace.button, SearchFace.of(widthDp = 57f, heightDp = 220f))
-        assertEquals(SearchFace.bar, SearchFace.of(widthDp = 276f, heightDp = 102f))
-        assertEquals(SearchFace.bar, SearchFace.of(widthDp = 276f, heightDp = 51f))
-        assertEquals(SearchFace.barAndFolders, SearchFace.of(widthDp = 276f, heightDp = 220f))
-        assertEquals(SearchFace.barAndFolders, SearchFace.of(widthDp = 276f, heightDp = 338f))
-        assertEquals("a size below every face is still drawn", SearchFace.button, SearchFace.of(widthDp = 0f, heightDp = 0f))
+        assertEquals(WebspaceFace.folder, WebspaceFace.of(widthDp = 57f, heightDp = 102f))
+        assertEquals(WebspaceFace.folder, WebspaceFace.of(widthDp = 57f, heightDp = 220f))
+        assertEquals(WebspaceFace.bar, WebspaceFace.of(widthDp = 276f, heightDp = 102f))
+        assertEquals(WebspaceFace.bar, WebspaceFace.of(widthDp = 276f, heightDp = 51f))
+        assertEquals(WebspaceFace.barAndFolders, WebspaceFace.of(widthDp = 276f, heightDp = 220f))
+        assertEquals(WebspaceFace.barAndFolders, WebspaceFace.of(widthDp = 276f, heightDp = 338f))
+        assertEquals("a size below every face is still drawn", WebspaceFace.folder, WebspaceFace.of(widthDp = 0f, heightDp = 0f))
     }
 
     private fun measured(view: View, widthPx: Int, heightSpec: Int): View {
@@ -234,8 +242,8 @@ class WidgetScreensTest {
     private fun page(id: Int): Int {
         val snapshot = HomeWidgetStore.read(context)
         val prefs = WidgetPrefs(context, id)
-        val face = SearchWidget().face(context, id, snapshot, prefs, WidgetLook.of(context, prefs.style, snapshot), SearchFace.barAndFolders)
-        return if (face.layoutId in SearchWidget.Origin.entries.map { it.layout }) 1 else 0
+        val face = WebspaceWidget().face(context, id, snapshot, prefs, WidgetLook.of(context, prefs.style, snapshot), WebspaceFace.barAndFolders)
+        return if (face.layoutId in WebspaceWidget.Origin.entries.map { it.layout }) 1 else 0
     }
 
     private fun HomeWidgetListService.Factory.names(): List<String> = (0 until count).map {
@@ -244,9 +252,9 @@ class WidgetScreensTest {
 
     @Test
     fun aFolderWhoseSitesFitOpensInTheWidget() {
-        val id = place(WidgetKind.search, R.layout.widget_search_folders)
+        val id = place(R.layout.widget_search_folders)
         sized(id, widthDp = 276, heightDp = 338)
-        val provider = SearchWidget()
+        val provider = WebspaceWidget()
         val tap = Intent(provider.folderTap(context, id)).apply { fillIn(Intent().putExtra(WidgetIntents.EXTRA_SPACE, "w-social"), 0) }
         val router = Robolectric.buildActivity(WidgetFolderActivity::class.java, tap).create().get()
         assertTrue("the tap opens no panel", router.isFinishing)
@@ -255,7 +263,7 @@ class WidgetScreensTest {
         assertEquals(listOf("Mastodon"), sites(id).names())
         assertEquals("the folders keep their own grid, so no site's cell is drawn as a folder", listOf("All", "Social"), folders(id).names())
 
-        provider.onReceive(context, Intent(context, SearchWidget::class.java).setAction(SearchWidget.ACTION_BACK)
+        provider.onReceive(context, Intent(context, WebspaceWidget::class.java).setAction(WebspaceWidget.ACTION_BACK)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
         assertEquals(null, WidgetPrefs(context, id).opened)
         assertEquals("back turns to the folders", 0, page(id))
@@ -276,11 +284,11 @@ class WidgetScreensTest {
     }
 
     @Test
-    fun theSearchWidgetsFoldersAreEveryWebspaceAndOpenTheirPanel() {
-        val id = place(WidgetKind.search, R.layout.widget_search_folders)
+    fun theWebspaceWidgetsFoldersAreEveryWebspaceAndOpenTheirPanel() {
+        val id = place(R.layout.widget_search_folders)
         assertEquals("a folder per webspace, in the app's order", listOf("All", "Social"), folders(id).names())
 
-        val template = SearchWidget().folderTap(context, id)
+        val template = WebspaceWidget().folderTap(context, id)
         val tap = Intent(template).apply { fillIn(Intent().putExtra(WidgetIntents.EXTRA_SPACE, "__all_webspace__"), 0) }
         assertEquals("the template leaves the folder to the item", null, template.getStringExtra(WidgetIntents.EXTRA_SPACE))
         assertEquals("__all_webspace__", tap.getStringExtra(WidgetIntents.EXTRA_SPACE))
@@ -295,12 +303,12 @@ class WidgetScreensTest {
 
     @Test
     fun aFolderRowFitsTheSmallestSizeTheFoldersShowAt() {
-        val id = place(WidgetKind.search, R.layout.widget_search_folders)
+        val id = place(R.layout.widget_search_folders)
         val snapshot = HomeWidgetStore.read(context)
         val prefs = WidgetPrefs(context, id)
-        val min = SearchFace.barAndFolders
+        val min = WebspaceFace.barAndFolders
         val density = context.resources.displayMetrics.density
-        val face = SearchWidget().face(context, id, snapshot, prefs, WidgetLook.of(context, prefs.style, snapshot), min)
+        val face = WebspaceWidget().face(context, id, snapshot, prefs, WidgetLook.of(context, prefs.style, snapshot), min)
             .apply(context, android.widget.FrameLayout(context))
         val w = (min.minWidthDp * density).toInt()
         measured(face, w, View.MeasureSpec.makeMeasureSpec((min.minHeightDp * density).toInt(), View.MeasureSpec.EXACTLY))
@@ -315,13 +323,13 @@ class WidgetScreensTest {
 
     @Test
     fun aFolderWhoseSitesDoNotFitOpensThePanel() {
-        val id = place(WidgetKind.search, R.layout.widget_search_folders)
+        val id = place(R.layout.widget_search_folders)
         sized(id, widthDp = 110, heightDp = 160)
-        assertEquals("a small folder fits", SearchWidget.FolderTap.inPlace, SearchWidget.tapFolder(context, id, "w-social"))
+        assertEquals("a small folder fits", WebspaceWidget.FolderTap.inPlace, WebspaceWidget.tapFolder(context, id, "w-social"))
         WidgetPrefs(context, id).opened = null
-        assertEquals("All's two sites do not fit one column", SearchWidget.FolderTap.panel, SearchWidget.tapFolder(context, id, "__all_webspace__"))
+        assertEquals("All's two sites do not fit one column", WebspaceWidget.FolderTap.panel, WebspaceWidget.tapFolder(context, id, "__all_webspace__"))
         assertEquals(null, WidgetPrefs(context, id).opened)
-        val tap = Intent(SearchWidget().folderTap(context, id)).apply { fillIn(Intent().putExtra(WidgetIntents.EXTRA_SPACE, "__all_webspace__"), 0) }
+        val tap = Intent(WebspaceWidget().folderTap(context, id)).apply { fillIn(Intent().putExtra(WidgetIntents.EXTRA_SPACE, "__all_webspace__"), 0) }
         val panel = Robolectric.buildActivity(WidgetFolderActivity::class.java, tap).setup().get()
         assertFalse("the panel stays open", panel.isFinishing)
     }
@@ -337,19 +345,19 @@ class WidgetScreensTest {
 
     @Test
     fun anOpenFolderGrowsFromItsOwnColumn() {
-        val of = SearchWidget.Origin::of
-        assertEquals(listOf(SearchWidget.Origin.start, SearchWidget.Origin.middle, SearchWidget.Origin.end), (0..2).map { of(it, 3) })
-        assertEquals(SearchWidget.Origin.end, of(5, 6))
-        assertEquals("one column grows from the middle", SearchWidget.Origin.middle, of(0, 1))
-        assertEquals("a folder no longer listed grows from the middle", SearchWidget.Origin.middle, of(-1, 4))
+        val of = WebspaceWidget.Origin::of
+        assertEquals(listOf(WebspaceWidget.Origin.start, WebspaceWidget.Origin.middle, WebspaceWidget.Origin.end), (0..2).map { of(it, 3) })
+        assertEquals(WebspaceWidget.Origin.end, of(5, 6))
+        assertEquals("one column grows from the middle", WebspaceWidget.Origin.middle, of(0, 1))
+        assertEquals("a folder no longer listed grows from the middle", WebspaceWidget.Origin.middle, of(-1, 4))
     }
 
     @Test
     fun theLayoutButtonGoesThroughAutomaticGridAndList() {
-        val id = place(WidgetKind.search, R.layout.widget_search_folders)
+        val id = place(R.layout.widget_search_folders)
         assertEquals(WidgetLayout.auto, WidgetPrefs(context, id).layout)
         val seen = (1..3).map {
-            SearchWidget().onReceive(context, Intent(context, SearchWidget::class.java).setAction(SearchWidget.ACTION_LAYOUT)
+            WebspaceWidget().onReceive(context, Intent(context, WebspaceWidget::class.java).setAction(WebspaceWidget.ACTION_LAYOUT)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
             WidgetPrefs(context, id).layout
         }
@@ -373,15 +381,10 @@ class WidgetScreensTest {
     }
 
     @Test
-    fun everyKindDrawsOnTheSnapshot() {
-        val layouts = mapOf(
-            WidgetKind.search to R.layout.widget_search_bar,
-            WidgetKind.folderTile to R.layout.widget_folder_tile,
-        )
-        for (kind in WidgetKind.entries) {
-            val id = place(kind, layouts.getValue(kind))
-            HomeWidgetProvider.refresh(context, id)
-            assertNotNull("$kind drew", shadowOf(manager).getViewFor(id))
-        }
+    fun everyFaceDrawsOnTheSnapshot() {
+        val id = place(R.layout.widget_search_bar)
+        WebspaceWidget.refresh(context, id)
+        assertNotNull("the widget drew", shadowOf(manager).getViewFor(id))
+        for (face in WebspaceFace.entries) assertNotNull("$face drew", shown(id, face))
     }
 }

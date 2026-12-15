@@ -1,6 +1,6 @@
-// HSW-002: every kind of home screen widget the Kotlin `WidgetKind` names is
-// a receiver in the manifest with its own appwidget-provider descriptor, and
-// every descriptor asks its configure screen of WidgetConfigureActivity.
+// HSW-002: Android offers one home screen widget, WebspaceWidget, a receiver
+// in the manifest with its own appwidget-provider descriptor that asks its
+// configure screen of WidgetConfigureActivity.
 // Rung 5: a provider missing from the manifest compiles, and the launcher
 // simply never offers it.
 
@@ -10,19 +10,18 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { read, exists, REPO: ROOT } = require('./helpers/source');
 
-const KOTLIN = 'android/app/src/main/kotlin/org/codeberg/theoden8/webspace/homewidget/WidgetConfig.kt';
 const MANIFEST = 'android/app/src/main/AndroidManifest.xml';
+const WIDGET = 'android/app/src/main/kotlin/org/codeberg/theoden8/webspace/homewidget/WebspaceWidget.kt';
 
 function providers() {
-  const src = read(KOTLIN);
-  const body = src.slice(src.indexOf('fun provider()'), src.indexOf('companion object'));
-  return [...body.matchAll(/(\w+) -> (\w+)::class\.java/g)].map((m) => ({ kind: m[1], cls: m[2] }));
+  const manifest = read(MANIFEST);
+  return [...manifest.matchAll(/<receiver[^>]*android:name="\.homewidget\.(\w+)"[\s\S]*?<\/receiver>/g)]
+    .filter((m) => /android\.appwidget\.provider/.test(m[0]))
+    .map((m) => ({ cls: m[1] }));
 }
 
-test('HSW-002: WidgetKind names two providers', () => {
-  const found = providers();
-  assert.equal(found.length, 2, 'search and folder tile');
-  assert.equal(new Set(found.map((p) => p.cls)).size, 2, 'each kind its own provider');
+test('HSW-002: Android offers one widget', () => {
+  assert.deepEqual(providers().map((p) => p.cls), ['WebspaceWidget']);
 });
 
 test('HSW-002: each provider is a receiver with its descriptor', () => {
@@ -102,8 +101,8 @@ test('every activity asks for its insets controller once its window has content'
 });
 
 // What a widget shows in one cell sits among app icons: an icon-sized plate
-// with a label under it, not a background stretched over the cell. The 1x1
-// widgets and the search widget's button face (SearchFace.button) are those.
+// with a label under it, not a background stretched over the cell: the
+// widget's folder face (WebspaceFace.folder).
 // Rung 5: RemoteViews has no aspect ratio a layout could hold.
 test('a one-cell face is an icon-sized plate with a label, as the icons beside it', () => {
   const { readdirSync } = require('node:fs');
@@ -113,11 +112,12 @@ test('a one-cell face is an icon-sized plate with a label, as the icons beside i
   const ones = readdirSync(dir).filter((f) => f.startsWith('home_widget_')).map((f) => read(`${res}/xml/${f}`))
     .filter((d) => /targetCellWidth="1"/.test(d) && /targetCellHeight="1"/.test(d))
     .map((d) => d.match(/initialLayout="@layout\/(\w+)"/)[1]);
-  const providers = read('android/app/src/main/kotlin/org/codeberg/theoden8/webspace/homewidget/HomeWidgetProviders.kt');
-  const fn = providers.match(/SearchFace\.button -> (\w+)\(/)[1];
-  const button = providers.match(new RegExp(`private fun ${fn}\\([^)]*\\) =\\s+RemoteViews\\(context\\.packageName, R\\.layout\\.(\\w+)\\)`))[1];
-  const names = [...ones, button];
-  assert.deepEqual(names, ['widget_folder_tile', 'widget_search_icon']);
+  const widget = read(WIDGET);
+  const fn = widget.match(/WebspaceFace\.folder -> (\w+)\(/)[1];
+  const folder = widget.match(new RegExp(`private fun ${fn}\\([^)]*\\) =\\s+RemoteViews\\(context\\.packageName, R\\.layout\\.(\\w+)\\)`))[1];
+  assert.deepEqual(ones, [], 'no descriptor places a one-cell widget of its own');
+  const names = [folder];
+  assert.deepEqual(names, ['widget_folder_tile']);
   for (const name of names) {
     const layout = read(`${res}/layout/${name}.xml`);
     assert.match(layout, /android:layout_width="58dp"\s+android:layout_height="58dp"/, `${name}: an icon-sized plate`);

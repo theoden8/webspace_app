@@ -21,8 +21,8 @@ import org.codeberg.theoden8.webspace.R
 
 /**
  * A widget's choices (HSW-005), asked as it is placed and again from the
- * launcher's reconfigure: what its kind asks ([WidgetKind]) of the webspace,
- * the search site and the layout, and its colours.
+ * launcher's reconfigure: the webspace its one-cell folder shows, the search
+ * site, the layout and its colours.
  */
 class WidgetConfigureActivity : Activity() {
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
@@ -37,8 +37,7 @@ class WidgetConfigureActivity : Activity() {
         super.onCreate(savedInstanceState)
         setResult(RESULT_CANCELED, done())
         // Exported for the launcher: an id that is not one of ours is refused.
-        val kind = WidgetKind.of(AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)?.provider)
-        if (kind == null) {
+        if (AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)?.provider?.className != WebspaceWidget::class.java.name) {
             finish()
             return
         }
@@ -68,22 +67,16 @@ class WidgetConfigureActivity : Activity() {
         if (snapshot.sites.isEmpty()) {
             list.addView(note(R.string.home_widget_empty, p))
         }
-        if (kind.asksSpace) {
-            val options = listOf<Pair<String?, String>>(null to getString(R.string.home_widget_follow_app_space)) +
-                snapshot.spaces.map { it.id to it.name }
-            choose(list, p, R.string.home_widget_config_space, options, prefs.space) { prefs.space = it }
-        }
-        if (kind.asksSearch) {
-            val options = listOf<Pair<String?, String>>(null to getString(R.string.home_widget_follow_app_search)) +
-                snapshot.searches.mapNotNull { s -> snapshot.site(s.siteId)?.let { s.siteId to it.name } }
-            choose(list, p, R.string.home_widget_config_search, options, prefs.searchSite) { prefs.searchSite = it }
-            if (snapshot.searches.isEmpty()) list.addView(note(R.string.home_widget_no_search, p))
-        }
-        if (kind.asksLayout) {
-            val layouts = WidgetLayout.entries.map { it.name to getString(SearchWidget.labelOf(it)) }
-            choose(list, p, R.string.home_widget_config_layout, layouts, prefs.layout.name) { v ->
-                prefs.layout = WidgetLayout.entries.first { it.name == v }
-            }
+        val spaces = listOf<Pair<String?, String>>(null to getString(R.string.home_widget_follow_app_space)) +
+            snapshot.spaces.map { it.id to it.name }
+        choose(list, p, R.string.home_widget_config_space, spaces, prefs.space) { prefs.space = it }
+        val searches = listOf<Pair<String?, String>>(null to getString(R.string.home_widget_follow_app_search)) +
+            snapshot.searches.mapNotNull { s -> snapshot.site(s.siteId)?.let { s.siteId to it.name } }
+        choose(list, p, R.string.home_widget_config_search, searches, prefs.searchSite) { prefs.searchSite = it }
+        if (snapshot.searches.isEmpty()) list.addView(note(R.string.home_widget_no_search, p))
+        val layouts = WidgetLayout.entries.map { it.name to getString(WebspaceWidget.labelOf(it)) }
+        choose(list, p, R.string.home_widget_config_layout, layouts, prefs.layout.name) { v ->
+            prefs.layout = WidgetLayout.entries.first { it.name == v }
         }
         val styles = buildList {
             add(WidgetStyle.app.name to getString(R.string.home_widget_style_app))
@@ -103,7 +96,7 @@ class WidgetConfigureActivity : Activity() {
             gravity = Gravity.CENTER
             background = GradientDrawable().apply { cornerRadius = dp(24).toFloat(); setColor(p.accent) }
             setOnClickListener {
-                HomeWidgetProvider.refresh(this@WidgetConfigureActivity, widgetId)
+                WebspaceWidget.refresh(this@WidgetConfigureActivity, widgetId)
                 setResult(RESULT_OK, done())
                 finish()
             }

@@ -25,7 +25,7 @@
     <string name="home_widget_enter">Enter</string>
 
     <string name="home_widget_configure_title">Widget</string>
-    <string name="home_widget_config_space">Webspace</string>
+    <string name="home_widget_config_space">Folder in one cell</string>
     <string name="home_widget_follow_app_space">The one on screen in the app</string>
     <string name="home_widget_config_search">Searches in</string>
     <string name="home_widget_follow_app_search">Follow the app\'s default</string>
@@ -41,8 +41,6 @@
     <string name="home_widget_style_wallpaper">Wallpaper colours</string>
     <string name="home_widget_config_done">Done</string>
 
-    <string name="home_widget_search_label">Webspace search</string>
-    <string name="home_widget_search_description">Search in one of your sites, or open a site by typing its name. A button in one cell, a bar across a row, the folders of all your webspaces under it from two rows, scrolling when they do not fit</string>
-    <string name="home_widget_folder_tile_label">Webspace folder</string>
-    <string name="home_widget_folder_tile_description">A webspace\'s folder that opens its sites over the home screen</string>
+    <string name="home_widget_label">Webspace</string>
+    <string name="home_widget_description">A webspace\'s folder in one cell, a search bar across a row, the bar over all your webspaces\' folders from two rows</string>
 </resources>
