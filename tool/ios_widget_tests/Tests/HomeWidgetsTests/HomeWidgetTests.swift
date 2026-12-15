@@ -38,7 +38,7 @@ final class HomeWidgetTests: XCTestCase {
     draws(SearchView(entry: entry("s-mastodon")), "search in Mastodon")
     draws(LibraryView(entry: entry(nil)), "library")
     draws(LibraryView(entry: entry("w-social")), "library on Social")
-    draws(WebspaceView(entry: entry("w-social")), "a webspace tile")
+    draws(WebspaceView(entry: entry("w-social")), "a webspace folder")
     draws(WebspaceView(entry: entry("w-gone")), "a deleted webspace's tile")
     draws(SiteView(entry: entry("s-mastodon")), "one site")
     draws(SiteView(entry: entry(nil)), "a site never picked")

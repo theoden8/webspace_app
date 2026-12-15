@@ -194,7 +194,7 @@ struct WebspaceWidget: Widget {
     ) { entry in
       WebspaceView(entry: entry)
     }
-    .configurationDisplayName("Webspace")
+    .configurationDisplayName("Webspace folder")
     .description("Opens one webspace.")
     .supportedFamilies([.systemSmall, .accessoryRectangular])
   }

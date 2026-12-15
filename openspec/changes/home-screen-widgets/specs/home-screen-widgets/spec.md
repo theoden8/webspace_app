@@ -12,7 +12,7 @@ The home screen widgets on Android and iOS SHALL draw only from a snapshot the a
 
 ### Requirement: HSW-002 - Two Kinds of Widget
 
-On Android the app SHALL offer two widgets: search and a webspace's tile. The search widget SHALL be one widget the user resizes: a button in one cell, a search bar across a row, and from two rows the bar over every webspace's folder, scrolling past what its height holds. From two rows a folder SHALL open its folder panel (HSW-004); from three rows it SHALL open in the widget itself, as a card of its sites growing from the folder's column over the folders, which stay behind it dimmed; a tap on them or on the card's back arrow SHALL close it toward the same column. The folders and an open webspace's sites SHALL each lay out by the widget's layout, Automatic, Grid or List, picked in the widget and in its settings, Automatic packing them as the app's library does (WEBSPACE-015). A tap on a site SHALL open the app on it as a pinned shortcut does (HS-006), carrying no tile id to rebind.
+On Android the app SHALL offer two widgets: search and a webspace's folder. The search widget SHALL be one widget the user resizes: a button in one cell, a search bar across a row, and from two rows the bar over every webspace's folder, scrolling past what its height holds. From two rows a folder SHALL open its folder panel (HSW-004); from three rows it SHALL open in the widget itself, as a card of its sites growing from the folder's column over the folders, which stay behind it dimmed; a tap on them or on the card's back arrow SHALL close it toward the same column. The folders and an open webspace's sites SHALL each lay out by the widget's layout, Automatic, Grid or List, picked in the widget and in its settings, Automatic packing them as the app's library does (WEBSPACE-015). A tap on a site SHALL open the app on it as a pinned shortcut does (HS-006), carrying no tile id to rebind.
 
 #### Scenario: The search widget resized
 
@@ -44,7 +44,7 @@ On Android a tap on a search widget SHALL open a panel over the home screen with
 
 ### Requirement: HSW-004 - The Folder Panel
 
-A tap on a webspace tile SHALL open that webspace's sites in a panel over the home screen, with the other webspaces a tap away and a search field above them that searches as the search screen does (HSW-003), in the panel itself. A tap outside the panel SHALL close it.
+A tap on a webspace folder SHALL open that webspace's sites in a panel over the home screen, with the other webspaces a tap away and a search field above them that searches as the search screen does (HSW-003), in the panel itself. A tap outside the panel SHALL close it.
 
 #### Scenario: Switching webspaces in the panel
 
@@ -110,7 +110,7 @@ The snapshot SHALL be one JSON format with a version, written by the Dart engine
 
 ### Requirement: HSW-009 - The iOS Widgets
 
-On iOS 17 and later a widget extension in the app's App Group SHALL offer five widgets (search, the library, a webspace tile, one site, unread counts) on the home screen and Lock Screen, and on iOS 18 a Control Center control for search and one for a site. A search widget's tap SHALL open the app's search (HSW-007); the library's chips SHALL switch its webspace in place. Each snapshot written SHALL reload every widget.
+On iOS 17 and later a widget extension in the app's App Group SHALL offer five widgets (search, the library, a webspace folder, one site, unread counts) on the home screen and Lock Screen, and on iOS 18 a Control Center control for search and one for a site. A search widget's tap SHALL open the app's search (HSW-007); the library's chips SHALL switch its webspace in place. Each snapshot written SHALL reload every widget.
 
 #### Scenario: A chip in the library widget
 

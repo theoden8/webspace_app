@@ -13,7 +13,7 @@ reach a site in one tap without the app's own launcher.
   screen. The widgets read only that file.
 - **Two kinds** (HSW-002): search, one widget resized between a button
   (1x1), a bar (4x1) and a bar over every webspace's folder (4x2), a folder
-  opening in place from three rows; and a webspace tile (1x1) that opens its
+  opening in place from three rows; and a webspace folder (1x1) that opens its
   sites in a panel over the home screen.
 - **Search screen** (HSW-003): a panel over the home screen with the keyboard up. It matches
   the user's sites by name and host, runs a search in one of the user's search

@@ -43,6 +43,6 @@
 
     <string name="home_widget_search_label">Webspace search</string>
     <string name="home_widget_search_description">Search in one of your sites, or open a site by typing its name. A button in one cell, a bar across a row, the folders of all your webspaces under it from two rows, scrolling when they do not fit</string>
-    <string name="home_widget_folder_tile_label">Webspace tile</string>
-    <string name="home_widget_folder_tile_description">A webspace\'s tile that opens its sites over the home screen</string>
+    <string name="home_widget_folder_tile_label">Webspace folder</string>
+    <string name="home_widget_folder_tile_description">A webspace\'s folder that opens its sites over the home screen</string>
 </resources>
