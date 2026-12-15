@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Placed as a bar (4x1); resized down to one cell it is a button, up to
-     two rows a bar over a row of sites (SearchFace). -->
+     two rows and more a bar over every webspace's folder, scrolling
+     past what its height holds (SearchFace). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:configure="org.codeberg.theoden8.webspace.homewidget.WidgetConfigureActivity"
     android:description="@string/home_widget_search_description"

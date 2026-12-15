@@ -11,11 +11,11 @@ reach a site in one tap without the app's own launcher.
   non-incognito sites, the webspaces, the sites a search can run in, its
   colours) to a file of its own after each save and whenever it leaves the
   screen. The widgets read only that file.
-- **Three kinds** (HSW-002): search, one widget resized between a button
-  (1x1), a bar (4x1) and a bar over the webspaces' folders (4x2); the library of
-  webspaces opened in place (4x3); and a webspace tile (1x1) that opens its
+- **Two kinds** (HSW-002): search, one widget resized between a button
+  (1x1), a bar (4x1) and a bar over every webspace's folder (4x2), a folder
+  opening in place from three rows; and a webspace tile (1x1) that opens its
   sites in a panel over the home screen.
-- **Search screen** (HSW-003): a light screen with the keyboard up. It matches
+- **Search screen** (HSW-003): a panel over the home screen with the keyboard up. It matches
   the user's sites by name and host, runs a search in one of the user's search
   sites (LIR-028) and opens a typed address; a search or an address enters the
   app as a `webspace://open` link (LIR-004), which routes to the site that

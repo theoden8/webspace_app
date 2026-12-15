@@ -16,21 +16,22 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import org.codeberg.theoden8.webspace.R
 
 /**
- * What a search widget opens (HSW-003): a field with the keyboard up, the
- * user's sites that match what is typed, the search it runs and an address
- * it opens. A light screen of its own, not the app, so it is up at once; the
- * app opens only for what is picked. It keeps nothing of what was typed.
+ * What a search widget opens (HSW-003): a panel over the home screen with a
+ * field, the keyboard up, the user's sites that match what is typed, the
+ * search it runs and an address it opens. A light screen of its own, not the
+ * app, so it is up at once; the app opens only for what is picked. A tap
+ * outside closes it. It keeps nothing of what was typed.
  */
 class WidgetSearchActivity : Activity() {
     private lateinit var snapshot: HomeWidgetSnapshot
@@ -47,32 +48,36 @@ class WidgetSearchActivity : Activity() {
         val look = WidgetLook.of(this, prefs.style, snapshot)
         palette = look.now
         dark = look.nightNow
-        setTheme(if (look.nightNow) android.R.style.Theme_DeviceDefault_NoActionBar else android.R.style.Theme_DeviceDefault_Light_NoActionBar)
+        setTheme(if (look.nightNow) R.style.WidgetPanel_Dark else R.style.WidgetPanel)
         super.onCreate(savedInstanceState)
         list = SearchList(this, snapshot, palette, dark) { startActivity(it); finish() }
         list.search = snapshot.searchOf(prefs.searchSite)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         if (SearchList.blocksCapture(this)) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        window.setDimAmount(WidgetFolderActivity.DIM)
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(palette.surface)
-        }
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+        val scrim = FrameLayout(this).apply { setOnClickListener { finish() } }
+        ViewCompat.setOnApplyWindowInsetsListener(scrim) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsetsCompat.CONSUMED
         }
-        root.addView(fieldRow())
-        chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(14), dp(2), dp(14), dp(6)) }
-        root.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) })
-        root.addView(ScrollView(this).apply { addView(list.view) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        setContentView(root)
-        // The window has no decor view, so no insets controller, until it has content.
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !look.nightNow
-            isAppearanceLightNavigationBars = !look.nightNow
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply { cornerRadius = dp(28).toFloat(); setColor(palette.surface) }
+            setPadding(0, dp(4), 0, dp(10))
+            isClickable = true
+            elevation = dp(12).toFloat()
         }
+        card.addView(fieldRow())
+        chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(14), dp(2), dp(14), dp(6)) }
+        card.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) })
+        card.addView(ScrollView(this).apply { addView(list.view) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        scrim.addView(card, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP).apply {
+            setMargins(dp(8), dp(16), dp(8), dp(16))
+        })
+        setContentView(scrim)
 
         if (intent.getBooleanExtra(WidgetIntents.EXTRA_PASTE, false)) {
             // Read once the window has focus: Android 10 and later hand the

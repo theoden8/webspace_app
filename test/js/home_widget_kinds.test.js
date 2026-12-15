@@ -17,10 +17,10 @@ function providers() {
   return [...body.matchAll(/(\w+) -> (\w+)::class\.java/g)].map((m) => ({ kind: m[1], cls: m[2] }));
 }
 
-test('HSW-002: WidgetKind names three providers', () => {
+test('HSW-002: WidgetKind names two providers', () => {
   const found = providers();
-  assert.equal(found.length, 3, 'search, library and folder tile');
-  assert.equal(new Set(found.map((p) => p.cls)).size, 3, 'each kind its own provider');
+  assert.equal(found.length, 2, 'search and folder tile');
+  assert.equal(new Set(found.map((p) => p.cls)).size, 2, 'each kind its own provider');
 });
 
 test('HSW-002: each provider is a receiver with its descriptor', () => {

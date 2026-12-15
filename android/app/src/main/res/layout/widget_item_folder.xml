@@ -10,25 +10,17 @@
 
     <ImageView
         android:id="@+id/i_icon"
-        android:layout_width="52dp"
-        android:layout_height="52dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
         android:importantForAccessibility="no" />
 
     <TextView
         android:id="@+id/i_name"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="2dp"
         android:ellipsize="end"
+        android:includeFontPadding="false"
         android:maxLines="1"
-        android:textSize="11.5sp" />
-
-    <TextView
-        android:id="@+id/i_sub"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textSize="10sp"
-        android:visibility="gone" />
+        android:textSize="11sp" />
 </LinearLayout>

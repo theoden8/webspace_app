@@ -117,17 +117,6 @@
                 android:resource="@xml/home_widget_search" />
         </receiver>
         <receiver
-            android:name=".homewidget.LibraryWidget"
-            android:exported="false"
-            android:label="@string/home_widget_library_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/home_widget_library" />
-        </receiver>
-        <receiver
             android:name=".homewidget.FolderTileWidget"
             android:exported="false"
             android:label="@string/home_widget_folder_tile_label">
@@ -148,7 +137,7 @@
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:launchMode="singleTask"
-            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"
+            android:theme="@style/WidgetPanel"
             android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
         <activity
             android:name=".homewidget.WidgetFolderActivity"

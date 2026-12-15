@@ -10,14 +10,12 @@ import org.codeberg.theoden8.webspace.MainActivity
 /** The kinds of home screen widget, each its own provider (HSW-002). What a
  * kind's configure screen asks is a property of the kind, so a new kind does
  * not compile until it answers each. */
-enum class WidgetKind(val asksSearch: Boolean, val asksSpace: Boolean, val asksLayout: Boolean) {
-    search(asksSearch = true, asksSpace = false, asksLayout = false),
-    library(asksSearch = false, asksSpace = false, asksLayout = true),
-    folderTile(asksSearch = false, asksSpace = true, asksLayout = false);
+enum class WidgetKind(val asksSearch: Boolean, val asksSpace: Boolean) {
+    search(asksSearch = true, asksSpace = false),
+    folderTile(asksSearch = false, asksSpace = true);
 
     fun provider(): Class<out HomeWidgetProvider> = when (this) {
         search -> SearchWidget::class.java
-        library -> LibraryWidget::class.java
         folderTile -> FolderTileWidget::class.java
     }
 
@@ -27,10 +25,7 @@ enum class WidgetKind(val asksSearch: Boolean, val asksSpace: Boolean, val asksL
     }
 }
 
-/** How a webspace's sites are laid out in a widget. */
-enum class WidgetLayout { grid, rows }
-
-/** One widget's choices and its place in the library widget, by its id. */
+/** One widget's choices, by its id. */
 class WidgetPrefs(context: Context, private val id: Int) {
     private val prefs = context.getSharedPreferences("home_widgets", Context.MODE_PRIVATE)
 
@@ -48,11 +43,8 @@ class WidgetPrefs(context: Context, private val id: Int) {
         get() = prefs.getString("$id.space", null)
         set(v) = prefs.edit().putString("$id.space", v).apply()
 
-    var layout: WidgetLayout
-        get() = WidgetLayout.entries.firstOrNull { it.name == prefs.getString("$id.layout", null) } ?: WidgetLayout.grid
-        set(v) = prefs.edit().putString("$id.layout", v.name).apply()
-
-    /** The webspace the library widget has open, or null for its list. */
+    /** The webspace a tall search widget has open in place, or null for
+     * the folders. */
     var opened: String?
         get() = prefs.getString("$id.opened", null)
         set(v) = prefs.edit().putString("$id.opened", v).apply()
@@ -73,7 +65,7 @@ object WidgetIntents {
             .setClass(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
-    /** The intent a collection's items fill in with their link as data. */
+    /** The intent a site in a widget's grid fills in with its link as data. */
     fun linkTemplate(context: Context): Intent = Intent(Intent.ACTION_VIEW)
         .setClass(context, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)

@@ -6,9 +6,6 @@
     <string name="home_widget_search_in">Search in %1$s</string>
     <string name="home_widget_paste">Paste</string>
     <string name="home_widget_back">Back</string>
-    <string name="home_widget_layout">Switch layout</string>
-    <string name="home_widget_open_app">Open Webspace</string>
-    <string name="home_widget_library_title">Webspaces</string>
     <string name="home_widget_empty">Open Webspace once to fill this widget with your sites.</string>
     <string name="home_widget_running">%1$s · running</string>
     <plurals name="home_widget_sites">
@@ -32,9 +29,6 @@
     <string name="home_widget_follow_app_space">The one on screen in the app</string>
     <string name="home_widget_config_search">Searches in</string>
     <string name="home_widget_follow_app_search">Follow the app\'s default</string>
-    <string name="home_widget_config_layout">Layout</string>
-    <string name="home_widget_layout_grid">Grid</string>
-    <string name="home_widget_layout_rows">Rows</string>
     <string name="home_widget_config_style">Colours</string>
     <string name="home_widget_style_app">Follow the app</string>
     <string name="home_widget_style_light">Light</string>
@@ -43,9 +37,7 @@
     <string name="home_widget_config_done">Done</string>
 
     <string name="home_widget_search_label">Webspace search</string>
-    <string name="home_widget_search_description">Search in one of your sites, or open a site by typing its name. A button in one cell, a bar across a row, the folders of your webspaces under it from two rows</string>
-    <string name="home_widget_library_label">Webspaces</string>
-    <string name="home_widget_library_description">Every webspace, opened in place, as the library shows them</string>
+    <string name="home_widget_search_description">Search in one of your sites, or open a site by typing its name. A button in one cell, a bar across a row, the folders of all your webspaces under it from two rows, scrolling when they do not fit</string>
     <string name="home_widget_folder_tile_label">Webspace tile</string>
     <string name="home_widget_folder_tile_description">A webspace\'s tile that opens its sites over the home screen</string>
 </resources>
