@@ -1035,7 +1035,18 @@ jobs:
       # WidgetKit exists only in Apple's SDKs, so no other job can run them.
       - name: iOS widget tests
         timeout-minutes: 20
+        env:
+          WIDGET_PICTURES: ${{ runner.temp }}/ios-widget-pictures
         run: ./tool/ios_widget_tests/run.sh
+
+      - name: Upload iOS widget pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-widget-pictures
+          path: ${{ runner.temp }}/ios-widget-pictures
+          if-no-files-found: warn
+          retention-days: 14
 
       # The ad-hoc re-sign is what makes the artifact launchable without a
       # signing identity (docs/releasing-macos.md).

@@ -24,7 +24,8 @@ schemes="$(xcodebuild -list -json | jq -r '(.workspace // .project).schemes[]')"
 scheme="$(grep -- '-Package$' <<<"$schemes" | head -1 || true)"
 [ -n "$scheme" ] || scheme="$(grep -x -e 'HomeWidgetTests' -e 'HomeWidgets' <<<"$schemes" | head -1 || true)"
 [ -n "$scheme" ] || fail "no scheme in: $schemes"
-xcodebuild test \
+# WIDGET_PICTURES reaches the tests, which write each face there as a PNG.
+TEST_RUNNER_WIDGET_PICTURES="${WIDGET_PICTURES:-}" xcodebuild test \
   -scheme "$scheme" \
   -destination "id=$udid" \
   -derivedDataPath "${TMPDIR:-/tmp}/webspace-ios-widget-tests" \

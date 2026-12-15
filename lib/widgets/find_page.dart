@@ -1,5 +1,6 @@
-/// The app's own search a widget with no keyboard opens (HSW-003): a field
-/// over the user's sites, as the Android widget's search screen lists them
+/// The app's own search a widget with no keyboard opens (HSW-003): a screen
+/// of its own, not a sheet over the site on screen, with a field over the
+/// user's sites as the Android widget's search screen lists them
 /// ([findRows]), and what was typed searched or gone to. Its answer is the row
 /// picked; the page decides what that does.
 library;
@@ -14,16 +15,16 @@ import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
 
-class FindSheet extends StatefulWidget {
-  const FindSheet(this.ask, {super.key});
+class FindPage extends StatefulWidget {
+  const FindPage(this.ask, {super.key});
 
   final FindAsk ask;
 
   @override
-  State<FindSheet> createState() => _FindSheetState();
+  State<FindPage> createState() => _FindPageState();
 }
 
-class _FindSheetState extends State<FindSheet> {
+class _FindPageState extends State<FindPage> {
   final TextEditingController _typed = TextEditingController();
 
   late final Map<SiteId, WebViewModel> _models = {
@@ -58,37 +59,28 @@ class _FindSheetState extends State<FindSheet> {
       null => null,
     };
     final rows = _rows;
-    return Padding(
-      padding: EdgeInsets.only(
-        left: Spacing.lg,
-        right: Spacing.lg,
-        bottom: MediaQuery.of(context).viewInsets.bottom + Spacing.lg,
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: TextField(
+          controller: _typed,
+          autofocus: true,
+          textInputAction: TextInputAction.go,
+          onSubmitted: (_) {
+            if (rows.firstOrNull case final first?) _pick(first);
+          },
+          decoration: InputDecoration(
+            border: InputBorder.none,
+            prefixIcon: const Icon(Icons.search),
+            hintText: searchName == null
+                ? loc.webSearchMenu
+                : loc.webSearchFieldHint(searchName),
+          ),
+        ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _typed,
-            autofocus: true,
-            textInputAction: TextInputAction.go,
-            onSubmitted: (_) {
-              if (rows.firstOrNull case final first?) _pick(first);
-            },
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: searchName == null
-                  ? loc.webSearchMenu
-                  : loc.webSearchFieldHint(searchName),
-            ),
-          ),
-          const SizedBox(height: Spacing.sm),
-          Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              children: [for (final row in rows) _tile(loc, row: row)],
-            ),
-          ),
-        ],
+      body: ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        children: [for (final row in rows) _tile(loc, row: row)],
       ),
     );
   }

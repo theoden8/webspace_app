@@ -99,4 +99,63 @@ final class HomeWidgetTests: XCTestCase {
     XCTAssertEqual(Paged(Array(0..<12), page: 9, per: 5).page, 2)
     XCTAssertEqual(Paged([Int](), page: 3, per: 5).pages, 1)
   }
+
+  /// A library bigger than a page, as a user's is: what the pictures show.
+  private func library() throws -> HomeWidgetSnapshot {
+    let s = try fixture()
+    let names = ["Grafana", "pihole", "Tabby", "Codeberg", "GitLab", "Hugging Face", "Mastodon", "DuckDuckGo", "Perplexity", "Matrix", "Lemmy", "Wiki"]
+    let sites = names.enumerated().map { i, name in
+      HomeWidgetSnapshot.Site(
+        id: "p-\(i)", name: name, host: "\(name.lowercased()).example",
+        match: name.lowercased(), letter: String(name.prefix(1)),
+        color: [0xFFAD5CC4, 0xFFC0596B, 0xFFC0735B, 0xFF4C8BD6, 0xFFE8A040, 0xFF6B8DD6][i % 6],
+        running: i % 4 == 3, unread: i == 1 ? 4 : nil, link: "webspace://site?id=p-\(i)")
+    }
+    let ids = sites.map(\.id)
+    let spaces = [("__all_webspace__", "All", ids), ("w-dev", "Dev", Array(ids[0..<5])), ("w-social", "Social", [ids[6], ids[9], ids[10]]),
+                  ("w-search", "Search", [ids[7], ids[8], ids[11]]), ("w-ai", "AI", [ids[5], ids[8]]), ("w-home", "Home", [ids[1], ids[0]])]
+    return HomeWidgetSnapshot(
+      theme: "dark", palette: s.palette, selected: "w-dev", searchLink: "webspace://search",
+      sites: sites,
+      webspaces: spaces.map { HomeWidgetSnapshot.Space(id: $0.0, name: $0.1, all: $0.0 == "__all_webspace__", sites: $0.2, link: "webspace://webspace?id=\($0.0)") },
+      search: [.init(id: ids[7], web: true)])
+  }
+
+  /// With WIDGET_PICTURES set (CI's TEST_RUNNER_WIDGET_PICTURES), each face is
+  /// written there as a PNG at an iPhone's widget sizes, inside the margins
+  /// WidgetKit keeps, so a change is looked at before it reaches a phone.
+  func testPicturesOfEachFace() throws {
+    guard let dir = ProcessInfo.processInfo.environment["WIDGET_PICTURES"], !dir.isEmpty else {
+      throw XCTSkip("WIDGET_PICTURES is not set")
+    }
+    try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+    let s = try library()
+    for scheme in [ColorScheme.dark, .light] {
+      let look = Look.of(s, scheme: scheme)
+      func save<V: View>(_ view: V, _ name: String, _ size: CGSize) throws {
+        let framed = view.padding(16).frame(width: size.width, height: size.height)
+          .background(look.surface).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+          .environment(\.colorScheme, scheme)
+        let renderer = ImageRenderer(content: framed)
+        renderer.scale = 2
+        let png = try XCTUnwrap(renderer.uiImage?.pngData(), name)
+        try png.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name)-\(scheme).png"))
+      }
+      let medium = CGSize(width: 338, height: 158), large = CGSize(width: 338, height: 354)
+      var e = WidgetEntry(date: Date(), snapshot: s, icons: [:], pick: "w-dev")
+      e.search = s.sites[7].id
+      try save(WebspaceView(entry: e), "small", CGSize(width: 158, height: 158))
+      for (big, size) in [(false, medium), (true, large)] {
+        let face = big ? "large" : "medium"
+        e.opened = nil; e.page = 0
+        try save(FoldersView(entry: e, look: look, large: big), "\(face)-folders", size)
+        e.page = 1
+        try save(FoldersView(entry: e, look: look, large: big), "\(face)-folders-page2", size)
+        e.opened = "__all_webspace__"; e.page = 0
+        try save(FoldersView(entry: e, look: look, large: big), "\(face)-all-open", size)
+        e.page = 1
+        try save(FoldersView(entry: e, look: look, large: big), "\(face)-all-open-page2", size)
+      }
+    }
+  }
 }

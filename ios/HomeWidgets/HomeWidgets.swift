@@ -131,31 +131,32 @@ struct FoldersView: View {
     let opened = s.space(entry.opened)
     let folders = Paged(s.webspaces, page: opened == nil ? entry.page : 0, per: Self.per(large: large))
     let searchSite = entry.search.flatMap(s.site)
-    VStack(alignment: .leading, spacing: 10) {
-      HStack(spacing: 6) {
-        Link(destination: s.searchURL(query: nil, site: entry.search) ?? HomeWidgetLinks.search) {
-          SearchField(look: look, siteName: searchSite?.name)
+    ZStack(alignment: .top) {
+      if let opened {
+        let column = folders.items.firstIndex { $0.id == opened.id }.map { $0 % columns } ?? columns / 2
+        OpenFolder(space: opened, snapshot: s, icons: entry.icons, look: look, large: large, page: entry.page)
+          .id(opened.id)
+          .transition(
+            .scale(scale: 0.2, anchor: UnitPoint(x: (CGFloat(column) + 0.5) / CGFloat(columns), y: 0.6))
+              .combined(with: .opacity))
+      } else {
+        VStack(alignment: .leading, spacing: 10) {
+          HStack(spacing: 6) {
+            Link(destination: s.searchURL(query: nil, site: entry.search) ?? HomeWidgetLinks.search) {
+              SearchField(look: look, siteName: searchSite?.name)
+            }
+            PageArrows(paged: folders, look: look)
+          }
+          FolderGrid(folders: folders.items, snapshot: s, icons: entry.icons, look: look, columns: columns)
+            .id(folders.page)
+            .transition(.push(from: .trailing))
         }
-        if opened == nil { PageArrows(paged: folders, look: look) }
+        .transition(.opacity)
       }
-      ZStack(alignment: .top) {
-        FolderGrid(folders: folders.items, snapshot: s, icons: entry.icons, look: look, columns: columns)
-          .id(folders.page)
-          .transition(.push(from: .trailing))
-          .opacity(opened == nil ? 1 : 0.25)
-        if let opened {
-          let column = folders.items.firstIndex { $0.id == opened.id }.map { $0 % columns } ?? columns / 2
-          OpenFolder(space: opened, snapshot: s, icons: entry.icons, look: look, large: large, page: entry.page)
-            .id(opened.id)
-            .transition(
-              .scale(scale: 0.2, anchor: UnitPoint(x: (CGFloat(column) + 0.5) / CGFloat(columns), y: 0.2))
-                .combined(with: .opacity))
-        }
-      }
-      .frame(maxHeight: .infinity, alignment: .top)
-      .animation(.smooth(duration: 0.3), value: opened?.id)
-      .animation(.smooth(duration: 0.3), value: entry.page)
     }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .animation(.smooth(duration: 0.3), value: opened?.id)
+    .animation(.smooth(duration: 0.3), value: entry.page)
     .widgetSurface(look)
   }
 }
@@ -181,9 +182,9 @@ struct PageArrows<T>: View {
 
   var body: some View {
     if paged.pages > 1 {
-      HStack(spacing: 2) {
+      HStack(spacing: 4) {
         arrow("chevron.backward", to: paged.page - 1, on: paged.page > 0)
-        Text("\(paged.page + 1)/\(paged.pages)").font(.caption2.monospacedDigit()).foregroundStyle(look.subtext)
+        Text("\(paged.page + 1)/\(paged.pages)").font(.footnote.monospacedDigit()).foregroundStyle(look.subtext)
         arrow("chevron.forward", to: paged.page + 1, on: paged.page < paged.pages - 1)
       }
     }
@@ -192,8 +193,9 @@ struct PageArrows<T>: View {
   private func arrow(_ symbol: String, to page: Int, on: Bool) -> some View {
     Button(intent: TurnLibraryPage(page: page)) {
       Image(systemName: symbol)
-        .font(.caption.weight(.semibold))
-        .frame(width: 26, height: 26)
+        .font(.body.weight(.semibold))
+        .frame(width: 36, height: 32)
+        .background(Circle().fill(look.field).opacity(on ? 1 : 0.4))
         .foregroundStyle(on ? look.text : look.subtext.opacity(0.4))
     }
     .buttonStyle(.plain)
@@ -266,10 +268,12 @@ struct FolderGrid: View {
   }
 }
 
-/// An open folder: a card of its sites over the folders, with a way back.
+/// An open folder: the widget given over to its sites, a page at a time,
+/// with a way back to the folders.
 struct OpenFolder: View {
   static let columns = 5
-  static func per(large: Bool) -> Int { columns * (large ? 3 : 1) }
+  static func rows(large: Bool) -> Int { large ? 4 : 1 }
+  static func per(large: Bool) -> Int { columns * rows(large: large) }
 
   let space: HomeWidgetSnapshot.Space
   let snapshot: HomeWidgetSnapshot
@@ -280,17 +284,17 @@ struct OpenFolder: View {
 
   var body: some View {
     let sites = Paged(snapshot.sites(of: space), page: page, per: Self.per(large: large))
-    VStack(alignment: .leading, spacing: 6) {
-      HStack(spacing: 6) {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack(spacing: 8) {
         Button(intent: CloseLibraryFolder()) {
           HStack(spacing: 6) {
             Image(systemName: "chevron.backward")
             Text(space.name).lineLimit(1)
             Spacer(minLength: 0)
           }
-          .font(.caption.weight(.semibold))
+          .font(.subheadline.weight(.semibold))
           .foregroundStyle(look.text)
-          .frame(height: 20)
+          .frame(height: 32)
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -299,15 +303,12 @@ struct OpenFolder: View {
       if sites.items.isEmpty {
         EmptyNote(look: look)
       } else {
-        SiteGrid(sites: sites.items, icons: icons, look: look, columns: Self.columns, rows: large ? 3 : 1, size: 40)
+        SiteGrid(sites: sites.items, icons: icons, look: look, columns: Self.columns, rows: Self.rows(large: large), size: 44)
           .id(sites.page)
           .transition(.push(from: .trailing))
       }
     }
-    .padding(8)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(look.surface))
-    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(look.field, lineWidth: 1))
   }
 }
 
