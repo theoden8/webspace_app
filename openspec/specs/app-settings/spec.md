@@ -146,8 +146,7 @@ prompt.
 
 ### Requirement: APPSET-005 — Appearance holds the sidebar's and the strip's rows
 
-App Settings > Appearance SHALL hold a Navigation section with the Button in
-full screen switch (FS-007), then a Sidebar group with Expand rail on hover
+App Settings > Appearance SHALL hold a Sidebar group with Expand rail on hover
 (TAB-037), only where a pointer can hover (a desktop, or a mouse or trackpad
 connected), and a Site strip group with its position (FS-012) and its tab
 width limit. They SHALL be groups, not a choice: the one in use is set where
@@ -157,6 +156,6 @@ and its row of the index SHALL not name either.
 #### Scenario: The navigation rows
 
 **Given** App Settings > Appearance
-**Then** it shows Button in full screen, and the Site strip group's position and tab width limit
+**Then** it shows the Site strip group's position and tab width limit, and no switch for full screen (FS-007)
 **And** Behaviour shows none of them
 **And** `test/app_appearance_navigation_test.dart` holds it

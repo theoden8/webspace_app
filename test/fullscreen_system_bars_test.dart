@@ -17,11 +17,11 @@ import 'helpers/real_app.dart';
 /// a strip along the top edge keeps the status bar and sits below it.
 void main() {
   group('FullscreenSystemUi.of', () {
-    test('sticky when full screen shows none of the app controls', () {
+    test('FS-007 bars hidden, revealable, when the strip is off screen: its '
+        'button or the sidebar\'s arrow tab stands in for it', () {
       expect(
-        FullscreenSystemUi.of(
-            kioskLocked: false, siteStripEdge: null, floatingControl: false),
-        FullscreenSystemUi.barsHiddenSticky,
+        FullscreenSystemUi.of(kioskLocked: false, siteStripEdge: null),
+        FullscreenSystemUi.barsHidden,
       );
     });
 
@@ -29,43 +29,27 @@ void main() {
         'bottom', () {
       expect(
         FullscreenSystemUi.of(
-            kioskLocked: false,
-            siteStripEdge: SiteStripEdge.bottom,
-            floatingControl: false),
-        FullscreenSystemUi.barsHidden,
-      );
-    });
-
-    test('bars hidden, revealable, when the tab bar button can reveal the '
-        'strip', () {
-      expect(
-        FullscreenSystemUi.of(
-            kioskLocked: false, siteStripEdge: null, floatingControl: true),
+            kioskLocked: false, siteStripEdge: SiteStripEdge.bottom),
         FullscreenSystemUi.barsHidden,
       );
     });
 
     test('the status bar kept when the tab strip is on screen at the top',
         () {
-      for (final button in [true, false]) {
-        expect(
-          FullscreenSystemUi.of(
-              kioskLocked: false,
-              siteStripEdge: SiteStripEdge.top,
-              floatingControl: button),
-          FullscreenSystemUi.statusBarKept,
-        );
-      }
-    });
-
-    test('sticky in a locked kiosk session, whatever the strip and button', () {
       expect(
         FullscreenSystemUi.of(
-            kioskLocked: true,
-            siteStripEdge: SiteStripEdge.top,
-            floatingControl: true),
-        FullscreenSystemUi.barsHiddenSticky,
+            kioskLocked: false, siteStripEdge: SiteStripEdge.top),
+        FullscreenSystemUi.statusBarKept,
       );
+    });
+
+    test('sticky in a locked kiosk session, whatever the strip', () {
+      for (final edge in [null, ...SiteStripEdge.values]) {
+        expect(
+          FullscreenSystemUi.of(kioskLocked: true, siteStripEdge: edge),
+          FullscreenSystemUi.barsHiddenSticky,
+        );
+      }
     });
 
     test('a revealed bar stays unless the bars are sticky', () {
@@ -79,7 +63,6 @@ void main() {
     const navBar = 48.0;
     const statusBar = 32.0;
     const immersive = 'SystemUiMode.immersive';
-    const immersiveSticky = 'SystemUiMode.immersiveSticky';
     const statusBarKept = 'SystemUiMode.manual [SystemUiOverlay.top]';
     late List<String> modes;
 
@@ -235,24 +218,26 @@ void main() {
           reason: 'in full screen it fills the strip beside the notch');
     });
 
-    testWidgets('without the app controls full screen stays sticky',
+    testWidgets('FS-007 a strip an earlier build hid in full screen leaves its '
+        'button there, so a revealed bar stays until the app hides it',
         (tester) async {
       addTearDown(tester.view.reset);
       await enterFullscreenOn(tester, prefs: {'showTabStrip': true});
-      expect(modes.last, immersiveSticky);
+      expect(modes.last, immersive);
+      expect(find.byType(TabBarCornerButton), findsOneWidget);
 
       await showSystemBars(tester, bottom: navBar);
       final before = modes.length;
       await tester.pump(kRevealedSystemBarsHideDelay);
-      expect(modes.sublist(before), isEmpty,
-          reason: 'sticky bars hide themselves');
+      expect(modes.sublist(before), [immersive],
+          reason: 'the revealed bars are hidden again');
     });
 
     testWidgets('FS-004: a resume in full screen asks for its system UI again',
         (tester) async {
       addTearDown(tester.view.reset);
       await enterFullscreenOn(tester, prefs: {'showTabStrip': true});
-      expect(modes.last, immersiveSticky);
+      expect(modes.last, immersive);
 
       final binding = tester.binding;
       for (final state in const [
@@ -272,7 +257,7 @@ void main() {
         binding.handleAppLifecycleStateChanged(state);
       }
       await settleRealApp(tester);
-      expect(modes.sublist(before), [immersiveSticky],
+      expect(modes.sublist(before), [immersive],
           reason: 'the OS can drop the immersive mode while the app is away');
     });
   });

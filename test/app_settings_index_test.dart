@@ -216,6 +216,8 @@ void main() {
     await tester.pumpAndSettle();
     await openRow(tester, title: 'Appearance');
     await tester.scrollUntilVisible(find.byTooltip('Top'), 200);
+    await tester.ensureVisible(find.byTooltip('Top'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Top'));
     await tester.pumpAndSettle();
     expect(AppPref.tabStripEdge.value, 'top');

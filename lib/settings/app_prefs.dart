@@ -43,12 +43,10 @@ enum AppPref<T extends Object> {
   // may keep its own choice.
   signInPopups('signInPopups', section: PrefSection.behaviour, fallback: true),
   // How sites and tabs are reached beside the tab-count button: 'strip' or
-  // 'sidebar' (SiteNavigation), set where its control rests (TAB-038); and
-  // whether full screen leaves that control, 'button', or hides it,
-  // 'hidden' (FullscreenNavigation). An earlier build's 'tabButton' and
-  // strip prefs are read once by loadSiteNavigation.
+  // 'sidebar' (SiteNavigation), set where its control rests (TAB-038). An
+  // earlier build's 'tabButton' and strip prefs are read once by
+  // loadSiteNavigation.
   siteNavigation('siteNavigation', section: PrefSection.appearance, fallback: 'sidebar'),
-  fullscreenNavigation('fullscreenNavigation', section: PrefSection.appearance, fallback: 'button'),
   // The sidebar, one for the app: its state ('open', 'collapsed', 'hidden';
   // SidebarState), what it shows open ('squares' or 'tree'; SidebarStyle),
   // its width, whether hovering the rail shows the names, and the height of

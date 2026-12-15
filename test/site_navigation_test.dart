@@ -17,64 +17,25 @@ void main() {
   });
 
   group('siteNavigationFrom', () {
-    test('the strip button maps to the strip with the button in full screen',
-        () {
-      expect(
-        siteNavigationFrom(
-            showTabStrip: false, tabBarButton: true, tabStripInFullscreen: false),
-        (
-          navigation: SiteNavigation.strip,
-          inFullscreen: FullscreenNavigation.button,
-          sidebarHidden: false,
-        ),
-      );
+    test('a strip, pinned or behind its button, maps to the strip', () {
+      for (final (showTabStrip, tabBarButton) in [
+        (false, true),
+        (true, false),
+        (true, true),
+      ]) {
+        expect(
+          siteNavigationFrom(
+              showTabStrip: showTabStrip, tabBarButton: tabBarButton),
+          (navigation: SiteNavigation.strip, sidebarHidden: false),
+        );
+      }
     });
 
-    test('FS-007 a pinned strip kept in full screen maps to the button there',
+    test('TAB-030 no strip maps to the sidebar hidden behind its arrow tab',
         () {
       expect(
-        siteNavigationFrom(
-            showTabStrip: true, tabBarButton: false, tabStripInFullscreen: true),
-        (
-          navigation: SiteNavigation.strip,
-          inFullscreen: FullscreenNavigation.button,
-          sidebarHidden: false,
-        ),
-      );
-      expect(
-        siteNavigationFrom(
-            showTabStrip: true, tabBarButton: false, tabStripInFullscreen: false),
-        (
-          navigation: SiteNavigation.strip,
-          inFullscreen: FullscreenNavigation.hidden,
-          sidebarHidden: false,
-        ),
-      );
-    });
-
-    test('TAB-030, FS-007 no strip maps to the sidebar hidden behind its arrow '
-        'tab, which full screen keeps', () {
-      expect(
-        siteNavigationFrom(
-            showTabStrip: false, tabBarButton: false, tabStripInFullscreen: false),
-        (
-          navigation: SiteNavigation.sidebar,
-          inFullscreen: FullscreenNavigation.button,
-          sidebarHidden: true,
-        ),
-      );
-    });
-
-    test('the button wins over a pinned strip, as the strip choice read today',
-        () {
-      expect(
-        siteNavigationFrom(
-            showTabStrip: true, tabBarButton: true, tabStripInFullscreen: true),
-        (
-          navigation: SiteNavigation.strip,
-          inFullscreen: FullscreenNavigation.button,
-          sidebarHidden: false,
-        ),
+        siteNavigationFrom(showTabStrip: false, tabBarButton: false),
+        (navigation: SiteNavigation.sidebar, sidebarHidden: true),
       );
     });
   });
@@ -91,15 +52,12 @@ void main() {
     test('reads the strip prefs once into the new choice (TAB-030)', () async {
       final prefs = await launch({'tabBarButton': true});
       expect(currentSiteNavigation, SiteNavigation.strip);
-      expect(currentFullscreenNavigation, FullscreenNavigation.button);
       expect(prefs.get(AppPref.siteNavigation.key), 'strip');
-      expect(prefs.get(AppPref.fullscreenNavigation.key), 'button');
     });
 
     test('reads the strip button under its name before v0.2.7', () async {
       await launch({'tabBarButtonInFullscreen': true});
       expect(currentSiteNavigation, SiteNavigation.strip);
-      expect(currentFullscreenNavigation, FullscreenNavigation.button);
     });
 
     test('leaves a choice already made', () async {
@@ -111,8 +69,6 @@ void main() {
       final prefs = await launch({});
       expect(currentSiteNavigation, SiteNavigation.sidebar);
       expect(currentSidebarState, SidebarState.hidden);
-      expect(currentFullscreenNavigation, FullscreenNavigation.button,
-          reason: 'FS-007: the arrow tab stays in full screen by default');
       expect(prefs.get(AppPref.siteNavigation.key), 'sidebar');
     });
 
@@ -122,14 +78,7 @@ void main() {
           {'siteNavigation': 'tabButton', 'sidebarState': 'open'});
       expect(currentSiteNavigation, SiteNavigation.sidebar);
       expect(currentSidebarState, SidebarState.hidden);
-      expect(currentFullscreenNavigation, FullscreenNavigation.button);
       expect(prefs.get(AppPref.siteNavigation.key), 'sidebar');
-    });
-
-    test('FS-007 kept in full screen an earlier build saved is the button',
-        () async {
-      await launch({'siteNavigation': 'strip', 'fullscreenNavigation': 'kept'});
-      expect(currentFullscreenNavigation, FullscreenNavigation.button);
     });
   });
 
@@ -137,7 +86,6 @@ void main() {
     final prefs = resolveExportedAppPrefs(
         {'showTabStrip': true, 'tabStripInFullscreen': true});
     expect(prefs[AppPref.siteNavigation.key], 'strip');
-    expect(prefs[AppPref.fullscreenNavigation.key], 'button');
   });
 
   test('TAB-030 a backup that names the tab button imports the sidebar hidden',
@@ -146,7 +94,6 @@ void main() {
         {'siteNavigation': 'tabButton', 'sidebarState': 'open'});
     expect(prefs[AppPref.siteNavigation.key], 'sidebar');
     expect(prefs[AppPref.sidebarState.key], 'hidden');
-    expect(prefs[AppPref.fullscreenNavigation.key], 'button');
   });
 
   test('a backup that names the choice keeps it over the old keys', () {

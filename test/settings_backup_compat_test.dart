@@ -208,6 +208,10 @@ const Map<String, String> _retiredKeys = {
       'restore',
   'suggestedSites': 'the suggested sites grid on the add-site screen is '
       'gone; there is no list to restore',
+  'fullscreenNavigation': 'FS-007: full screen always leaves the strip\'s '
+      'button or the sidebar\'s arrow tab; there is no switch to restore',
+  'tabStripInFullscreen': 'FS-007: full screen always leaves the strip\'s '
+      'button; whether an earlier build kept the strip there decides nothing',
 };
 
 /// A pref whose default HEAD changed, and why. A release's minimal backup
@@ -765,13 +769,12 @@ void main() {
       expect(plan.sites[1].liveLocationGranularity, LocationGranularity.gsm);
     });
 
-    test('the strip button under either of its names becomes the strip with '
-        'its button in full screen', () {
+    test('the strip button under either of its names becomes the strip',
+        () {
       for (final key in ['tabBarButtonInFullscreen', 'tabBarButton']) {
         final plan = _planFromJson(
             backupOf(const [], globalPrefs: {key: true}));
         expect(plan.appPrefs['siteNavigation'], 'strip', reason: key);
-        expect(plan.appPrefs['fullscreenNavigation'], 'button', reason: key);
       }
     });
 

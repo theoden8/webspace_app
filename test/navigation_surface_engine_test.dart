@@ -8,7 +8,6 @@ import 'package:webspace/settings/navigation_choices.dart';
 
 NavigationSurfaces surfaces({
   SiteNavigation navigation = SiteNavigation.sidebar,
-  FullscreenNavigation inFullscreen = FullscreenNavigation.hidden,
   bool fullscreen = false,
   SidebarState sidebar = SidebarState.open,
   bool drawerShown = false,
@@ -23,7 +22,6 @@ NavigationSurfaces surfaces({
 }) =>
     navigationSurfaces((
       navigation: navigation,
-      inFullscreen: inFullscreen,
       fullscreen: fullscreen,
       sidebar: sidebar,
       drawerShown: drawerShown,
@@ -56,17 +54,13 @@ void main() {
       expect(s.dock, SidebarDock.none);
     });
 
-    test('full screen set to Button leaves its button until it reveals it',
-        () {
-      final hidden = surfaces(
-          navigation: SiteNavigation.strip,
-          fullscreen: true,
-          inFullscreen: FullscreenNavigation.button);
+    test('full screen leaves its button until it reveals it', () {
+      final hidden =
+          surfaces(navigation: SiteNavigation.strip, fullscreen: true);
       expect((hidden.strip, hidden.stripButton), (false, true));
       final shown = surfaces(
           navigation: SiteNavigation.strip,
           fullscreen: true,
-          inFullscreen: FullscreenNavigation.button,
           revealed: true);
       expect((shown.strip, shown.stripButton), (true, false));
     });
@@ -76,13 +70,15 @@ void main() {
       expect((s.strip, s.stripButton, s.tabCountButton), (false, true, true));
     });
 
-    test('FS-007 full screen with the button switch off hides it', () {
-      expect(
-          surfaces(
-              navigation: SiteNavigation.strip,
-              fullscreen: true,
-              inFullscreen: FullscreenNavigation.hidden),
-          nothing);
+    test('FS-007 full screen leaves the strip\'s button, whatever the strip '
+        'was out of it', () {
+      for (final stripHidden in [false, true]) {
+        final s = surfaces(
+            navigation: SiteNavigation.strip,
+            fullscreen: true,
+            stripHidden: stripHidden);
+        expect((s.strip, s.stripButton), (false, true));
+      }
     });
   });
 
@@ -262,32 +258,27 @@ void main() {
   });
 
   group('sidebar, full screen', () {
-    test('Button puts it away behind the arrow tab', () {
-      final s = surfaces(
-          fullscreen: true, inFullscreen: FullscreenNavigation.button);
+    test('it goes away behind the arrow tab', () {
+      final s = surfaces(fullscreen: true);
       expect((s.dock, s.float, s.arrowTab),
           (SidebarDock.none, SidebarFloat.none, true));
     });
 
     test('revealed, it shows over the page: an overlay wide, a drawer on a '
         'phone', () {
-      final wide = surfaces(
-          fullscreen: true,
-          inFullscreen: FullscreenNavigation.button,
-          revealed: true);
+      final wide = surfaces(fullscreen: true, revealed: true);
       expect((wide.float, wide.arrowTab), (SidebarFloat.overlay, false));
-      final phone = surfaces(
-          wide: false,
-          fullscreen: true,
-          inFullscreen: FullscreenNavigation.button,
-          revealed: true);
+      final phone = surfaces(wide: false, fullscreen: true, revealed: true);
       expect((phone.float, phone.arrowTab), (SidebarFloat.drawer, false));
     });
 
-    test('Hidden shows nothing', () {
-      expect(
-          surfaces(fullscreen: true, inFullscreen: FullscreenNavigation.hidden),
-          nothing);
+    test('FS-007 every state out of full screen leaves the arrow tab in it',
+        () {
+      for (final state in SidebarState.values) {
+        final s = surfaces(fullscreen: true, sidebar: state);
+        expect((s.dock, s.arrowTab), (SidebarDock.none, true),
+            reason: state.name);
+      }
     });
   });
 
@@ -306,15 +297,6 @@ void main() {
       expect(settleSidebar(visible: 50, width: 260, rail: 60), SidebarState.collapsed);
       expect(settleSidebar(visible: 200, width: 260, rail: 60), SidebarState.open);
     });
-  });
-
-  test('FS-009 the button switch gives a floating control in full screen, '
-      'and the bars stay revealable for it', () {
-    for (final inFullscreen in FullscreenNavigation.values) {
-      expect(floatsInFullscreen(inFullscreen: inFullscreen),
-          inFullscreen == FullscreenNavigation.button,
-          reason: inFullscreen.name);
-    }
   });
 
   test('the legacy design lists a picked webspace in its sidebar with no '

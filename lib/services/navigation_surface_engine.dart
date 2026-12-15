@@ -3,7 +3,6 @@ import 'package:webspace/settings/navigation_choices.dart';
 /// What the page knows when it decides which navigation surfaces show.
 typedef NavigationQuery = ({
   SiteNavigation navigation,
-  FullscreenNavigation inFullscreen,
   bool fullscreen,
   SidebarState sidebar,
   // A phone's drawer is open over the page.
@@ -23,12 +22,6 @@ typedef NavigationQuery = ({
   // The add-site line is open in the page's bottom slot (EDIT-014).
   bool adding,
 });
-
-/// Whether full screen shows a floating control (the strip's button or the
-/// sidebar's arrow tab), so the system bars stay revealable rather than
-/// sticky, as they are with nothing of the app's on screen.
-bool floatsInFullscreen({required FullscreenNavigation inFullscreen}) =>
-    inFullscreen == FullscreenNavigation.button;
 
 /// Whether the sidebar takes the legacy design's drawer's place: whenever
 /// it is in use, hidden behind its arrow tab too (TAB-036). The library
@@ -126,15 +119,11 @@ NavigationSurfaces navigationSurfaces(NavigationQuery q) {
 }
 
 /// The strip docked at its edge, or hidden behind its button; in full
-/// screen, by the user's switch, its button until it reveals the strip, or
-/// nothing.
+/// screen, its button until it reveals the strip (FS-007).
 NavigationSurfaces _strip(NavigationQuery q) {
   final (strip, button) = !q.fullscreen
       ? (!q.stripHidden, q.stripHidden)
-      : switch (q.inFullscreen) {
-          FullscreenNavigation.button => (q.revealed, !q.revealed),
-          FullscreenNavigation.hidden => (false, false),
-        };
+      : (q.revealed, !q.revealed);
   return (
     strip: strip,
     dock: SidebarDock.none,
@@ -146,20 +135,18 @@ NavigationSurfaces _strip(NavigationQuery q) {
 }
 
 NavigationSurfaces _sidebar(NavigationQuery q) {
+  // Full screen leaves the arrow tab until it reveals the sidebar (FS-007).
   if (q.fullscreen) {
-    return switch (q.inFullscreen) {
-      FullscreenNavigation.hidden => _none,
-      FullscreenNavigation.button => (
-          strip: false,
-          dock: SidebarDock.none,
-          float: !q.revealed
-              ? SidebarFloat.none
-              : (q.wide ? SidebarFloat.overlay : SidebarFloat.drawer),
-          arrowTab: !q.revealed,
-          tabCountButton: false,
-          stripButton: false,
-        ),
-    };
+    return (
+      strip: false,
+      dock: SidebarDock.none,
+      float: !q.revealed
+          ? SidebarFloat.none
+          : (q.wide ? SidebarFloat.overlay : SidebarFloat.drawer),
+      arrowTab: !q.revealed,
+      tabCountButton: false,
+      stripButton: false,
+    );
   }
   // A phone's line takes the bottom slot and the rail docks beside it while
   // it is open, whatever the sidebar's state; a wide window's sidebar covers

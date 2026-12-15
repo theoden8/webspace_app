@@ -52,6 +52,10 @@ const RETIRED = {
     + 'and retireSnapshotCache only asks whether a release left one behind, then removes it',
   suggested_sites:
     'the suggested sites grid on the add-site screen is gone; there is no list to restore',
+  fullscreenNavigation:
+    "FS-007: full screen always leaves the strip's button or the sidebar's arrow tab; there is no switch to restore",
+  tabStripInFullscreen:
+    "FS-007: full screen always leaves the strip's button; whether an earlier build kept the strip there decides nothing",
 };
 
 const head = scan(path.join(root, 'lib'));

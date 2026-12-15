@@ -55,7 +55,7 @@ The system SHALL allow the user to exit full screen by tapping the top edge of t
 
 #### Scenario: Exit via site strip menu
 
-**Given** the site strip is in use and Button in full screen is on (FS-007)
+**Given** the site strip is in use (FS-007)
 **And** the user is in full screen mode with the site strip revealed
 **When** the user opens the site strip overflow menu and taps "Exit Full Screen"
 **Then** full screen mode is exited
@@ -150,18 +150,13 @@ The system SHALL exit full screen when navigating to the webspaces list.
 
 ### Requirement: FS-007 - What Full Screen Keeps of the Site Navigation
 
-The system SHALL offer one app-wide switch, Button in full screen
-(`fullscreenNavigation`), in App Settings > Appearance:
-
-- **On** (the default): full screen leaves the control of the one in use
-  (TAB-038), the site strip's button or the sidebar's arrow tab, which
-  shows it over the page on demand (FS-009).
-- **Off**: full screen shows nothing of the strip or the sidebar, nor a
-  control to bring them back; the system bars stay sticky.
-
-Full screen SHALL never keep the strip or the sidebar docked. A value an
-earlier build saved as Always visible (`kept`), or any value it does not
-name, SHALL read as on.
+Full screen SHALL always leave the control of the navigation in use
+(TAB-038), the site strip's button or the sidebar's arrow tab, which shows
+it over the page on demand (FS-009). No setting hides that control: a site
+that must show none is a kiosk site opened from its shortcut, whose locked
+session shows no navigation at all (KIOSK-001). Full screen SHALL never keep
+the strip or the sidebar docked. A switch an earlier build saved
+(`fullscreenNavigation`, `tabStripInFullscreen`) SHALL be ignored.
 
 #### Scenario: The arrow tab stays in full screen by default
 
@@ -170,18 +165,12 @@ name, SHALL read as on.
 **Then** the sidebar's arrow tab shows at the left edge
 **And** the sidebar itself does not
 
-#### Scenario: Nothing kept in full screen
+#### Scenario: An earlier build's switch set off still leaves the arrow tab
 
-**Given** Button in full screen is off
+**Given** an earlier build saved Button in full screen as off
 **When** the user enters full screen mode
-**Then** neither the strip, the sidebar nor a control to bring them back shows
-
-#### Scenario: An earlier Always visible reads as the button
-
-**Given** an earlier build saved In full screen as Always visible
-**When** the app starts
-**Then** Button in full screen is on
-**And** `test/site_navigation_test.dart` holds it
+**Then** the sidebar's arrow tab shows at the left edge
+**And** App Settings > Appearance offers no switch for it
 
 ---
 
@@ -268,13 +257,13 @@ The system SHALL render the webview into the display cutout (notch) region on th
 
 ### Requirement: FS-011 - App Controls Reachable Under Revealed System Bars
 
-The system SHALL keep the site strip and the tab-bar button usable while the user has swiped the system bars in during full screen. When full screen shows any of the app's own controls (the tab-bar button and the strip it reveals, or the arrow tab and the sidebar it reveals, FS-009), a bar the user reveals SHALL be one the layout insets around, and the system SHALL hide the bars again after a short delay. A full screen that shows none of the app's controls, including a locked kiosk session (KIOSK-002), keeps the bars transient. While the site strip is on screen along the top edge, the status bar is not hidden at all (FS-012).
+The system SHALL keep the site strip and the tab-bar button usable while the user has swiped the system bars in during full screen. Full screen shows the app's own controls (the strip's button and the strip it reveals, or the arrow tab and the sidebar it reveals, FS-009), so a bar the user reveals SHALL be one the layout insets around, and the system SHALL hide the bars again after a short delay. A locked kiosk session (KIOSK-002), which shows none of the app's controls, keeps the bars transient. While the site strip is on screen along the top edge, the status bar is not hidden at all (FS-012).
 
 **Rationale:** Android's sticky immersive mode shows swiped-in bars as transient overlays and keeps reporting them hidden to the app: no insets arrive and the system UI visibility listener does not fire. Nothing the app keeps at the bottom edge can then move out from under the navigation bar, so the strip under it takes no taps until the bar times out (github #672). The non-sticky immersive mode makes the reveal real: the insets arrive, the strip's bottom `SafeArea` lifts it above the bar, and the platform reports the change so the app can hide the bars again. See [BUG-023](../../../docs/bugs/023-system-bar-covers-fullscreen-controls.md).
 
 #### Scenario: Navigation bar swiped in over a revealed site strip
 
-**Given** the site strip is in use and Button in full screen is on (FS-007)
+**Given** the site strip is in use (FS-007)
 **And** the user is in full screen mode with the strip revealed at the bottom
 **When** the user swipes the navigation bar in
 **Then** the site strip moves above the navigation bar and its tabs and menu stay tappable
@@ -283,15 +272,13 @@ The system SHALL keep the site strip and the tab-bar button usable while the use
 
 #### Scenario: Tab-bar button in full screen
 
-**Given** Button in full screen is on (FS-009)
-**And** the user is in full screen mode
+**Given** the user is in full screen mode (FS-009)
 **When** the user swipes the system bars in
 **Then** the button, and the strip if it was revealed, inset around the bars instead of sitting under them
 
 #### Scenario: Full screen without app controls
 
-**Given** Button in full screen is off
-**And** the user is in full screen mode
+**Given** a kiosk site opened from its shortcut, in full screen
 **When** the user swipes the system bars in
 **Then** the bars overlay the content transiently and hide on their own, as before
 
@@ -299,9 +286,9 @@ The system SHALL keep the site strip and the tab-bar button usable while the use
 
 ### Requirement: FS-009 - Reveal the Site Navigation in Full Screen
 
-With Button in full screen on (FS-007), full screen SHALL leave a small
-control that shows the navigation in use on demand, and the system bars
-SHALL stay revealable rather than sticky while it shows (`floatsInFullscreen`):
+Full screen SHALL leave a small control that shows the navigation in use on
+demand (FS-007), and the system bars SHALL stay revealable rather than
+sticky while it shows (`FullscreenSystemUi.of`):
 
 - **Site strip**: a floating button reveals the strip (together with its
   overflow menu), which then carries its own dismiss control. Its corner (any
@@ -330,14 +317,14 @@ notification tap), and by a change of the choice.
 
 #### Scenario: Reveal the strip in full screen
 
-**Given** the site strip is in use and Button in full screen is on
+**Given** the site strip is in use
 **And** the user is in full screen
 **When** the user taps the floating button
 **Then** the site strip is shown with its overflow menu while the app bar and URL bar stay hidden
 
 #### Scenario: Reveal the sidebar in full screen
 
-**Given** the sidebar is in use and Button in full screen is on
+**Given** the sidebar is in use
 **And** the user is in full screen
 **When** the user taps the arrow tab
 **Then** the sidebar shows over the page, which keeps its width
@@ -346,7 +333,7 @@ notification tap), and by a change of the choice.
 
 #### Scenario: Out of full screen the strip is pinned
 
-**Given** the site strip is in use and Button in full screen is on
+**Given** the site strip is in use
 **And** the user is not in full screen
 **Then** the strip is pinned and no floating button shows
 
@@ -476,7 +463,7 @@ The control is shown in App Settings > Appearance under "Site strip".
 
 **_WebSpacePageState** (`lib/main.dart`):
 - `FullscreenController.active` - Current fullscreen state (not persisted; runtime only)
-- `AppPref.siteNavigation` (default `tabButton`) and `AppPref.fullscreenNavigation` (default `hidden`) - Global prefs (`lib/settings/navigation_choices.dart`): which navigation shows (TAB-030) and what full screen keeps of it (FS-007). `loadSiteNavigation` maps the earlier `showTabStrip`, `tabStripInFullscreen`, `tabBarButton` and `tabBarButtonInFullscreen` keys onto them once, and `withSiteNavigation` does the same for an old backup.
+- `AppPref.siteNavigation` (default `sidebar`) - Global pref (`lib/settings/navigation_choices.dart`): which navigation shows (TAB-030); full screen always keeps its control (FS-007). `loadSiteNavigation` maps the earlier `showTabStrip`, `tabBarButton` and `tabBarButtonInFullscreen` keys onto it once, and `withSiteNavigation` does the same for an old backup.
 - `AppPref.tabStripEdge` (default empty) - Global pref under the `tabStripEdge` SharedPreferences key: `top`, `bottom`, or empty to follow the platform. Read as `SiteStripEdge.current` (`lib/settings/site_strip_edge.dart`, FS-012), which resolves it through the pure `SiteStripEdge.of(stored, desktop:)`; round-trips through settings backup
 - `AppPref.tabBarButtonOnRight` is the legacy app-wide corner default, mapped to a bottom corner via `_tabBarButtonCornerEffective` only for sites whose per-site `tabBarButtonCorner` is null (still read from prefs/backups, never written by UI anymore). `FullscreenController.navigationRevealed` is the runtime-only flag for "the full-screen control has revealed the strip or the sidebar", never persisted; only the controller writes it (`revealNavigation`, `hideNavigation`, and entering or leaving full screen), and the page's `resetForEntry` hides it on a shortcut or notification tap.
 - `AppPref.fullscreenOnShortcut` (on by default) - Global pref under the `fullscreenOnShortcut` SharedPreferences key. Both shortcut launch paths — `_openShortcutIndex` (warm) and the cold-launch restore path (`indexToRestore != null`) — route the decision through the pure `StartupRestoreEngine.shouldEnterFullscreen(viaShortcut, fullscreenOnShortcut, perSiteFullscreenMode)` policy and call `FullscreenController.enter()` when it returns true. The policy returns `perSiteFullscreenMode || (viaShortcut && fullscreenOnShortcut)`, so a normal in-app switch (`viaShortcut: false`) is never pulled into fullscreen by the global option. Covered by `test/startup_restore_engine_test.dart`.
@@ -545,5 +532,5 @@ The back gesture/button is NOT consumed by fullscreen — it retains its normal 
 12. Verify: full screen is exited
 13. In full screen, background the app and resume
 14. Verify: immersive mode is re-applied
-15. Use the site strip with Button in full screen on, enter full screen, reveal the strip, swipe the navigation bar in
+15. Use the site strip, enter full screen, reveal the strip, swipe the navigation bar in
 16. Verify: the site strip sits above the navigation bar and both take taps; the bars hide again after about 3 seconds

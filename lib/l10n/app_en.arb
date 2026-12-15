@@ -949,14 +949,6 @@
   "@appSettingsSiteNavigation": {
     "description": "Title of the setting that chooses how the webspace's sites and their tabs are reached: the tab-count button in the app bar alone, the site strip (a bar of sites along the top or bottom), or the sidebar (sites and tabs down the left side)"
   },
-  "appSettingsFullscreenButton": "Button in full screen",
-  "@appSettingsFullscreenButton": {
-    "description": "Title of a switch in App Settings > Appearance. On, a site in full screen keeps a small control over the page: the sidebar's arrow tab on the left edge, or the site strip's round button, which brings the sidebar or the strip back. Off, full screen shows neither."
-  },
-  "appSettingsFullscreenButtonHint": "In full screen, keeps the sidebar's arrow tab or the site strip's button over the page, so either can be brought back. Off, full screen shows neither.",
-  "@appSettingsFullscreenButtonHint": {
-    "description": "Explanation behind the hint button of the 'Button in full screen' switch in App Settings > Appearance."
-  },
   "backupPrefSiteStripHidden": "Site strip hidden",
   "@backupPrefSiteStripHidden": {
     "description": "Name of a setting in the list of settings a backup restores: whether the site strip (a bar of the webspace's sites along the top or bottom of the screen) is hidden behind its small round button."
@@ -980,10 +972,6 @@
   "appSettingsSidebarExpandOnHover": "Expand rail on hover",
   "@appSettingsSidebarExpandOnHover": {
     "description": "Title of the switch that, when the sidebar is collapsed to a narrow rail of site icons, shows the names over the page while the mouse pointer rests on the rail"
-  },
-  "appSettingsGroupNavigation": "Navigation",
-  "@appSettingsGroupNavigation": {
-    "description": "Section heading in App Settings > Behaviour over how the user moves between a webspace's sites and their tabs: the site navigation choice and its options."
   },
   "siteNavigationSidebar": "Sidebar",
   "@siteNavigationSidebar": {

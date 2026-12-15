@@ -7,8 +7,8 @@ import 'package:webspace/settings/site_strip_edge.dart';
 /// overlays that report no insets, so nothing the app keeps at a screen edge
 /// can move out from under them. Under `immersive` a revealed bar is a real
 /// one: the layout insets around it, and the app hides it again after
-/// [kRevealedSystemBarsHideDelay]. Sticky is kept for a full screen that shows
-/// none of the app's own controls. A site strip along the top edge keeps the
+/// [kRevealedSystemBarsHideDelay]. Sticky is kept for a locked kiosk, whose
+/// full screen shows none of the app's own controls. A site strip along the top edge keeps the
 /// status bar, so the strip sits below it rather than in its place.
 enum FullscreenSystemUi {
   /// Both bars hidden; a swipe shows them as transient overlays.
@@ -24,18 +24,16 @@ enum FullscreenSystemUi {
   statusBarKept;
 
   /// What full screen shows: [siteStripEdge] is the edge the site strip is on
-  /// screen at, null while it is not; [floatingControl] whether a floating
-  /// control can reveal what navigation it hides.
+  /// screen at, null while it is not, when the strip's button or the
+  /// sidebar's arrow tab stands in for it (FS-007).
   static FullscreenSystemUi of({
     required bool kioskLocked,
     required SiteStripEdge? siteStripEdge,
-    required bool floatingControl,
   }) {
     if (kioskLocked) return barsHiddenSticky;
     return switch (siteStripEdge) {
       SiteStripEdge.top => statusBarKept,
-      SiteStripEdge.bottom => barsHidden,
-      null => floatingControl ? barsHidden : barsHiddenSticky,
+      SiteStripEdge.bottom || null => barsHidden,
     };
   }
 
