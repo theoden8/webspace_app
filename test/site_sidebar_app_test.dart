@@ -103,7 +103,7 @@ Widget frame(
         panelWidth: 260,
         floatWidth: 260,
         railWidth: 60,
-        panel: (width, {required floating}) =>
+        panel: (width, {required place}) =>
             SizedBox(key: const ValueKey('panel'), width: width),
         expandsOnHover: expandsOnHover,
         rail: const SizedBox(width: 60),
@@ -553,6 +553,24 @@ void main() {
     await settleRealApp(tester);
     expect(AppPref.sidebarWidth.value, lessThan(wider));
     semantics.dispose();
+  });
+
+  testWidgets('TAB-037 the sidebar the rail opens on hover carries no button '
+      'to put it away: the rail beside it has its own', (tester) async {
+    await start(tester,
+        prefs: {'sidebarState': 'collapsed', 'sidebarExpandOnHover': true});
+    expect(find.byType(SiteSidebar), findsNothing);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: const Offset(600, 300));
+    await mouse.moveTo(Offset(20, tester.getCenter(find.byType(SidebarRail)).dy));
+    await settleRealApp(tester);
+    final flyout = find.byType(SiteSidebar);
+    expect(flyout, findsOneWidget);
+    for (final tip in ['Collapse to the rail', 'Put the sidebar away']) {
+      expect(find.descendant(of: flyout, matching: find.byTooltip(tip)),
+          findsNothing, reason: tip);
+    }
   });
 
   testWidgets('TAB-037 expand on hover: the rail opens over the page while the '

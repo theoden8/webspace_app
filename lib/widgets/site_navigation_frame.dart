@@ -59,7 +59,7 @@ class SiteNavigationFrame extends StatefulWidget {
   final double railWidth;
 
   /// The open sidebar at a width; [floating] over the page or docked.
-  final Widget Function(double width, {required bool floating}) panel;
+  final Widget Function(double width, {required SidebarPlace place}) panel;
   final Widget rail;
 
   /// The arrow tab's height along the edge, from 0 to 1.
@@ -208,7 +208,10 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
   Widget _contentWidget(_Content content) => switch (content) {
     _Content.none => const SizedBox.shrink(),
     _Content.rail => widget.rail,
-    _Content.panel => widget.panel(widget.panelWidth, floating: false),
+    _Content.panel => widget.panel(
+      widget.panelWidth,
+      place: SidebarPlace.docked,
+    ),
   };
 
   void _endPull() {
@@ -331,7 +334,10 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
                   onExit: (_) => setState(() => _overFlyout = false),
                   child: Material(
                     elevation: 8,
-                    child: widget.panel(widget.floatWidth, floating: true),
+                    child: widget.panel(
+                      widget.floatWidth,
+                      place: SidebarPlace.besideRail,
+                    ),
                   ),
                 ),
               ),
@@ -408,7 +414,7 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
                               elevation: 8,
                               child: widget.panel(
                                 widget.floatWidth,
-                                floating: true,
+                                place: SidebarPlace.over,
                               ),
                             ),
                           ),
@@ -427,7 +433,10 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
                 child: ClipRect(
                   child: Material(
                     elevation: 8,
-                    child: widget.panel(widget.floatWidth, floating: true),
+                    child: widget.panel(
+                      widget.floatWidth,
+                      place: SidebarPlace.over,
+                    ),
                   ),
                 ),
               ),

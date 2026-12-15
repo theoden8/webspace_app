@@ -1634,7 +1634,7 @@ Widget _sidebarFrame({
   _TabsDemo.bindLookup();
   final sites = _TabsDemo.all;
   final github = sites.first;
-  Widget panel(double width, {required bool floating}) => SiteSidebar(
+  Widget panel(double width, {required SidebarPlace place}) => SiteSidebar(
         width: width,
         top: SidebarTop.stacked,
         header: const Text('Work'),
@@ -1649,7 +1649,7 @@ Widget _sidebarFrame({
               onMenu: (_, {required site, required position}) {},
             ),
           SidebarStyle.tree => TabsSheet(
-              host: floating ? TabsSheetHost.drawer : TabsSheetHost.sidebar,
+              host: place.floating ? TabsSheetHost.drawer : TabsSheetHost.sidebar,
               sites: _TabsDemo.sites(current: github),
               currentIndex: 0,
               onOpenTab: (_, {required tabId}) {},
@@ -1661,7 +1661,7 @@ Widget _sidebarFrame({
             ),
         },
         onCollapse: _noop,
-        collapseTooltip: floating ? 'Put the sidebar away' : 'Collapse to the rail',
+        collapseTooltip: place.floating ? 'Put the sidebar away' : 'Collapse to the rail',
       );
   return Scaffold(
     appBar: AppBar(title: const Text('GitHub')),

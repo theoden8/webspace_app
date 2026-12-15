@@ -330,8 +330,7 @@ extension _PageNavigation on _WebSpacePageState {
       panelWidth: AppPref.sidebarWidth.value.toDouble(),
       floatWidth: _floatWidth,
       railWidth: _railWidth,
-      panel: (width, {required floating}) =>
-          _sidebarPanel(width, floating: floating),
+      panel: (width, {required place}) => _sidebarPanel(width, place: place),
       rail: _sidebarRail(),
       handleFraction: AppPref.sidebarHandleY.value / 100,
       revealsOverlay: _revealsOverlay,
@@ -376,7 +375,8 @@ extension _PageNavigation on _WebSpacePageState {
       [for (final i in _sites.filteredIndices()) _sites.models[i]];
 
   /// The open sidebar: the squares or the tab tree, under its title row.
-  Widget _sidebarPanel(double width, {required bool floating}) {
+  Widget _sidebarPanel(double width, {required SidebarPlace place}) {
+    final floating = place.floating;
     final loc = AppLocalizations.of(context);
     final shown = _sites.shown;
     final actions = _tabChipActions;
@@ -443,8 +443,7 @@ extension _PageNavigation on _WebSpacePageState {
           : AddSiteButton(
               onAddSite: () => _addSite(into: _sites.selectedWebspaceId),
             ),
-      onCollapse: !sidebarPutAwayButton(
-              floating: floating, narrowRail: _narrowRail)
+      onCollapse: !sidebarPutAwayButton(place: place, narrowRail: _narrowRail)
           ? null
           : floating
           ? _putFloatAway

@@ -173,11 +173,24 @@ void main() {
 
     test('TAB-033 a drawer over the page with no rail beneath it carries no '
         'button to put it away; the scrim, a swipe and Back do', () {
-      expect(sidebarPutAwayButton(floating: true, narrowRail: false), isFalse);
-      expect(sidebarPutAwayButton(floating: true, narrowRail: true), isTrue,
-          reason: 'a mouse drops it back into its rail');
-      expect(sidebarPutAwayButton(floating: false, narrowRail: false), isTrue,
+      expect(sidebarPutAwayButton(place: SidebarPlace.over, narrowRail: false),
+          isFalse);
+      expect(sidebarPutAwayButton(place: SidebarPlace.over, narrowRail: true),
+          isTrue, reason: 'a mouse drops it back into its rail');
+      expect(
+          sidebarPutAwayButton(place: SidebarPlace.docked, narrowRail: false),
+          isTrue,
           reason: 'docked, it collapses to the rail');
+    });
+
+    test('TAB-037 the sidebar a hover opens beside the rail carries no button '
+        'to put it away: the rail has its own', () {
+      for (final narrowRail in [false, true]) {
+        expect(
+            sidebarPutAwayButton(
+                place: SidebarPlace.besideRail, narrowRail: narrowRail),
+            isFalse);
+      }
     });
 
     test('TAB-033 a narrow window docks the rail where a pointer or a remote '
