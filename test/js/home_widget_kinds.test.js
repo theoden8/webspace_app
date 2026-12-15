@@ -117,3 +117,13 @@ test('a 1x1 widget is an icon-sized plate with a label, as the icons beside it',
     assert.match(layout, /<TextView/, `${name}: a label under it`);
   }
 });
+
+// The configure screen once read a pick back as `checkedId - 1000`, with the
+// buttons' ids set inside `apply { id = ... }` in an activity that had an `id`
+// of its own: every pick saved "follow the app". Rung 5: both compile.
+test('a configure choice is saved by the button it was made for', () => {
+  const src = read('android/app/src/main/kotlin/org/codeberg/theoden8/webspace/homewidget/WidgetConfigureActivity.kt');
+  assert.doesNotMatch(src, /setOnCheckedChangeListener/, 'no pick read back from a view id');
+  assert.doesNotMatch(src, /\bva[lr] id\b/, 'no field named id for an apply block to shadow');
+  assert.match(src, /setOnClickListener \{ save\(option\.first\) \}/);
+});

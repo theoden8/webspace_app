@@ -25,19 +25,19 @@ import org.codeberg.theoden8.webspace.R
  * the search site and the layout, and its colours.
  */
 class WidgetConfigureActivity : Activity() {
-    private var id = AppWidgetManager.INVALID_APPWIDGET_ID
+    private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         val snapshot = HomeWidgetStore.read(this)
-        val prefs = WidgetPrefs(this, id)
+        val prefs = WidgetPrefs(this, widgetId)
         val look = WidgetLook.of(this, prefs.style, snapshot)
         val p = look.now
         setTheme(if (look.nightNow) android.R.style.Theme_DeviceDefault_NoActionBar else android.R.style.Theme_DeviceDefault_Light_NoActionBar)
         super.onCreate(savedInstanceState)
         setResult(RESULT_CANCELED, done())
         // Exported for the launcher: an id that is not one of ours is refused.
-        val kind = WidgetKind.of(AppWidgetManager.getInstance(this).getAppWidgetInfo(id)?.provider)
+        val kind = WidgetKind.of(AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)?.provider)
         if (kind == null) {
             finish()
             return
@@ -104,7 +104,7 @@ class WidgetConfigureActivity : Activity() {
             gravity = Gravity.CENTER
             background = GradientDrawable().apply { cornerRadius = dp(24).toFloat(); setColor(p.accent) }
             setOnClickListener {
-                HomeWidgetProvider.refresh(this@WidgetConfigureActivity, id)
+                HomeWidgetProvider.refresh(this@WidgetConfigureActivity, widgetId)
                 setResult(RESULT_OK, done())
                 finish()
             }
@@ -114,7 +114,7 @@ class WidgetConfigureActivity : Activity() {
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !look.nightNow
     }
 
-    private fun done() = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+    private fun done() = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
 
     private fun choose(
         list: LinearLayout,
@@ -132,18 +132,19 @@ class WidgetConfigureActivity : Activity() {
             setPadding(0, dp(18), 0, dp(4))
         })
         val group = RadioGroup(this)
+        val chosen = options.indexOfFirst { it.first == current }.coerceAtLeast(0)
         for ((i, option) in options.withIndex()) {
-            group.addView(RadioButton(this).apply {
-                id = 1000 + i
-                text = option.second
-                setTextColor(p.text)
-                textSize = 15f
-                isChecked = option.first == current
-                setPadding(dp(8), dp(10), 0, dp(10))
-            })
+            // Each button saves its own option: an index read back from a
+            // view id would need ids unique across the screen's groups.
+            val button = RadioButton(this)
+            button.text = option.second
+            button.setTextColor(p.text)
+            button.textSize = 15f
+            button.setPadding(dp(8), dp(10), 0, dp(10))
+            button.setOnClickListener { save(option.first) }
+            group.addView(button)
+            button.isChecked = i == chosen
         }
-        if (options.none { it.first == current }) group.check(1000)
-        group.setOnCheckedChangeListener { _, checked -> save(options.getOrNull(checked - 1000)?.first) }
         list.addView(group)
     }
 
