@@ -19,8 +19,10 @@ udid="$(xcrun simctl list devices available -j \
 [ -n "$udid" ] || fail "no iPhone simulator on iOS 17 or later"
 cd "$here"
 schemes="$(xcodebuild -list -json | jq -r '(.workspace // .project).schemes[]')"
+# SwiftPM names the scheme Package-wide ("<name>-Package") when a package has
+# several products, else after the package itself.
 scheme="$(grep -- '-Package$' <<<"$schemes" | head -1 || true)"
-[ -n "$scheme" ] || scheme="$(grep -x 'HomeWidgets' <<<"$schemes" || true)"
+[ -n "$scheme" ] || scheme="$(grep -x -e 'HomeWidgetTests' -e 'HomeWidgets' <<<"$schemes" | head -1 || true)"
 [ -n "$scheme" ] || fail "no scheme in: $schemes"
 xcodebuild test \
   -scheme "$scheme" \
