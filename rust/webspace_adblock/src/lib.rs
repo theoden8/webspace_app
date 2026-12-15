@@ -116,18 +116,35 @@ pub extern "C" fn ws_engine_new_from_serialized(
     if bytes.is_null() || len == 0 {
         return std::ptr::null_mut();
     }
-    let blob = unsafe { slice::from_raw_parts(bytes, len) };
+    let blob = unverified_stamp_blanked(unsafe { slice::from_raw_parts(bytes, len) });
     // Build a fresh empty engine then deserialize into it — matches the
     // adblock-rust API shape (`Engine::deserialize(&mut self, ...)`).
     let mut engine =
         AdblockEngine::new_with_filter_set(FilterSet::new(false));
-    if engine.deserialize(blob).is_err() {
+    if engine.deserialize(&blob).is_err() {
         return std::ptr::null_mut();
     }
     if enable_ubo_resources {
         engine.use_resources(redirect_resources::all());
     }
     Box::into_raw(Box::new(Engine { inner: engine }))
+}
+
+/// Where a serialized engine's header stamps the adblock-rust version that
+/// wrote it: after the 4-byte magic, the format byte and the 8-byte seahash
+/// (`adblock::data_format`).
+const DAT_CRATE_VERSION: std::ops::Range<usize> = 13..29;
+
+/// The blob with its crate-version stamp blanked. From 0.13.4 adblock-rust
+/// skips verifying the flatbuffer of a blob stamped with its own version, and
+/// the seahash before it is no MAC, so a rewritten cache file would be read
+/// unchecked; without the stamp every load is verified.
+fn unverified_stamp_blanked(blob: &[u8]) -> Vec<u8> {
+    let mut owned = blob.to_vec();
+    if let Some(stamp) = owned.get_mut(DAT_CRATE_VERSION) {
+        stamp.fill(0);
+    }
+    owned
 }
 
 /// Serialize the engine state to a flatbuffer blob suitable for
@@ -586,7 +603,7 @@ pub extern "C" fn ws_string_free(s: *mut c_char) {
 pub extern "C" fn ws_engine_version() -> *mut c_char {
     let v = format!("webspace_adblock/{} adblock/{}",
         env!("CARGO_PKG_VERSION"),
-        adblock_version());
+        env!("WS_ADBLOCK_VERSION"));
     CString::new(v).ok().map(|c| c.into_raw()).unwrap_or(std::ptr::null_mut())
 }
 
@@ -607,16 +624,6 @@ pub extern "C" fn ws_engine_version() -> *mut c_char {
 #[no_mangle]
 pub extern "C" fn ws_dep_licenses_json() -> *const c_char {
     DEP_LICENSES_JSON_CSTR.as_ptr()
-}
-
-fn adblock_version() -> &'static str {
-    // The `adblock` crate doesn't expose its version at runtime, so
-    // we pull it from Cargo.lock at build time via env! — but that
-    // requires it actually being our direct dep, which it is. The
-    // CARGO_PKG_<dep> envs are only for the package itself, so use
-    // the static string baked at compile-time via build.rs would be
-    // cleanest. For the spike, just hardcode-track the dep version.
-    "0.12"
 }
 
 fn read_utf8<'a>(ptr: *const c_char, len: usize) -> Option<&'a str> {
@@ -855,5 +862,51 @@ mod tests {
         assert!(json.contains(".feed-promo"), "payload was: {}", json);
         ws_string_free(ptr);
         ws_engine_free(engine);
+    }
+
+    fn serialized(engine: *mut Engine) -> Vec<u8> {
+        let mut len = 0usize;
+        let ptr = ws_engine_serialize(engine, &mut len);
+        assert!(!ptr.is_null());
+        let blob = unsafe { slice::from_raw_parts(ptr, len) }.to_vec();
+        ws_buf_free(ptr, len);
+        blob
+    }
+
+    #[test]
+    fn serialized_engine_loads_again_verified() {
+        let engine = rules_to_engine("||ads.example.com^\n");
+        let blob = serialized(engine);
+        ws_engine_free(engine);
+        let loaded = ws_engine_new_from_serialized(blob.as_ptr(), blob.len(), false);
+        assert!(!loaded.is_null(), "blanking the version stamp must keep the blob loadable");
+        assert_eq!(check(loaded, "https://ads.example.com/x.js", "https://site.example/"), 1);
+        ws_engine_free(loaded);
+    }
+
+    #[test]
+    fn rewritten_engine_cache_is_verified_not_trusted() {
+        // A forged cache file: this build's header and version stamp, a
+        // matching seahash, and a payload that is no flatbuffer. Read
+        // unchecked it would index past the buffer.
+        let engine = rules_to_engine("||ads.example.com^\n");
+        let mut blob = serialized(engine);
+        ws_engine_free(engine);
+        blob.truncate(DAT_CRATE_VERSION.end);
+        let payload = [0xffu8; 64];
+        blob.extend_from_slice(&payload);
+        blob[DAT_CRATE_VERSION.start - 8..DAT_CRATE_VERSION.start]
+            .copy_from_slice(&seahash::hash(&payload).to_le_bytes());
+        let loaded = ws_engine_new_from_serialized(blob.as_ptr(), blob.len(), false);
+        assert!(loaded.is_null(), "a forged engine cache must fail verification");
+    }
+
+    #[test]
+    fn version_names_the_linked_adblock() {
+        let ptr = ws_engine_version();
+        let v = unsafe { CStr::from_ptr(ptr) }.to_str().unwrap().to_owned();
+        ws_string_free(ptr);
+        assert!(v.ends_with(&format!("adblock/{}", env!("WS_ADBLOCK_VERSION"))), "{v}");
+        assert!(!env!("WS_ADBLOCK_VERSION").is_empty());
     }
 }

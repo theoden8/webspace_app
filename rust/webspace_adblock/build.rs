@@ -330,6 +330,9 @@ fn write_dep_licenses(out_dir: &Path, policy: &licence_policy::Policy, surrogate
             .and_then(|v| v.as_str())
             .unwrap_or("");
         let version = pkg.get("version").and_then(|v| v.as_str()).unwrap_or("");
+        if name == "adblock" {
+            println!("cargo:rustc-env=WS_ADBLOCK_VERSION={version}");
+        }
         if !policy.allows(license_expr, licence_policy::Ships::Linked, &format!("crate:{name}")) {
             refused.push(format!("{name} {version}: {license_expr:?}"));
         }
