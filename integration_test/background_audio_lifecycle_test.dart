@@ -3,9 +3,10 @@
 // CI-testable "background mode": real OS backgrounding cannot be driven from
 // a Flutter integration test, but the app's entire lifecycle path hangs off
 // `WidgetsBindingObserver.didChangeAppLifecycleState`, and the test binding
-// can inject those transitions via `handleAppLifecycleStateChanged` (which
-// also synthesizes the legal intermediate states). Two observables make the
-// result assertable without reaching into private app state:
+// can inject those transitions through the lifecycle channel
+// (`moveLifecycle`, which the framework steps through the legal intermediate
+// states). Two observables make the result assertable without reaching into
+// private app state:
 //
 //   1. The non-sensitive `Lifecycle`/`App background: jsPause=...` LogService
 //      line records the engine decision (pause vs background-audio/notif
@@ -42,6 +43,7 @@ import 'dart:convert';
 
 import 'fixtures/background_audio_fixture.dart';
 import 'fixture_server.dart';
+import 'helpers/lifecycle.dart';
 
 class _Beacon {
   _Beacon(this.at, {required this.ticks, required this.audioState});
@@ -151,14 +153,13 @@ void main() {
     log('first beacon: ticks=${beacons.first.ticks} '
         'audio=${beacons.first.audioState}');
 
-    // Send the app to background. handleAppLifecycleStateChanged
-    // synthesizes the legal inactive/hidden intermediates; the app handler
-    // acts on `paused` only (issue #308). While the state is `paused` the
-    // framework stops scheduling frames, so no tester.pump() until after
+    // Send the app to background. moveLifecycle passes through the legal
+    // inactive/hidden intermediates; the app handler acts on `paused` only
+    // (issue #308). While the state is `paused` the framework stops
+    // scheduling frames, so no tester.pump() until after
     // the resume — the observations below need no frames (the handler logs
     // synchronously; beacons arrive on native networking).
-    tester.binding
-        .handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    moveLifecycle(AppLifecycleState.paused);
     final pausedAt = DateTime.now();
 
     // The decision line must show the background-audio exemption: no JS
@@ -197,8 +198,7 @@ void main() {
             'during the lifecycle round-trip');
 
     // Resume and verify the page is still the same live instance.
-    tester.binding
-        .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    moveLifecycle(AppLifecycleState.resumed);
     await tester.pump();
     final resumedAt = DateTime.now();
     await pumpUntil(

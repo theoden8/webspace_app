@@ -37,7 +37,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -50,6 +49,7 @@ import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
 import 'package:webspace/services/webview_state_storage.dart';
 import 'fixture_server.dart';
+import 'helpers/lifecycle.dart';
 import 'helpers/ui.dart';
 import 'package:webspace/services/webview_controller.dart';
 import 'package:webspace/services/launch_context.dart';
@@ -208,15 +208,6 @@ void main() {
       log('activate: mounted, controller=${controller() != null}');
     }
 
-    Future<void> background() async {
-      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-        'flutter/lifecycle',
-        const StringCodec()
-            .encodeMessage(AppLifecycleState.paused.toString()),
-        (_) {},
-      );
-    }
-
     // --- Run 1: cold boot, build history, capture on background ---
     log('run1: app.main()');
     app.main();
@@ -242,8 +233,8 @@ void main() {
         reason: 'history should be built before capture');
     log('run1: captured url=$captured');
 
-    log('run1: background()');
-    await background();
+    log('run1: background');
+    moveLifecycle(AppLifecycleState.paused);
     final captureSupported = await waitReal(
       () async => (await store.loadState(_siteId))?.isNotEmpty ?? false,
       label: 'run1 capture-state',
