@@ -169,6 +169,18 @@ struct TurnLibraryPage: AppIntent {
   }
 }
 
+/// A tap on the Webspace widget that lands on none of its buttons: it does
+/// nothing, where WidgetKit would otherwise open the app, so a tap that
+/// misses a page arrow by a little turns no page and leaves the home screen.
+struct StayInWidget: AppIntent {
+  static let title: LocalizedStringResource = "Stay"
+  static let isDiscoverable = false
+
+  init() {}
+
+  func perform() async throws -> some IntentResult { .result() }
+}
+
 /// A Control Center control's press: the app opened on a link the snapshot
 /// spells out (HSW-007).
 @available(iOS 18.0, *)

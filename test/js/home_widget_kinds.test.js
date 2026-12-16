@@ -231,3 +231,16 @@ test('the widget manager is got from the application context', () => {
     }
   }
 });
+
+// A tap on a widget that lands on no button opens the app, so a near miss of
+// a page arrow left the home screen. The folders face sits on a button that
+// does nothing, and no button of it is disabled, which would pass the tap on
+// (rung 5: SwiftUI has no type for "no tap here opens the app").
+test('HSW-009 a tap that misses a button on the iOS folders face stays in the widget', () => {
+  const src = fs.readFileSync('ios/HomeWidgets/HomeWidgets.swift', 'utf8');
+  assert.match(src, /Button\(intent: StayInWidget\(\)\)[\s\S]{0,200}FoldersView\(entry: entry/,
+    'the folders face is drawn over a button that keeps a missed tap in the widget');
+  assert.match(src, /\.contentMarginsDisabled\(\)/,
+    'the margins, where a miss also lands, are the widget\'s own to cover');
+  assert.doesNotMatch(src, /\.disabled\(/, 'a disabled button passes its tap through to the app');
+});

@@ -39,6 +39,7 @@ struct WebspaceWidget: Widget {
     .configurationDisplayName("Webspace")
     .description("Your webspaces' folders under a search bar, or the bar alone; in one cell, one webspace.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular])
+    .contentMarginsDisabled()
   }
 }
 
@@ -72,6 +73,7 @@ struct WebspaceView: View {
   let entry: WidgetEntry
   @Environment(\.colorScheme) private var scheme
   @Environment(\.widgetFamily) private var family
+  @Environment(\.widgetContentMargins) private var margins
 
   var body: some View {
     let s = entry.snapshot
@@ -81,7 +83,7 @@ struct WebspaceView: View {
     let search = s.searchURL(query: nil, site: entry.search) ?? HomeWidgetLinks.search
     let sites = s.sites(of: space, room: FolderTile.shows)
     if entry.searchOnly && family != .accessoryCircular && family != .accessoryRectangular {
-      SearchBarView(entry: entry, look: look)
+      SearchBarView(entry: entry, look: look).padding(margins)
     } else {
       switch family {
       case .accessoryCircular:
@@ -111,10 +113,18 @@ struct WebspaceView: View {
           Text("\(sites.count) sites").font(.caption).foregroundStyle(look.subtext)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(margins)
         .widgetURL(link)
         .widgetSurface(look)
       default:
-        FoldersView(entry: entry, look: look, large: family == .systemLarge)
+        ZStack {
+          Button(intent: StayInWidget()) {
+            Color.clear.contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          FoldersView(entry: entry, look: look, large: family == .systemLarge)
+            .padding(margins)
+        }
       }
     }
   }
@@ -202,10 +212,15 @@ struct PageArrows<T>: View {
 
   var body: some View {
     if paged.pages > 1 {
-      HStack(spacing: 4) {
-        arrow("chevron.backward", to: paged.page - 1, on: paged.page > 0)
-        Text("\(paged.page + 1)/\(paged.pages)").font(.footnote.monospacedDigit()).foregroundStyle(look.subtext)
-        arrow("chevron.forward", to: paged.page + 1, on: paged.page < paged.pages - 1)
+      HStack(spacing: 0) {
+        arrow("chevron.backward", to: max(0, paged.page - 1), on: paged.page > 0)
+        Button(intent: TurnLibraryPage(page: (paged.page + 1) % paged.pages)) {
+          Text("\(paged.page + 1)/\(paged.pages)").font(.footnote.monospacedDigit()).foregroundStyle(look.subtext)
+            .frame(minWidth: 28, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        arrow("chevron.forward", to: min(paged.pages - 1, paged.page + 1), on: paged.page < paged.pages - 1)
       }
     }
   }
@@ -214,12 +229,13 @@ struct PageArrows<T>: View {
     Button(intent: TurnLibraryPage(page: page)) {
       Image(systemName: symbol)
         .font(.body.weight(.semibold))
-        .frame(width: 36, height: 32)
+        .frame(width: 34, height: 34)
         .background(Circle().fill(look.field).opacity(on ? 1 : 0.4))
         .foregroundStyle(on ? look.text : look.subtext.opacity(0.4))
+        .frame(width: 44, height: 44)
+        .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .disabled(!on)
   }
 }
 
@@ -307,8 +323,8 @@ struct OpenFolder: View {
 
   var body: some View {
     let sites = Paged(snapshot.sites(of: space, room: Self.per(large: large)), page: page, per: Self.per(large: large))
-    VStack(alignment: .leading, spacing: 8) {
-      HStack(spacing: 8) {
+    VStack(alignment: .leading, spacing: 4) {
+      HStack(spacing: 0) {
         Button(intent: CloseLibraryFolder()) {
           HStack(spacing: 6) {
             Image(systemName: "chevron.backward")
@@ -317,16 +333,18 @@ struct OpenFolder: View {
           }
           .font(.subheadline.weight(.semibold))
           .foregroundStyle(look.text)
-          .frame(height: 32)
+          .frame(height: 44)
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         Link(destination: search) {
           Image(systemName: "magnifyingglass")
             .font(.body.weight(.semibold))
-            .frame(width: 36, height: 32)
+            .frame(width: 34, height: 34)
             .background(Circle().fill(look.field))
             .foregroundStyle(look.text)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
         }
         PageArrows(paged: sites, look: look)
       }
