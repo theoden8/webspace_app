@@ -71,6 +71,22 @@ test('the manifest gives the build the tor source release tor.cmake pins (TOR-02
     `${MANIFEST} does not check the tor it bundles on every arch`);
 });
 
+// tor.cmake builds tor on an OpenSSL it builds too, from a release it
+// downloads, which a build with no network cannot.
+test('the manifest gives the build the OpenSSL source release tor.cmake pins (TOR-028)', () => {
+  const cmake = read('linux/tor.cmake');
+  const version = cmake.match(/^set\(OPENSSL_VERSION "([^"]+)"\)$/m)?.[1];
+  const sha256 = cmake.match(/^set\(OPENSSL_SOURCE_SHA256\s+"([0-9a-f]{64})"\)$/m)?.[1];
+  assert.ok(version && sha256, 'linux/tor.cmake pins no OpenSSL version and SHA-256');
+  const tarball = `openssl-${version}.tar.gz`;
+  const url = `https://github.com/openssl/openssl/releases/download/openssl-${version}/${tarball}`;
+  assert.equal(sourceRef(url, 'sha256'), sha256, `${MANIFEST}: ${tarball} is not at the pinned SHA-256`);
+  assert.equal(sourceRef(url, 'dest'), 'flatpak-sources');
+  const named = [...manifest.matchAll(/^\s*WEBSPACE_OPENSSL_SOURCE: (\S+)$/gm)].map((m) => m[1]);
+  assert.deepEqual(named, [`/run/build/${appId.split('.').pop()}/flatpak-sources/${tarball}`],
+    `${MANIFEST} does not name the tarball in WEBSPACE_OPENSSL_SOURCE once, for every arch`);
+});
+
 // build.rs fetches the surrogates it serves, which a build with no network
 // cannot: the manifest checks out the commit it pins and names the checkout.
 function surrogateRefusals(doc) {

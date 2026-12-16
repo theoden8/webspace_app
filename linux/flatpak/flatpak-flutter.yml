@@ -178,6 +178,8 @@ modules:
         # The tarball below, which linux/tor.cmake cannot download in a build
         # with no network.
         WEBSPACE_TOR_SOURCE: /run/build/webspace_app/flatpak-sources/tor-0.4.9.17.tar.gz
+        # Likewise the OpenSSL release tor.cmake builds tor on.
+        WEBSPACE_OPENSSL_SOURCE: /run/build/webspace_app/flatpak-sources/openssl-3.5.10.tar.gz
         # The checkout below, which rust/webspace_adblock/build.rs cannot fetch
         # in a build with no network.
         WEBSPACE_SURROGATES_SOURCE: /run/build/webspace_app/flatpak-sources/tracker-surrogates
@@ -211,6 +213,11 @@ modules:
       - type: file
         url: https://archive.torproject.org/tor-package-archive/tor-0.4.9.17.tar.gz
         sha256: ff372c41ee7013557fe5b7acd96c909950b27a7959c59fcb87c02591682fabe2
+        dest: flatpak-sources
+      # The OpenSSL source release linux/tor.cmake pins (TOR-028).
+      - type: file
+        url: https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
+        sha256: 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
         dest: flatpak-sources
       # The tracker surrogates commit rust/webspace_adblock/build.rs pins (CB-010).
       - type: git
