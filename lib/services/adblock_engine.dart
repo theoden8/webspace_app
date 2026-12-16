@@ -30,5 +30,7 @@ abstract interface class AdblockEngineApi {
 
   Map<String, dynamic>? cosmeticResources(String url);
 
+  bool useScriptlets(String scriptletsJson, {required bool enableUboResources});
+
   void dispose();
 }

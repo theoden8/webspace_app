@@ -10,7 +10,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const { read, dartFiles, jsFiles, code } = require('./helpers/source');
-const { INCLUDE, pageJs, pageJsSource } = require('./helpers/page_js');
+const { CODE, INCLUDE, pageJs, pageJsSource } = require('./helpers/page_js');
 const { SAMPLES } = require('./helpers/page_js_samples');
 
 const entries = jsFiles()
@@ -41,8 +41,11 @@ test('this tier reads lib/js the way PageJs does', () => {
   assert.ok(dart.includes(String.raw`r'^[ \t]*// @include (\S+)[ \t]*$'`),
     'the include line PageJs resolves changed; change INCLUDE in helpers/page_js.js too');
   assert.equal(INCLUDE.source, String.raw`^[ \t]*\/\/ @include (\S+)[ \t]*$`);
+  assert.ok(dart.includes(String.raw`r'^[ \t]*// @code[ \t]*$'`),
+    'the code line PageJs.withCode splices changed; change CODE in helpers/page_js.js too');
+  assert.equal(CODE.source, String.raw`^[ \t]*\/\/ @code[ \t]*$`);
   assert.ok(dart.includes(
-    "'(function (CONFIG) {\\n$_source\\n})(${jsonEncode(config)});\\n'"),
+    "'(function (CONFIG) {\\n$source\\n})(${jsonEncode(config)});\\n'"),
     'the CONFIG wrapper PageJs builds changed; change pageJs() in helpers/page_js.js too');
   assert.equal(pageJs('language', { language: 'en' }).split('\n')[0], '(function (CONFIG) {');
 });

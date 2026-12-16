@@ -20,6 +20,7 @@ import 'package:webspace/services/desktop_window.dart';
 import 'package:webspace/services/block_stats_service.dart';
 import 'package:webspace/services/dns_block_service.dart';
 import 'package:webspace/services/firefox_user_agent_service.dart';
+import 'package:webspace/services/scriptlet_bundle_service.dart';
 import 'package:webspace/services/host_user_agent.dart';
 import 'package:webspace/services/launch_context.dart';
 import 'package:webspace/services/activation_step.dart';
@@ -218,6 +219,8 @@ void main([List<String> args = const []]) async {
   // may go through (LEAK-004). Preset UAs re-render from the cached version
   // on the next build.
   unawaited(FirefoxUserAgentService.instance.maybeAutoRefresh());
+  // Opt-in daily check of uBO's scriptlets (CB-027), after the same proxy.
+  unawaited(ScriptletBundleService.instance.maybeAutoUpdate());
   // Downloads the OS or the user cleared from the cache come back on their
   // own, after the same proxy (PLATFORM-010). A wake's process makes no
   // request the user did not start.

@@ -10,6 +10,7 @@ import 'package:webspace/services/log_service.dart';
 import 'package:webspace/services/ubo_backup_import.dart';
 import 'package:webspace/widgets/confirm_dialog.dart';
 import 'package:webspace/widgets/dataset_tile.dart';
+import 'package:webspace/widgets/datasets.dart';
 import 'package:webspace/widgets/setting_tile.dart';
 import 'package:webspace/widgets/settings_rows.dart';
 import 'package:webspace/widgets/toast.dart';
@@ -396,6 +397,30 @@ class _ContentBlockerSettingsScreenState
             control: Toggle(value: service.useUboResources,
                 onChanged: (value) => _refreshAfter(service.setUseUboResources(enabled: value))),
           ),
+          if (service.rustEngineSupportedOnPlatform)
+            DatasetTile(
+              create: UboScriptletsDataset.new,
+              icon: Icons.code,
+              title: loc.appSettingsUboScriptlets,
+              hint: Localized.joined([
+                loc.appSettingsUboScriptletsHint,
+                loc.termAndMeaning(
+                  loc.appSettingsUboScriptletsAutoUpdate,
+                  loc.appSettingsUboScriptletsAutoUpdateHint,
+                ),
+              ], by: Joined.paragraphs),
+              below: (scriptlets, {required download}) => SwitchListTile(
+                contentPadding:
+                    const EdgeInsetsDirectional.only(start: 72, end: 24),
+                dense: true,
+                visualDensity: VisualDensity.compact,
+                title: Text(loc.appSettingsUboScriptletsAutoUpdate,
+                    style: const TextStyle(fontSize: 13)),
+                value: scriptlets.autoUpdate,
+                onChanged: (value) =>
+                    scriptlets.setAutoUpdate(on: value),
+              ),
+            ),
           const SizedBox(height: 24),
         ],
       ),

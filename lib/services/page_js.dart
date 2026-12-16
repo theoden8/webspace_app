@@ -23,6 +23,7 @@ enum PageJs {
   cameraStream('camera_stream'),
   clearUrlShare('clearurl_share'),
   contentBlockerCosmetic('content_blocker_cosmetic'),
+  contentBlockerScriptlets('content_blocker_scriptlets'),
   contentBlockerCsp('content_blocker_csp'),
   contentBlockerEarlyCss('content_blocker_early_css'),
   defaultViewport('default_viewport'),
@@ -70,6 +71,7 @@ enum PageJs {
   static final _include =
       RegExp(r'^[ \t]*// @include (\S+)[ \t]*$', multiLine: true);
   static final _configRead = RegExp(r'\bCONFIG\.(\w+)');
+  static final _code = RegExp(r'^[ \t]*// @code[ \t]*$', multiLine: true);
   static final _sources = <PageJs, String>{};
 
   /// Reads every script and resolves its includes. The app reads its assets;
@@ -107,17 +109,35 @@ enum PageJs {
   Set<String> get _keysRead =>
       {for (final m in _configRead.allMatches(_source)) m[1]!};
 
+  bool get _takesCode => _code.hasMatch(_source);
+
   /// The script as it runs, for one that reads no `CONFIG`.
   String get script {
     assert(_keysRead.isEmpty, '$file.js reads CONFIG: use withConfig');
+    assert(!_takesCode, '$file.js has a // @code line: use withCode');
     return _source;
   }
 
   /// The script with [config] bound to `CONFIG`: the one way a value reaches
   /// a page script. JSON, so no value can break out of its literal.
   String withConfig(Map<String, Object?> config) {
+    assert(!_takesCode, '$file.js has a // @code line: use withCode');
+    return _wrapped(_source, config: config);
+  }
+
+  /// The script with [code] in place of its one `// @code` line, and
+  /// [config] bound as [withConfig] binds it. For code the app does not
+  /// write, which a page's CSP would refuse to `eval`: the content
+  /// blocker's scriptlets (CB-026), as the engine assembled them.
+  String withCode(String code, {required Map<String, Object?> config}) {
+    assert(_code.allMatches(_source).length == 1,
+        '$file.js has one // @code line');
+    return _wrapped(_source.replaceFirstMapped(_code, (_) => code), config: config);
+  }
+
+  String _wrapped(String source, {required Map<String, Object?> config}) {
     assert(setEquals(config.keys.toSet(), _keysRead),
         '$file.js reads CONFIG.$_keysRead, given ${config.keys}');
-    return '(function (CONFIG) {\n$_source\n})(${jsonEncode(config)});\n';
+    return '(function (CONFIG) {\n$source\n})(${jsonEncode(config)});\n';
   }
 }

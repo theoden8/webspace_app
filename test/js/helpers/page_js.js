@@ -10,6 +10,7 @@ const espree = require('espree');
 
 const JS_DIR = path.resolve(__dirname, '..', '..', '..', 'lib', 'js');
 const INCLUDE = /^[ \t]*\/\/ @include (\S+)[ \t]*$/gm;
+const CODE = /^[ \t]*\/\/ @code[ \t]*$/m;
 
 function readJs(file) {
   return fs.readFileSync(path.join(JS_DIR, file), 'utf8');
@@ -26,6 +27,15 @@ function pageJs(name, config) {
   const source = pageJsSource(name);
   if (config === undefined) return source;
   return `(function (CONFIG) {\n${source}\n})(${JSON.stringify(config)});\n`;
+}
+
+// The script as PageJs.withCode builds it: [code] in place of its one
+// `// @code` line, then run with [config] bound to CONFIG.
+function pageJsWithCode(name, { code, config }) {
+  const source = pageJsSource(name);
+  if (!CODE.test(source)) throw new Error(`${name}.js has no // @code line`);
+  const spliced = source.replace(CODE, () => code);
+  return `(function (CONFIG) {\n${spliced}\n})(${JSON.stringify(config)});\n`;
 }
 
 // The functions [names] of `lib/js/<name>.js` as the script declares them,
@@ -52,4 +62,4 @@ function scriptFunctions(name, { names, given = {} }) {
   return new Function(...Object.keys(given), body)(...Object.values(given));
 }
 
-module.exports = { JS_DIR, INCLUDE, readJs, pageJsSource, pageJs, scriptFunctions };
+module.exports = { JS_DIR, INCLUDE, CODE, readJs, pageJsSource, pageJs, pageJsWithCode, scriptFunctions };

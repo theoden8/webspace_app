@@ -287,6 +287,11 @@ const COPYLEFT_DATA = [
   ['the ClearURLs rules', (t) => count(t, /"urlPattern"\s*:\s*"/g) >= 20],
   ["tor's GeoIP table", (t) => count(t, /^[0-9a-f:]+,[0-9a-f:]+,[A-Z]{2}\r?$/gm) >= 100],
   ['the time zone boundaries', (t) => count(t, /"tzid"\s*:\s*"/g) >= 20],
+  // A source module carries uBO's header; the device's conversion is JSON
+  // of the functions (CB-024). The header is joined here so this file is
+  // not one.
+  ["uBlock Origin's scriptlets", (t) => t.includes(['uBlock Origin', 'a comprehensive, efficient content blocker'].join(' - '))
+    || count(t, /"source"\s*:\s*"(?:async )?(?:function|class)\b/g) >= 20],
 ];
 
 /** The copyleft data [text] is a copy of, by name. */

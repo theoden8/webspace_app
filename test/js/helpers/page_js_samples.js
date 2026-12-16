@@ -2,7 +2,7 @@
 // the gates that run all of them (shim_document_root.test.js). A new script
 // without a sample fails page_js.test.js.
 
-const { pageJs } = require('./page_js');
+const { pageJs, pageJsWithCode } = require('./page_js');
 const LOC = require('./location_configs');
 const CAPTURE = require('./capture_shims');
 const { FX_ANDROID } = require('./ua_identities');
@@ -25,6 +25,11 @@ const SAMPLES = {
   content_blocker_cosmetic: COSMETIC,
   content_blocker_csp: pageJs('content_blocker_csp', { directives: "script-src 'none'; img-src 'self'" }),
   content_blocker_early_css: EARLY_CSS,
+  content_blocker_scriptlets: pageJsWithCode('content_blocker_scriptlets', {
+    code: 'function setConstant(chain, value) { globalThis[chain] = value; }\n'
+      + 'try { setConstant("adsEnabled", false); } catch (e) {}',
+    config: { host: 'example.test', mark: '__wsScriptletsSample' },
+  }),
   default_viewport: pageJs('default_viewport'),
   desktop_mode: pageJs('desktop_mode', { platform: 'Linux x86_64' }),
   display_mode: pageJs('display_mode'),

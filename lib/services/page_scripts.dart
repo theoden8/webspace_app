@@ -225,6 +225,9 @@ final class _PageShims {
         // The early CSS hides before first paint; the generic class/id scan
         // and the procedural actions (`:has-text()`, `:upward()`,
         // `:remove()`) need a parsed body and the engine.
+        ShimGroup.contentBlockerScriptlets => [
+            if (_blocker case final b?) ?b.scriptletScriptFor(config.initialUrl),
+          ],
         ShimGroup.contentBlockerEarlyCss => [
             if (_blocker case final b?) ?b.getEarlyCssScript(config.initialUrl),
           ],
