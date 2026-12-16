@@ -443,6 +443,7 @@ void main() {
     // What main() loads before any page, as a load start asserts (CB-001).
     await tester.runAsync(() async {
       SharedPreferences.setMockInitialValues({});
+      ContentBlockerService.instance.reset();
       await ContentBlockerService.instance.initialize(native: WebInterceptNative.initialize());
     });
     addTearDown(ContentBlockerService.instance.reset);

@@ -108,6 +108,9 @@ const EXEMPT = {
     'A fixed timezone API endpoint.',
   'lib/services/top_sites_service.dart':
     'One fixed URL, the CrUX top list (SUGGEST-008), fetched only from its App Settings button.',
+  'lib/services/scriptlet_bundle_service.dart':
+    'uBO\'s release query and its modules on raw.githubusercontent.com, under '
+    + 'a checked version tag and paths inside src/js (CB-024); no page chooses them.',
   'lib/services/site_search_list_service.dart':
     'One fixed URL, Kagi\'s bang list (LIR-036), fetched only from its App Settings button.',
   'lib/services/tor_geoip_io.dart':
