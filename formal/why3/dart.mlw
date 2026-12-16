@@ -43,16 +43,61 @@ module Core
   val map_is_empty (m: map 'k (option 'v)) : bool
     ensures { result <-> forall k. m[k] = None }
 
+  (* An object's field the library assigns: a map from object to value,
+     read and written through these, as Why3 keeps map.Map's operations
+     logical. *)
+  val map_at (m: map 'k 'v) (k: 'k) : 'v ensures { result = m[k] }
+  val map_put (m: map 'k 'v) (k: 'k) (v: 'v) : map 'k 'v
+    ensures { result = m[k <- v] }
+
   (* Set<T>: whether each value is a member. add and remove say whether
-     they changed the set. *)
+     they changed the set. card is its number of members, known through
+     the operations that make a set, as every set the code holds is one
+     they made. *)
+  function card (s: map 'a bool) : int
   val set_empty () : map 'a bool
     ensures { forall x. not result[x] }
+    ensures { card result = 0 }
   val set_contains (s: map 'a bool) (x: 'a) : bool
     ensures { result = s[x] }
   val set_add (s: map 'a bool) (x: 'a) : (bool, map 'a bool)
     ensures { let (r, t) = result in r = not s[x] /\ t = (if s[x] then s else s[x <- true]) }
+    ensures { let (_, t) = result in card t = if s[x] then card s else card s + 1 }
   val set_remove (s: map 'a bool) (x: 'a) : (bool, map 'a bool)
     ensures { let (r, t) = result in r = s[x] /\ t = (if s[x] then s[x <- false] else s) }
+    ensures { let (_, t) = result in card t = if s[x] then card s - 1 else card s }
+  val set_length (s: map 'a bool) : B.t
+    ensures { B.t'int result = card s }
   val set_is_empty (s: map 'a bool) : bool
     ensures { result <-> forall x. not s[x] }
+
+  (* Uri: parsed or not, and its parts, each a function of the text. *)
+  type uri
+  val function uri_try_parse (s: dstring) : option uri
+  val function uri_scheme (u: uri) : dstring
+  val function uri_host (u: uri) : dstring
+  val function uri_path (u: uri) : dstring
+  val function uri_query (u: uri) : dstring
+  val function uri_has_port (u: uri) : bool
+  val function uri_port (u: uri) : B.t
+
+  (* String operations, each a function of its operands; substring needs
+     its bounds within the string, or Dart throws a RangeError. *)
+  val function str_lower (s: dstring) : dstring
+  val function str_length (s: dstring) : B.t
+    ensures { B.sle B.zeros result }
+  val function str_is_empty (s: dstring) : bool
+    ensures { result <-> str_length s = B.zeros }
+  val function str_ends_with (s t: dstring) : bool
+  val function str_substring (s: dstring) (a b: B.t) : dstring
+    requires { B.sle B.zeros a /\ B.sle a b /\ B.sle b (str_length s) }
+
+  (* DateTime: ordered by its microseconds since the epoch. *)
+  type datetime
+  val function dt_us (d: datetime) : int
+  val function dt_is_after (a b: datetime) : bool
+    ensures { result <-> dt_us a > dt_us b }
+  val function dt_compare (a b: datetime) : B.t
+    ensures { (B.slt result B.zeros <-> dt_us a < dt_us b) /\
+              (result = B.zeros <-> dt_us a = dt_us b) }
 end

@@ -154,6 +154,51 @@ ENGINES = {
                 "        final h => h,",
                 "        final h => from,",
                 "movedHosts", None),
+            "owner_takes_guest": (
+                "an owner URL loads into a tab another site runs (LIR-018)",
+                "      if (tab.hostSiteId == null && !(isForeign?.call(tab) ?? false)) {",
+                "      if (!(isForeign?.call(tab) ?? false)) {",
+                "ownerRunTab", "ownerRunTab"),
+            "owner_takes_foreign": (
+                "an owner URL loads into a tab the owner runs in another domain (LIR-034)",
+                "      if (tab.hostSiteId == null && !(isForeign?.call(tab) ?? false)) {",
+                "      if (tab.hostSiteId == null) {",
+                "ownerRunTab", "ownerRunTab"),
+            "owner_skips_ancestors": (
+                "an owner URL opens a new tab though an ancestor runs as the owner (LIR-018)",
+                "      id = tab.parentId;",
+                "      id = null;",
+                "ownerRunTab", "ownerRunTab"),
+            "move_stays_on_guest": (
+                "the move to the owner's tab keeps the guest tab active (LIR-018)",
+                "    if (id != null) return (tabs: tabs, active: id);",
+                "    if (id != null) return (tabs: tabs, active: activeTabId);",
+                "ownerRunMove", "ownerRunMove"),
+            "home_drops_query": (
+                "a page with another query counts as home (TAB-014)",
+                " &&\n        a.query == b.query;",
+                ";",
+                "isHomeUrl", "isHomeUrl"),
+            "home_keeps_root_slash": (
+                "the root path and an empty path differ as home (TAB-014)",
+                "      if (p.isEmpty) return '/';",
+                "      if (p.isEmpty) return p;",
+                "isHomeUrl", "isHomeUrl"),
+            "at_home_as_guest": (
+                "a tab another site runs counts as this site's home (LIR-018)",
+                "    if (tab.hostSiteId != null) return false;\n",
+                "",
+                "isAtHome", "isAtHome"),
+            "arrival_swapped": (
+                "a redirected home records the page it left as where it landed",
+                "(home: home, url: landed)",
+                "(home: landed, url: home)",
+                "arrivalAt", "arrivalAt"),
+            "arrival_on_restore": (
+                "a webview that restores a back stack records its first page as home",
+                "      fresh && tab.hostSiteId == null && isHomeUrl(tab.url, initUrl: initUrl)",
+                "      tab.hostSiteId == null && isHomeUrl(tab.url, initUrl: initUrl)",
+                "homeArrivalOf", "homeArrivalOf"),
         },
     ),
 }
@@ -232,6 +277,8 @@ def prove(dart, config, app, source, cls, spec, work):
 
 # Z3 4.8 leaves a ground goal over maps, options and bit-vectors unsolved
 # once any quantified axiom sits beside it; with relevancy off it closes them.
+# Relevancy off also lets a goal that needs a quantifier's witness exhaust
+# memory, which Z3 as configured proves: a goal either proves is proved.
 Z3_OPTIONS = "smt.relevancy=0"
 PROVER = None
 EXTRA = None
@@ -254,13 +301,38 @@ def prover_config(out):
     path = os.path.join(out, "why3.conf")
     with open(path, "w") as f:
         f.write("[prover]" + block.rstrip() + "\n")
-    return path, "Z3,%s,webspace" % version
+    return path, ["Z3,%s,webspace" % version, "Z3,%s" % version]
+
+
+RESULT = re.compile(r"Prover result is: (\w+)[^\n]*")
 
 
 def why3(mlw):
-    r = run(["why3", "--extra-config", EXTRA, "prove", "-L", HERE, "-P", PROVER,
-             "-t", "10", "-a", "split_vc", mlw])
-    return r.stdout + r.stderr
+    """Why3's output for the first prover, each goal it leaves open given
+    as proved where a later prover proves it."""
+    out = None
+    for prover in PROVER:
+        r = run(["why3", "--extra-config", EXTRA, "prove", "-L", HERE, "-P", prover,
+                 "-t", "10", "-a", "split_vc", mlw])
+        text = r.stdout + r.stderr
+        if out is None:
+            out = text
+        else:
+            ours, again = RESULT.findall(out), RESULT.findall(text)
+            if len(ours) != len(again):
+                sys.exit("why3: %s splits into %d goals for one prover and %d for "
+                         "another" % (mlw, len(ours), len(again)))
+            answers = iter(again)
+
+            def merged(m):
+                other = next(answers)
+                if m.group(1) != "Valid" and other == "Valid":
+                    return "Prover result is: Valid (%s)" % prover
+                return m.group(0)
+            out = RESULT.sub(merged, out)
+        if all(r == "Valid" for r in RESULT.findall(out)):
+            break
+    return out
 
 
 def coverage(dart, config, app, root, work):

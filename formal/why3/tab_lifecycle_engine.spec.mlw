@@ -1,22 +1,23 @@
-(* Contracts for lib/services/tab_lifecycle_engine.dart: TabLifecycleEngine,
-   the methods that only read a site's tabs. A tab is a record of the fields
-   the code reads (st_id, st_parentId, st_hostSiteId); the list is a
+(* Contracts for lib/services/tab_lifecycle_engine.dart: TabLifecycleEngine.
+   A tab is an object: what the code only reads of it a function of the
+   object (st_id, st_hostSiteId, ...), and each field the library assigns a
+   map from object to value (st_parentId, st_homeArrival). The list is a
    sequence. *)
 
 (*@ preamble *)
   (* The first tab listed with id [id], the one Dart's where().firstOrNull
      finds. *)
   predicate first_with (tabs: S.seq siteTab) (id: dstring) (i: int) =
-    0 <= i < S.length tabs /\ (S.get tabs i).st_id = id /\
-    forall k. 0 <= k < i -> (S.get tabs k).st_id <> id
+    0 <= i < S.length tabs /\ st_id (S.get tabs i) = id /\
+    forall k. 0 <= k < i -> st_id (S.get tabs k) <> id
 
   predicate listed (tabs: S.seq siteTab) (id: dstring) =
-    exists j. 0 <= j < S.length tabs /\ (S.get tabs j).st_id = id
+    exists j. 0 <= j < S.length tabs /\ st_id (S.get tabs j) = id
 
   (* The site a moved tab runs as in [into]: the one it ran as, which is
      [from] for a tab [from] ran itself, and none for [into]'s own. *)
   function host_in (t: siteTab) (from into: dstring) : option dstring =
-    let h = match t.st_hostSiteId with None -> from | Some h -> h end in
+    let h = match st_hostSiteId t with None -> from | Some h -> h end in
     if h = into then None else Some h
 
   (* [m] holds, for each id the first [n] of [moved] list, what the last of
@@ -24,9 +25,213 @@
   predicate hosts_of (m: map dstring (option (option dstring)))
       (moved: S.seq siteTab) (n: int) (from into: dstring) =
     (forall j. 0 <= j < n ->
-       (forall j'. j < j' < n -> (S.get moved j').st_id <> (S.get moved j).st_id) ->
-       m[(S.get moved j).st_id] = Some (host_in (S.get moved j) from into)) /\
-    (forall k. m[k] <> None -> exists j. 0 <= j < n /\ (S.get moved j).st_id = k)
+       (forall j'. j < j' < n -> st_id (S.get moved j') <> st_id (S.get moved j)) ->
+       m[st_id (S.get moved j)] = Some (host_in (S.get moved j) from into)) /\
+    (forall k. m[k] <> None -> exists j. 0 <= j < n /\ st_id (S.get moved j) = k)
+
+
+  (* Every listed tab was made, as each tab the app holds was. *)
+  predicate allocated (tabs: S.seq siteTab) (alloc: map siteTab bool) =
+    forall i. 0 <= i < S.length tabs -> alloc[S.get tabs i]
+
+  (* Iterations are stated by their first value and their step, the step
+     an axiom whose trigger is the next value: a recursive definition lets
+     Z3 unfold it without end. Each is a primitive recursion, so has one
+     solution on the naturals. *)
+
+  (* The tab Dart's {for (t in tabs) t.id: t} keeps for each id among the
+     first [n]: the last listed with it. *)
+  function by_id (s: S.seq siteTab) (n: int) : map dstring (option siteTab)
+  axiom by_id_zero: forall s x. (by_id s 0)[x] = None
+  axiom by_id_step: forall s n [by_id s (n + 1)]. 0 <= n ->
+    by_id s (n + 1) = (by_id s n)[st_id (S.get s n) <- Some (S.get s n)]
+
+  predicate keyed (b: map dstring (option siteTab)) (s: S.seq siteTab) (n: int) =
+    forall x t. b[x] = Some t -> st_id t = x /\ exists j. 0 <= j < n /\ S.get s j = t
+
+  (* The id k steps up from [x], each step the parent of the tab [b] keeps
+     for the id, none once an id names no tab or a tab has no parent. *)
+  function up (b: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (x: option dstring) : option dstring =
+    match x with
+    | None -> None
+    | Some i -> match b[i] with None -> None | Some t -> par[t] end
+    end
+  function chain (b: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (x: option dstring) (k: int)
+      : option dstring
+  axiom chain_zero: forall b par x. chain b par x 0 = x
+  axiom chain_step: forall b par x k [chain b par x (k + 1)]. 0 <= k ->
+    chain b par x (k + 1) = up b par (chain b par x k)
+
+  (* A step taken by name, for the proofs below: Z3 rewrites k - 1 + 1 to
+     k, which the step's trigger no longer matches. *)
+  let lemma chain_next (b: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (x: option dstring) (k: int)
+    requires { 0 <= k }
+    ensures { chain b par x (k + 1) = up b par (chain b par x k) }
+  = ()
+
+  (* Ghost functions, not lemmas: as axioms their conclusions would make
+     new chain terms for Z3 to match without end. *)
+  let rec ghost chain_ends (b: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (x: option dstring) (k m: int) : unit
+    requires { 0 <= k <= m /\ chain b par x k = None }
+    ensures { chain b par x m = None }
+    variant { m - k }
+  = if k < m then begin
+      chain_next b par x k;
+      chain_ends b par x (k + 1) m
+    end
+
+  (* A chain that comes back to an id it held repeats what it held: the
+     result is the earlier step [m] repeats. *)
+  let rec ghost chain_repeats (b: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (x: option dstring) (j k m: int) : int
+    requires { 0 <= j < k <= m /\ chain b par x k = chain b par x j }
+    ensures { 0 <= result < k /\ chain b par x m = chain b par x result }
+    variant { m }
+  = if m = k then j
+    else begin
+      let i = chain_repeats b par x j k (m - 1) in
+      chain_next b par x (m - 1);
+      chain_next b par x i;
+      if i + 1 < k then i + 1 else j
+    end
+
+  (* How many of the first [n] tabs hold an id [seen] does not. *)
+  function unseen (s: S.seq siteTab) (seen: map dstring bool) (n: int) : int
+  axiom unseen_zero: forall s seen. unseen s seen 0 = 0
+  axiom unseen_step: forall s seen n [unseen s seen (n + 1)]. 0 <= n ->
+    unseen s seen (n + 1) =
+      unseen s seen n + (if seen[st_id (S.get s n)] then 0 else 1)
+
+  let lemma unseen_next (s: S.seq siteTab) (seen: map dstring bool) (n: int)
+    requires { 0 <= n }
+    ensures { unseen s seen (n + 1) =
+                unseen s seen n + (if seen[st_id (S.get s n)] then 0 else 1) }
+  = ()
+
+  let rec lemma unseen_nonneg (s: S.seq siteTab) (seen: map dstring bool) (n: int)
+    requires { 0 <= n }
+    ensures { 0 <= unseen s seen n }
+    variant { n }
+  = if n > 0 then begin
+      unseen_nonneg s seen (n - 1);
+      unseen_next s seen (n - 1)
+    end
+
+  let rec lemma unseen_less (s: S.seq siteTab) (seen: map dstring bool)
+      (x: dstring) (n: int)
+    requires { 0 <= n /\ not seen[x] }
+    ensures { unseen s seen[x <- true] n <= unseen s seen n }
+    ensures { (exists j. 0 <= j < n /\ st_id (S.get s j) = x) ->
+              unseen s seen[x <- true] n < unseen s seen n }
+    variant { n }
+  = if n > 0 then begin
+      unseen_less s seen x (n - 1);
+      unseen_next s seen (n - 1);
+      unseen_next s seen[x <- true] (n - 1)
+    end
+
+  (* The id names a tab its own site runs (no guest host) that the
+     caller does not call foreign. *)
+  predicate owns (b: map dstring (option siteTab))
+      (foreign: option (siteTab -> bool)) (x: option dstring) =
+    match x with
+    | None -> false
+    | Some i -> match b[i] with
+      | None -> false
+      | Some t -> st_hostSiteId t = None /\
+                  match foreign with None -> true | Some f -> not (f t) end
+      end
+    end
+
+  (* What ownerRunTab's walk concludes where it stops: no tab its own site
+     runs up the chain, once the chain ends, leaves the list, or comes back
+     to an id it held. *)
+  let lemma none_after_end (b: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (f: option (siteTab -> bool))
+      (x: option dstring) (k m: int)
+    requires { 0 <= k /\ 0 <= m }
+    requires { forall j. 0 <= j < k -> not owns b f (chain b par x j) }
+    requires { match chain b par x k with
+               | None -> true
+               | Some i -> b[i] = None
+               end }
+    ensures { not owns b f (chain b par x m) }
+  = if m > k then
+      match chain b par x k with
+      | None -> chain_ends b par x k m
+      | Some _ -> chain_next b par x k; chain_ends b par x (k + 1) m
+      end
+
+  let lemma none_in_loop (b: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (f: option (siteTab -> bool))
+      (x: option dstring) (j k m: int)
+    requires { 0 <= j < k /\ chain b par x k = chain b par x j /\ 0 <= m }
+    requires { forall i. 0 <= i < k -> not owns b f (chain b par x i) }
+    ensures { not owns b f (chain b par x m) }
+  = if m >= k then let _ = chain_repeats b par x j k m in ()
+
+  (* [r] is the first id up the active tab's chain that its own site runs. *)
+  predicate first_own (tabs: S.seq siteTab) (par: map siteTab (option dstring))
+      (foreign: option (siteTab -> bool)) (active: dstring) (r: dstring) =
+    let b = by_id tabs (S.length tabs) in
+    exists k. k >= 0 /\ chain b par (Some active) k = Some r /\
+      owns b foreign (Some r) /\
+      forall j. 0 <= j < k -> not owns b foreign (chain b par (Some active) j)
+
+  predicate no_own (tabs: S.seq siteTab) (par: map siteTab (option dstring))
+      (foreign: option (siteTab -> bool)) (active: dstring) =
+    let b = by_id tabs (S.length tabs) in
+    forall k. k >= 0 -> not owns b foreign (chain b par (Some active) k)
+
+  (* A URL's path as isHomeUrl compares it: "/" for none, and one trailing
+     slash dropped. *)
+  function norm_path (p: dstring) : dstring =
+    if str_length p = B.zeros then str_slash
+    else if B.sgt (str_length p) (1:B.t) /\ str_ends_with p str_slash
+    then str_substring p B.zeros (B.sub (str_length p) (1:B.t))
+    else p
+
+  function port_of (u: uri) : option B.t =
+    if uri_has_port u then Some (uri_port u) else None
+
+  (* One scheme, or http beside https. *)
+  predicate same_scheme (a b: uri) =
+    let x = str_lower (uri_scheme a) in
+    let y = str_lower (uri_scheme b) in
+    x = y \/ (x = str_http /\ y = str_https) \/ (x = str_https /\ y = str_http)
+
+  (* [url] is the site's home [init]: one page however the scheme's
+     security, the host's case and a trailing slash differ, and the
+     same text where either does not parse. *)
+  predicate home_url (url init: dstring) =
+    match uri_try_parse url, uri_try_parse init with
+    | Some a, Some b ->
+        same_scheme a b /\ str_lower (uri_host a) = str_lower (uri_host b) /\
+        port_of a = port_of b /\
+        norm_path (uri_path a) = norm_path (uri_path b) /\
+        uri_query a = uri_query b
+    | _ -> url = init
+    end
+
+  (* The tab its own site runs shows the home page, or the page the home
+     page sent it to on its first load. *)
+  predicate at_home (t: siteTab) (init: dstring)
+      (arrival: map siteTab (option r_home_url)) =
+    st_hostSiteId t = None /\
+    (home_url (st_url t) init \/
+     match arrival[t] with
+     | None -> false
+     | Some r -> home_url r.r_home_url_home init /\
+                 home_url (st_url t) r.r_home_url_url
+     end)
+
+  function arrival_at (landed home: dstring) : option r_home_url =
+    if home_url landed home then None
+    else Some { r_home_url_home = home; r_home_url_url = landed }
 
 (*@ method backAtHistoryStart *)
   (* At the start of its history the active tab closes for its parent only
@@ -34,7 +239,7 @@
      (TAB-007). *)
   ensures { result = TabBackAction_closeAndActivateParent <->
             exists i. first_with tabs activeTabId i /\
-              match (S.get tabs i).st_parentId with
+              match st_parentId[S.get tabs i] with
               | None -> false
               | Some p -> listed tabs p
               end }
@@ -46,3 +251,86 @@
 
 (*@ loop movedHosts 1 *)
     invariant { hosts_of tmp_0 s_1 i_1 from into }
+
+(*@ new SiteTab *)
+  (* TabId.mint() gives an id no tab the app made holds, as its time and
+     random parts do. *)
+  ensures { match id with
+            | Some x -> st_id result = x
+            | None -> forall o. (old alloc_siteTab)[o] -> st_id o <> st_id result
+            end }
+
+(*@ method ownerRunTab *)
+  (* The tab a link from the active tab goes back to its own site in: the
+     first up the active tab's parents its own site runs and the caller does
+     not call foreign, none when the chain leaves the list or loops (LIR-027). *)
+  ensures { match result with
+            | Some r -> first_own tabs st_parentId isForeign activeTabId r
+            | None -> no_own tabs st_parentId isForeign activeTabId
+            end }
+
+(*@ loop ownerRunTab 1 *)
+    invariant { tmp_0 = by_id s_1 i_1 /\ keyed tmp_0 s_1 i_1 }
+
+(*@ loop ownerRunTab 2 *)
+    invariant { byId = by_id tabs (S.length tabs) /\
+      (forall x t. byId[x] = Some t -> st_id t = x) }
+    invariant { card seen >= 0 /\
+      id = chain byId st_parentId (Some activeTabId) (card seen) /\
+      (forall j. 0 <= j < card seen ->
+         not owns byId isForeign (chain byId st_parentId (Some activeTabId) j)) /\
+      (forall x. seen[x] <-> exists j. 0 <= j < card seen /\
+         chain byId st_parentId (Some activeTabId) j = Some x) }
+    variant { unseen tabs seen (S.length tabs) }
+
+(*@ method ownerRunMove *)
+  requires { allocated tabs alloc_siteTab }
+  writes { alloc_siteTab, st_parentId, st_homeArrival }
+  (* None when the active tab is its own site's; else the first of its
+     parents that is, or a new tab at the site's home when none is
+     (LIR-027). No tab the site held changes. *)
+  ensures { match result with
+            | None -> first_own tabs (old st_parentId) isForeign activeTabId activeTabId
+            | Some r -> S.length r.r_active_tabs_tabs = S.length tabs ->
+                r.r_active_tabs_tabs = tabs /\ r.r_active_tabs_active <> activeTabId /\
+                first_own tabs (old st_parentId) isForeign activeTabId r.r_active_tabs_active
+            end }
+  ensures { match result with
+            | None -> true
+            | Some r -> S.length r.r_active_tabs_tabs <> S.length tabs ->
+                no_own tabs (old st_parentId) isForeign activeTabId /\
+                S.length r.r_active_tabs_tabs = S.length tabs + 1 /\
+                (forall i. 0 <= i < S.length tabs ->
+                   S.get r.r_active_tabs_tabs i = S.get tabs i) /\
+                let t = S.get r.r_active_tabs_tabs (S.length tabs) in
+                st_id t = r.r_active_tabs_active /\
+                not listed tabs (st_id t) /\ st_url t = homeUrl /\
+                st_hostSiteId t = None /\ st_parentId[t] = None
+            end }
+  ensures { forall o. (old alloc_siteTab)[o] ->
+              st_parentId[o] = (old st_parentId)[o] /\
+              st_homeArrival[o] = (old st_homeArrival)[o] }
+
+(*@ method isHomeUrl *)
+  ensures { result <-> home_url url initUrl }
+  ensures { url = initUrl -> result }
+
+(*@ method isAtHome *)
+  ensures { result <-> at_home tab initUrl st_homeArrival }
+
+(*@ method arrivalAt *)
+  ensures { result = arrival_at landed home }
+
+(*@ method homeArrivalOf *)
+  (* Only a fresh tab its own site runs that opens at the home page learns
+     where its first load lands. *)
+  ensures { match result with
+            | None -> not (fresh /\ st_hostSiteId tab = None /\ home_url (st_url tab) initUrl)
+            | Some c -> fresh /\ st_hostSiteId tab = None /\ home_url (st_url tab) initUrl /\
+                        c.homeArrivalOf_tab = tab /\ c.homeArrivalOf_initUrl = initUrl
+            end }
+
+(*@ closure homeArrivalOf *)
+  writes { st_homeArrival }
+  ensures { st_homeArrival = (old st_homeArrival)[c.homeArrivalOf_tab <-
+              arrival_at firstPage c.homeArrivalOf_initUrl] }
