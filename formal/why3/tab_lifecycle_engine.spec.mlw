@@ -1,0 +1,48 @@
+(* Contracts for lib/services/tab_lifecycle_engine.dart: TabLifecycleEngine,
+   the methods that only read a site's tabs. A tab is a record of the fields
+   the code reads (st_id, st_parentId, st_hostSiteId); the list is a
+   sequence. *)
+
+(*@ preamble *)
+  (* The first tab listed with id [id], the one Dart's where().firstOrNull
+     finds. *)
+  predicate first_with (tabs: S.seq siteTab) (id: dstring) (i: int) =
+    0 <= i < S.length tabs /\ (S.get tabs i).st_id = id /\
+    forall k. 0 <= k < i -> (S.get tabs k).st_id <> id
+
+  predicate listed (tabs: S.seq siteTab) (id: dstring) =
+    exists j. 0 <= j < S.length tabs /\ (S.get tabs j).st_id = id
+
+  (* The site a moved tab runs as in [into]: the one it ran as, which is
+     [from] for a tab [from] ran itself, and none for [into]'s own. *)
+  function host_in (t: siteTab) (from into: dstring) : option dstring =
+    let h = match t.st_hostSiteId with None -> from | Some h -> h end in
+    if h = into then None else Some h
+
+  (* [m] holds, for each id the first [n] of [moved] list, what the last of
+     them listed with it runs as, and nothing else. *)
+  predicate hosts_of (m: map dstring (option (option dstring)))
+      (moved: S.seq siteTab) (n: int) (from into: dstring) =
+    (forall j. 0 <= j < n ->
+       (forall j'. j < j' < n -> (S.get moved j').st_id <> (S.get moved j).st_id) ->
+       m[(S.get moved j).st_id] = Some (host_in (S.get moved j) from into)) /\
+    (forall k. m[k] <> None -> exists j. 0 <= j < n /\ (S.get moved j).st_id = k)
+
+(*@ method backAtHistoryStart *)
+  (* At the start of its history the active tab closes for its parent only
+     when it has one that is still listed; a root tab keeps NAV-001's no-op
+     (TAB-007). *)
+  ensures { result = TabBackAction_closeAndActivateParent <->
+            exists i. first_with tabs activeTabId i /\
+              match (S.get tabs i).st_parentId with
+              | None -> false
+              | Some p -> listed tabs p
+              end }
+
+(*@ method movedHosts *)
+  (* Each moved tab runs as the site it ran as, its own site once it lands in
+     the site that hosted it (LIR-025). *)
+  ensures { hosts_of result moved (S.length moved) from into }
+
+(*@ loop movedHosts 1 *)
+    invariant { hosts_of tmp_0 s_1 i_1 from into }

@@ -7,8 +7,8 @@
      'coalescing tick machine']: the budget is 0..ticksPerRequest, a budget
      left means the loop is running, and a stopped loop shows no inset. *)
   predicate inv (e: surfaceRepaintEngine) =
-    0 <= e.ticksRemaining <= ticksPerRequest /\
-    (e.ticksRemaining > 0 -> e.looping) /\
+    B.sle B.zeros e.ticksRemaining /\ B.sle e.ticksRemaining ticksPerRequest /\
+    (B.sgt e.ticksRemaining B.zeros -> e.looping) /\
     (not e.looping -> not e.inset)
 
 (*@ create *)
@@ -49,12 +49,12 @@
   requires { inv self }
   ensures  { inv self }
   (* [settles at zero] the last tick leaves no inset and stops the loop. *)
-  ensures  { result.rt_done_ <-> old self.ticksRemaining <= 0 }
+  ensures  { result.rt_done_ <-> B.sle (old self.ticksRemaining) B.zeros }
   ensures  { result.rt_done_ -> not result.rt_inset /\ not self.inset /\ not self.looping }
   (* every other tick spends one unit of budget, shows the new inset, and
      recomposites the attached surface, paying any owed repaint *)
   ensures  { not result.rt_done_ ->
-               self.ticksRemaining = old self.ticksRemaining - 1 /\
+               self.ticksRemaining = B.sub (old self.ticksRemaining) ((1:B.t)) /\
                result.rt_inset = self.inset /\ not self.owed }
   writes   { self.ticksRemaining, self.looping, self.inset, self.owed }
 
@@ -77,20 +77,20 @@
   (* [drains to a settled zero inset] the host's tick loop always ends, after
      at most ticksPerRequest + 1 ticks, stopped and with no inset, whatever
      state it starts in. *)
-  let drain (self: surfaceRepaintEngine) : int
+  let drain (self: surfaceRepaintEngine) : B.t
     requires { inv self }
     ensures  { inv self /\ not self.looping /\ not self.inset }
-    ensures  { result <= ticksPerRequest + 1 }
+    ensures  { B.ule result (B.add ticksPerRequest ((1:B.t))) }
   = let ref d = false in
-    let ref n = 0 in
+    let ref n = B.zeros in
     while not d do
       invariant { inv self }
       invariant { d -> not self.looping /\ not self.inset }
-      invariant { not d -> n + self.ticksRemaining <= ticksPerRequest }
-      invariant { d -> n <= ticksPerRequest + 1 }
-      variant   { self.ticksRemaining + (if d then 0 else 1) }
+      invariant { not d -> B.ule (B.add n self.ticksRemaining) ticksPerRequest }
+      invariant { d -> B.ule n (B.add ticksPerRequest ((1:B.t))) }
+      variant   { B.add self.ticksRemaining (if d then B.zeros else (1:B.t)) with B.ult }
       let r = tick self in
-      n <- n + 1;
+      n <- B.add n ((1:B.t));
       d <- r.rt_done_
     done;
     n

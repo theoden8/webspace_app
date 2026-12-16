@@ -1,0 +1,58 @@
+(* What the proofs take of dart:core, as kernel2why.dart translates it. Each
+   val here is trusted: its contract is the Dart library's documented
+   behaviour, and nothing checks it against the VM. Keep each one to what
+   the Dart API reference says, and add one only for an operation an engine
+   in check.py calls. *)
+
+module Core
+  use int.Int
+  use option.Option
+  use map.Map
+  use bv.BV64 as B
+
+  (* Anything a translated method throws. A contract says when it does
+     (raises { DartThrow -> ... }). *)
+  exception DartThrow
+
+  (* A use of a nullable value Dart's flow analysis promoted to non-null.
+     The precondition makes Why3 prove the promotion. *)
+  let function unwrap (o: option 'a) : 'a
+    requires { o <> None }
+    ensures { o = Some result }
+  = match o with Some v -> v | None -> absurd end
+
+  (* int: a 64-bit two's complement vector, wrapping as the VM does.
+     a << b throws on a negative count; a count of 64 or more gives 0. *)
+  val shl (a b: B.t) : B.t
+    requires { B.sle B.zeros b }
+    ensures { result = B.lsl_bv a b }
+
+  (* String: opaque, known only by equality. *)
+  type dstring
+  val eq_str (a b: dstring) : bool ensures { result <-> a = b }
+
+  (* Map<K, V>: what each key is bound to, None for an absent key. *)
+  val map_empty () : map 'k (option 'v)
+    ensures { forall k. result[k] = None }
+  val map_get (m: map 'k (option 'v)) (k: 'k) : option 'v
+    ensures { result = m[k] }
+  val map_set (m: map 'k (option 'v)) (k: 'k) (v: 'v) : map 'k (option 'v)
+    ensures { result = m[k <- Some v] }
+  val map_contains_key (m: map 'k (option 'v)) (k: 'k) : bool
+    ensures { result <-> m[k] <> None }
+  val map_is_empty (m: map 'k (option 'v)) : bool
+    ensures { result <-> forall k. m[k] = None }
+
+  (* Set<T>: whether each value is a member. add and remove say whether
+     they changed the set. *)
+  val set_empty () : map 'a bool
+    ensures { forall x. not result[x] }
+  val set_contains (s: map 'a bool) (x: 'a) : bool
+    ensures { result = s[x] }
+  val set_add (s: map 'a bool) (x: 'a) : (bool, map 'a bool)
+    ensures { let (r, t) = result in r = not s[x] /\ t = (if s[x] then s else s[x <- true]) }
+  val set_remove (s: map 'a bool) (x: 'a) : (bool, map 'a bool)
+    ensures { let (r, t) = result in r = s[x] /\ t = (if s[x] then s[x <- false] else s) }
+  val set_is_empty (s: map 'a bool) : bool
+    ensures { result <-> forall x. not s[x] }
+end
