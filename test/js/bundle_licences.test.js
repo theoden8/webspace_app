@@ -151,9 +151,12 @@ test('every build-only row names the files it covers and why (LICENSE-001)', () 
   }
 });
 
-test('LICENSE-001 CI checks the snap it builds', () => {
+test('LICENSE-001 CI checks the snap and the flatpak it builds', () => {
   assert.match(read('.github/workflows/snap.yml'), /node tool\/check_bundle_licences\.js /,
     'CI does not check the snap it builds');
+  const flatpak = read('.github/workflows/flatpak.yml');
+  assert.ok(flatpak.indexOf('node tool/check_bundle_licences.js build/flatpak/app/files') > flatpak.indexOf('- name: Build\n'),
+    'CI does not check the flatpak it builds');
 });
 
 // PLATFORM-013: the AppImage bundles packages whose copyright files are not
