@@ -199,12 +199,54 @@ ENGINES = {
                 "      fresh && tab.hostSiteId == null && isHomeUrl(tab.url, initUrl: initUrl)",
                 "      tab.hostSiteId == null && isHomeUrl(tab.url, initUrl: initUrl)",
                 "homeArrivalOf", "homeArrivalOf"),
+            "wf_repeats_ids": (
+                "a list holding one id twice counts as well-formed (TAB-001)",
+                "if (tabs.isEmpty || byId.length != tabs.length) return false;",
+                "if (tabs.isEmpty) return false;",
+                "wellFormed", "wellFormed"),
+            "wf_empty": (
+                "an empty list counts as well-formed (TAB-001)",
+                "if (tabs.isEmpty || byId.length != tabs.length) return false;",
+                "if (byId.length != tabs.length) return false;",
+                "wellFormed", "wellFormed"),
+            "wf_follows_cycle": (
+                "the walk up a parent cycle never ends (TAB-001)",
+                "if (!byId.containsKey(p) || !seen.add(p)) return false;",
+                "if (!byId.containsKey(p)) return false;",
+                "wellFormed", "wellFormed"),
+            "with_unlisted_active": (
+                "a tree whose active tab is not listed counts as well-formed",
+                "wellFormed(tabs) && tabs.any((t) => t.id == activeTabId);",
+                "wellFormed(tabs);",
+                "wellFormedWith", "wellFormedWith"),
+            "kept_from_malformed": (
+                "an operation that breaks a well-formed tree counts as keeping it",
+                "      !wellFormed(before) || wellFormed(after);",
+                "      wellFormed(before) || wellFormed(after);",
+                "kept", "kept"),
+            "landing_least_recent": (
+                "a home landing takes the least recently used tab at home (TAB-014)",
+                "t.lastActiveAt.isAfter(home.lastActiveAt)",
+                "home.lastActiveAt.isAfter(t.lastActiveAt)",
+                "homeLanding", "homeLanding"),
+            "landing_on_active": (
+                "a home landing can name the tab the site was on (TAB-014)",
+                "if (t.id == activeTabId || !ownHome(t)) continue;",
+                "if (!ownHome(t)) continue;",
+                "homeLanding", "homeLanding"),
+            "landing_as_child": (
+                "a home landing's new tab hangs under the tab the site was on",
+                "final fresh = SiteTab(url: initUrl);",
+                "final fresh = SiteTab(url: initUrl, parentId: activeTabId);",
+                "homeLanding", "homeLanding"),
         },
     ),
 }
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GOAL = re.compile(r"Sub-goal .*? of goal (\w+)'vc\.\nProver result is: (\w+)")
+# A goal Why3 splits prints "Sub-goal ... of goal m'vc.", one it does not
+# (a lemma) "Goal m.": both are counted.
+GOAL = re.compile(r"(?:Sub-goal .*? of goal|Goal) (\w+?)(?:'vc)?\.\nProver result is: (\w+)")
 
 
 def run(cmd, **kw):
@@ -280,6 +322,10 @@ def prove(dart, config, app, source, cls, spec, work):
 # Relevancy off also lets a goal that needs a quantifier's witness exhaust
 # memory, which Z3 as configured proves: a goal either proves is proved.
 Z3_OPTIONS = "smt.relevancy=0"
+# A goal is limited by Z3's steps, which do not depend on how busy the
+# machine is, so a run proves what another run proves; the time limit only
+# stops a prover that ignores its steps.
+STEPS = "100000000"
 PROVER = None
 EXTRA = None
 
@@ -304,34 +350,60 @@ def prover_config(out):
     return path, ["Z3,%s,webspace" % version, "Z3,%s" % version]
 
 
-RESULT = re.compile(r"Prover result is: (\w+)[^\n]*")
+RESULT = re.compile(GOAL.pattern + r"[^\n]*")
+MODULE = re.compile(r"^module (\w+)", re.M)
+DECL = re.compile(r"^\s*(?:let|lemma|goal)\s+(?:(?:rec|ghost|lemma|function)\s+)*(\w+)", re.M)
+# The first prover gives up at LIMITS[0]; a module with a goal it left open
+# is run again under the next prover's, so a goal either proves is proved.
+LIMITS = [["-s", STEPS, "-t", "120", "-m", "1000"],
+          ["-s", STEPS, "-t", "120", "-m", "4000"]]
 
 
 def why3(mlw):
     """Why3's output for the first prover, each goal it leaves open given
     as proved where a later prover proves it."""
-    out = None
-    for prover in PROVER:
-        r = run(["why3", "--extra-config", EXTRA, "prove", "-L", HERE, "-P", prover,
-                 "-t", "10", "-a", "split_vc", mlw])
-        text = r.stdout + r.stderr
-        if out is None:
-            out = text
-        else:
-            ours, again = RESULT.findall(out), RESULT.findall(text)
-            if len(ours) != len(again):
-                sys.exit("why3: %s splits into %d goals for one prover and %d for "
-                         "another" % (mlw, len(ours), len(again)))
-            answers = iter(again)
+    with open(mlw) as f:
+        text = f.read()
+    starts = [(m.start(), m.group(1)) for m in MODULE.finditer(text)]
+    home = {}
+    for d in DECL.finditer(text):
+        home[d.group(1)] = [name for start, name in starts if start <= d.start()][-1]
 
-            def merged(m):
-                other = next(answers)
-                if m.group(1) != "Valid" and other == "Valid":
-                    return "Prover result is: Valid (%s)" % prover
-                return m.group(0)
-            out = RESULT.sub(merged, out)
-        if all(r == "Valid" for r in RESULT.findall(out)):
+    def prove(prover, limits, modules=()):
+        cmd = ["why3", "--extra-config", EXTRA, "prove", "-L", HERE, "-P", prover]
+        cmd += limits + ["-a", "split_vc", mlw]
+        for m in modules:
+            cmd += ["-T", m]
+        r = run(cmd)
+        return r.stdout + r.stderr
+
+    out = prove(PROVER[0], LIMITS[0])
+    for prover, limits in zip(PROVER[1:], LIMITS[1:]):
+        found = RESULT.findall(out)
+        open_ = sorted({home[goal] for goal, r in found if r != "Valid"})
+        if not open_:
             break
+        again = {}
+        for goal, r in RESULT.findall(prove(prover, limits, open_)):
+            again.setdefault(home[goal], []).append(r)
+        seen = {}
+
+        def merged(m):
+            module = home[m.group(1)]
+            if module not in again:
+                return m.group(0)
+            k = seen[module] = seen.get(module, -1) + 1
+            if m.group(2) != "Valid" and again[module][k] == "Valid":
+                head = m.group(0)[:m.group(0).index("Prover result is: ")]
+                return head + "Prover result is: Valid (%s)" % prover
+            return m.group(0)
+        for module in open_:
+            ours = [r for goal, r in found if home[goal] == module]
+            if len(ours) != len(again.get(module, [])):
+                sys.exit("why3: %s splits %s into %d goals for one prover and %d "
+                         "for another" % (mlw, module, len(ours),
+                                          len(again.get(module, []))))
+        out = RESULT.sub(merged, out)
     return out
 
 
@@ -389,6 +461,12 @@ def main():
     EXTRA, PROVER = prover_config(a.out)
     app = os.path.join(a.root, ".dart_tool", "package_config.json")
     proved = caught = 0
+    out = why3(os.path.join(HERE, "dart.mlw"))
+    library = [r for _, r in RESULT.findall(out)]
+    if not library or any(r != "Valid" for r in library):
+        sys.exit("FAIL dart.mlw: %s" % out[-2000:])
+    print("  OK   dart.mlw: %d goals proved" % len(library))
+    proved += len(library)
     for engine, (path, cls, spec, mistakes) in ENGINES.items():
         with open(os.path.join(a.root, "lib", path)) as f:
             original = f.read()

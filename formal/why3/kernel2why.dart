@@ -16,7 +16,8 @@
 //                       collection in a field is the class's own, read and
 //                       changed only as the receiver of its operations
 //   List<T>, Iterable<T> seq.Seq's seq T, read only: iterated, `any`,
-//                       `where(...).firstOrNull`
+//                       `where(...).firstOrNull`, `isEmpty`, `isNotEmpty`,
+//                       `length`, `first`
 //   a class whose fields are all final and set from its constructor's
 //                       parameters: an immutable record
 //   another class of the app: an abstract type, each member the code
@@ -36,9 +37,12 @@
 //   a local function    inlined at each call, not recursive
 // Statements: blocks, if/else, return, locals (mutable ones `let ref`, an
 // unset one `any`), field and local assignment, expression statements,
-// labels and their breaks (an exception each, as a switch lowers to), and
-// `for (x in list)`, a `for` over its indices, and `while`, with a `return`
-// inside a loop Why3's `return`. A statement sequence becomes
+// labels and their breaks (an exception each, as a switch lowers to),
+// `for (x in list)`, a `for` over its indices, a C-style `for` (a `while`
+// with its updates after the body), and `while`, with a `return` inside a
+// loop Why3's `return`. An `assert`, and a constructor's assert initializer,
+// raises DartAssert, which no contract lists, so Why3 proves it holds.
+// A statement sequence becomes
 // an expression in continuation style:
 //   if (c) { A; return x; } B; return y;   =>   if c then (A; x) else (B; y)
 // A non-null value where a nullable one is expected is `Some`. Everything else
@@ -58,7 +62,14 @@
 //   (*@ function f *)  a top-level function of the library, and its clauses
 //   (*@ loop m n *)    the invariant of method m's n-th loop (from 1), which
 //                      reads the index as `i_<n>` and the list as `s_<n>`
+//   (*@ lemmas g *)    lemmas, ghost functions and their proofs, in a module
+//                      Lemmas_g of their own
 //   (*@ epilogue *)    WhyML appended at the end of the module
+// A section's key may end in `uses g1 g2 ...`: a method or lemma group sees
+// only the lemma groups it names. Each method is a module Method_m of its
+// own, over the types, constants and preamble (module <Class>Defs), the
+// groups it uses and the contracts of the methods it calls, so a lemma one
+// method needs does not slow the proof of another.
 // Only what the spec names is translated, with what it calls.
 
 import 'dart:io';
@@ -482,6 +493,7 @@ class Translator {
         throw Unsupported('enum constant without a name');
       }
       if (!isDataClass(cls)) throw Unsupported('constant ${cls.name}');
+      if (c.fieldValues.isEmpty) throw Unsupported('constant ${cls.name}');
       type(InterfaceType(cls, Nullability.nonNullable));
       final parts = <String>[];
       c.fieldValues.forEach((ref, v) {
@@ -489,6 +501,11 @@ class Translator {
       });
       return '{ ${parts.join('; ')} }';
     }
+    if (!term) {
+      if (c is MapConstant && c.entries.isEmpty) return '(map_empty ())';
+      if (c is SetConstant && c.entries.isEmpty) return '(set_empty ())';
+    }
+    if (c is ListConstant && c.entries.isEmpty) return 'S.empty';
     throw Unsupported('constant ${c.runtimeType}');
   }
 
@@ -687,7 +704,8 @@ class Translator {
   /// states the closure's body, made for this call.
   String listClosureCall(String op, Expression list, Expression fn) {
     if (term) throw Unsupported('list call in a closure');
-    final f = (fn as FunctionExpression).function;
+    if (fn is! FunctionExpression) throw Unsupported('list call on a tear-off');
+    final f = fn.function;
     final (x, p) = predicate(fn, op);
     final elem = type(f.positionalParameters.single.type);
     final (params, args) = captures(f, f.positionalParameters);
@@ -805,6 +823,24 @@ class Translator {
                 return '(${kind}_is_empty $self)';
               case 'isNotEmpty':
                 return '(not (${kind}_is_empty $self))';
+              case 'length' when kind == 'map':
+                if (term) throw Unsupported('map length in a closure');
+                return '(map_length $self)';
+            }
+          }
+          if (_isList(owner)) {
+            final self = expr(e.receiver);
+            switch (t.name.text) {
+              case 'isEmpty':
+                return '(S.length $self = 0)';
+              case 'isNotEmpty':
+                return '(S.length $self <> 0)';
+              case 'length':
+                if (term) throw Unsupported('list length in a closure');
+                return '(list_length $self)';
+              case 'first':
+                if (term) throw Unsupported('list first in a closure');
+                return '(list_first $self)';
             }
           }
           if (owner == target && e.receiver is ThisExpression) {
@@ -928,15 +964,34 @@ class Translator {
           params[fn.namedParameters.firstWhere((p) => p.name == n.name)] =
               n.value;
         }
+        // Every parameter bound once, a missing one to its default, so an
+        // assert in the initializer list reads what the fields are set to.
+        final binds = <String>[];
+        final saved = <VariableDeclaration, String?>{};
+        for (final p in [...fn.positionalParameters, ...fn.namedParameters]) {
+          final v = params[p] ?? p.initializer;
+          if (v == null) throw Unsupported('missing constructor argument');
+          final value = exprAs(v, p.type);
+          saved[p] = names[p];
+          names[p] = 'new_${temps++}';
+          binds.add('let ${names[p]} = $value in');
+        }
         final parts = <String>[];
         for (final init
             in e.target.initializers.whereType<FieldInitializer>()) {
-          final get = init.value;
-          final v = get is VariableGet ? params[get.variable] : null;
-          if (v == null) throw Unsupported('defaulted constructor argument');
-          parts.add('${fieldName(init.field)} = ${expr(v)}');
+          final get = init.value as VariableGet;
+          parts.add('${fieldName(init.field)} = ${names[get.variable]}');
         }
-        return '{ ${parts.join('; ')} }';
+        final checks = [
+          for (final a in e.target.initializers.whereType<AssertInitializer>())
+            expr(a.statement.condition),
+        ];
+        saved.forEach((p, n) => n == null ? names.remove(p) : names[p] = n);
+        final record = '{ ${parts.join('; ')} }';
+        if (checks.isEmpty) return '(${binds.join(' ')} $record)';
+        if (term) throw Unsupported('an asserting constructor in a closure');
+        return '(${binds.join(' ')} if ${checks.join(' && ')} then $record '
+            'else raise DartAssert)';
       case RecordLiteral():
         final r = recordType(e.recordType);
         if (e.positional.isNotEmpty) throw Unsupported('positional record');
@@ -1189,6 +1244,10 @@ class Translator {
       case ExpressionStatement():
         if (s.expression is Throw) return '(raise DartThrow)';
         return '(let _ = ${expr(s.expression)} in ${seq(rest, end: end)})';
+      case AssertStatement():
+        // An assert is proved to hold, as a raise no contract allows.
+        return '(let _ = if ${expr(s.condition)} then () else raise DartAssert '
+            'in ${seq(rest, end: end)})';
       case FunctionDeclaration():
         localFunctions[s.variable] = s.function;
         return seq(rest, end: end);
@@ -1201,6 +1260,20 @@ class Translator {
         loopDepth--;
         return '(while $c do\n$invariant    $body\n  done;\n'
             '  ${seq(rest, end: end)})';
+      case ForStatement():
+        // `for (init; c; update) body`, the iterator form a for-in lowers
+        // to taken above where its declaration is seen.
+        final n = ++loops;
+        final invariant = spec['loop $method $n'] ?? '';
+        final c = s.condition;
+        loopDepth++;
+        final cond = c == null ? 'true' : expr(c);
+        final body = seq([s.body], end: () => '()');
+        final updates = [for (final u in s.updates) 'let _ = ${expr(u)} in'];
+        loopDepth--;
+        final loop = '(while $cond do\n$invariant    (let _ = $body in '
+            '${updates.join(' ')} ())\n  done;\n  ${seq(rest, end: end)})';
+        return seq(s.variables, end: () => loop);
       case VariableDeclaration() when s.type is NullType:
         return seq(rest, end: end);
       case VariableDeclaration():
@@ -1215,6 +1288,11 @@ class Translator {
         }
         final ty = type(s.type);
         final ref = mutable.contains(s) ? 'ref ' : '';
+        if (init == null && s.type.nullability == Nullability.nullable) {
+          // A nullable local declared without a value starts null.
+          return '(let ${ref}${varName(s)} : $ty = None '
+              'in ${seq(rest, end: end)})';
+        }
         if (init == null) {
           // Dart's definite assignment sets it before any read.
           if (ref.isEmpty) throw Unsupported('uninitialized local never set');
@@ -1301,8 +1379,10 @@ class Translator {
       if (ret == 'unit') return '()';
       throw Unsupported('falls off the end of a non-void method');
     });
+    final asserts =
+        code.contains('raise DartAssert') ? '  raises { DartAssert -> false }\n' : '';
     return 'let $name ${params.isEmpty ? '()' : params.join(' ')} : $ret\n'
-        '$clauses'
+        '$clauses$asserts'
         '= $code\n';
   }
 
@@ -1347,7 +1427,12 @@ Map<String, String> readSpec(String path) {
     final m = RegExp(r'^\(\*@\s*(.*?)\s*\*\)\s*$').firstMatch(line);
     if (m != null) {
       if (key != null) out[key] = buf.toString();
-      key = m.group(1);
+      key = m.group(1)!;
+      final uses = RegExp(r'^(.*?) uses (.*)$').firstMatch(key);
+      if (uses != null) {
+        key = uses.group(1)!;
+        out['uses $key'] = uses.group(2)!;
+      }
       buf.clear();
     } else if (key != null) {
       buf.writeln(line);
@@ -1387,6 +1472,8 @@ String translate(Library lib, Class? cls, Map<String, String> spec) {
   }
   // What the spec names, then what that calls, callees first.
   final bodies = <Procedure, String>{};
+  final vals = <Procedure, String>{};
+  final callees = <Procedure, Set<Procedure>>{};
   final order = <Procedure>[];
   void visit(Procedure p, Set<Procedure> stack) {
     if (bodies.containsKey(p)) return;
@@ -1407,6 +1494,8 @@ String translate(Library lib, Class? cls, Map<String, String> spec) {
     }
     stack.remove(p);
     bodies[p] = body;
+    vals[p] = 'val ${body.split('\n= ').first.substring('let '.length)}';
+    callees[p] = calls;
     order.add(p);
   }
 
@@ -1420,17 +1509,25 @@ String translate(Library lib, Class? cls, Map<String, String> spec) {
       : null;
   final name = cls?.name ?? ident(lib.importUri.pathSegments.last
       .replaceAll('.dart', ''));
+  const header = [
+    '  use int.Int',
+    '  use option.Option',
+    '  use map.Map',
+    '  use bool.Bool',
+    '  use bv.BV64 as B',
+    '  use seq.Seq as S',
+    '  use dart.Core',
+  ];
   final out = StringBuffer()
     ..writeln('(* Generated by kernel2why.dart from Kernel of '
-        '${lib.importUri}${cls == null ? '' : ', class ${cls.name}'}. *)')
-    ..writeln('module ${name[0].toUpperCase()}${name.substring(1)}')
-    ..writeln('  use int.Int')
-    ..writeln('  use option.Option')
-    ..writeln('  use map.Map')
-    ..writeln('  use bool.Bool')
-    ..writeln('  use bv.BV64 as B')
-    ..writeln('  use seq.Seq as S')
-    ..writeln('  use dart.Core')
+        '${lib.importUri}${cls == null ? '' : ', class ${cls.name}'}.')
+    ..writeln('   ${name}Defs holds the types, the objects and the spec\'s '
+        'definitions; each')
+    ..writeln('   method is proved in a module of its own, which sees the '
+        'lemma groups it')
+    ..writeln('   names and the contracts of the methods it calls. *)')
+    ..writeln('module ${name}Defs')
+    ..writeln(header.join('\n'))
     ..writeln();
   final lits = tr.strings.entries.toList();
   for (final l in lits) {
@@ -1514,11 +1611,59 @@ String translate(Library lib, Class? cls, Map<String, String> spec) {
   }
   if (spec['preamble'] != null) out.writeln(spec['preamble']);
   if (create != null) out.writeln(create);
-  for (final p in order) {
-    out.writeln(bodies[p]);
-  }
-  if (spec['epilogue'] != null) out.writeln(spec['epilogue']);
   out.writeln('end');
+  final groups = [
+    for (final k in spec.keys)
+      if (k.startsWith('lemmas ')) k.substring('lemmas '.length),
+  ];
+  List<String> uses(String key) {
+    final named = (spec['uses $key'] ?? '').split(' ').where((g) => g.isNotEmpty);
+    for (final g in named) {
+      if (!groups.contains(g)) {
+        throw Unsupported('$key uses lemmas $g, which the spec does not have');
+      }
+    }
+    return [for (final g in named) '  use Lemmas_$g'];
+  }
+
+  for (final g in groups) {
+    out
+      ..writeln()
+      ..writeln('module Lemmas_$g')
+      ..writeln(header.join('\n'))
+      ..writeln('  use ${name}Defs')
+      ..writeln(uses('lemmas $g').join('\n'))
+      ..writeln(spec['lemmas $g'])
+      ..writeln('end');
+  }
+  for (final p in order) {
+    out
+      ..writeln()
+      ..writeln('module Method_${bodies[p]!.split(' ')[1]}')
+      ..writeln(header.join('\n'))
+      ..writeln('  use ${name}Defs')
+      ..writeln(uses(specKey(p)).join('\n'));
+    for (final q in order.where(callees[p]!.contains)) {
+      out.writeln(vals[q]);
+    }
+    out
+      ..writeln(bodies[p])
+      ..writeln('end');
+  }
+  if (spec['epilogue'] != null) {
+    out
+      ..writeln()
+      ..writeln('module Epilogue')
+      ..writeln(header.join('\n'))
+      ..writeln('  use ${name}Defs')
+      ..writeln([for (final g in groups) '  use Lemmas_$g'].join('\n'));
+    for (final p in order) {
+      out.writeln(vals[p]);
+    }
+    out
+      ..writeln(spec['epilogue'])
+      ..writeln('end');
+  }
   return out.toString();
 }
 

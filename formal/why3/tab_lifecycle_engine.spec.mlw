@@ -64,75 +64,12 @@
   axiom chain_step: forall b par x k [chain b par x (k + 1)]. 0 <= k ->
     chain b par x (k + 1) = up b par (chain b par x k)
 
-  (* A step taken by name, for the proofs below: Z3 rewrites k - 1 + 1 to
-     k, which the step's trigger no longer matches. *)
-  let lemma chain_next (b: map dstring (option siteTab))
-      (par: map siteTab (option dstring)) (x: option dstring) (k: int)
-    requires { 0 <= k }
-    ensures { chain b par x (k + 1) = up b par (chain b par x k) }
-  = ()
-
-  (* Ghost functions, not lemmas: as axioms their conclusions would make
-     new chain terms for Z3 to match without end. *)
-  let rec ghost chain_ends (b: map dstring (option siteTab))
-      (par: map siteTab (option dstring)) (x: option dstring) (k m: int) : unit
-    requires { 0 <= k <= m /\ chain b par x k = None }
-    ensures { chain b par x m = None }
-    variant { m - k }
-  = if k < m then begin
-      chain_next b par x k;
-      chain_ends b par x (k + 1) m
-    end
-
-  (* A chain that comes back to an id it held repeats what it held: the
-     result is the earlier step [m] repeats. *)
-  let rec ghost chain_repeats (b: map dstring (option siteTab))
-      (par: map siteTab (option dstring)) (x: option dstring) (j k m: int) : int
-    requires { 0 <= j < k <= m /\ chain b par x k = chain b par x j }
-    ensures { 0 <= result < k /\ chain b par x m = chain b par x result }
-    variant { m }
-  = if m = k then j
-    else begin
-      let i = chain_repeats b par x j k (m - 1) in
-      chain_next b par x (m - 1);
-      chain_next b par x i;
-      if i + 1 < k then i + 1 else j
-    end
-
   (* How many of the first [n] tabs hold an id [seen] does not. *)
   function unseen (s: S.seq siteTab) (seen: map dstring bool) (n: int) : int
   axiom unseen_zero: forall s seen. unseen s seen 0 = 0
   axiom unseen_step: forall s seen n [unseen s seen (n + 1)]. 0 <= n ->
     unseen s seen (n + 1) =
       unseen s seen n + (if seen[st_id (S.get s n)] then 0 else 1)
-
-  let lemma unseen_next (s: S.seq siteTab) (seen: map dstring bool) (n: int)
-    requires { 0 <= n }
-    ensures { unseen s seen (n + 1) =
-                unseen s seen n + (if seen[st_id (S.get s n)] then 0 else 1) }
-  = ()
-
-  let rec lemma unseen_nonneg (s: S.seq siteTab) (seen: map dstring bool) (n: int)
-    requires { 0 <= n }
-    ensures { 0 <= unseen s seen n }
-    variant { n }
-  = if n > 0 then begin
-      unseen_nonneg s seen (n - 1);
-      unseen_next s seen (n - 1)
-    end
-
-  let rec lemma unseen_less (s: S.seq siteTab) (seen: map dstring bool)
-      (x: dstring) (n: int)
-    requires { 0 <= n /\ not seen[x] }
-    ensures { unseen s seen[x <- true] n <= unseen s seen n }
-    ensures { (exists j. 0 <= j < n /\ st_id (S.get s j) = x) ->
-              unseen s seen[x <- true] n < unseen s seen n }
-    variant { n }
-  = if n > 0 then begin
-      unseen_less s seen x (n - 1);
-      unseen_next s seen (n - 1);
-      unseen_next s seen[x <- true] (n - 1)
-    end
 
   (* The id names a tab its own site runs (no guest host) that the
      caller does not call foreign. *)
@@ -146,33 +83,6 @@
                   match foreign with None -> true | Some f -> not (f t) end
       end
     end
-
-  (* What ownerRunTab's walk concludes where it stops: no tab its own site
-     runs up the chain, once the chain ends, leaves the list, or comes back
-     to an id it held. *)
-  let lemma none_after_end (b: map dstring (option siteTab))
-      (par: map siteTab (option dstring)) (f: option (siteTab -> bool))
-      (x: option dstring) (k m: int)
-    requires { 0 <= k /\ 0 <= m }
-    requires { forall j. 0 <= j < k -> not owns b f (chain b par x j) }
-    requires { match chain b par x k with
-               | None -> true
-               | Some i -> b[i] = None
-               end }
-    ensures { not owns b f (chain b par x m) }
-  = if m > k then
-      match chain b par x k with
-      | None -> chain_ends b par x k m
-      | Some _ -> chain_next b par x k; chain_ends b par x (k + 1) m
-      end
-
-  let lemma none_in_loop (b: map dstring (option siteTab))
-      (par: map siteTab (option dstring)) (f: option (siteTab -> bool))
-      (x: option dstring) (j k m: int)
-    requires { 0 <= j < k /\ chain b par x k = chain b par x j /\ 0 <= m }
-    requires { forall i. 0 <= i < k -> not owns b f (chain b par x i) }
-    ensures { not owns b f (chain b par x m) }
-  = if m >= k then let _ = chain_repeats b par x j k m in ()
 
   (* [r] is the first id up the active tab's chain that its own site runs. *)
   predicate first_own (tabs: S.seq siteTab) (par: map siteTab (option dstring))
@@ -233,6 +143,396 @@
     if home_url landed home then None
     else Some { r_home_url_home = home; r_home_url_url = landed }
 
+  (* How many distinct ids the first [n] tabs hold. *)
+  function ids_in (s: S.seq siteTab) (n: int) : int
+  axiom ids_in_zero: forall s. ids_in s 0 = 0
+  axiom ids_in_step: forall s n [ids_in s (n + 1)]. 0 <= n ->
+    ids_in s (n + 1) =
+      ids_in s n + (if (by_id s n)[st_id (S.get s n)] = None then 1 else 0)
+
+  (* The well-formed tree (TAB-001): a tab at least, no id twice, and every
+     tab's chain of parents ending at a root without leaving the list. No id
+     twice is stated by count, as the code checks it; distinct_iff proves it
+     the same as no two tabs sharing an id. Stated pairwise, Z3 instantiates
+     it for every two tabs it names, which a walk's goals run out of memory
+     on. *)
+  predicate distinct_ids (s: S.seq siteTab) (n: int) = ids_in s n = n
+
+  predicate kept_in (b: map dstring (option siteTab)) (x: option dstring) =
+    match x with None -> true | Some y -> b[y] <> None end
+
+  predicate rooted (b: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (x: option dstring) =
+    exists k. k >= 0 /\ chain b par x k = None /\
+      forall j. 0 <= j < k -> kept_in b (chain b par x j)
+
+  predicate wf (tabs: S.seq siteTab) (par: map siteTab (option dstring)) =
+    S.length tabs > 0 /\ distinct_ids tabs (S.length tabs) /\
+    forall i. 0 <= i < S.length tabs ->
+      rooted (by_id tabs (S.length tabs)) par (Some (st_id (S.get tabs i)))
+
+(*@ lemmas chain *)
+  (* Steps taken by name, here and in the groups below, for the proofs that
+     call them: Z3 rewrites k - 1 + 1 to k, which the step axiom's trigger no
+     longer matches. Ghost functions, not lemmas: as an axiom a step's
+     trigger is the value at k, and each instance makes the value at k + 1
+     for the next, without end. *)
+  let ghost chain_next (b: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (x: option dstring) (k: int)
+    requires { 0 <= k }
+    ensures { chain b par x (k + 1) = up b par (chain b par x k) }
+  = ()
+
+  (* The step into a walk's state, where the walk counts its steps by the
+     ids it has seen: matched on the value at that count, it makes the value
+     one step back, which is no count, so it matches nothing further. *)
+  let lemma chain_seen ()
+    ensures { forall b: map dstring (option siteTab), par: map siteTab (option dstring),
+               x: option dstring, s: map dstring bool [chain b par x (card s)].
+      card s > 0 -> chain b par x (card s) = up b par (chain b par x (card s - 1)) }
+  = let lemma each (b: map dstring (option siteTab))
+        (par: map siteTab (option dstring)) (x: option dstring)
+        (s: map dstring bool)
+      requires { card s > 0 }
+      ensures { chain b par x (card s) = up b par (chain b par x (card s - 1)) }
+    = chain_next b par x (card s - 1) in
+    ()
+
+  (* Ghost functions, not lemmas: as axioms their conclusions would make
+     new chain terms for Z3 to match without end. *)
+  let rec ghost chain_ends (b: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (x: option dstring) (k m: int) : unit
+    requires { 0 <= k <= m /\ chain b par x k = None }
+    ensures { chain b par x m = None }
+    variant { m - k }
+  = if k < m then begin
+      chain_next b par x k;
+      chain_ends b par x (k + 1) m
+    end
+
+  (* A chain that comes back to an id it held repeats what it held: the
+     result is the earlier step [m] repeats. *)
+  let rec ghost chain_repeats (b: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (x: option dstring) (j k m: int) : int
+    requires { 0 <= j < k <= m /\ chain b par x k = chain b par x j }
+    ensures { 0 <= result < k /\ chain b par x m = chain b par x result }
+    variant { m }
+  = if m = k then j
+    else begin
+      let i = chain_repeats b par x j k (m - 1) in
+      chain_next b par x (m - 1);
+      chain_next b par x i;
+      if i + 1 < k then i + 1 else j
+    end
+
+(*@ lemmas walk uses chain *)
+  (* What ownerRunTab's walk concludes where it stops, with [s] the ids it
+     has seen: no tab its own site runs up the chain, once the chain ends,
+     leaves the list, or comes back to an id it held. Matched on the step
+     the walk stopped at, a count of seen ids, and on the tab the goal asks
+     about: matched on any two steps of a chain, Z3 instantiates it for every
+     two it names, without end. *)
+  let lemma walk_stops ()
+    ensures { forall b: map dstring (option siteTab), par: map siteTab (option dstring),
+               f: option (siteTab -> bool), x: option dstring, s: map dstring bool,
+               m: int [chain b par x (card s), owns b f (chain b par x m)].
+      0 <= m -> 0 <= card s ->
+      (forall i. 0 <= i < card s -> not owns b f (chain b par x i)) ->
+      (forall z. s[z] <-> exists j. 0 <= j < card s /\ chain b par x j = Some z) ->
+      (match chain b par x (card s) with
+       | None -> true
+       | Some y -> s[y] \/ b[y] = None
+       end) ->
+      not owns b f (chain b par x m) }
+  = let lemma each (b: map dstring (option siteTab))
+        (par: map siteTab (option dstring)) (f: option (siteTab -> bool))
+        (x: option dstring) (s: map dstring bool) (m: int)
+      requires { 0 <= m /\ 0 <= card s }
+      requires { forall i. 0 <= i < card s -> not owns b f (chain b par x i) }
+      requires { forall z. s[z] <->
+                   exists j. 0 <= j < card s /\ chain b par x j = Some z }
+      requires { match chain b par x (card s) with
+                 | None -> true
+                 | Some y -> s[y] \/ b[y] = None
+                 end }
+      ensures { not owns b f (chain b par x m) }
+    = let k = card s in
+      begin if m >= k then
+        match chain b par x k with
+        | None -> chain_ends b par x k m
+        | Some y ->
+          if pure { s[y] } then begin
+            let j = any int ensures { 0 <= result < k /\
+                                      chain b par x result = Some y } in
+            let _ = chain_repeats b par x j k m in ()
+          end else begin
+            chain_next b par x k;
+            if m > k then chain_ends b par x (k + 1) m
+          end
+        end
+      end in
+    ()
+
+(*@ lemmas unseen *)
+  let ghost unseen_next (s: S.seq siteTab) (seen: map dstring bool) (n: int)
+    requires { 0 <= n }
+    ensures { unseen s seen (n + 1) =
+                unseen s seen n + (if seen[st_id (S.get s n)] then 0 else 1) }
+  = ()
+
+  let rec lemma unseen_nonneg (s: S.seq siteTab) (seen: map dstring bool) (n: int)
+    requires { 0 <= n }
+    ensures { 0 <= unseen s seen n }
+    variant { n }
+  = if n > 0 then begin
+      unseen_nonneg s seen (n - 1);
+      unseen_next s seen (n - 1)
+    end
+
+  let rec lemma unseen_less (s: S.seq siteTab) (seen: map dstring bool)
+      (x: dstring) (n: int)
+    requires { 0 <= n /\ not seen[x] }
+    ensures { unseen s seen[x <- true] n <= unseen s seen n }
+    ensures { (exists j. 0 <= j < n /\ st_id (S.get s j) = x) ->
+              unseen s seen[x <- true] n < unseen s seen n }
+    variant { n }
+  = if n > 0 then begin
+      unseen_less s seen x (n - 1);
+      unseen_next s seen (n - 1);
+      unseen_next s seen[x <- true] (n - 1)
+    end
+
+(*@ lemmas ids *)
+
+  let ghost by_id_next (s: S.seq siteTab) (n: int)
+    requires { 0 <= n }
+    ensures { by_id s (n + 1) = (by_id s n)[st_id (S.get s n) <- Some (S.get s n)] }
+  = ()
+
+  (* Every tab's id is a key of the map from the tabs before it, and after. *)
+  let rec lemma by_id_has (s: S.seq siteTab) (n j: int)
+    requires { 0 <= j < n <= S.length s }
+    ensures { (by_id s n)[st_id (S.get s j)] <> None }
+    variant { n }
+  = by_id_next s (n - 1);
+    if j < n - 1 then by_id_has s (n - 1) j
+
+  let ghost ids_in_next (s: S.seq siteTab) (n: int)
+    requires { 0 <= n }
+    ensures { ids_in s (n + 1) =
+      ids_in s n + (if (by_id s n)[st_id (S.get s n)] = None then 1 else 0) }
+  = ()
+
+  let rec lemma ids_in_bound (s: S.seq siteTab) (n: int)
+    requires { 0 <= n <= S.length s }
+    ensures { 0 <= ids_in s n <= n }
+    variant { n }
+  = if n > 0 then begin ids_in_bound s (n - 1); ids_in_next s (n - 1) end
+
+(*@ lemmas distinct uses ids *)
+  (* Ghost functions, called by name: as axioms, stated over every tab, Z3
+     instantiates them for every tab and key a walk's goals name. *)
+  let rec ghost by_id_none (s: S.seq siteTab) (n: int) (x: dstring)
+    requires { 0 <= n <= S.length s }
+    ensures { (by_id s n)[x] = None <->
+              forall j. 0 <= j < n -> st_id (S.get s j) <> x }
+    variant { n }
+  = if n > 0 then begin by_id_none s (n - 1) x; by_id_next s (n - 1) end
+
+  (* No id twice, by count, is no two tabs sharing an id. *)
+  let rec ghost distinct_iff (s: S.seq siteTab) (n: int)
+    requires { 0 <= n <= S.length s }
+    ensures { distinct_ids s n <->
+              forall i j. 0 <= i < j < n -> st_id (S.get s i) <> st_id (S.get s j) }
+    variant { n }
+  = if n > 0 then begin
+      distinct_iff s (n - 1);
+      ids_in_bound s (n - 1);
+      ids_in_next s (n - 1);
+      by_id_none s (n - 1) (st_id (S.get s (n - 1)))
+    end
+
+  let rec lemma by_id_at (s: S.seq siteTab) (n i: int)
+    requires { 0 <= i < n <= S.length s /\ distinct_ids s n }
+    ensures { (by_id s n)[st_id (S.get s i)] = Some (S.get s i) }
+    variant { n }
+  = by_id_next s (n - 1);
+    ids_in_bound s (n - 1);
+    ids_in_next s (n - 1);
+    if i < n - 1 then begin
+      by_id_none s (n - 1) (st_id (S.get s (n - 1)));
+      assert { st_id (S.get s i) <> st_id (S.get s (n - 1)) };
+      by_id_at s (n - 1) i
+    end
+
+  (* A key of the map names a tab before [n]. Matched on a lookup in the
+     map, for wellFormed's walk, whose variant falls only at a listed id. *)
+  let lemma by_id_listed ()
+    ensures { forall s: S.seq siteTab, n: int, x: dstring [(by_id s n)[x]]. 0 <= n <= S.length s ->
+      (by_id s n)[x] <> None -> exists j. 0 <= j < n /\ st_id (S.get s j) = x }
+  = let lemma each (s: S.seq siteTab) (n: int) (x: dstring)
+      requires { 0 <= n <= S.length s /\ (by_id s n)[x] <> None }
+      ensures { exists j. 0 <= j < n /\ st_id (S.get s j) = x }
+    = by_id_none s n x in
+    ()
+
+(*@ lemmas rooted uses chain *)
+  (* A chain that comes back to an id it held never ends. *)
+  let ghost never_ends (b: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (x: option dstring) (j k m: int) : unit
+    requires { 0 <= j < k /\ chain b par x k = chain b par x j /\ 0 <= m }
+    requires { forall i. 0 <= i < k -> chain b par x i <> None }
+    ensures { chain b par x m <> None }
+  = if m >= k then let _ = chain_repeats b par x j k m in ()
+
+  (* What wellFormed's walk up from a tab finds at each step, with [s] the
+     ids it has seen: the tab is rooted where the chain ends, and where it
+     goes on, a rooted tab's next id is listed and not one it held. Matched
+     as walk_stops is. *)
+  let lemma walk_rooted ()
+    ensures { forall b: map dstring (option siteTab), par: map siteTab (option dstring),
+               x: option dstring, s: map dstring bool
+               [chain b par x (card s), rooted b par x].
+      0 <= card s ->
+      (forall i. 0 <= i < card s ->
+         chain b par x i <> None /\ kept_in b (chain b par x i)) ->
+      (forall z. s[z] <-> exists j. 0 <= j < card s /\ chain b par x j = Some z) ->
+      match chain b par x (card s) with
+      | None -> rooted b par x
+      | Some y -> rooted b par x -> b[y] <> None /\ not s[y]
+      end }
+  = let lemma each (b: map dstring (option siteTab))
+        (par: map siteTab (option dstring)) (x: option dstring)
+        (s: map dstring bool)
+      requires { 0 <= card s }
+      requires { forall i. 0 <= i < card s ->
+                   chain b par x i <> None /\ kept_in b (chain b par x i) }
+      requires { forall z. s[z] <->
+                   exists j. 0 <= j < card s /\ chain b par x j = Some z }
+      ensures { match chain b par x (card s) with
+                | None -> rooted b par x
+                | Some y -> rooted b par x -> b[y] <> None /\ not s[y]
+                end }
+    = let k = card s in
+      match chain b par x k with
+      | None -> ()
+      | Some y ->
+        if pure { s[y] } then begin
+          let j = any int ensures { 0 <= result < k /\
+                                    chain b par x result = Some y } in
+          let lemma endless (m: int) requires { 0 <= m }
+            ensures { chain b par x m <> None } = never_ends b par x j k m in
+          ()
+        end else if pure { b[y] = None } then begin
+          chain_next b par x k;
+          let lemma ended (m: int) requires { k < m }
+            ensures { chain b par x m = None } = chain_ends b par x (k + 1) m in
+          ()
+        end
+      end in
+    ()
+
+(*@ lemmas append uses chain ids distinct *)
+  (* A tab appended as a root, with an id no tab holds, keeps the tree
+     well-formed: the walk up from every other tab meets the same ids. *)
+  let rec lemma by_id_prefix (s t: S.seq siteTab) (n: int)
+    requires { 0 <= n <= S.length s /\ n <= S.length t }
+    requires { forall i. 0 <= i < n -> S.get s i = S.get t i }
+    ensures { by_id s n = by_id t n }
+    variant { n }
+  = if n > 0 then begin
+      by_id_prefix s t (n - 1);
+      by_id_next s (n - 1);
+      by_id_next t (n - 1)
+    end
+
+  let rec lemma ids_in_prefix (s t: S.seq siteTab) (n: int)
+    requires { 0 <= n <= S.length s /\ n <= S.length t }
+    requires { forall i. 0 <= i < n -> S.get s i = S.get t i }
+    ensures { ids_in s n = ids_in t n }
+    variant { n }
+  = if n > 0 then begin
+      ids_in_prefix s t (n - 1);
+      by_id_prefix s t (n - 1);
+      ids_in_next s (n - 1);
+      ids_in_next t (n - 1)
+    end
+
+  let rec ghost same_chain (b c: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (x: option dstring) (k: int) : unit
+    requires { 0 <= k }
+    requires { forall y. b[y] <> None -> c[y] = b[y] }
+    requires { forall j. 0 <= j < k -> kept_in b (chain b par x j) }
+    ensures { forall j. 0 <= j <= k -> chain c par x j = chain b par x j }
+    variant { k }
+  = if k > 0 then begin
+      same_chain b c par x (k - 1);
+      chain_next b par x (k - 1);
+      chain_next c par x (k - 1);
+      (match chain b par x (k - 1) with
+      | None -> ()
+      | Some y -> assert { b[y] <> None }; assert { c[y] = b[y] }
+      end);
+      assert { chain c par x k = chain b par x k };
+      assert { forall j. 0 <= j <= k -> chain c par x j = chain b par x j
+               by j < k \/ j = k }
+    end
+
+  let lemma rooted_wider (b c: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (x: option dstring)
+    requires { forall y. b[y] <> None -> c[y] = b[y] }
+    requires { rooted b par x }
+    ensures { rooted c par x }
+  = let ghost k = any int ensures { result >= 0 /\ chain b par x result = None /\
+      forall j. 0 <= j < result -> kept_in b (chain b par x j) } in
+    same_chain b c par x k;
+    assert { forall j. 0 <= j < k -> kept_in c (chain c par x j) }
+
+  let lemma wf_append_root (tabs: S.seq siteTab) (t: siteTab)
+      (par: map siteTab (option dstring))
+    requires { wf tabs par /\ not listed tabs (st_id t) /\ par[t] = None }
+    ensures { wf (S.snoc tabs t) par }
+  = let n = S.length tabs in
+    let s = S.snoc tabs t in
+    by_id_prefix tabs s n;
+    by_id_next s n;
+    ids_in_prefix tabs s n;
+    ids_in_next s n;
+    by_id_none tabs n (st_id t);
+    assert { forall y. (by_id tabs n)[y] <> None -> (by_id s (n + 1))[y] = (by_id tabs n)[y] };
+    assert { forall i. 0 <= i < n -> S.get s i = S.get tabs i };
+    assert { forall i. 0 <= i < n ->
+      rooted (by_id tabs n) par (Some (st_id (S.get s i))) };
+    assert { forall i. 0 <= i < n ->
+      rooted (by_id s (n + 1)) par (Some (st_id (S.get s i))) };
+    assert { distinct_ids s (n + 1) };
+    chain_next (by_id s (n + 1)) par (Some (st_id t)) 0;
+    assert { rooted (by_id s (n + 1)) par (Some (st_id t)) }
+
+(*@ method wellFormed uses chain unseen ids distinct rooted *)
+  ensures { result -> wf tabs st_parentId }
+  ensures { wf tabs st_parentId -> result }
+
+(*@ loop wellFormed 1 *)
+    invariant { tmp_0 = by_id s_1 i_1 }
+    invariant { mcard tmp_0 = ids_in s_1 i_1 }
+    invariant { 0 <= ids_in s_1 i_1 <= i_1 }
+
+(*@ loop wellFormed 2 *)
+    invariant { byId = by_id tabs (S.length tabs) /\ distinct_ids tabs (S.length tabs) /\
+                forall i. 0 <= i < i_2 ->
+                  rooted byId st_parentId (Some (st_id (S.get tabs i))) }
+
+(*@ loop wellFormed 3 *)
+    invariant { card seen >= 1 }
+    invariant { p = chain byId st_parentId (Some (st_id t)) (card seen) }
+    invariant { forall j. 0 <= j < card seen ->
+                  chain byId st_parentId (Some (st_id t)) j <> None /\
+                  kept_in byId (chain byId st_parentId (Some (st_id t)) j) }
+    invariant { forall x. seen[x] <-> exists j. 0 <= j < card seen /\
+                  chain byId st_parentId (Some (st_id t)) j = Some x }
+    variant { unseen tabs seen (S.length tabs) }
+
 (*@ method backAtHistoryStart *)
   (* At the start of its history the active tab closes for its parent only
      when it has one that is still listed; a root tab keeps NAV-001's no-op
@@ -260,7 +560,7 @@
             | None -> forall o. (old alloc_siteTab)[o] -> st_id o <> st_id result
             end }
 
-(*@ method ownerRunTab *)
+(*@ method ownerRunTab uses chain unseen walk *)
   (* The tab a link from the active tab goes back to its own site in: the
      first up the active tab's parents its own site runs and the caller does
      not call foreign, none when the chain leaves the list or loops (LIR-027). *)
@@ -334,3 +634,60 @@
   writes { st_homeArrival }
   ensures { st_homeArrival = (old st_homeArrival)[c.homeArrivalOf_tab <-
               arrival_at firstPage c.homeArrivalOf_initUrl] }
+
+(*@ method wellFormedWith *)
+  ensures { result <-> wf tabs st_parentId /\ listed tabs activeTabId }
+
+(*@ method kept *)
+  ensures { result <-> (wf before st_parentId -> wf after st_parentId) }
+
+(*@ method homeLanding uses append *)
+  requires { allocated tabs alloc_siteTab }
+  writes { alloc_siteTab, st_parentId, st_homeArrival }
+  (* Entering with Always open Home (TAB-014): nothing when the active tab
+     is its own site's home; else the most recently used other tab at home,
+     or a new root tab at home appended (LIR-018). No tab held changes. *)
+  ensures { match result with
+            | None -> exists i. first_with tabs activeTabId i /\
+                        at_home (S.get tabs i) initUrl st_homeArrival
+            | Some r -> S.length r.r_activeTabId_tabs_tabs = S.length tabs ->
+                r.r_activeTabId_tabs_tabs = tabs /\
+                exists k. 0 <= k < S.length tabs /\
+                  st_id (S.get tabs k) = r.r_activeTabId_tabs_activeTabId /\
+                  st_id (S.get tabs k) <> activeTabId /\
+                  at_home (S.get tabs k) initUrl st_homeArrival /\
+                  forall j. 0 <= j < S.length tabs ->
+                    st_id (S.get tabs j) <> activeTabId ->
+                    at_home (S.get tabs j) initUrl st_homeArrival ->
+                    dt_us (st_lastActiveAt (S.get tabs j)) <=
+                      dt_us (st_lastActiveAt (S.get tabs k))
+            end }
+  ensures { match result with
+            | None -> true
+            | Some r -> S.length r.r_activeTabId_tabs_tabs <> S.length tabs ->
+                (forall j. 0 <= j < S.length tabs ->
+                   st_id (S.get tabs j) <> activeTabId ->
+                   not at_home (S.get tabs j) initUrl (old st_homeArrival)) /\
+                S.length r.r_activeTabId_tabs_tabs = S.length tabs + 1 /\
+                (forall i. 0 <= i < S.length tabs ->
+                   S.get r.r_activeTabId_tabs_tabs i = S.get tabs i) /\
+                let t = S.get r.r_activeTabId_tabs_tabs (S.length tabs) in
+                st_id t = r.r_activeTabId_tabs_activeTabId /\
+                not listed tabs (st_id t) /\ st_url t = initUrl /\
+                st_hostSiteId t = None /\ st_parentId[t] = None
+            end }
+  ensures { forall o. (old alloc_siteTab)[o] ->
+              st_parentId[o] = (old st_parentId)[o] /\
+              st_homeArrival[o] = (old st_homeArrival)[o] }
+
+(*@ loop homeLanding 1 *)
+    invariant { match home with
+      | None -> forall j. 0 <= j < i_1 ->
+          st_id (S.get s_1 j) = activeTabId \/
+          not at_home (S.get s_1 j) initUrl st_homeArrival
+      | Some h -> exists k. 0 <= k < i_1 /\ S.get s_1 k = h /\
+          st_id h <> activeTabId /\ at_home h initUrl st_homeArrival /\
+          forall j. 0 <= j < i_1 -> st_id (S.get s_1 j) <> activeTabId ->
+            at_home (S.get s_1 j) initUrl st_homeArrival ->
+            dt_us (st_lastActiveAt (S.get s_1 j)) <= dt_us (st_lastActiveAt h)
+      end }

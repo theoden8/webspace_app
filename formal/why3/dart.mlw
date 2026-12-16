@@ -9,6 +9,7 @@ module Core
   use option.Option
   use map.Map
   use bv.BV64 as B
+  use seq.Seq as S
 
   (* Anything a translated method throws. A contract says when it does
      (raises { DartThrow -> ... }). *)
@@ -31,17 +32,40 @@ module Core
   type dstring
   val eq_str (a b: dstring) : bool ensures { result <-> a = b }
 
-  (* Map<K, V>: what each key is bound to, None for an absent key. *)
+  (* Map<K, V>: what each key is bound to, None for an absent key. mcard
+     is its number of keys, known through the operations that make a map,
+     as every map the code holds is one they made. *)
+  function mcard (m: map 'k (option 'v)) : int
   val map_empty () : map 'k (option 'v)
     ensures { forall k. result[k] = None }
+    ensures { mcard result = 0 }
   val map_get (m: map 'k (option 'v)) (k: 'k) : option 'v
     ensures { result = m[k] }
   val map_set (m: map 'k (option 'v)) (k: 'k) (v: 'v) : map 'k (option 'v)
     ensures { result = m[k <- Some v] }
+    ensures { mcard result = if m[k] = None then mcard m + 1 else mcard m }
+  (* A length is given twice: as a number, and as the vector of that
+     number, which says the same (it is below 2^63) in the form Z3 compares
+     two lengths by: from t'int alone it does not find that equal numbers
+     are one vector. *)
+  val map_length (m: map 'k (option 'v)) : B.t
+    ensures { B.t'int result = mcard m }
+    ensures { result = B.of_int (mcard m) }
   val map_contains_key (m: map 'k (option 'v)) (k: 'k) : bool
     ensures { result <-> m[k] <> None }
   val map_is_empty (m: map 'k (option 'v)) : bool
     ensures { result <-> forall k. m[k] = None }
+
+  (* A Dart assert that fails. *)
+  exception DartAssert
+
+  (* List<T>: a sequence; first throws a StateError on an empty one. *)
+  val list_length (s: S.seq 'a) : B.t
+    ensures { B.t'int result = S.length s }
+    ensures { result = B.of_int (S.length s) }
+  val list_first (s: S.seq 'a) : 'a
+    requires { S.length s > 0 }
+    ensures { result = S.get s 0 }
 
   (* An object's field the library assigns: a map from object to value,
      read and written through these, as Why3 keeps map.Map's operations
@@ -68,6 +92,7 @@ module Core
     ensures { let (_, t) = result in card t = if s[x] then card s - 1 else card s }
   val set_length (s: map 'a bool) : B.t
     ensures { B.t'int result = card s }
+    ensures { result = B.of_int (card s) }
   val set_is_empty (s: map 'a bool) : bool
     ensures { result <-> forall x. not s[x] }
 

@@ -482,8 +482,16 @@ written as code over the methods). Nothing generated is committed; it is written
   unsolved once any quantified axiom sits beside it, and closes it with relevancy off.
   The check writes that Z3 as a Why3 prover alternative of its own (`why3.conf` under
   `build/formal/why3/`), keeping the driver `why3 config detect` chose. Relevancy off also
-  lets a goal that needs a quantifier's witness exhaust memory, so a goal it leaves open is
-  given to Z3 as configured, and either proving it proves it.
+  lets a goal that needs a quantifier's witness exhaust memory, so a module it leaves a goal
+  open in is given again to Z3 as configured, with more memory, and either proving a goal
+  proves it. Z3 is bounded by its steps, not by time, so a run proves the same goals on a
+  loaded machine as on an idle one.
+- **Modules.** Each method is a module of its own, over the types and the spec's preamble,
+  the lemma groups its section names (`uses`) and the contracts of the methods it calls: a
+  lemma one method needs is not in the context of another, where Z3 would instantiate it
+  for nothing.
+- **Asserts.** A Dart `assert`, and a constructor's assert initializer, is a goal: it
+  raises an exception no contract lists, so Why3 proves it cannot fail.
 - **Objects.** A class of the app the engine reads but does not translate (`SiteTab`) is an
   abstract type: a member the code only reads is a function of the object, and a field the
   library assigns is a map from objects held in a global (`st_parentId[t]`), so a contract
@@ -491,16 +499,27 @@ written as code over the methods). Nothing generated is committed; it is written
   one makes a fresh object (`alloc_siteTab`), its contract from the spec's `new` section.
 - **Iterations.** A walk over the tabs (`by_id`, `chain`) is an abstract function with a
   first value and a step axiom triggered on the next value: a recursive definition lets Z3
-  unfold it without end. Inductions that make new terms are ghost functions the proofs call,
-  not lemmas Z3 would match.
+  unfold it without end. A step taken by name, and an induction stated over every tab or
+  every two steps, is a ghost function the proofs call, not a lemma Z3 would match: as an
+  axiom its trigger is any value of the walk, and each instance makes the next. A lemma a
+  method needs carries its own trigger (`let lemma l () ensures { forall ... [t]. ... }`),
+  the step a walk stops at as a count of the ids it has seen, so Z3 instantiates it only
+  where a loop's state names that count. A property the code checks by count is stated by
+  count (no id twice is `ids_in tabs n = n`), with a ghost function proving it the same as
+  the pairwise statement.
+- **dart.mlw.** What the proofs take of `dart:core` is trusted, except a function it
+  defines with a body, which the check proves first. A length is given both as a number and
+  as the vector of that number, as Z3 does not find from the number that two equal lengths
+  are one vector.
 - **What it covers.** `SurfaceRepaintEngine` (43 goals, 7 mistakes), the DNS level mask
   builder and `dnsLevelBit`/`dnsLevelNeedsDownload` (32 goals, 8 mistakes), and
-  `TabLifecycleEngine`'s back at history start, moved hosts, owner run and its move, and
-  home URL checks (109 goals, 15 mistakes). Dart's
+  `TabLifecycleEngine`'s well-formed tree check and its uses, back at history start, moved
+  hosts, owner run and its move, home URL checks and the home landing (262 goals, 23
+  mistakes). Dart's
   `int` is a 64-bit vector, so overflow wraps as on the VM; maps, sets, lists (as
   sequences), nullable types (as `option`) and loops (with invariants from the spec) are
   taken. The check prints how many methods of the pure engines' classes the translator
-  takes (113 of 751 across 55 engines), and leaves `coverage.txt` naming what blocks the
+  takes (121 of 751 across 55 engines), and leaves `coverage.txt` naming what blocks the
   rest, by count.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
   where their tool is missing outside CI, and a floor would then fail every such run. The
