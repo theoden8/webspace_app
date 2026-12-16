@@ -1420,8 +1420,12 @@ class ContentBlockerService {
 
   /// Cache directory backing the downloaded lists and the serialized engine.
   /// Tests and the design gallery can swap in a [MemoryFileStore].
+  /// Keeps the lists in [store] and the scriptlets in memory.
   @visibleForTesting
-  set store(FileStore store) => _storeOverride = store;
+  set store(FileStore store) {
+    _storeOverride = store;
+    ScriptletBundleService.instance.debugReset(store: MemoryFileStore());
+  }
 
   FileStore get _store => _storeOverride ??= defaultFileStore(_cacheDir, kind: StoreKind.cache);
 
