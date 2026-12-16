@@ -1,0 +1,87 @@
+(* Contracts for lib/services/dns_level_mask_engine.dart: DnsLevelSetsBuilder,
+   which folds the downloaded DNS blocklist levels into one mask per domain,
+   and the top-level helpers a site's level is read through. Sources of each
+   claim are in brackets. *)
+
+(*@ preamble *)
+  (* The bit a level holds in a domain's mask. *)
+  let function level_bit (level: B.t) : B.t =
+    B.lsl_bv ((1:B.t)) (B.sub level ((1:B.t)))
+
+  (* A level a blocklist exists for: above Off, at most the highest. *)
+  predicate is_level (l: B.t) = B.sgt l kDnsLevelOff /\ B.sle l kDnsMaxLevel
+
+  (* The bit being added: unset, or one bit no higher than the top level's.
+     It may be a level dropped since, which dropLevel leaves set. *)
+  predicate level_or_none (bit: B.t) =
+    B.bw_and bit (B.sub bit ((1:B.t))) = B.zeros /\
+    B.ule bit (level_bit kDnsMaxLevel)
+
+  (* What the builder holds between calls: only real levels are folded in. *)
+  predicate inv (b: dnsLevelSetsBuilder) =
+    (forall l. b.levels[l] -> is_level l) /\ level_or_none b.bit
+
+(*@ create *)
+  ensures { inv result }
+  ensures { forall d. result.mask[d] = None }
+  ensures { forall l. not result.levels[l] }
+
+(*@ function dnsLevelBit *)
+  requires { B.sgt level kDnsLevelOff }
+  ensures  { result = level_bit level }
+
+(*@ function dnsLevelNeedsDownload *)
+  (* A site asks for a list not yet fetched only when it names a real level
+     whose list is absent (DNS-021). *)
+  ensures { result <-> match siteLevel with
+            | None -> false
+            | Some l -> is_level l /\ not downloadedLevels[l]
+            end }
+
+(*@ method startLevel *)
+  (* A level outside 1..kDnsMaxLevel is refused before anything changes. *)
+  requires { inv self }
+  ensures  { inv self /\ is_level level }
+  raises   { DartThrow -> not is_level level /\ self.mask = old self.mask /\
+                          self.levels = old self.levels /\ self.bit = old self.bit }
+  ensures  { self.bit = level_bit level }
+  ensures  { self.levels = (old self.levels)[level <- true] }
+  (* Re-adding a level replaces what an earlier download of it said: every
+     domain keeps its other levels and loses this one, none is added or
+     dropped. *)
+  ensures  { forall d. match (old self.mask)[d] with
+             | None -> self.mask[d] = None
+             | Some v -> self.mask[d] = Some (B.bw_and v (B.bw_not (level_bit level)))
+             end }
+  writes   { self.bit, self.levels, self.mask }
+
+(*@ method add *)
+  (* A domain gains the level being added and keeps the levels it had;
+     before startLevel nothing is added. *)
+  requires { inv self }
+  ensures  { inv self /\ old self.bit <> B.zeros }
+  raises   { DartThrow -> self.bit = B.zeros /\ self.mask = old self.mask }
+  ensures  { forall d. self.mask[d] =
+               if d = domain then Some (B.bw_or
+                 (match (old self.mask)[d] with None -> B.zeros | Some v -> v end)
+                 self.bit)
+               else (old self.mask)[d] }
+  writes   { self.mask }
+
+(*@ method dropLevel *)
+  (* A level never folded in changes nothing. A dropped level's bit leaves
+     every domain, and a domain no level names any more leaves the map. *)
+  requires { inv self }
+  ensures  { inv self }
+  ensures  { not (old self.levels)[level] -> self.levels = old self.levels }
+  ensures  { (old self.levels)[level] ->
+               self.levels = (old self.levels)[level <- false] }
+  ensures  { forall d. self.mask[d] =
+               if not (old self.levels)[level] then (old self.mask)[d]
+               else match (old self.mask)[d] with
+               | None -> None
+               | Some v ->
+                   let w = B.bw_and v (B.bw_not (level_bit level)) in
+                   if w = B.zeros then None else Some w
+               end }
+  writes   { self.levels, self.mask }

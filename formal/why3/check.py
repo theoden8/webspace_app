@@ -14,6 +14,7 @@ it apart from the frame.
 usage: check.py --root <repo> --sdk <dart sdk source> --out <dir> --dart <cmd>
 """
 import argparse
+import concurrent.futures
 import json
 import os
 import re
@@ -23,7 +24,8 @@ import sys
 
 FRAME = "frame"
 
-# engine: (library under lib/, class, spec, mistakes)
+# engine: (library under lib/, class or None for its top-level functions,
+#          spec, mistakes)
 # mistake: name -> (what it breaks, old text, new text,
 #                   what rejects it as written, the method whose goal fails
 #                   without the writes clauses or None)
@@ -70,6 +72,90 @@ ENGINES = {
                 FRAME, None),
         },
     ),
+    "dns_level_mask_engine": (
+        "services/dns_level_mask_engine.dart",
+        "DnsLevelSetsBuilder",
+        "dns_level_mask_engine.spec.mlw",
+        {
+            "readd_merges": (
+                "a re-downloaded level merges with what it said before",
+                "    if (_mask.isNotEmpty) {\n      _mask.updateAll((_, mask) => mask & ~_bit);\n    }\n",
+                "",
+                FRAME, "startLevel"),
+            "top_level_refused": (
+                "the highest level is refused as out of range",
+                "    if (level < 1 || level > kDnsMaxLevel) {",
+                "    if (level < 1 || level >= kDnsMaxLevel) {",
+                "startLevel", None),
+            "add_replaces_levels": (
+                "a domain added at one level loses the levels it had",
+                "    _mask[domain] = (_mask[domain] ?? 0) | _bit;",
+                "    _mask[domain] = _bit;",
+                "add", None),
+            "add_before_start": (
+                "a domain is added before any level is started",
+                "    if (_bit == 0) throw StateError('startLevel() first');",
+                "    if (_bit < 0) throw StateError('startLevel() first');",
+                "add", None),
+            "drop_keeps_empty": (
+                "a domain no level names any more stays in the map",
+                "    _mask.removeWhere((_, mask) => mask & ~bit == 0);\n",
+                "",
+                "dropLevel", None),
+            "drop_keeps_level": (
+                "a dropped level stays listed",
+                "    if (!_levels.remove(level)) return;",
+                "    if (!_levels.contains(level)) return;",
+                FRAME, "dropLevel"),
+            "bit_off_by_one": (
+                "level n holds bit n, so the top level's bit leaves the mask",
+                "int dnsLevelBit(int level) => 1 << (level - 1);",
+                "int dnsLevelBit(int level) => 1 << level;",
+                "dnsLevelBit", None),
+            "off_needs_download": (
+                "Off asks for a list to be downloaded (DNS-021)",
+                "  if (siteLevel == null || siteLevel <= kDnsLevelOff) return false;",
+                "  if (siteLevel == null || siteLevel < kDnsLevelOff) return false;",
+                "dnsLevelNeedsDownload", None),
+        },
+    ),
+    "tab_lifecycle_engine": (
+        "services/tab_lifecycle_engine.dart",
+        "TabLifecycleEngine",
+        "tab_lifecycle_engine.spec.mlw",
+        {
+            "back_ignores_listing": (
+                "back closes a tab for a parent that is no longer listed (TAB-007)",
+                "    if (!tabs.any((t) => t.id == parentId)) return TabBackAction.ignore;\n",
+                "",
+                "backAtHistoryStart", None),
+            "back_closes_root": (
+                "back closes a root tab, leaving the site (NAV-001)",
+                "    if (parentId == null) return TabBackAction.ignore;",
+                "    if (parentId == null) return TabBackAction.closeAndActivateParent;",
+                "backAtHistoryStart", None),
+            "back_reads_child": (
+                "back asks whether the active tab has a child, not a parent",
+                "    if (!tabs.any((t) => t.id == parentId)) return TabBackAction.ignore;",
+                "    if (!tabs.any((t) => t.parentId == activeTabId)) return TabBackAction.ignore;",
+                "backAtHistoryStart", None),
+            "moved_keeps_destination": (
+                "a tab moved home to the site hosting it still runs as a guest (LIR-025)",
+                "        final h when h == into => null,",
+                "        final h when h == from => null,",
+                "movedHosts", None),
+            "moved_owner_runs_as_destination": (
+                "a tab its own site ran runs as the destination once moved (LIR-025)",
+                "      t.id: switch (t.hostSiteId ?? from) {",
+                "      t.id: switch (t.hostSiteId ?? into) {",
+                "movedHosts", None),
+            "moved_runs_as_origin": (
+                "a moved guest tab runs as the site it left, not its host",
+                "        final h => h,",
+                "        final h => from,",
+                "movedHosts", None),
+        },
+    ),
 }
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -101,7 +187,7 @@ def package_config(root, sdk, out):
     return path
 
 
-def prove(dart, config, source, cls, spec, work):
+def prove(dart, config, app, source, cls, spec, work):
     """Compiles source, translates cls, proves it: (rejection, {method: failed
     goals}, valid goals), rejection the frame check's message or None, the
     goals counted without the writes clauses when the frame check rejects."""
@@ -110,13 +196,14 @@ def prove(dart, config, source, cls, spec, work):
     with open(lib, "w") as f:
         f.write(source)
     with open(os.path.join(work, "main.dart"), "w") as f:
-        f.write("import 'engine.dart';\n\nvoid main() {\n  %s();\n}\n" % cls)
+        f.write("// ignore: unused_import\nimport 'engine.dart';\n\nvoid main() {}\n")
     dill = os.path.join(work, "main.dill")
-    r = run(dart + ["compile", "kernel", "-o", dill, os.path.join(work, "main.dart")])
+    r = run(dart + ["compile", "kernel", "--packages=" + app, "-o", dill,
+                    os.path.join(work, "main.dart")])
     if r.returncode:
         sys.exit("why3: %s does not compile:\n%s" % (work, r.stdout + r.stderr))
     r = run(dart + ["--packages=" + config, os.path.join(HERE, "kernel2why.dart"),
-                    "translate", dill, "file://" + lib, cls, spec])
+                    "translate", dill, "file://" + lib, cls or "-", spec])
     if r.returncode:
         sys.exit("why3: kernel2why failed on %s:\n%s" % (work, r.stdout + r.stderr))
     mlw = os.path.join(work, "engine.mlw")
@@ -143,9 +230,76 @@ def prove(dart, config, source, cls, spec, work):
     return rejection, failed, valid
 
 
+# Z3 4.8 leaves a ground goal over maps, options and bit-vectors unsolved
+# once any quantified axiom sits beside it; with relevancy off it closes them.
+Z3_OPTIONS = "smt.relevancy=0"
+PROVER = None
+EXTRA = None
+
+
+def prover_config(out):
+    """The installed Z3 entry with Z3_OPTIONS, as a Why3 alternative, so the
+    proof keeps the driver `why3 config detect` chose for this Z3."""
+    shown = run(["why3", "config", "show"]).stdout
+    for block in shown.split("[prover]")[1:]:
+        block = block.split("\n[")[0]
+        if re.search(r'^shortcut = "z3"$', block, re.M):
+            break
+    else:
+        sys.exit("why3: no Z3 prover configured; run `why3 config detect`")
+    block = re.sub(r'^(command(?:_steps)? = ".*?) (%f|-st)', r"\1 %s \2" % Z3_OPTIONS,
+                   block, flags=re.M)
+    block = re.sub(r'^shortcut = "z3"$', 'alternative = "webspace"', block, flags=re.M)
+    version = re.search(r'^version = "(.*)"$', block, re.M).group(1)
+    path = os.path.join(out, "why3.conf")
+    with open(path, "w") as f:
+        f.write("[prover]" + block.rstrip() + "\n")
+    return path, "Z3,%s,webspace" % version
+
+
 def why3(mlw):
-    r = run(["why3", "prove", "-P", "z3", "-t", "10", "-a", "split_vc", mlw])
+    r = run(["why3", "--extra-config", EXTRA, "prove", "-L", HERE, "-P", PROVER,
+             "-t", "10", "-a", "split_vc", mlw])
     return r.stdout + r.stderr
+
+
+def coverage(dart, config, app, root, work):
+    """Methods of the pure engines' classes the translator takes, as
+    `kernel2why.dart coverage` counts them: every lib/services/*_engine.dart
+    plain Dart compiles, with what it imports from lib/services."""
+    services = os.path.join(root, "lib", "services")
+    os.makedirs(work, exist_ok=True)
+
+    def compiles(name):
+        one = os.path.join(work, name[:-len(".dart")])
+        os.makedirs(one, exist_ok=True)
+        main_dart = os.path.join(one, "main.dart")
+        with open(main_dart, "w") as f:
+            f.write("// ignore: unused_import\nimport 'package:webspace/services/%s';"
+                    "\n\nvoid main() {}\n" % name)
+        return not run(dart + ["compile", "kernel", "--packages=" + app, "-o",
+                               os.path.join(one, "main.dill"), main_dart]).returncode
+
+    names = sorted(n for n in os.listdir(services) if n.endswith("_engine.dart"))
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
+        engines = ["package:webspace/services/" + n
+                   for n, ok in zip(names, pool.map(compiles, names)) if ok]
+    main_dart = os.path.join(work, "main.dart")
+    with open(main_dart, "w") as f:
+        f.write("".join("// ignore: unused_import\nimport '%s';\n" % u for u in engines)
+                + "\nvoid main() {}\n")
+    dill = os.path.join(work, "main.dill")
+    r = run(dart + ["compile", "kernel", "--packages=" + app, "-o", dill, main_dart])
+    if r.returncode:
+        sys.exit("why3: the pure engines do not compile together:\n%s" % (r.stdout + r.stderr))
+    r = run(dart + ["--packages=" + config, os.path.join(HERE, "kernel2why.dart"),
+                    "coverage", dill, "package:webspace/services/"])
+    if r.returncode:
+        sys.exit("why3: coverage failed:\n%s" % (r.stdout + r.stderr))
+    with open(os.path.join(work, "coverage.txt"), "w") as f:
+        f.write(r.stdout)
+    m = re.search(r"methods translated: (\d+) / (\d+)", r.stdout)
+    return len(engines), int(m.group(1)), int(m.group(2))
 
 
 def main():
@@ -159,24 +313,35 @@ def main():
     a.out = os.path.abspath(a.out)
     os.makedirs(a.out, exist_ok=True)
     config = package_config(a.root, a.sdk, a.out)
+    global EXTRA, PROVER
+    EXTRA, PROVER = prover_config(a.out)
+    app = os.path.join(a.root, ".dart_tool", "package_config.json")
     proved = caught = 0
     for engine, (path, cls, spec, mistakes) in ENGINES.items():
         with open(os.path.join(a.root, "lib", path)) as f:
             original = f.read()
         spec = os.path.join(HERE, spec)
         rejection, failed, valid = prove(
-            dart, config, original, cls, spec, os.path.join(a.out, engine, "original"))
+            dart, config, app, original, cls, spec,
+            os.path.join(a.out, engine, "original"))
         if rejection or failed or not valid:
             sys.exit("FAIL %s: %s" % (engine, rejection or failed or "no goal proved"))
         print("  OK   %s: %d goals proved" % (engine, valid))
         proved += valid
-        for name, (breaks, old, new, rejects, fails) in mistakes.items():
+        for name, (_, old, _, _, _) in mistakes.items():
             if original.count(old) != 1:
                 sys.exit("why3: mistake %s.%s no longer applies: its text is "
                          "not in lib/%s once" % (engine, name, path))
-            rejection, failed, _ = prove(
-                dart, config, original.replace(old, new), cls, spec,
-                os.path.join(a.out, engine, name))
+
+        def planted(item):
+            name, (_, old, new, _, _) = item
+            return prove(dart, config, app, original.replace(old, new), cls, spec,
+                         os.path.join(a.out, engine, name))
+
+        with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
+            outcomes = list(pool.map(planted, mistakes.items()))
+        for (name, (breaks, _, _, rejects, fails)), (rejection, failed, _) in zip(
+                mistakes.items(), outcomes):
             as_written = FRAME if rejection else ",".join(sorted(failed)) or None
             without = ",".join(sorted(failed)) or None
             if as_written != rejects or (rejection and without != fails):
@@ -190,7 +355,11 @@ def main():
                 "" if rejects != FRAME else
                 ", then %s" % (fails or "no contract (a frame mistake alone)")))
             caught += 1
-    print("WHY3 proved=%d caught=%d" % (proved, caught))
+    engines, translated, methods = coverage(dart, config, app, a.root,
+                                            os.path.join(a.out, "coverage"))
+    print("  translator takes %d of %d methods across %d pure engines (%s)" % (
+        translated, methods, engines, os.path.join(a.out, "coverage", "coverage.txt")))
+    print("WHY3 proved=%d caught=%d translated=%d" % (proved, caught, translated))
 
 
 main()

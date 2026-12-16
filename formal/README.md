@@ -470,11 +470,18 @@ written as code over the methods). Nothing generated is committed; it is written
 - **What it assumes.** Dart's `int` is 64-bit (the VM and AOT; a web build differs), and
   only the engine's own library writes its fields (they are library-private). The host
   that calls the engine is outside the proof.
-- **What it covers.** `SurfaceRepaintEngine` (44 goals, 7 mistakes). The translator takes
-  `int`, `bool`, enums, opaque `String`, records of final fields, and blocks, `if`, returns,
-  locals and field writes; `kernel2why.dart coverage <dill> <uri prefix>` counts the
-  methods of a set of libraries it translates and names what blocks the rest (collections,
-  nullable types and string building, by count). The next engine needs sequences.
+- **Z3's options.** Z3 4.8 leaves a ground goal over maps, options and bit-vectors
+  unsolved once any quantified axiom sits beside it, and closes it with relevancy off.
+  The check writes that Z3 as a Why3 prover alternative of its own (`why3.conf` under
+  `build/formal/why3/`), keeping the driver `why3 config detect` chose.
+- **What it covers.** `SurfaceRepaintEngine` (43 goals, 7 mistakes), the DNS level mask
+  builder and `dnsLevelBit`/`dnsLevelNeedsDownload` (32 goals, 8 mistakes), and
+  `TabLifecycleEngine.backAtHistoryStart` and `movedHosts` (12 goals, 6 mistakes). Dart's
+  `int` is a 64-bit vector, so overflow wraps as on the VM; maps, sets, lists (as
+  sequences), nullable types (as `option`) and loops (with invariants from the spec) are
+  taken. The check prints how many methods of the pure engines' classes the translator
+  takes (74 of 741 across 54 engines), and leaves `coverage.txt` naming what blocks the
+  rest, by count.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
   where their tool is missing outside CI, and a floor would then fail every such run. The
   check holds itself instead: every mistake listed must be caught, and the list only grows.
