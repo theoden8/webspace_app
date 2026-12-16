@@ -372,6 +372,8 @@ class.
   (51 obligations, machine-checked by tlapm).
 - **`lean/`**: Lean 4 proofs, over any action well formed over its printed footprint, of
   when a check may be split (below, [What a footprint licenses](#what-a-footprint-licenses)).
+- **`why3/`**: engines proved from the Kernel their Dart compiles to, each planted mistake
+  caught (below, [Engines proved from their Kernel](#engines-proved-from-their-kernel)).
 - **`check.sh`** — fetches `tla2tools.jar` if absent and runs the full TLC matrix (good + the
   demonstrators + reachability witnesses + archive byte-identity + trace conformance), with
   the printed modules from `FORMAL_MODEL`. `FORMAL_ONLY=<SECTION>` runs one section. The
@@ -441,6 +443,44 @@ The demonstrators' counterexamples are the point. The repaint one is a lasso end
 `surface = "blank"` stuttering forever after `BackBypass` sets `frozen = TRUE` — the model
 showing the exact interleaving that wedges the screen. The evict one is a short trace
 reaching a state where `currentIndex \notin loaded`.
+
+## Engines proved from their Kernel
+
+`why3/check.sh` proves an engine's own code, not a model of it: `dart compile kernel`
+compiles the engine, [`kernel2why.dart`](why3/kernel2why.dart) translates its class from
+the `.dill` into WhyML, and Why3 proves it with Z3 against `<engine>.spec.mlw`, which holds
+only contracts (a predicate, each method's `requires`, `ensures` and `writes`, and lemmas
+written as code over the methods). Nothing generated is committed; it is written under
+`build/formal/why3/`.
+
+- **Frames.** Why3 checks each `writes` clause both ways: a method that writes a field its
+  clause leaves out is rejected, and so is one that never writes a field its clause names.
+- **Constants.** A static const `int` of the class is printed as a logic constant, so a
+  contract reads `ticksPerRequest`, never the number.
+- **Planted mistakes.** Each engine in [`why3/check.py`](why3/check.py) lists mistakes as
+  text replaced in a copy of its source. The check requires the unchanged source to prove
+  every goal, and each mistake to fail where it names: the frame check or a method's goal
+  as written, and for a frame mistake, which method's goal still fails once the `writes`
+  clauses are taken out, so the contracts catch it apart from the frame. A mistake whose
+  text left the source fails the check, so the list follows the code.
+- **Toolchain.** `package:kernel` is read at the SDK tag of the app's Dart
+  (`fvm dart --version`), fetched once into `FORMAL_CACHE`, so the translator's AST is the
+  one the compiler wrote. A Flutter upgrade moves the tag, and an AST the translator no
+  longer matches fails to compile, which fails the check.
+- **What it assumes.** Dart's `int` is 64-bit (the VM and AOT; a web build differs), and
+  only the engine's own library writes its fields (they are library-private). The host
+  that calls the engine is outside the proof.
+- **What it covers.** `SurfaceRepaintEngine` (44 goals, 7 mistakes). The translator takes
+  `int`, `bool`, enums, opaque `String`, records of final fields, and blocks, `if`, returns,
+  locals and field writes; `kernel2why.dart coverage <dill> <uri prefix>` counts the
+  methods of a set of libraries it translates and names what blocks the rest (collections,
+  nullable types and string building, by count). The next engine needs sequences.
+- **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
+  where their tool is missing outside CI, and a floor would then fail every such run. The
+  check holds itself instead: every mistake listed must be caught, and the list only grows.
+
+Adding an engine is an entry in `ENGINES` (its library, class, spec and mistakes) and its
+spec file.
 
 ## Testing the model itself (per-requirement matrix)
 

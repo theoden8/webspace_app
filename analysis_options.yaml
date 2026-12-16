@@ -13,8 +13,11 @@ include: package:flutter_lints/flutter.yaml
 # analyzer's errors only, so the warnings and infos stay advisory.
 analyzer:
   # The plugin is its own package, analyzed and tested in its directory.
+  # formal/why3's translator imports package:kernel at the SDK's own tag,
+  # which only its check.sh resolves; a compile error fails that check.
   exclude:
     - tool/webspace_lints/**
+    - formal/why3/**
   errors:
     avoid_catches_without_on_clauses: error
     invalid_use_of_visible_for_testing_member: error
