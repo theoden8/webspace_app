@@ -1524,6 +1524,59 @@
   "@appSettingsUboRedirectStubsSubtitle": {
     "description": "Subtitle explaining the uBO redirect stubs toggle"
   },
+  "appSettingsUboScriptlets": "uBlock Origin scriptlets",
+  "@appSettingsUboScriptlets": {
+    "description": "Title of the content blocker settings row for uBlock Origin's scriptlets: small pieces of code that filter rules run inside a page to take ads out of it (for example the ads in a video). 'uBlock Origin' is a product name; keep it."
+  },
+  "appSettingsUboScriptletsHint": "Some filter rules run a scriptlet inside the page instead of blocking a request: that is how uBlock Origin's lists remove the ads played inside a video, which come from the same server as the video. The scriptlets are uBlock Origin's own code, under the GPL-3.0 licence. They are not part of the app: tapping download fetches the latest uBlock Origin release from GitHub and converts it on this device. Only uBlock Origin's own lists may use the scriptlets that change what a page receives.",
+  "@appSettingsUboScriptletsHint": {
+    "description": "Explanation behind the hint button of the uBlock Origin scriptlets row. Says what a scriptlet is, why the ads in a video need one, that the code belongs to uBlock Origin under GPL-3.0 and is downloaded from GitHub only when the user taps download, never shipped in the app, and that the most powerful scriptlets run only from uBlock Origin's own filter lists."
+  },
+  "appSettingsUboScriptletsInUse": "Release {tag}: {count} scriptlets",
+  "@appSettingsUboScriptletsInUse": {
+    "description": "Status line of the uBlock Origin scriptlets row, also shown as a snackbar after a download: which uBlock Origin release is in use and how many scriptlets it holds. {tag} is a version number like 1.77.4.",
+    "placeholders": {
+      "tag": {
+        "type": "String",
+        "example": "1.77.4"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "appSettingsUboScriptletsCurrent": "Release {tag} is the latest",
+  "@appSettingsUboScriptletsCurrent": {
+    "description": "Snackbar after the user checks for new uBlock Origin scriptlets and the release in use is already the newest. {tag} is a version number like 1.77.4.",
+    "placeholders": {
+      "tag": {
+        "type": "String",
+        "example": "1.77.4"
+      }
+    }
+  },
+  "appSettingsUboScriptletsOffered": "Release {tag} is out: tap update to install it",
+  "@appSettingsUboScriptletsOffered": {
+    "description": "Status line of the uBlock Origin scriptlets row when the daily check found a newer release that this build may not install without the user's tap (an App Store build). {tag} is a version number like 1.78.0.",
+    "placeholders": {
+      "tag": {
+        "type": "String",
+        "example": "1.77.4"
+      }
+    }
+  },
+  "appSettingsUboScriptletsFailed": "Scriptlets not updated: the release could not be downloaded or read",
+  "@appSettingsUboScriptletsFailed": {
+    "description": "Snackbar when downloading uBlock Origin's scriptlets failed: GitHub could not be reached, or the release's code was in a shape the app could not convert. The scriptlets already in use, if any, stay."
+  },
+  "appSettingsUboScriptletsAutoUpdate": "Check daily",
+  "@appSettingsUboScriptletsAutoUpdate": {
+    "description": "Switch label under the uBlock Origin scriptlets row: when on, the app looks for a new uBlock Origin release at most once a day at startup."
+  },
+  "appSettingsUboScriptletsAutoUpdateHint": "Looks for a new uBlock Origin release at most once a day, once you have downloaded the scriptlets. Where the App Store's rules apply, a new release waits for your tap; elsewhere it is installed as it arrives.",
+  "@appSettingsUboScriptletsAutoUpdateHint": {
+    "description": "Meaning of the Check daily switch in the uBlock Origin scriptlets hint. On an App Store build the update is only offered and the user installs it with a tap; on other builds it installs on its own."
+  },
   "appSettingsDeveloper": "Developer",
   "@appSettingsDeveloper": {
     "description": "Developer section header in app settings"
@@ -6532,6 +6585,8 @@
   "@backupPrefTabButtonCorner": {"description": "Name of an app setting in the backup review: which bottom corner of the screen the floating tab button sits in when a site has not chosen its own corner."},
   "backupPrefBackForwardCache": "Back-forward cache",
   "@backupPrefBackForwardCache": {"description": "Name of an app setting in the backup review: whether the browser engine keeps recently left pages in memory so Back shows them instantly."},
+  "backupPrefUboScriptletsAutoUpdate": "uBlock Origin scriptlets: daily check",
+  "@backupPrefUboScriptletsAutoUpdate": {"description": "Name of an app setting in the backup review: whether the app looks for a new uBlock Origin scriptlets release once a day."},
   "backupPrefFolderLayout": "Layout inside a webspace",
   "@backupPrefFolderLayout": {"description": "Name of an app setting in the backup review: whether the sites inside an open webspace in the library show as a grid, a list or automatically."},
   "backupPrefWebspacesLayout": "Webspaces layout",

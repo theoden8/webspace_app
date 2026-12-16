@@ -28,6 +28,16 @@ String? buildContentBlockerEarlyCssShim({
   });
 }
 
+/// The scriptlets [code] the engine assembled for a page of [host], run once
+/// per document of that host and under the name [mark] (CB-026); null when
+/// there are none.
+String? buildContentBlockerScriptletShim(String code,
+    {required String host, required String mark}) {
+  if (code.isEmpty || host.isEmpty) return null;
+  return PageJs.contentBlockerScriptlets
+      .withCode(code, config: {'host': host, 'mark': mark});
+}
+
 /// The post-load cosmetic shim: the early stylesheet plus the text-content
 /// rules, or null when all three lists are empty.
 String? buildContentBlockerCosmeticShim({

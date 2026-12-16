@@ -12,6 +12,7 @@ import 'package:webspace/services/clearurl_service.dart';
 import 'package:webspace/services/dns_block_service.dart';
 import 'package:webspace/services/firefox_user_agent_service.dart';
 import 'package:webspace/services/localcdn_service.dart';
+import 'package:webspace/services/scriptlet_bundle_service.dart';
 import 'package:webspace/services/site_search_list_service.dart';
 import 'package:webspace/services/timezone_location_service.dart';
 import 'package:webspace/services/top_sites_service.dart';
@@ -373,5 +374,69 @@ class FirefoxVersionDataset extends _LoadedDataset {
         loc.appSettingsFirefoxVersionUnchanged(version),
       FirefoxVersionRefreshResult.failed => loc.appSettingsFirefoxVersionFailed,
     };
+  }
+}
+
+/// uBlock Origin's scriptlets, downloaded from its release on a tap
+/// (CB-024), with the opt-in daily check below the row (CB-027).
+class UboScriptletsDataset extends _LoadedDataset implements ClearableDataset {
+  UboScriptletsDataset() {
+    _service.state.addListener(_notify);
+  }
+
+  final _service = ScriptletBundleService.instance;
+
+  /// Whether the daily check is armed.
+  bool get autoUpdate => AppPref.uboScriptletsAutoUpdate.value;
+
+  Future<void> setAutoUpdate({required bool on}) async {
+    final saved = AppPref.uboScriptletsAutoUpdate.set(on);
+    _notify();
+    await saved;
+  }
+
+  @override
+  Future<void> load(bool Function() isCurrent) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (isCurrent()) AppPref.uboScriptletsAutoUpdate.load(prefs);
+  }
+
+  @override
+  bool get ready => _service.state.value.installed != null;
+
+  @override
+  DateTime? get lastUpdated => _service.state.value.installed?.installed;
+
+  @override
+  Localized? status(AppLocalizations loc) {
+    final state = _service.state.value;
+    return switch ((state.installed, state.offered)) {
+      (_, final String tag) => loc.appSettingsUboScriptletsOffered(tag),
+      (final ScriptletRelease release, null) =>
+        loc.appSettingsUboScriptletsInUse(release.tag, release.count),
+      (null, null) => loc.appSettingsNotDownloaded,
+    };
+  }
+
+  @override
+  Future<Localized> download(AppLocalizations loc) async =>
+      switch (await _service.download()) {
+        ScriptletsInstalled(:final tag, :final count) =>
+          loc.appSettingsUboScriptletsInUse(tag, count),
+        ScriptletsCurrent(:final tag) => loc.appSettingsUboScriptletsCurrent(tag),
+        ScriptletsOffered(:final tag) => loc.appSettingsUboScriptletsOffered(tag),
+        ScriptletsNotChanged() => loc.appSettingsUboScriptletsFailed,
+      };
+
+  @override
+  Future<Localized?> clear(AppLocalizations loc) async {
+    await _service.remove();
+    return null;
+  }
+
+  @override
+  void dispose() {
+    _service.state.removeListener(_notify);
+    super.dispose();
   }
 }

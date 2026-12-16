@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show Random;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -26,6 +27,9 @@ import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/services/blocker_data.dart';
 import 'package:webspace/services/log_service.dart';
 import 'package:webspace/services/procedural_action_backfill.dart';
+import 'package:webspace/services/scriptlet_bundle_engine.dart'
+    show listTrustedForScriptlets;
+import 'package:webspace/services/scriptlet_bundle_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webspace/utils/concurrency.dart';
 
@@ -138,6 +142,18 @@ const List<_DefaultList> _defaultLists = [
     name: 'AdGuard Annoyances',
     url: 'https://filters.adtidy.org/extension/ublock/filters/14.txt',
   ),
+  // uBO's own lists: the only ones whose `+js(...)` rules may call the
+  // scriptlets uBO marks trusted (CB-025), which the ads in a video need.
+  (
+    id: 'ubo-filters',
+    name: 'uBlock filters',
+    url: 'https://ublockorigin.github.io/uAssets/filters/filters.txt',
+  ),
+  (
+    id: 'ubo-quick-fixes',
+    name: 'uBlock filters - Quick fixes',
+    url: 'https://ublockorigin.github.io/uAssets/filters/quick-fixes.txt',
+  ),
 ];
 
 /// How many of [_defaultLists] every install was offered before the app
@@ -153,7 +169,7 @@ const int _offeredBeforeRecord = 4;
 /// (e.g. Windows is unsupported), all queries silently no-op.
 /// The enabled lists and masks one engine build reads, taken as it starts.
 typedef _EngineInputs = ({
-  List<({FilterListId id, String? rules})> lists,
+  List<({FilterListId id, String? rules, bool trusted})> lists,
   Map<String, Set<String>> masks,
 });
 
@@ -166,13 +182,25 @@ class ContentBlockerService {
   /// Bump when the engine cache's own format changes. The app build is part
   /// of the cache key too, so a release that changes the pruning, rewrite or
   /// parser rebuilds once without a bump here.
-  static const int _kEngineCacheVersion = 3;
+  static const int _kEngineCacheVersion = 4;
 
   static ContentBlockerService? _instance;
   static ContentBlockerService get instance =>
       _instance ??= ContentBlockerService._();
 
-  ContentBlockerService._();
+  ContentBlockerService._() {
+    ScriptletBundleService.instance.state.addListener(_onScriptlets);
+  }
+
+  /// The release whose scriptlets the engine was last given.
+  String? _scriptletsInUse;
+
+  void _onScriptlets() {
+    final tag = ScriptletBundleService.instance.state.value.installed?.tag;
+    if (tag == _scriptletsInUse) return;
+    _scriptletsInUse = tag;
+    unawaited(_rebuilds.run(_scriptletsChanged));
+  }
 
   List<FilterList> _lists = [];
 
@@ -547,6 +575,10 @@ class ContentBlockerService {
       exceptions: exceptions,
       genericHide: genericHide,
       proceduralActions: procedural,
+      injectedScript: switch (raw['injected_script']) {
+        final String script => script,
+        _ => '',
+      },
     );
     _engineCosmeticCache[pageUrl] = entry;
     LogTag.contentBlocker.debug('engine.cosmeticResources($pageUrl) → '
@@ -556,6 +588,24 @@ class ContentBlockerService {
         sensitive: true);
     return entry;
   }
+
+  /// The scriptlets the rules call on [pageUrl], as the script that runs
+  /// them once per document of its host at DOCUMENT_START (CB-026); null
+  /// when none applies or the page has no host.
+  String? scriptletScriptFor(String pageUrl) {
+    final code = _engineCosmeticFor(pageUrl)?.injectedScript;
+    if (code == null || code.isEmpty) return null;
+    final host = Uri.tryParse(pageUrl)?.host ?? '';
+    return buildContentBlockerScriptletShim(code,
+        host: host, mark: _scriptletMark);
+  }
+
+  /// The window property a document's scriptlets mark themselves run
+  /// under: random per run, so a page cannot name it ahead of time.
+  static final String _scriptletMark = '__ws${[
+    for (var i = 0; i < 4; i++)
+      Random.secure().nextInt(1 << 32).toRadixString(36),
+  ].join()}';
 
   /// Get CSS-only JavaScript for early injection at DOCUMENT_START.
   /// Injects a <style> tag with display:none rules before content
@@ -695,6 +745,7 @@ class ContentBlockerService {
       await _offerNewDefaults(prefs, upgrade: listsJson != null);
 
       await _forgetPurgedDownloads();
+      await ScriptletBundleService.instance.load();
       await _rebuildEngine();
 
       LogTag.contentBlocker.info(
@@ -1015,8 +1066,8 @@ class ContentBlockerService {
       return;
     }
     final sw = Stopwatch()..start();
-    final engine = AdblockEngine.load(built.rulesText,
-        enableUboResources: useUboResources);
+    final engine = AdblockEngine.load(built.untrusted,
+        trustedText: built.trusted, enableUboResources: useUboResources);
     sw.stop();
     if (engine == null) {
       LogTag.contentBlocker.warning(
@@ -1048,7 +1099,12 @@ class ContentBlockerService {
   _EngineInputs _inputsNow() => (
         lists: [
           for (final l in _lists)
-            if (l.enabled) (id: l.id, rules: l.rules),
+            if (l.enabled)
+              (
+                id: l.id,
+                rules: l.rules,
+                trusted: !l.isLocal && listTrustedForScriptlets(l.url),
+              ),
         ],
         masks: {
           for (final MapEntry(:key, :value) in _listMasks.entries)
@@ -1059,6 +1115,7 @@ class ContentBlockerService {
   /// The one writer of the engine and the prefilter built beside it.
   void _swapEngine(AdblockEngine? next,
       {required AbpNetworkPrefilter prefilter}) {
+    if (next != null) _giveScriptlets(next);
     final previous = _rustEngine;
     _rustEngine = next;
     _applyPrefilter(prefilter);
@@ -1066,11 +1123,46 @@ class ContentBlockerService {
     if (!identical(previous, next)) previous?.dispose();
   }
 
+  /// Gives [engine] the downloaded scriptlets beside the redirect stubs
+  /// (CB-024), or the stubs alone once they are removed.
+  void _giveScriptlets(AdblockEngine engine) {
+    final release = ScriptletBundleService.instance.state.value.installed;
+    if (!engine.useScriptlets(release?.engineJson ?? '[]',
+        enableUboResources: useUboResources)) {
+      LogTag.contentBlocker
+          .warning('Engine refused uBO ${release?.tag} scriptlets');
+    }
+  }
+
+  /// The scriptlets changed: the engine in use takes them, in the rebuild
+  /// queue's turn so no build swaps it meanwhile.
+  @Held(#_rebuilds)
+  Future<void> _scriptletsChanged() async {
+    final engine = _rustEngine;
+    if (engine == null) return;
+    _giveScriptlets(engine);
+    _engineCosmeticCache.clear();
+    _notifyRulesChanged();
+  }
+
   /// The rules the engine is parsed from and the interceptor prefilter, from
   /// the enabled lists' text. Empty rules when no list has any.
-  Future<({String rulesText, AbpNetworkPrefilter prefilter, int listCount})>
-      _rulesFromLists(_EngineInputs inputs) async {
+  ///
+  /// [rulesText] is every list's rules, as Android's interceptor and the
+  /// WebKit rule lists take them; the engine reads them as [untrusted] and
+  /// [trusted], the lists whose scriptlet rules may call the scriptlets uBO
+  /// marks trusted (CB-025).
+  Future<
+      ({
+        String rulesText,
+        String untrusted,
+        String trusted,
+        AbpNetworkPrefilter prefilter,
+        int listCount,
+      })> _rulesFromLists(_EngineInputs inputs) async {
     final buf = StringBuffer();
+    final untrusted = StringBuffer();
+    final trusted = StringBuffer();
     var listCount = 0;
     for (final list in inputs.lists) {
       String? cached = list.rules;
@@ -1084,9 +1176,11 @@ class ContentBlockerService {
       if (cached != null) {
         // Sites that switched this list off get it scoped away here, so
         // the engine carries the mask instead of every decision site.
-        buf.writeln(scopeRulesAwayFromHosts(
+        final scoped = scopeRulesAwayFromHosts(
             pruneFilterList(cached, env: _preparserEnv),
-            hosts: inputs.masks[list.id] ?? const <String>{}));
+            hosts: inputs.masks[list.id] ?? const <String>{});
+        buf.writeln(scoped);
+        (list.trusted ? trusted : untrusted).writeln(scoped);
         listCount++;
       }
     }
@@ -1100,10 +1194,13 @@ class ContentBlockerService {
     // so adblock-rust's parser stores them as domain-scoped (it would
     // otherwise drop them at parse time — see
     // procedural_action_backfill.dart).
+    String rewritten(StringBuffer text) => text.isEmpty
+        ? ''
+        : rewriteGenericProceduralsForBackfill(text.toString());
     return (
-      rulesText: concatenated.isEmpty
-          ? ''
-          : rewriteGenericProceduralsForBackfill(concatenated),
+      rulesText: rewritten(buf),
+      untrusted: rewritten(untrusted),
+      trusted: rewritten(trusted),
       prefilter: prefilter,
       listCount: listCount,
     );
@@ -1176,7 +1273,8 @@ class ContentBlockerService {
       listCount++;
       final masked = (inputs.masks[list.id] ?? const <String>{}).toList()
         ..sort();
-      parts.add('${list.id}|$content|${masked.join(',')}');
+      parts.add('${list.id}|$content|${masked.join(',')}'
+          '${list.trusted ? '|trusted' : ''}');
     }
     if (listCount == 0) return null;
     return sha256.convert(utf8.encode(parts.join('\n'))).toString();
@@ -1415,6 +1513,8 @@ class ContentBlockerService {
     _hasUntokenizableNetworkRules = false;
     _genericTokenBloom = null;
     AppPref.useUboResources.debugValue = AppPref.useUboResources.fallback;
+    ScriptletBundleService.instance.debugReset(store: MemoryFileStore());
+    _scriptletsInUse = null;
   }
 
   /// Exposed for testing: install an engine directly without going
@@ -1437,11 +1537,16 @@ class _EngineCosmeticCache {
   final Set<String> exceptions;
   final bool genericHide;
   final List<String> proceduralActions;
+
+  /// The scriptlets the page's `+js(...)` rules call, assembled by the
+  /// engine; empty for none.
+  final String injectedScript;
   _EngineCosmeticCache({
     required this.hides,
     required this.exceptions,
     required this.genericHide,
     required this.proceduralActions,
+    required this.injectedScript,
   });
 }
 

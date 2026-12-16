@@ -1532,8 +1532,10 @@ class WebViewFactory {
         // window against Chromium's frame teardown.
         final earlyScripts = <String>[];
         if (config.posture.blocking.contentBlock && url != null) {
-          final cssScript =
-              ContentBlockerService.instance.getEarlyCssScript(url.toString());
+          final blocker = ContentBlockerService.instance;
+          final scriptlets = blocker.scriptletScriptFor(url.toString());
+          if (scriptlets != null) earlyScripts.add(scriptlets);
+          final cssScript = blocker.getEarlyCssScript(url.toString());
           if (cssScript != null) earlyScripts.add(cssScript);
         }
         if (config.posture.blocking.clearUrls) {

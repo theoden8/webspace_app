@@ -43,6 +43,10 @@ enum ShimGroup {
   notificationPolyfill('notification_polyfill', frames: ShimFrames.all),
   mediaSession('media_session_shim', frames: ShimFrames.all),
   locationSpoof('location_spoof', frames: ShimFrames.all),
+  /// Before the page's own scripts, which a scriptlet must be ahead of; in
+  /// every frame, which runs the code only on the host it was built for.
+  contentBlockerScriptlets('content_blocker_scriptlets',
+      frames: ShimFrames.all),
   contentBlockerEarlyCss('content_blocker_early_css', frames: ShimFrames.top),
   contentBlockerCsp('content_blocker_csp', frames: ShimFrames.top),
   genericCosmetic('generic_cosmetic',

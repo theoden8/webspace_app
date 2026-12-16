@@ -1064,6 +1064,7 @@ String _prefTitle(AppPref pref, {required AppLocalizations loc}) =>
         loc.linkHandlingClaimDomainsToggleTitle,
       AppPref.webSearchDefaultSite => loc.webSearchDefaultTitle,
       AppPref.useUboResources => loc.appSettingsUboRedirectStubs,
+      AppPref.uboScriptletsAutoUpdate => loc.backupPrefUboScriptletsAutoUpdate,
       AppPref.appLocaleOverride => loc.appSettingsLanguageTitle,
       AppPref.firefoxUaAutoRefresh => loc.appSettingsFirefoxAutoUpdate,
       AppPref.backForwardCacheEnabled => loc.backupPrefBackForwardCache,

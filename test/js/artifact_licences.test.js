@@ -109,6 +109,8 @@ const LISTS = {
   "tor's GeoIP table": Array.from({ length: 100 }, (_, i) => `${16777216 + i * 256},${16777471 + i * 256},AU`).join('\n'),
   'the time zone boundaries': JSON.stringify({ type: 'FeatureCollection', features: Array.from({ length: 20 },
     (_, i) => ({ type: 'Feature', properties: { tzid: `Zone/City${i}` }, geometry: null })) }),
+  "uBlock Origin's scriptlets": JSON.stringify(Array.from({ length: 20 }, (_, i) => ({
+    name: `s${i}.js`, aliases: [], source: `function s${i}() {}`, dependencies: [], trusted: false }))),
 };
 
 test('LICENSE-002 a copy of a list the app downloads is refused, as a file, in a binary or base64-encoded', (t) => {

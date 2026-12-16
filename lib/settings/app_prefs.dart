@@ -130,6 +130,10 @@ enum AppPref<T extends Object> {
   // transparent image, a stand-in for an analytics or ad library's API). Off
   // makes $redirect= drop the request instead.
   useUboResources('useUboResources', section: PrefSection.privacy, fallback: true),
+  // CB-027: a daily check of uBO's latest release for the scriptlets the user
+  // downloaded. Off: no request the user did not ask for. An App Store build
+  // offers what it finds and installs it on a tap.
+  uboScriptletsAutoUpdate('uboScriptletsAutoUpdate', section: PrefSection.privacy, fallback: false),
   // UI language as a locale tag ('de', 'pt_BR', 'zh_Hant'); empty follows
   // the system locale.
   appLocaleOverride('appLocaleOverride', section: PrefSection.appearance, fallback: ''),

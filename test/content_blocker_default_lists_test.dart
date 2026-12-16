@@ -16,6 +16,8 @@ const _all = [
   'fanboy-annoyance',
   'fanboy-cookiemonster',
   'adguard-annoyances',
+  'ubo-filters',
+  'ubo-quick-fixes',
 ];
 
 void main() {
@@ -87,6 +89,8 @@ void main() {
       'easylist',
       'fanboy-social',
       'adguard-annoyances',
+      'ubo-filters',
+      'ubo-quick-fixes',
     ]);
   });
 }
