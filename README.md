@@ -34,6 +34,30 @@ WebSpace is a mobile and desktop app that brings all your favorite websites and 
 - 🛡️ Fewer ads, and trackers can't follow you from site to site
 - 📲 Your setup moves to a new device in one go
 
+## Installation
+
+### macOS (Homebrew)
+
+```bash
+brew install --cask webspace
+```
+
+The cask installs the notarized `.dmg` from the [latest release](https://github.com/theoden8/webspace_app/releases/latest). The Mac App Store build is linked above.
+
+### Linux (Snap)
+
+```bash
+sudo snap install webspace-app
+```
+
+[![Get it from the Snap Store](https://snapcraft.io/static/images/badges/en/snap-store-black.svg)](https://snapcraft.io/webspace-app)
+
+Without a Secret portal on the desktop, connect the keyring plug once so saved secrets persist:
+
+```bash
+sudo snap connect webspace-app:password-manager-service
+```
+
 ## Development
 
 ### Prerequisites
