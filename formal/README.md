@@ -481,14 +481,26 @@ written as code over the methods). Nothing generated is committed; it is written
 - **Z3's options.** Z3 4.8 leaves a ground goal over maps, options and bit-vectors
   unsolved once any quantified axiom sits beside it, and closes it with relevancy off.
   The check writes that Z3 as a Why3 prover alternative of its own (`why3.conf` under
-  `build/formal/why3/`), keeping the driver `why3 config detect` chose.
+  `build/formal/why3/`), keeping the driver `why3 config detect` chose. Relevancy off also
+  lets a goal that needs a quantifier's witness exhaust memory, so a goal it leaves open is
+  given to Z3 as configured, and either proving it proves it.
+- **Objects.** A class of the app the engine reads but does not translate (`SiteTab`) is an
+  abstract type: a member the code only reads is a function of the object, and a field the
+  library assigns is a map from objects held in a global (`st_parentId[t]`), so a contract
+  says which objects a method writes and that the rest keep their values. A constructor of
+  one makes a fresh object (`alloc_siteTab`), its contract from the spec's `new` section.
+- **Iterations.** A walk over the tabs (`by_id`, `chain`) is an abstract function with a
+  first value and a step axiom triggered on the next value: a recursive definition lets Z3
+  unfold it without end. Inductions that make new terms are ghost functions the proofs call,
+  not lemmas Z3 would match.
 - **What it covers.** `SurfaceRepaintEngine` (43 goals, 7 mistakes), the DNS level mask
   builder and `dnsLevelBit`/`dnsLevelNeedsDownload` (32 goals, 8 mistakes), and
-  `TabLifecycleEngine.backAtHistoryStart` and `movedHosts` (12 goals, 6 mistakes). Dart's
+  `TabLifecycleEngine`'s back at history start, moved hosts, owner run and its move, and
+  home URL checks (109 goals, 15 mistakes). Dart's
   `int` is a 64-bit vector, so overflow wraps as on the VM; maps, sets, lists (as
   sequences), nullable types (as `option`) and loops (with invariants from the spec) are
   taken. The check prints how many methods of the pure engines' classes the translator
-  takes (74 of 741 across 54 engines), and leaves `coverage.txt` naming what blocks the
+  takes (113 of 751 across 55 engines), and leaves `coverage.txt` naming what blocks the
   rest, by count.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
   where their tool is missing outside CI, and a floor would then fail every such run. The
