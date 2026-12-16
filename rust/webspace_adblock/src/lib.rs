@@ -5,11 +5,12 @@
 // The Dart side (`lib/services/adblock_engine.dart`) calls these
 // functions through `dart:ffi`. Surface is deliberately small:
 //
-//   * `ws_engine_new` — parse a filter list into an engine instance.
+//   * `ws_engine_new` — parse filter lists, trusted and not, into an engine.
+//   * `ws_engine_use_scriptlets` — the scriptlets `+js(...)` rules call.
 //   * `ws_engine_free` — drop the engine.
 //   * `ws_engine_check_url` — block/allow decision for one request.
 //   * `ws_engine_cosmetic_resources_json` — per-URL hide selectors,
-//     style rules, exceptions, and (currently ignored) scriptlets,
+//     style rules, exceptions, and the scriptlets the page's rules call,
 //     marshalled as a JSON string the Dart side parses.
 //   * `ws_string_free` — release a string allocated by this library.
 //
@@ -36,6 +37,8 @@ use adblock::filters::network::{NetworkFilter, NetworkFilterMask};
 use adblock::Engine as AdblockEngine;
 use adblock::lists::{FilterSet, ParseOptions, RuleTypes};
 use adblock::request::Request;
+use adblock::resources::{MimeType, PermissionMask, Resource, ResourceType};
+use base64::Engine as _;
 
 /// JSON list of transitive Rust dependencies + SPDX licenses, produced
 /// by build.rs via `cargo metadata`. Surfaced through
@@ -60,24 +63,25 @@ pub struct Engine {
     inner: AdblockEngine,
 }
 
-/// Parse [rules_text] (a UTF-8 filter list, lines separated by `\n`)
-/// into a new engine. Returns null on UTF-8 error or panic.
+/// Parse [rules_text] (a UTF-8 filter list, lines separated by `\n`) and
+/// [trusted_text], the lists whose rules may call a scriptlet that needs
+/// trust ([TRUSTED]), into a new engine. Returns null on a UTF-8 error.
 ///
-/// `rules_text` must point to `len` bytes. Caller retains ownership;
-/// we copy into the engine.
+/// Both texts must point to their byte counts, and either may be null with a
+/// count of zero. Caller retains ownership; we copy into the engine.
 #[no_mangle]
 pub extern "C" fn ws_engine_new(
     rules_text: *const c_char,
     len: usize,
+    trusted_text: *const c_char,
+    trusted_len: usize,
     enable_ubo_resources: bool,
 ) -> *mut Engine {
-    if rules_text.is_null() {
+    let (Some(text), Some(trusted)) = (
+        read_utf8(rules_text, len),
+        read_utf8(trusted_text, trusted_len),
+    ) else {
         return std::ptr::null_mut();
-    }
-    let bytes = unsafe { slice::from_raw_parts(rules_text as *const u8, len) };
-    let text = match std::str::from_utf8(bytes) {
-        Ok(s) => s,
-        Err(_) => return std::ptr::null_mut(),
     };
 
     // No catch_unwind: release builds set `panic = "abort"`, so a
@@ -86,6 +90,10 @@ pub extern "C" fn ws_engine_new(
     // we want.
     let mut filter_set = FilterSet::new(false);
     filter_set.add_filter_list(text.to_string(), ParseOptions::default());
+    filter_set.add_filter_list(
+        trusted.to_string(),
+        ParseOptions { permissions: TRUSTED, ..ParseOptions::default() },
+    );
     let mut engine = AdblockEngine::new_with_filter_set(filter_set);
     // `enable_ubo_resources` gates the redirect stubs (redirect_resources.rs).
     // When off, $redirect= rules become drop-the-request (engine.redirect_for
@@ -94,6 +102,93 @@ pub extern "C" fn ws_engine_new(
         engine.use_resources(redirect_resources::all());
     }
     Box::into_raw(Box::new(Engine { inner: engine }))
+}
+
+/// What a scriptlet asks of the list that calls it: uBlock Origin's
+/// `requiresTrust`, granted only to the lists passed as trusted to
+/// [`ws_engine_new`]. A list's rules keep the grant in the serialized engine.
+const TRUSTED: PermissionMask = PermissionMask::from_bits(0b1);
+
+/// Replaces the engine's resources with the redirect stubs (when
+/// `enable_ubo_resources`) and the scriptlets in [scriptlets_json], so a
+/// `+js(...)` rule has a body to run. The JSON is an array of
+/// `{name, aliases, source, dependencies, trusted}`: `source` is the
+/// function's text, a name ending in `.fn` marks a function other scriptlets
+/// depend on, and `trusted` one only a trusted list may call.
+///
+/// Call it before the engine is shared: it takes the engine mutably. Returns
+/// 1 when every scriptlet was taken, 0 when the JSON is not that array or a
+/// name is taken twice, leaving the engine's resources as they were.
+#[no_mangle]
+pub extern "C" fn ws_engine_use_scriptlets(
+    engine: *mut Engine,
+    scriptlets_json: *const c_char,
+    len: usize,
+    enable_ubo_resources: bool,
+) -> i32 {
+    if engine.is_null() {
+        return 0;
+    }
+    let Some(scriptlets) = read_utf8(scriptlets_json, len).and_then(scriptlet_resources) else {
+        return 0;
+    };
+    let mut resources = if enable_ubo_resources {
+        redirect_resources::all()
+    } else {
+        Vec::new()
+    };
+    let stubs: std::collections::HashSet<String> =
+        resources.iter().map(|r| r.name.clone()).collect();
+    // A stub and a scriptlet may share a name (`noeval.js`): the stub stays,
+    // since only it can answer a redirect.
+    resources.extend(scriptlets.into_iter().filter(|r| !stubs.contains(&r.name)));
+    let engine_ref = unsafe { &mut (*engine).inner };
+    engine_ref.use_resources(resources);
+    1
+}
+
+/// The scriptlets of [json] as the engine's resources, or None when [json]
+/// is not an array of well-formed entries with distinct names.
+fn scriptlet_resources(json: &str) -> Option<Vec<Resource>> {
+    let entries: Vec<serde_json::Value> = serde_json::from_str(json).ok()?;
+    let mut names = std::collections::HashSet::new();
+    let strings = |v: Option<&serde_json::Value>| -> Option<Vec<String>> {
+        match v {
+            None => Some(Vec::new()),
+            Some(v) => v
+                .as_array()?
+                .iter()
+                .map(|s| s.as_str().map(str::to_owned))
+                .collect(),
+        }
+    };
+    entries
+        .iter()
+        .map(|entry| {
+            let name = entry.get("name")?.as_str()?.to_owned();
+            let source = entry.get("source")?.as_str()?;
+            let trusted = match entry.get("trusted") {
+                None => false,
+                Some(v) => v.as_bool()?,
+            };
+            if !names.insert(name.clone()) {
+                return None;
+            }
+            let mime = if name.ends_with(".fn") {
+                MimeType::FnJavascript
+            } else {
+                MimeType::ApplicationJavascript
+            };
+            Some(Resource {
+                aliases: strings(entry.get("aliases"))?,
+                kind: ResourceType::Mime(mime),
+                content: base64::engine::general_purpose::STANDARD.encode(source),
+                dependencies: strings(entry.get("dependencies"))?,
+                permission: if trusted { TRUSTED } else { PermissionMask::default() },
+                name,
+            })
+        })
+        .collect()
 }
 
 /// Build an engine from the binary blob produced by [`ws_engine_serialize`].
@@ -644,7 +739,13 @@ mod tests {
     }
 
     fn rules_to_engine_with_resources(text: &str, enable_ubo_resources: bool) -> *mut Engine {
-        ws_engine_new(text.as_ptr() as *const c_char, text.len(), enable_ubo_resources)
+        ws_engine_new(
+            text.as_ptr() as *const c_char,
+            text.len(),
+            std::ptr::null(),
+            0,
+            enable_ubo_resources,
+        )
     }
 
     fn check(engine: *mut Engine, url: &str, source: &str) -> i32 {
@@ -908,5 +1009,113 @@ mod tests {
         ws_string_free(ptr);
         assert!(v.ends_with(&format!("adblock/{}", env!("WS_ADBLOCK_VERSION"))), "{v}");
         assert!(!env!("WS_ADBLOCK_VERSION").is_empty());
+    }
+
+    const SCRIPTLETS: &str = r#"[
+        {"name": "log-self.fn", "source": "function logSelf() { return 'self'; }"},
+        {"name": "mark.js", "aliases": ["mk.js"], "dependencies": ["log-self.fn"],
+         "source": "function mark(a = '') { document.title = logSelf() + a; }"},
+        {"name": "trusted-mark.js", "trusted": true,
+         "source": "function trustedMark(a = '') { document.title = a; }"}
+    ]"#;
+
+    fn engine_with(untrusted: &str, trusted: &str) -> *mut Engine {
+        let engine = ws_engine_new(
+            untrusted.as_ptr() as *const c_char,
+            untrusted.len(),
+            trusted.as_ptr() as *const c_char,
+            trusted.len(),
+            true,
+        );
+        assert!(!engine.is_null());
+        engine
+    }
+
+    fn use_scriptlets(engine: *mut Engine, json: &str) -> i32 {
+        ws_engine_use_scriptlets(engine, json.as_ptr() as *const c_char, json.len(), true)
+    }
+
+    fn injected(engine: *mut Engine, url: &str) -> String {
+        let ptr = ws_engine_cosmetic_resources_json(engine, url.as_ptr() as *const c_char, url.len());
+        let json = unsafe { CStr::from_ptr(ptr) }.to_str().unwrap().to_owned();
+        ws_string_free(ptr);
+        let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+        value["injected_script"].as_str().unwrap().to_owned()
+    }
+
+    #[test]
+    fn a_scriptlet_runs_with_its_dependencies_and_arguments() {
+        let engine = engine_with("example.com##+js(mk, hi)\n", "");
+        assert_eq!(use_scriptlets(engine, SCRIPTLETS), 1);
+        let script = injected(engine, "https://example.com/");
+        assert!(script.contains("function logSelf()"), "{script}");
+        assert!(script.contains("function mark("), "{script}");
+        assert!(script.contains("mark(\"hi\")"), "{script}");
+        assert!(injected(engine, "https://other.example/").is_empty());
+        ws_engine_free(engine);
+    }
+
+    #[test]
+    fn a_trusted_scriptlet_runs_only_from_a_trusted_list() {
+        let rule = "example.com##+js(trusted-mark, hi)\n";
+        let untrusted = engine_with(rule, "");
+        let trusted = engine_with("", rule);
+        for engine in [untrusted, trusted] {
+            assert_eq!(use_scriptlets(engine, SCRIPTLETS), 1);
+        }
+        assert!(injected(untrusted, "https://example.com/").is_empty());
+        assert!(injected(trusted, "https://example.com/").contains("trustedMark(\"hi\")"));
+        ws_engine_free(untrusted);
+        ws_engine_free(trusted);
+    }
+
+    #[test]
+    fn a_cached_engine_keeps_its_lists_trust() {
+        let engine = engine_with("", "example.com##+js(trusted-mark, hi)\n");
+        let blob = serialized(engine);
+        ws_engine_free(engine);
+        let loaded = ws_engine_new_from_serialized(blob.as_ptr(), blob.len(), true);
+        assert!(!loaded.is_null());
+        assert_eq!(use_scriptlets(loaded, SCRIPTLETS), 1);
+        assert!(injected(loaded, "https://example.com/").contains("trustedMark(\"hi\")"));
+        ws_engine_free(loaded);
+    }
+
+    #[test]
+    fn malformed_scriptlets_change_nothing() {
+        let engine = engine_with("example.com##+js(mk, hi)\n", "");
+        assert_eq!(use_scriptlets(engine, SCRIPTLETS), 1);
+        for bad in [
+            "{}",
+            "[{\"name\": \"x.js\"}]",
+            "[{\"name\": \"x.js\", \"source\": \"function x() {}\", \"trusted\": \"yes\"}]",
+            "[{\"name\": \"x.js\", \"source\": \"function x() {}\"}, {\"name\": \"x.js\", \"source\": \"function y() {}\"}]",
+        ] {
+            assert_eq!(use_scriptlets(engine, bad), 0, "{bad}");
+        }
+        assert!(injected(engine, "https://example.com/").contains("mark(\"hi\")"));
+        ws_engine_free(engine);
+    }
+
+    #[test]
+    fn scriptlets_leave_the_redirect_stubs_in_place() {
+        let engine = engine_with("||ads.example.com^$script,redirect=noop.js\n", "");
+        assert_eq!(use_scriptlets(engine, "[{\"name\": \"noop.js\", \"source\": \"function noop() {}\"}]"), 1);
+        let url = "https://ads.example.com/a.js";
+        let source = "https://site.example/";
+        let ptr = ws_engine_redirect_for(
+            engine,
+            url.as_ptr() as *const c_char,
+            url.len(),
+            source.as_ptr() as *const c_char,
+            source.len(),
+            "script".as_ptr() as *const c_char,
+            6,
+        );
+        assert!(!ptr.is_null(), "the stub must still answer the redirect");
+        let data = unsafe { CStr::from_ptr(ptr) }.to_str().unwrap().to_owned();
+        ws_string_free(ptr);
+        assert!(data.starts_with("data:application/javascript"), "{data}");
+        ws_engine_free(engine);
     }
 }

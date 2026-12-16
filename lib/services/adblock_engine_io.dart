@@ -30,9 +30,14 @@ import 'package:ffi/ffi.dart';
 import 'package:webspace/services/adblock_engine.dart' show AdblockEngineApi;
 
 typedef _EngineNewC = ffi.Pointer<ffi.Void> Function(
-    ffi.Pointer<Utf8>, ffi.UintPtr, ffi.Bool);
+    ffi.Pointer<Utf8>, ffi.UintPtr, ffi.Pointer<Utf8>, ffi.UintPtr, ffi.Bool);
 typedef _EngineNewDart = ffi.Pointer<ffi.Void> Function(
-    ffi.Pointer<Utf8>, int, bool);
+    ffi.Pointer<Utf8>, int, ffi.Pointer<Utf8>, int, bool);
+
+typedef _EngineUseScriptletsC = ffi.Int32 Function(
+    ffi.Pointer<ffi.Void>, ffi.Pointer<Utf8>, ffi.UintPtr, ffi.Bool);
+typedef _EngineUseScriptletsDart = int Function(
+    ffi.Pointer<ffi.Void>, ffi.Pointer<Utf8>, int, bool);
 
 typedef _EngineFreeC = ffi.Void Function(ffi.Pointer<ffi.Void>);
 typedef _EngineFreeDart = void Function(ffi.Pointer<ffi.Void>);
@@ -168,6 +173,7 @@ typedef _DepLicensesDart = ffi.Pointer<Utf8> Function();
 /// so the symbol-lookup cost is paid once per process, not per call.
 class _Bindings {
   final _EngineNewDart engineNew;
+  final _EngineUseScriptletsDart engineUseScriptlets;
   final _EngineNewFromSerializedDart engineNewFromSerialized;
   final _EngineFreeDart engineFree;
   final _EngineCheckUrlDart engineCheckUrl;
@@ -185,6 +191,7 @@ class _Bindings {
 
   _Bindings._({
     required this.engineNew,
+    required this.engineUseScriptlets,
     required this.engineNewFromSerialized,
     required this.engineFree,
     required this.engineCheckUrl,
@@ -205,6 +212,8 @@ class _Bindings {
     return _Bindings._(
       engineNew: lib
           .lookupFunction<_EngineNewC, _EngineNewDart>('ws_engine_new'),
+      engineUseScriptlets: lib.lookupFunction<_EngineUseScriptletsC,
+          _EngineUseScriptletsDart>('ws_engine_use_scriptlets'),
       engineNewFromSerialized: lib.lookupFunction<_EngineNewFromSerializedC,
               _EngineNewFromSerializedDart>(
           'ws_engine_new_from_serialized'),
@@ -258,23 +267,30 @@ class AdblockEngine implements AdblockEngineApi {
   /// for logging null-return diagnostics — this layer is intentionally
   /// dependency-free and doesn't pull in the app logger.
   static AdblockEngine? load(String rulesText,
-      {bool enableUboResources = true}) {
+      {String trustedText = '', bool enableUboResources = true}) {
     final lib = _tryOpenLibrary();
     if (lib == null) return null;
     final bindings = _tryBindings(lib);
     if (bindings == null) return null;
-    final bytes = utf8.encode(rulesText);
-    final ptr = malloc.allocate<ffi.Uint8>(bytes.length);
-    try {
-      ptr.asTypedList(bytes.length).setAll(0, bytes);
-      final handle = bindings.engineNew(
-          ptr.cast<Utf8>(), bytes.length, enableUboResources);
-      if (handle == ffi.nullptr) return null;
-      return AdblockEngine._(bindings, handle: handle);
-    } finally {
-      malloc.free(ptr);
-    }
+    return _withUtf8(rulesText, body: (rules) =>
+        _withUtf8(trustedText, body: (trusted) {
+          final handle = bindings.engineNew(rules.ptr, rules.len,
+              trusted.ptr, trusted.len, enableUboResources);
+          if (handle == ffi.nullptr) return null;
+          return AdblockEngine._(bindings, handle: handle);
+        }));
   }
+
+  /// Gives the engine [scriptletsJson], the scriptlets a `+js(...)` rule
+  /// runs (CB-024), beside the redirect stubs when [enableUboResources].
+  /// False, with the engine's resources as they were, when the JSON is not
+  /// what `ws_engine_use_scriptlets` reads. Call before the engine is shared.
+  @override
+  bool useScriptlets(String scriptletsJson,
+          {required bool enableUboResources}) =>
+      _withUtf8(scriptletsJson, body: (json) =>
+          _b.engineUseScriptlets(
+              _handle, json.ptr, json.len, enableUboResources) == 1);
 
   /// Build an engine from the binary blob produced by [serialize].
 /// Skips the multi-megabyte ABP rule parse — used to cache the
@@ -758,4 +774,17 @@ List<String> _testCandidatePaths() {
     '$cwd/rust/webspace_adblock/target/release/libwebspace_adblock.$ext',
     '$cwd/rust/webspace_adblock/target/debug/libwebspace_adblock.$ext',
   ];
+}
+
+/// Runs [body] with [text] as UTF-8 in native memory, freed after.
+T _withUtf8<T>(String text,
+    {required T Function(({ffi.Pointer<Utf8> ptr, int len}) utf8) body}) {
+  final bytes = utf8.encode(text);
+  final ptr = malloc.allocate<ffi.Uint8>(bytes.isEmpty ? 1 : bytes.length);
+  try {
+    ptr.asTypedList(bytes.length).setAll(0, bytes);
+    return body((ptr: ptr.cast<Utf8>(), len: bytes.length));
+  } finally {
+    malloc.free(ptr);
+  }
 }

@@ -17,7 +17,9 @@ import 'package:webspace/services/adblock_engine.dart' show AdblockEngineApi;
 class AdblockEngine implements AdblockEngineApi {
   AdblockEngine._();
 
-  static AdblockEngine? load(String rulesText, {bool enableUboResources = true}) => null;
+  static AdblockEngine? load(String rulesText,
+          {String trustedText = '', bool enableUboResources = true}) =>
+      null;
 
   static AdblockEngine? loadFromSerialized(Uint8List bytes,
           {bool enableUboResources = true}) =>
@@ -65,6 +67,11 @@ class AdblockEngine implements AdblockEngineApi {
 
   @override
   Map<String, dynamic>? cosmeticResources(String url) => _unavailable();
+
+  @override
+  bool useScriptlets(String scriptletsJson,
+          {required bool enableUboResources}) =>
+      _unavailable();
 
   @override
   void dispose() {}
