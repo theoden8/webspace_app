@@ -66,6 +66,27 @@ test('HSW-009: the extension is embedded and shares the App Group', () => {
   assert.ok(group('ios/Runner/Runner.entitlements').length > 0, 'the app has a group');
 });
 
+// The extension's Info.plist reads the app's version from FLUTTER_BUILD_NAME
+// and FLUTTER_BUILD_NUMBER, which only Generated.xcconfig defines: a
+// configuration without it builds an extension with no CFBundleVersion, which
+// a device refuses to install ("Invalid placeholder attributes"). Rung 5: the
+// build succeeds and nothing before an install says so.
+test('HSW-009: every configuration of the extension takes the app\'s version', () => {
+  const pbx = read(PBX);
+  const list = pbx.match(/Build configuration list for PBXNativeTarget "HomeWidgets" \*\/ = \{[^}]*?buildConfigurations = \(([^)]*)\)/);
+  assert.ok(list, 'the extension has a configuration list');
+  const ids = [...list[1].matchAll(/(\w{24}) \/\*/g)].map((m) => m[1]);
+  assert.equal(ids.length, 6, 'Debug, Release, Profile and their -direct twins');
+  for (const id of ids) {
+    const config = pbx.match(new RegExp(`\\t${id} /\\* ([\\w-]+) \\*/ = \\{\\n\\t+isa = XCBuildConfiguration;\\n\\t+baseConfigurationReference = (\\w{24})`));
+    assert.ok(config, `${id} has a base configuration`);
+    assert.match(pbx, new RegExp(`${config[2]} /\\* Generated\\.xcconfig \\*/ = \\{isa = PBXFileReference`),
+      `${config[1]} is based on Generated.xcconfig`);
+  }
+  const plist = read('ios/HomeWidgets/Info.plist');
+  assert.match(plist, /<key>CFBundleVersion<\/key>\s*<string>\$\(FLUTTER_BUILD_NUMBER\)<\/string>/);
+});
+
 // HSW-008: the Kotlin reader's test runs in CI, beside the Dart and Swift
 // readers', or the shared fixture holds only two of the three.
 test('HSW-008: CI runs the Android JVM tests that read the shared fixture', () => {

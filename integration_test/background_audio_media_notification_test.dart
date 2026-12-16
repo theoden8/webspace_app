@@ -39,6 +39,7 @@ import 'package:webspace/webspace_model.dart';
 
 import 'fixtures/background_audio_fixture.dart';
 import 'fixture_server.dart';
+import 'helpers/lifecycle.dart';
 
 class _Beacon {
   _Beacon(this.at, {required this.ticks, required this.playState, required this.currentTime, required this.paused});
@@ -197,7 +198,7 @@ void main() {
     // The notification exists to survive backgrounding — assert it does, and
     // that the page kept feeding it (BGAUDIO-002's exemption still applies).
     final beforeBackground = beacons.length;
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    moveLifecycle(AppLifecycleState.paused);
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(seconds: 3)));
     expect(beacons.length, greaterThan(beforeBackground),
@@ -206,7 +207,7 @@ void main() {
         reason: 'the media notification must survive app-background — that is '
             'the whole point of the foreground service');
 
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    moveLifecycle(AppLifecycleState.resumed);
     await tester.pump();
 
     // Teardown: `BackgroundSitesController.updateAudioSession` calls

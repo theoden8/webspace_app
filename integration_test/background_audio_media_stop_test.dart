@@ -37,6 +37,7 @@ import 'package:webspace/webspace_model.dart';
 
 import 'fixtures/background_audio_fixture.dart';
 import 'fixture_server.dart';
+import 'helpers/lifecycle.dart';
 
 class _Beacon {
   _Beacon(this.ticks, {required this.playState, required this.currentTime, required this.paused});
@@ -172,7 +173,7 @@ void main() {
     const backgroundHold = Duration(seconds: 3);
     final leftForeground = DateTime.now();
     beacons.clear();
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    moveLifecycle(AppLifecycleState.paused);
     await tester.runAsync(() => Future<void>.delayed(backgroundHold));
 
     // BGAUDIO-002's negative control already owns "the JS froze"; what matters
@@ -187,7 +188,7 @@ void main() {
       reason: 'a site without the toggle takes the ordinary background path',
     );
 
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    moveLifecycle(AppLifecycleState.resumed);
     await tester.pump();
     beacons.clear();
 

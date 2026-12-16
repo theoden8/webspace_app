@@ -31,6 +31,7 @@ import 'package:webspace/webspace_model.dart';
 
 import 'fixtures/background_audio_fixture.dart';
 import 'fixture_server.dart';
+import 'helpers/lifecycle.dart';
 
 class _Beacon {
   _Beacon(this.at, {required this.ticks});
@@ -121,7 +122,7 @@ void main() {
     // Background the app. No pump() while paused (the framework stops
     // scheduling frames); the decision logs synchronously and beacons arrive
     // on native networking.
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    moveLifecycle(AppLifecycleState.paused);
 
     List<String> decisionLines() => LogService.instance.allEntriesMerged
         .where((e) => e.message.startsWith('App background: '))
@@ -159,7 +160,7 @@ void main() {
     }
 
     // Resume and confirm the timers thaw (beacons flow again) everywhere.
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    moveLifecycle(AppLifecycleState.resumed);
     await tester.pump();
     final resumedAt = DateTime.now();
     await pumpUntil(

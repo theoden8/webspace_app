@@ -251,11 +251,11 @@ String _region(String path, {required String from, required String to}) {
 
 /// A key read out of a JSON map, in any of the spellings the parsers use.
 const _readPattern =
-    r"(?:\b(?:json|e|values|raw|entry)\[\s*'(\w+)'\s*\]|\b(?:field<[\w<>, ?]*>|finite|text|requiredMaps)\(\s*'(\w+)')";
+    r"(?:\b(?:json|e|values|raw|entry)\[\s*'(\w+)'\s*\]|\b(?:field<[\w<>, ?]*>|finite|text|requiredMaps)\(\s*'(\w+)'|'(\w+)'\s*:\s*final\b)";
 
 Set<String> _readKeys(String text) => {
       for (final m in RegExp(_readPattern).allMatches(text))
-        (m.group(1) ?? m.group(2))!,
+        (m.group(1) ?? m.group(2) ?? m.group(3))!,
     };
 
 /// The keys [CaptureGrants.fromJson] reads, which come from [CaptureKind]

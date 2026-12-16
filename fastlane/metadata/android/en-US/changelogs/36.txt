@@ -1,0 +1,12 @@
+✨ New Features:
+• Home screen widgets
+• uBO scriptlets
+
+🔧 Improvements:
+• Move a tab to another site
+• Sidebar navigation
+• Inline site add
+
+🐛 Bug Fixes:
+• Find in page on Apple and Linux
+• Declined popups no longer load
