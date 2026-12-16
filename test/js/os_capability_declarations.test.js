@@ -25,9 +25,16 @@ const { read } = require('./helpers/source');
 const uniqueSorted = (xs) => [...new Set(xs)].sort();
 
 test('Android declares exactly the permissions it needs', () => {
+  const manifest = read('android/app/src/main/AndroidManifest.xml');
   const declared = uniqueSorted(
-    read('android/app/src/main/AndroidManifest.xml')
-      .match(/android\.permission\.[A-Z_]+/g) ?? []);
+    [...manifest.matchAll(/<uses-permission[^>]*android:name="(android\.permission\.[A-Z_]+)"/g)]
+      .map((m) => m[1]));
+  // A component's android:permission guards it from callers; the app holds
+  // nothing by it. Only the system binds the home widgets' list service
+  // (HSW-001).
+  assert.deepEqual(uniqueSorted(
+    [...manifest.matchAll(/android:permission="(android\.permission\.[A-Z_]+)"/g)]
+      .map((m) => m[1])), ['android.permission.BIND_REMOTEVIEWS']);
   assert.deepEqual(declared, [
     'android.permission.ACCESS_COARSE_LOCATION',
     'android.permission.ACCESS_FINE_LOCATION',

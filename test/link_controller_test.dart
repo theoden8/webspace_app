@@ -5,10 +5,13 @@ import 'package:webspace/controllers/site_set_change.dart';
 import 'package:webspace/controllers/tabs_controller.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/services/archive.dart';
+import 'package:webspace/services/home_widget_engine.dart';
+import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/services/link_intent_dispatch_engine.dart';
 import 'package:webspace/services/site_unload_engine.dart';
 import 'package:webspace/services/webview_state_storage.dart';
 import 'package:webspace/web_view_model.dart';
+import 'package:webspace/webspace_model.dart' show WebspaceId;
 import 'package:webspace/widgets/dispatch_picker_sheet.dart';
 import 'package:webspace/widgets/web_search_sheet.dart';
 
@@ -46,6 +49,13 @@ class _Page implements LinkHost {
     calls.add('commit ${change.runtimeType}');
     sites.applied(change);
   }
+
+  @override
+  Future<void> openFromWidget(SiteId site) async => calls.add('widget site $site');
+
+  @override
+  Future<void> selectWebspaceFromWidget(WebspaceId webspace) async =>
+      calls.add('widget webspace $webspace');
 
   @override
   Future<void> activate(WebViewModel site) async {
@@ -101,6 +111,16 @@ class _Prompts implements LinkPrompts {
   Future<WebSearchRequest?> webSearch(WebSearchAsk ask) async {
     asked.add('webSearch');
     return null;
+  }
+
+  FindAsk? lastFind;
+  FindRow? Function(FindAsk ask) found = (_) => null;
+
+  @override
+  Future<FindRow?> find(FindAsk ask) async {
+    asked.add('find');
+    lastFind = ask;
+    return found(ask);
   }
 
   @override
@@ -173,6 +193,46 @@ void main() {
         ['loadUrl https://github.com/theoden8/webspace_app']);
     expect(github.currentUrl, 'https://github.com/theoden8/webspace_app');
     expect(prompts.asked, isEmpty);
+  });
+
+  test('a widget link opens its site or webspace, and nothing in a kiosk lock '
+      '(HSW-007)', () async {
+    final github = WebViewModel(initUrl: 'https://github.com/');
+    setUpSites([github]);
+
+    await links.openWidgetLink(parseWidgetLink(siteLink(github.siteId))!);
+    await links.openWidgetLink(
+        parseWidgetLink(webspaceLink(WebspaceId('w-1')))!);
+    expect(page.calls,
+        ['widget site ${github.siteId}', 'widget webspace w-1']);
+
+    page.calls.clear();
+    page.kioskLocked = true;
+    await links.openWidgetLink(parseWidgetLink(siteLink(github.siteId))!);
+    expect(page.calls, isEmpty);
+  });
+
+  test('an iOS widget\'s search, typing nothing, opens the app\'s own '
+      'search over the sites, and the row picked (HSW-003)', () async {
+    final github = WebViewModel(initUrl: 'https://github.com/');
+    final private = WebViewModel(initUrl: 'https://mail.example/')..incognito = true;
+    setUpSites([github, private]);
+    prompts.found = (ask) => findRows('', sites: ask.sites, search: ask.search).first;
+
+    await links.openWidgetLink(parseWidgetLink(searchLink(query: '', site: null))!);
+
+    expect(prompts.asked, ['find']);
+    expect([for (final s in prompts.lastFind!.sites) s.id], [github.siteId, private.siteId]);
+    expect(findRows('', sites: prompts.lastFind!.sites, search: null).length, 2,
+        reason: 'an incognito site is offered as any other');
+    expect(page.calls, ['widget site ${github.siteId}']);
+
+    page.calls.clear();
+    prompts.asked.clear();
+    prompts.found = (_) => null;
+    await links.openWidgetLink(parseWidgetLink(searchLink(query: '', site: null))!);
+    expect(prompts.asked, ['find']);
+    expect(page.calls, isEmpty, reason: 'a dismissed search opens nothing');
   });
 
   test('a link no site claims asks which site, and opens the pick (LIR-010)',

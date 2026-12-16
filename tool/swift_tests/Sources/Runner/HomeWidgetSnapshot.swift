@@ -1,0 +1,1 @@
+../../../../ios/HomeWidgets/HomeWidgetSnapshot.swift

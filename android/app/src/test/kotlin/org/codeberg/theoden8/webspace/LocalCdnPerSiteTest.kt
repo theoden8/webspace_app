@@ -101,7 +101,21 @@ class LocalCdnPerSiteTest {
         assertNotNull(response)
         assertEquals(listOf("vue/3.4.0/dist/vue.js"), asked)
         assertEquals(listOf("vue/3.4.0/dist/vue.js"), replaced)
-        assertEquals(mapOf("Access-Control-Allow-Origin" to "*"), response!!.responseHeaders)
+    }
+
+    // The fetched copy answers cross-origin reads as a cached one does
+    // (LCDN-013). Read off the hit: on the JVM WebResourceResponse is the
+    // android.jar stub, whose getters return null.
+    @Test
+    fun aFetchedCopy_answersCrossOriginReads() {
+        val fetched = File.createTempFile("vue", ".js").apply {
+            writeText("/* from cdnjs */")
+            deleteOnExit()
+        }
+        val hit = interceptor(localCdnEnabled = true, fetched = { fetched }).localCdnHit(vue)
+        assertNotNull(hit)
+        assertEquals(mapOf("Access-Control-Allow-Origin" to "*"), hit!!.headers)
+        assertEquals("vue/3.4.0/dist/vue.js", hit.cacheKey)
     }
 
     // One Dart did not fetch reaches the CDN the page named (LCDN-003).

@@ -16,7 +16,7 @@ void main() {
 
   setUpAll(() {
     main = [
-      for (final f in ['webspace_page', 'webspace_page_links'])
+      for (final f in ['webspace_page', 'webspace_page_links', 'webspace_page_site_settings'])
         File('lib/screens/$f.dart').readAsStringSync(),
     ].join('\n');
     tabs = [

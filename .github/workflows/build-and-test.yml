@@ -404,6 +404,22 @@ jobs:
           path: build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
 
+      # The JVM tests under android/app/src/test, on the variant the build
+      # above compiled, so Gradle reuses its Kotlin. The home widgets' snapshot
+      # reader among them reads the fixture the Dart test writes (HSW-008).
+      - name: Android JVM tests
+        timeout-minutes: 20
+        working-directory: android
+        run: ./gradlew :app:testFdroidReleaseUnitTest --console=plain
+
+      - name: Upload JVM test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-jvm-test-reports
+          path: build/app/reports/tests/
+          if-no-files-found: ignore
+
       # The emulator refuses an AVD it has no room for, and on a snapshot
       # cache miss the AVD is made here, after the release build filled the
       # disk. The APKs are uploaded and the emulator runs x86_64 only, so the
@@ -1014,6 +1030,23 @@ jobs:
           ditto "$app" build/ios/ipa/Payload/Runner.app
           (cd build/ios/ipa && zip -qry webspace-unsigned.ipa Payload && rm -rf Payload)
           ls -l build/ios/ipa
+
+      # The widget extension's views and intents on an iOS simulator (HSW-009):
+      # WidgetKit exists only in Apple's SDKs, so no other job can run them.
+      - name: iOS widget tests
+        timeout-minutes: 20
+        env:
+          WIDGET_PICTURES: ${{ runner.temp }}/ios-widget-pictures
+        run: ./tool/ios_widget_tests/run.sh
+
+      - name: Upload iOS widget pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-widget-pictures
+          path: ${{ runner.temp }}/ios-widget-pictures
+          if-no-files-found: warn
+          retention-days: 14
 
       # The ad-hoc re-sign is what makes the artifact launchable without a
       # signing identity (docs/releasing-macos.md).

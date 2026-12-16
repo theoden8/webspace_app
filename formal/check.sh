@@ -532,6 +532,26 @@ expect archive_transfer_reach_empty_reclaimed.cfg archive_transfer.tla "Reach_Em
 expect archive_transfer_reach_stalled.cfg archive_transfer.tla "Reach_Stalled is violated" \
   "a move out whose last save failed in process is reachable"
 
+section "HOME_WIDGETS" "the search widget's draws, fills and removal (HSW-002, HSW-005)"
+expect home_widgets.cfg home_widgets.tla "No error has been found" \
+  "with nothing in flight the widget shows what it holds; a removed one keeps nothing"
+expect home_widgets_onelist.cfg home_widgets.tla "Inv_Settled is violated" \
+  "one list for folders and an open webspace -> Inv_Settled violated"
+expect home_widgets_nosites.cfg home_widgets.tla "Inv_Settled is violated" \
+  "a draw that leaves the sites grid stale -> Inv_Settled violated"
+expect home_widgets_noresize.cfg home_widgets.tla "Inv_Settled is violated" \
+  "a resize with no draw -> Inv_Settled violated"
+expect home_widgets_gone.cfg home_widgets.tla "Inv_NoOrphan is violated" \
+  "a tap handled after removal writes -> Inv_NoOrphan violated"
+expect home_widgets_reach_settledopen.cfg home_widgets.tla "Reach_SettledOpen is violated" \
+  "a webspace open in place, settled, is reachable"
+expect home_widgets_reach_openeddeleted.cfg home_widgets.tla "Reach_OpenedDeleted is violated" \
+  "an open webspace deleted, settled, is reachable"
+expect home_widgets_reach_shownstale.cfg home_widgets.tla "Reach_ShownStale is violated" \
+  "a page and a grid that disagree mid-flight are reachable (Inv_Settled not vacuous)"
+expect home_widgets_reach_gonewithmail.cfg home_widgets.tla "Reach_GoneWithMail is violated" \
+  "a broadcast still on its way after removal is reachable (Inv_NoOrphan not vacuous)"
+
 section "RENDERER" "BUG-002 dead-renderer recovery (PAUSE-013 + PAUSE-014)"
 expect renderer.cfg renderer.tla "No error has been found" \
   "a visible dead renderer is always eventually recovered"

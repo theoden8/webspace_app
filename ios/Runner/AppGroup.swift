@@ -41,6 +41,17 @@ enum AppGroup {
   /// `ShortcutsPlugin.getLaunchSiteId`.
   static let pendingShortcutSiteIdKey = "pending_shortcut_site_id"
   static let pendingShortcutUrlKey = "pending_shortcut_url"
+
+  /// The folder in the group container the app writes the home widgets'
+  /// snapshot and icons to, and the widget extension reads (HSW-001).
+  static let homeWidgetDir = "home_widgets"
+
+  /// The webspace open in the Webspace widget, none for its folders (HSW-009).
+  static let libraryOpenedKey = "home_widget_library_opened"
+
+  /// The page of the Webspace widget's folders, or of its open folder's
+  /// sites, since a widget does not scroll (HSW-009).
+  static let libraryPageKey = "home_widget_library_page"
 }
 
 /// The one way the Apple targets write a line to the system log, which

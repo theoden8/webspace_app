@@ -19,6 +19,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterShellArgs
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import org.codeberg.theoden8.webspace.homewidget.HomeWidgetChannel
 
 class MainActivity: FlutterActivity() {
     private var locationPlugin: LocationPlugin? = null
@@ -104,6 +105,7 @@ class MainActivity: FlutterActivity() {
             launch,
             ::shortcutAction,
         )
+        HomeWidgetChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
     }
 
     /** What this activity was launched with: the tile tapped, the adb
