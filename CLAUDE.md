@@ -327,6 +327,10 @@ tar zxf swiftly-$(uname -m).tar.gz
 sudo apt-get install -y pipewire pipewire-bin wireplumber dbus-daemon jq \
   gstreamer1.0-pipewire gstreamer1.0-tools gstreamer1.0-plugins-base libpipewire-0.3-dev
 
+# Why3 and Z3: only to run formal/verify.sh's WHY3 check (formal/why3/).
+# Without why3 the step skips locally and fails with CI=true.
+sudo apt-get install -y why3 z3 && why3 config detect
+
 # elan: only to run formal/verify.sh's Lean check (formal/lean/). Skip it if
 # `command -v lake` already prints a path. With no default toolchain,
 # formal/lean/lean-toolchain alone picks the Lean release, as .fvmrc picks
@@ -501,6 +505,11 @@ missing-transition classes, and cross-spec interference — bugs in the gaps *be
   coverage, not soundness); over the printed `lean/Footprints.lean` it decides that every
   invariant is checked in a world taking its whole cone. Never a build dependency: only
   `verify.sh`'s LEAN step uses it. [formal/README.md](formal/README.md#what-a-footprint-licenses).
+- `formal/why3/` proves an engine's own code: its Kernel translated to WhyML
+  (`kernel2why.dart`, `package:kernel` at the app's Dart SDK tag) against contracts in
+  `<engine>.spec.mlw`, each planted mistake in `check.py` caught by the frame check or a
+  goal. Run by `verify.sh`'s WHY3 step, which skips without why3 unless `CI=true`.
+  [formal/README.md](formal/README.md#engines-proved-from-their-kernel).
 - **An engine written as a step table is its own model.** A guard of a
   [`StepTable`](lib/services/step_table.dart) is one tree that runs and prints; its leaves are
   the model's variables, each declared once with how the engine reads it (`Var`) and takes a

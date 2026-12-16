@@ -10,6 +10,8 @@
 #            (MODEL_STEPS_DIR)
 #   LEAN     formal/lean/check.sh: the theorems on how a check may be
 #            split, and the printed footprints' cone decision
+#   WHY3     formal/why3/check.sh: engines proved from the Kernel their
+#            Dart compiles to, each planted mistake caught
 #   MODELS   check.sh: every TLC model, activation.tla with the printed
 #            modules, each printed mutant caught
 #   STEPS    trace/check_steps.sh: every marked step against activation.tla
@@ -32,8 +34,9 @@
 # --stage runs the same phase independently for CI; finish requires the
 # complete prepared registry, all model shards, replay and proof summaries.
 # Needs Flutter (FLUTTER, default `fvm flutter`), Java, Python 3 and, without
-# --fast, tlapm on PATH; lake (elan) for LEAN, which skips without it unless
-# CI=true. Writes under build/formal/.
+# --fast, tlapm on PATH; lake (elan) for LEAN and why3 with Z3 for WHY3,
+# each of which skips without its tool unless CI=true. Writes under
+# build/formal/.
 set -euo pipefail
 
 FAST=0
@@ -185,6 +188,18 @@ lean() {
   fi
 }
 
+why3_engines() {
+  echo "══ WHY3: engines proved from their Kernel (formal/why3/) ══"
+  if command -v why3 >/dev/null 2>&1; then
+    "$ROOT/formal/why3/check.sh"
+  elif [ "${CI:-}" = true ]; then
+    echo "verify.sh needs why3 with Z3 on PATH in CI (formal/why3/check.sh)" >&2
+    exit 2
+  else
+    echo "  SKIP why3 not on PATH: the Why3 check did not run (formal/why3/check.sh)"
+  fi
+}
+
 prepared_jar() {
   export TLA2TOOLS_JAR="$OUT/model/tla2tools.jar"
   [ -f "$TLA2TOOLS_JAR" ] || { echo "prepared model has no TLC jar; run --stage prepare first" >&2; return 2; }
@@ -248,7 +263,7 @@ timed() {
 }
 
 case "$STAGE" in
-  prepare) rm -rf "$OUT"; mkdir -p "$OUT"; prepare; lean ;;
+  prepare) rm -rf "$OUT"; mkdir -p "$OUT"; prepare; lean; why3_engines ;;
   schedules) schedules ;;
   models) models ;;
   steps) steps ;;
@@ -264,6 +279,7 @@ case "$STAGE" in
     timed prepare
     if [ "$FAST" -eq 0 ]; then timed schedules; fi
     timed lean
+    timed why3_engines
     if [ "$FAST" -eq 1 ]; then
       FORMAL_MODEL="$OUT/model" FORMAL_ONLY=ACTIVATION "$ROOT/formal/check.sh"
     else

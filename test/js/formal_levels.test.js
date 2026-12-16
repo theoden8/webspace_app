@@ -11,7 +11,7 @@ function verify(t, floor) {
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const formal = path.join(dir, 'formal');
   const bin = path.join(dir, 'bin');
-  for (const folder of [formal, bin, ...['lean', 'trace', 'proofs'].map((s) => path.join(formal, s))]) {
+  for (const folder of [formal, bin, ...['lean', 'why3', 'trace', 'proofs'].map((s) => path.join(formal, s))]) {
     fs.mkdirSync(folder);
   }
   for (const name of ['verify.sh', 'levels.py', 'model_shards.py', 'await_ceilings.py']) {
@@ -20,7 +20,7 @@ function verify(t, floor) {
   fs.writeFileSync(path.join(formal, 'await_ceilings.tsv'), 'Tap\t2\t-\n');
   fs.writeFileSync(path.join(formal, 'levels.tsv'), Object.entries(floor)
     .map(([key, value]) => `${key}\t${value}\n`).join(''));
-  for (const name of ['java', 'tlapm', 'lake']) {
+  for (const name of ['java', 'tlapm', 'lake', 'why3']) {
     fs.writeFileSync(path.join(bin, name), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
   }
   fs.writeFileSync(path.join(bin, 'flutter'), `#!${process.execPath}\n` + scriptOf(() => {
@@ -39,6 +39,7 @@ function verify(t, floor) {
   // Stub the expensive stages, keeping the real verification and levels gate.
   const stages = {
     'lean/check.sh': '',
+    'why3/check.sh': '',
     'trace/check_steps.sh': '  OK   first 2 steps, 3 states replayed\n  OK   second 2 steps, 3 states replayed (remembered)',
     'proofs/check_proofs.sh': '  OK: 2 obligations proved\n  OK: 2 obligations proved',
   };
