@@ -60,6 +60,23 @@ class _LibraryHarnessState extends State<_LibraryHarness> {
   ];
   WebspaceId selected = WebspaceId.all;
   Webspace? edited;
+
+  /// Every site used at one moment, so the library lists them in their order
+  /// until a test says one was used since (WEBSPACE-022).
+  static final _used = DateTime(2026);
+
+  @override
+  void initState() {
+    super.initState();
+    for (final site in sites) {
+      site.activeTab.lastActiveAt = _used;
+    }
+  }
+
+  /// [site], used after every other.
+  void use(WebViewModel site) => setState(
+    () => site.activeTab.lastActiveAt = _used.add(const Duration(days: 1)),
+  );
   final retitled = <(WebspaceId, WebspaceTitle)>[];
   Webspace? deleted;
   WebViewModel? opened;
@@ -82,7 +99,7 @@ class _LibraryHarnessState extends State<_LibraryHarness> {
           name: 'Site $i',
           initUrl: 'https://site$i.example.test',
           customIconPng: _icon,
-        ),
+        )..activeTab.lastActiveAt = _used,
     ]);
   });
 
@@ -2241,6 +2258,27 @@ void main() {
             reason: 'only the title says it; no heading over no webspaces');
       },
     );
+
+    testWidgets('WEBSPACE-022 sites are listed the most recently used first', (
+      tester,
+    ) async {
+      await _tall(tester);
+      await pumpLocalized(tester, home: const _LibraryHarness());
+      await tester.pumpAndSettle();
+      final state = tester.state<_LibraryHarnessState>(
+        find.byType(_LibraryHarness),
+      );
+      List<WebViewModel> listed() => [
+        for (final tile in tester.widgetList<SiteGridTile>(homeSites)) tile.site,
+      ];
+      expect(listed(), state.sites, reason: 'used together, in their order');
+      state.use(state.sites[5]);
+      await tester.pumpAndSettle();
+      expect(listed(), [
+        state.sites[5],
+        ...state.sites.where((s) => !identical(s, state.sites[5])),
+      ]);
+    });
 
     testWidgets(
       'WEBSPACE-022 each line of sites is as tall as its own sites need',

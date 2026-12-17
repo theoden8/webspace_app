@@ -706,7 +706,9 @@ explanation behind its hint (HINT-001). On, the library's home SHALL list
 every site first, under a Sites heading, each labelled with the webspaces it
 is in, and then the webspaces under a Webspaces heading, without All, whose
 sites the list above already shows; a site SHALL open with one tap, no
-folder opened on the way. Each line of sites SHALL be only as tall as its
+folder opened on the way. The sites SHALL be listed the most recently used
+first, a site counting as used when it lands on screen; sites used at one
+moment keep their order. Each line of sites SHALL be only as tall as its
 own sites need, so one site's long name or second label leaves the other
 lines as they are. With All the only webspace, the home SHALL hold
 the sites alone. A search SHALL filter both lists, sites first. A webspace

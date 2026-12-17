@@ -1263,10 +1263,19 @@ class _WebSpacePageState extends State<WebSpacePage>
     await _webspaces.switchInFlight;
     _pickingWebspace = false;
     unawaited(_webspaces.noteOpened(site));
-    await _activation.activate(site);
+    await _activateUsed(site);
     if (!mounted) return;
     _rebuild();
     await _shell.saveCurrentIndex();
+  }
+
+  /// [site] put on screen, and stamped as used where it landed there, so
+  /// the library lists it among the most recent (WEBSPACE-022).
+  Future<void> _activateUsed(WebViewModel? site) async {
+    await _activation.activate(site);
+    if (site == null || !mounted || !identical(_sites.shown, site)) return;
+    site.activeTab.lastActiveAt = DateTime.now();
+    await _commitSites(const SitesEdited());
   }
 
   /// A site picked in the site strip or the library, or by its keyboard
@@ -1702,7 +1711,7 @@ class _PageHost
   }
 
   @override
-  Future<void> activate(WebViewModel? site) => _s._activation.activate(site);
+  Future<void> activate(WebViewModel? site) => _s._activateUsed(site);
 
   @override
   bool get drawerOpen =>

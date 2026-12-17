@@ -8,6 +8,7 @@ import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/controllers/site_editing_controller.dart'
     show SiteAddition, lineAddition;
 import 'package:webspace/screens/add_site.dart' show AddSiteLine;
+import 'package:webspace/services/site_tab.dart';
 import 'package:webspace/services/reentry_guard.dart';
 import 'package:webspace/services/webspace_selection_engine.dart';
 import 'package:webspace/settings/app_prefs.dart';
@@ -1004,7 +1005,10 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
     final order = _order(WebspaceId.all);
     final matchingSites = query.isEmpty && !everySite
         ? <int>[]
-        : [for (final i in order) if (query.finds(widget.sites[i])) i];
+        : _recentFirst([
+            for (final i in order)
+              if (query.finds(widget.sites[i])) i,
+          ]);
     final none = shown.isEmpty && matchingSites.isEmpty;
     final mode = (query.isEmpty, none);
     if (mode != _mode) {
@@ -1176,6 +1180,17 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
     );
   }
 
+  /// [sites] the most recently used first, sites used at the same moment in
+  /// the order they had (WEBSPACE-022).
+  List<int> _recentFirst(List<int> sites) {
+    final used = {for (final i in sites) i: lastUsedOf(widget.sites[i].tabs)};
+    final at = {for (final (n, i) in sites.indexed) i: n};
+    return [...sites]..sort((a, b) {
+      final byUse = used[b]!.compareTo(used[a]!);
+      return byUse != 0 ? byUse : at[a]!.compareTo(at[b]!);
+    });
+  }
+
   /// [id] dragged to place [to] of the groups [among], which only reorder
   /// while no search filters them, so [among] holds every webspace, but for
   /// All where every site stands for it; "All" stays first.
@@ -1301,11 +1316,11 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
             webspaceCount: labels[order[places[p]]]!.length,
           ),
       ].reduce(math.max);
-      final line = level.line(placement, extent: extent);
+      final grid = level.line(placement, extent: extent);
       return SliverPadding(
-        padding: EdgeInsets.only(top: first == 0 ? 0 : line.down),
+        padding: EdgeInsets.only(top: first == 0 ? 0 : Spacing.xs),
         sliver: SliverGrid.builder(
-          gridDelegate: line.grid,
+          gridDelegate: grid,
           itemCount: end - first,
           itemBuilder: (context, index) =>
               tile(places: places, index: first + index),
@@ -1314,7 +1329,14 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
     }
 
     return SliverPadding(
-      padding: level.padding(placing),
+      // Under its heading, and close to the one after it: the sites'
+      // lines read as one list, not as a folder's page.
+      padding: switch (of) {
+        _FolderPage() => level.padding(placing),
+        _AcrossWebspaces() => level
+            .padding(placing)
+            .copyWith(top: 0, bottom: Spacing.sm),
+      },
       sliver: LauncherGrid<int>(
         order: [for (final i in shown) order.indexOf(i)],
         fixed: (_) => false,
