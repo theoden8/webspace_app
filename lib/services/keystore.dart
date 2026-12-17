@@ -4,6 +4,7 @@ import 'package:flutter/services.dart'
     show MissingPluginException, PlatformException;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'package:webspace/platform/host_platform.dart' show hostIsIOS;
 import 'package:webspace/services/log_service.dart';
 import 'package:webspace/utils/concurrency.dart';
 
@@ -12,9 +13,9 @@ import 'package:webspace/utils/concurrency.dart';
 ///
 /// The options belong to the entries, not to taste: on iOS the
 /// accessibility class is part of the keychain query, so a read under
-/// another class does not find an item written under this one. The iOS
-/// classes below disagree for historical reasons; making them agree needs a
-/// migration of the stored items, not an edit here.
+/// another class does not find an item written under this one. Moving
+/// entries to another class is a migration of the stored items, not an edit
+/// here: [AeadKeystore] is one.
 abstract final class Keystores {
   /// Cookies, proxy passwords and saved sign-ins. `first_unlock` so a
   /// background wake with the device locked can still read them. On Android
@@ -36,10 +37,45 @@ abstract final class Keystores {
   /// entries moved as [credentials]' did.
   static const FlutterSecureStorage archive = FlutterSecureStorage();
 
-  /// The AES keys of the encrypted on-disk caches (`KeychainAead`). iOS
-  /// default `unlocked`, so a wake with the screen locked cannot read them
-  /// (BUG-027).
-  static const FlutterSecureStorage aeadKeys = FlutterSecureStorage();
+  /// The AES keys of the encrypted on-disk caches (`KeychainAead`).
+  /// `first_unlock` so a wake with the screen locked can read them, under a
+  /// keychain service of their own: an item moved here is a new item, so the
+  /// one under the old class is never rewritten in place (BUG-027). On iOS
+  /// the keys an earlier build wrote under the default `unlocked` class are
+  /// moved on first open; elsewhere the iOS options change no item.
+  static final AeadKeystore aeadKeys = AeadKeystore(
+    const FlutterSecureStorage(
+      iOptions: IOSOptions(
+        accountName: 'webspace_aead_keys',
+        accessibility: KeychainAccessibility.first_unlock,
+      ),
+    ),
+    movedFrom: hostIsIOS ? aeadKeysWhenUnlocked : null,
+  );
+
+  /// Where builds before BUG-027's fix kept the AES keys, under iOS's
+  /// default `unlocked` class. Read only to move a key out of.
+  static const FlutterSecureStorage aeadKeysWhenUnlocked =
+      FlutterSecureStorage();
+}
+
+/// Where the AES keys of the encrypted caches live, and where an earlier
+/// build kept them: [KeychainAead.open] moves a key it finds only in
+/// [movedFrom] into [keys]. [movedFrom] names a different item than [keys]
+/// on the platform where it is set, so the move never deletes the copy it
+/// just wrote.
+final class AeadKeystore {
+  const AeadKeystore(this.keys, {required this.movedFrom});
+
+  final FlutterSecureStorage keys;
+  final FlutterSecureStorage? movedFrom;
+
+  /// Deletes [key] from both, the old copy first, so a failure leaves no
+  /// earlier key behind to be moved back in. Throws what the plugin throws.
+  Future<void> delete({required String key}) async {
+    await movedFrom?.delete(key: key);
+    await keys.delete(key: key);
+  }
 }
 
 /// Runs a keystore call, reporting a refusal as null after logging it.

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:webspace/services/keystore.dart';
 
 /// In-memory [FlutterSecureStorage]. [throwOnRead] fails `read`,
 /// `readAll` and `containsKey`; [throwOnWrite] fails `write`, `delete` and
@@ -159,4 +160,10 @@ class MockFlutterSecureStorage implements FlutterSecureStorage {
 
   @override
   Stream<bool>? get onCupertinoProtectedDataAvailabilityChanged => null;
+}
+
+extension AeadOnly on MockFlutterSecureStorage {
+  /// This keystore as the AES keys' keystore, with no earlier place to move
+  /// a key from: the platforms where the keychain class changed nothing.
+  AeadKeystore get aead => AeadKeystore(this, movedFrom: null);
 }

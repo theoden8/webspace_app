@@ -77,7 +77,7 @@ void main() {
 
   SecureWebViewStateStorage newStorage({String version = 'v1'}) {
     return SecureWebViewStateStorage(
-      secureStorage: fakeStorage,
+      keystore: fakeStorage.aead,
       store: IoFileStore('webview_state', kind: StoreKind.data, overrideRoot: tempDir),
       versionProvider: () => version,
     );
@@ -257,7 +257,7 @@ void main() {
     test('a failing init never escapes into the caller', () async {
       final store = _FlakyEnsureStore(1);
       final storage = SecureWebViewStateStorage(
-        secureStorage: fakeStorage,
+        keystore: fakeStorage.aead,
         store: store,
         versionProvider: () => 'v1',
       );
@@ -273,7 +273,7 @@ void main() {
         () async {
       final store = _FlakyEnsureStore(1);
       final storage = SecureWebViewStateStorage(
-        secureStorage: fakeStorage,
+        keystore: fakeStorage.aead,
         store: store,
         versionProvider: () => 'v1',
       );
@@ -284,5 +284,18 @@ void main() {
           reason: 'a memoized rejected init future would never be retried');
       expect(await storage.loadState('a'), bytes);
     });
+  });
+
+  test('a key refused at first opens at a later load (BUG-027)', () async {
+    final bytes = Uint8List.fromList([1, 2, 3]);
+    await newStorage().saveState('alpha', state: bytes);
+    final storage = newStorage();
+    await storage.initialize();
+    fakeStorage.throwOnRead = true;
+    expect(await storage.loadState('alpha'), isNull);
+    expect(await storage.saveState('beta', state: bytes), isFalse);
+
+    fakeStorage.throwOnRead = false;
+    expect(await storage.loadState('alpha'), bytes);
   });
 }

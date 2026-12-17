@@ -9,6 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:webspace/services/keystore.dart';
 import 'package:webspace/services/log_service.dart';
+import 'package:webspace/utils/concurrency.dart';
 
 const int _nonceLength = 12;
 const int _tagLength = 16;
@@ -36,34 +37,46 @@ final class KeychainAead {
 
   /// The key stored under [keyName], created on first use; null, after
   /// logging, when the keystore refuses or holds something that is not a
-  /// key.
+  /// key. A key found only where an earlier build kept it is moved into
+  /// [AeadKeystore.keys]; while that old copy cannot be read, no key is
+  /// made, since a fresh one would orphan every blob sealed under it.
   static Future<KeychainAead?> open(
-    FlutterSecureStorage keystore, {
+    AeadKeystore keystore, {
     required String keyName,
     required LogTag logTag,
   }) async {
-    final stored =
-        await keystoreCall(logTag, what: 'read $keyName', call: () async {
-      final existing = await keystore.read(key: keyName);
-      if (existing != null) return existing;
-      final fresh = base64.encode(encrypt.Key.fromSecureRandom(32).bytes);
-      await keystore.write(key: keyName, value: fresh);
-      logTag.debug('Generated new encryption key');
-      return fresh;
-    });
-    if (stored == null) return null;
-    final key = _decodeBase64(stored);
-    if (key == null || key.length != 32) {
-      logTag.error('$keyName is not a stored key');
-      return null;
+    final here = await _read(keystore.keys, keyName: keyName, logTag: logTag);
+    if (here == null) return null;
+    if (here.value case final stored?) {
+      return _ofStored(stored, keyName: keyName, logTag: logTag);
     }
-    return KeychainAead._(key);
+    if (keystore.movedFrom case final before?) {
+      final there = await _read(before, keyName: keyName, logTag: logTag);
+      if (there == null) return null;
+      if (there.value case final stored?) {
+        final aead = _ofStored(stored, keyName: keyName, logTag: logTag);
+        if (aead != null) {
+          await _move(keystore.keys,
+              from: before, keyName: keyName, value: stored, logTag: logTag);
+        }
+        return aead;
+      }
+    }
+    final fresh = base64.encode(encrypt.Key.fromSecureRandom(32).bytes);
+    final written =
+        await keystoreCall(logTag, what: 'write $keyName', call: () async {
+      await keystore.keys.write(key: keyName, value: fresh);
+      return true;
+    });
+    if (written == null) return null;
+    logTag.debug('Generated new encryption key');
+    return _ofStored(fresh, keyName: keyName, logTag: logTag);
   }
 
   /// Forget the key under [keyName] and [open] a fresh one, so nothing
   /// sealed under the old key reads again.
   static Future<KeychainAead?> rotate(
-    FlutterSecureStorage keystore, {
+    AeadKeystore keystore, {
     required String keyName,
     required LogTag logTag,
   }) async {
@@ -74,6 +87,45 @@ final class KeychainAead {
     });
     if (deleted == null) return null;
     return open(keystore, keyName: keyName, logTag: logTag);
+  }
+
+  /// What [keystore] holds under [keyName]; null when it refused.
+  static Future<({String? value})?> _read(FlutterSecureStorage keystore,
+          {required String keyName, required LogTag logTag}) =>
+      keystoreCall(logTag,
+          what: 'read $keyName',
+          call: () async => (value: await keystore.read(key: keyName)));
+
+  /// Copies the key into [keys], then deletes the old copy. A write that
+  /// fails leaves the old copy, still in use this run, for the next open
+  /// to move.
+  static Future<void> _move(FlutterSecureStorage keys,
+      {required FlutterSecureStorage from,
+      required String keyName,
+      required String value,
+      required LogTag logTag}) async {
+    final written =
+        await keystoreCall(logTag, what: 'move $keyName', call: () async {
+      await keys.write(key: keyName, value: value);
+      return true;
+    });
+    if (written == null) return;
+    logTag.debug('Moved $keyName to the keystore a locked wake can read');
+    await keystoreCall(logTag, what: 'delete the moved $keyName',
+        call: () async {
+      await from.delete(key: keyName);
+      return true;
+    });
+  }
+
+  static KeychainAead? _ofStored(String stored,
+      {required String keyName, required LogTag logTag}) {
+    final key = _decodeBase64(stored);
+    if (key == null || key.length != 32) {
+      logTag.error('$keyName is not a stored key');
+      return null;
+    }
+    return KeychainAead._(key);
   }
 
   Future<String> seal(String plaintext) {
@@ -110,6 +162,30 @@ final class KeychainAead {
     }
   }
 
+}
+
+/// A store's AES key, opened when the store first needs it and opened again
+/// at the next need after a refusal, so a wake that finds the keychain locked
+/// costs that wake, not the rest of the process (BUG-027).
+final class KeychainKey {
+  KeychainKey(this._keystore, {required this.keyName, required this.logTag})
+      : _turns = SerialQueue('keychainKey:$keyName');
+
+  final AeadKeystore _keystore;
+  final String keyName;
+  final LogTag logTag;
+  final SerialQueue _turns;
+  KeychainAead? _aead;
+
+  /// The key, or null while the keystore refuses it. Concurrent callers wait
+  /// for one open, so a first use cannot make two keys.
+  Future<KeychainAead?> open() => _turns.run(() async => _aead ??=
+      await KeychainAead.open(_keystore, keyName: keyName, logTag: logTag));
+
+  /// [KeychainAead.rotate], in the same turns as [open], so an open in
+  /// flight cannot hand out the key this forgets.
+  Future<KeychainAead?> rotate() => _turns.run(() async => _aead =
+      await KeychainAead.rotate(_keystore, keyName: keyName, logTag: logTag));
 }
 
 typedef _Job = ({Uint8List key, String text});

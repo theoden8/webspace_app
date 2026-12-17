@@ -13,16 +13,33 @@ class MemoryBlockStatsDetailStore implements BlockStatsDetailStore {
   /// service must keep the payload pending instead of dropping it.
   bool writable = true;
 
+  /// Models a keychain that refuses the key (a wake with the screen
+  /// locked): nothing reads and nothing writes until it is set back.
+  bool locked = false;
+
   /// Gate a write mid-flight, so a test can record while one is in progress.
   Completer<void>? writeGate;
 
+  /// Models a read that fails while a write lands: an I/O error on the
+  /// file, or the keychain unlocking between the read and the write.
+  bool readFails = false;
+
+  /// Gate a read mid-flight, after it has taken the payload, so a test can
+  /// act between the read reaching the store and the reply.
+  Completer<void>? readGate;
+
   @override
-  Future<String?> read() async => payload;
+  Future<DetailRead> read() async {
+    final DetailRead found =
+        locked || readFails ? const DetailUnreadable() : DetailStored(payload);
+    await readGate?.future;
+    return found;
+  }
 
   @override
   Future<bool> write(String value) async {
     await writeGate?.future;
-    if (!writable) return false;
+    if (locked || !writable) return false;
     payload = value;
     writes++;
     return true;
