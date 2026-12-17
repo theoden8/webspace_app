@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "دراز ڈیزائن",
   "appSettingsLibraryIconSize": "آئیکن کا سائز",
   "appSettingsLibraryIconSizeHint": "ہر سائٹ اور ویب اسپیس آئیکن کتنا بڑا بنایا جاتا ہے۔ بڑے آئیکن ایک قطار میں کم آتے ہیں؛ چھوٹے زیادہ آتے ہیں۔",
+  "appSettingsLibraryHomeSites": "مرکزی اسکرین پر تمام سائٹس",
+  "appSettingsLibraryHomeSitesHint": "ایپ کی مرکزی اسکرین پر آپ کی ویب اسپیسز کے اوپر آپ کی تمام سائٹس دکھاتا ہے، تاکہ کوئی بھی سائٹ ایک ٹیپ سے کھل جائے۔ بند ہونے پر مرکزی اسکرین صرف ویب اسپیسز دکھاتی ہے، اور کسی ویب اسپیس کی سائٹس اسے کھولنے پر نظر آتی ہیں۔",
   "libraryRenameWebspace": "ویب اسپیس کا نام تبدیل کریں",
   "siteRedirectHomeSuggestion": "یہ سائٹ {url} پر ری ڈائریکٹ ہوئی ہے۔ اسے اس کا ہوم پیج بنائیں؟ نئے ڈومین کے لنکس بھی یہیں کھلیں گے۔",
   "@siteRedirectHomeSuggestion": {

@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Forma loculi",
   "appSettingsLibraryIconSize": "Magnitudo iconum",
   "appSettingsLibraryIconSizeHint": "Quam magna omnes iconae situum et spatiorum interretialium pingantur. Maiores iconae pauciores in ordine capiuntur; minores plures.",
+  "appSettingsLibraryHomeSites": "Omnes situs in tabula principali",
+  "appSettingsLibraryHomeSitesHint": "Omnes situs tuos in tabula principali applicationis super spatia interretialia ostendit, ut quilibet situs uno tactu aperiatur. Exstincta, tabula principalis sola spatia interretialia ostendit, et situs spatii interretialis apparent cum id aperitur.",
   "libraryRenameWebspace": "Spatium interretiale renomina",
   "siteRedirectHomeSuggestion": "Hic situs ad {url} redirectus est. Hac inscriptione ut pagina initiali eius uti vis? Nexus ad novum dominium quoque hic aperientur.",
   "@siteRedirectHomeSuggestion": {

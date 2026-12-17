@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Skúffuhönnun",
   "appSettingsLibraryIconSize": "Stærð tákna",
   "appSettingsLibraryIconSizeHint": "Hversu stór öll tákn vefsvæða og vefrýma eru teiknuð. Færri stærri tákn komast fyrir í röð; fleiri minni.",
+  "appSettingsLibraryHomeSites": "Allir vefir á aðalskjánum",
+  "appSettingsLibraryHomeSitesHint": "Sýnir alla vefina þína á aðalskjá forritsins, fyrir ofan vefsvæðin, svo hvaða vefur sem er opnast með einu ýti. Þegar slökkt er sýnir aðalskjárinn aðeins vefsvæði, og vefir vefsvæðis birtast þegar það er opnað.",
   "libraryRenameWebspace": "Endurnefna vefrými",
   "siteRedirectHomeSuggestion": "Þetta vefsvæði vísaði á {url}. Nota þetta sem upphafssíðu þess? Tenglar á nýja lénið munu einnig opnast hér.",
   "@siteRedirectHomeSuggestion": {

@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Disenyong drawer",
   "appSettingsLibraryIconSize": "Laki ng icon",
   "appSettingsLibraryIconSizeHint": "Kung gaano kalaki iginuguhit ang bawat icon ng site at webspace. Mas kaunti ang kasya sa isang hilera kapag malaki ang mga icon; mas marami kapag maliit.",
+  "appSettingsLibraryHomeSites": "Lahat ng site sa pangunahing screen",
+  "appSettingsLibraryHomeSitesHint": "Ipinapakita ang lahat ng iyong site sa pangunahing screen ng app, sa itaas ng iyong mga webspace, kaya isang tap lang para mabuksan ang anumang site. Kapag naka-off, mga webspace lang ang nasa pangunahing screen, at lumalabas ang mga site ng isang webspace kapag binuksan ito.",
   "libraryRenameWebspace": "Palitan ang pangalan ng webspace",
   "siteRedirectHomeSuggestion": "Nag-redirect ang site na ito sa {url}. Gamitin ito bilang homepage nito? Dito rin bubukas ang mga link sa bagong domain.",
   "@siteRedirectHomeSuggestion": {

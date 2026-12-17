@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Lade-ontwerp",
   "appSettingsLibraryIconSize": "Pictogramgrootte",
   "appSettingsLibraryIconSizeHint": "Hoe groot alle pictogrammen van sites en webspaces worden getekend. Grotere pictogrammen passen minder vaak in een rij, kleinere vaker.",
+  "appSettingsLibraryHomeSites": "Alle websites op het hoofdscherm",
+  "appSettingsLibraryHomeSitesHint": "Toont al je websites op het hoofdscherm van de app, boven je webruimtes, zodat elke website met één tik opent. Uit: het hoofdscherm toont alleen webruimtes, en de websites van een webruimte verschijnen zodra je die opent.",
   "libraryRenameWebspace": "Webspace hernoemen",
   "siteRedirectHomeSuggestion": "Deze site heeft doorgestuurd naar {url}. Dit adres als startpagina gebruiken? Links naar het nieuwe domein worden ook hier geopend.",
   "@siteRedirectHomeSuggestion": {

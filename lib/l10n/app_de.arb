@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Schubladen-Oberfläche",
   "appSettingsLibraryIconSize": "Symbolgröße",
   "appSettingsLibraryIconSizeHint": "Wie groß alle Website- und Webspace-Symbole gezeichnet werden. Größere Symbole passen seltener in eine Reihe, kleinere öfter.",
+  "appSettingsLibraryHomeSites": "Alle Websites auf dem Hauptbildschirm",
+  "appSettingsLibraryHomeSitesHint": "Zeigt alle Ihre Websites auf dem Hauptbildschirm der App über Ihren Webbereichen, sodass sich jede Website mit einem Tippen öffnet. Aus: Der Hauptbildschirm zeigt nur Webbereiche, und die Websites eines Webbereichs erscheinen erst, wenn er geöffnet wird.",
   "libraryRenameWebspace": "Webspace umbenennen",
   "siteRedirectHomeSuggestion": "Diese Website hat zu {url} weitergeleitet. Diese Adresse als ihre Startseite verwenden? Links zur neuen Domain werden ebenfalls hier geöffnet.",
   "@siteRedirectHomeSuggestion": {

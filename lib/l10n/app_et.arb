@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Sahtli kujundus",
   "appSettingsLibraryIconSize": "Ikoonide suurus",
   "appSettingsLibraryIconSizeHint": "Kui suurelt joonistatakse kõik saitide ja veebiruumide ikoonid. Suuremaid ikoone mahub ritta vähem, väiksemaid rohkem.",
+  "appSettingsLibraryHomeSites": "Kõik veebilehed põhiekraanil",
+  "appSettingsLibraryHomeSitesHint": "Näitab kõiki sinu veebilehti rakenduse põhiekraanil veebiruumide kohal, nii et iga veebileht avaneb ühe puudutusega. Väljas olles näitab põhiekraan ainult veebiruume ja veebiruumi veebilehed ilmuvad, kui selle avad.",
   "libraryRenameWebspace": "Nimeta veebiruum ümber",
   "siteRedirectHomeSuggestion": "See sait suunas aadressile {url}. Kas kasutada seda avalehena? Ka uue domeeni lingid avanevad siin.",
   "@siteRedirectHomeSuggestion": {

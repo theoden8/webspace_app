@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Wygląd z szufladą",
   "appSettingsLibraryIconSize": "Rozmiar ikon",
   "appSettingsLibraryIconSizeHint": "Jak duże są rysowane wszystkie ikony witryn i przestrzeni internetowych. Większych ikon mieści się w rzędzie mniej, mniejszych więcej.",
+  "appSettingsLibraryHomeSites": "Wszystkie witryny na ekranie głównym",
+  "appSettingsLibraryHomeSitesHint": "Pokazuje wszystkie Twoje witryny na ekranie głównym aplikacji, nad przestrzeniami WWW, dzięki czemu każda witryna otwiera się jednym dotknięciem. Po wyłączeniu ekran główny pokazuje tylko przestrzenie WWW, a witryny przestrzeni widać po jej otwarciu.",
   "libraryRenameWebspace": "Zmień nazwę przestrzeni internetowej",
   "siteRedirectHomeSuggestion": "Ta witryna przekierowała do {url}. Użyć tego adresu jako jej strony głównej? Linki do nowej domeny również będą otwierane tutaj.",
   "@siteRedirectHomeSuggestion": {

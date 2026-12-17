@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Présentation en tiroir",
   "appSettingsLibraryIconSize": "Taille des icônes",
   "appSettingsLibraryIconSizeHint": "La taille à laquelle sont dessinées toutes les icônes de sites et d'espaces web. Les icônes plus grandes tiennent moins nombreuses par ligne ; les plus petites, davantage.",
+  "appSettingsLibraryHomeSites": "Tous les sites sur l'écran principal",
+  "appSettingsLibraryHomeSitesHint": "Affiche tous vos sites sur l'écran principal de l'app, au-dessus de vos espaces web, pour ouvrir n'importe quel site d'un seul toucher. Désactivé, l'écran principal n'affiche que les espaces web, et les sites d'un espace web apparaissent une fois celui-ci ouvert.",
   "libraryRenameWebspace": "Renommer l'espace web",
   "siteRedirectHomeSuggestion": "Ce site a redirigé vers {url}. Utiliser cette adresse comme page d’accueil ? Les liens vers le nouveau domaine s’ouvriront également ici.",
   "@siteRedirectHomeSuggestion": {

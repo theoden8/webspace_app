@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Dizajn me sirtar",
   "appSettingsLibraryIconSize": "Madhësia e ikonave",
   "appSettingsLibraryIconSizeHint": "Sa të mëdha vizatohen të gjitha ikonat e sajteve dhe të hapësirave web. Në një rresht hyjnë më pak ikona të mëdha dhe më shumë të vogla.",
+  "appSettingsLibraryHomeSites": "Të gjitha sajtet në ekranin kryesor",
+  "appSettingsLibraryHomeSitesHint": "Shfaq të gjitha sajtet e tua në ekranin kryesor të aplikacionit, mbi hapësirat e uebit, që çdo sajt të hapet me një prekje. Kur është çaktivizuar, ekrani kryesor shfaq vetëm hapësirat e uebit, dhe sajtet e një hapësire uebi shfaqen pasi ta hapësh.",
   "libraryRenameWebspace": "Riemërto hapësirën web",
   "siteRedirectHomeSuggestion": "Kjo faqe ridrejtoi te {url}. Të përdoret kjo adresë si faqja e saj kryesore? Edhe lidhjet drejt domenit të ri do të hapen këtu.",
   "@siteRedirectHomeSuggestion": {

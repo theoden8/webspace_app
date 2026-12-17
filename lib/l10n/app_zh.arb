@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "抽屜設計",
   "appSettingsLibraryIconSize": "圖示大小",
   "appSettingsLibraryIconSizeHint": "所有網站與網路空間圖示的繪製大小。圖示越大，一列能放的越少；越小則放得越多。",
+  "appSettingsLibraryHomeSites": "在主畫面顯示所有網站",
+  "appSettingsLibraryHomeSitesHint": "在應用程式的主畫面上，於網頁空間上方列出你的所有網站，輕觸一下即可開啟任何網站。關閉時，主畫面只顯示網頁空間，網頁空間內的網站要開啟後才會顯示。",
   "libraryRenameWebspace": "重新命名網路空間",
   "siteRedirectHomeSuggestion": "這個網站重新導向至 {url}。要將這個網址設為首頁嗎？新網域的連結也會在此開啟。",
   "@siteRedirectHomeSuggestion": {

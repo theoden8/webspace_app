@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Tiradera diseinua",
   "appSettingsLibraryIconSize": "Ikonoen tamaina",
   "appSettingsLibraryIconSizeHint": "Gune eta web-espazio guztien ikonoak zein tamainatan marrazten diren. Ikono handiagoak gutxiago sartzen dira errenkada batean; txikiagoak, gehiago.",
+  "appSettingsLibraryHomeSites": "Webgune guztiak pantaila nagusian",
+  "appSettingsLibraryHomeSitesHint": "Zure webgune guztiak aplikazioaren pantaila nagusian erakusten ditu, webgune-espazioen gainean, edozein webgune ukitu bakarrarekin ireki dadin. Desaktibatuta, pantaila nagusiak webgune-espazioak soilik erakusten ditu, eta webgune-espazio baten webguneak hura irekitzean agertzen dira.",
   "libraryRenameWebspace": "Aldatu web-espazioaren izena",
   "siteRedirectHomeSuggestion": "Gune honek {url} helbidera birbideratu du. Helbide hori hasierako orri gisa erabili? Domeinu berrirako estekak ere hemen irekiko dira.",
   "@siteRedirectHomeSuggestion": {

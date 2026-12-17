@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Dyluniad drôr",
   "appSettingsLibraryIconSize": "Maint eiconau",
   "appSettingsLibraryIconSizeHint": "Pa mor fawr y caiff pob eicon gwefan a gofod gwe ei luniadu. Mae llai o eiconau mwy yn ffitio mewn rhes; mae mwy o rai llai yn ffitio.",
+  "appSettingsLibraryHomeSites": "Pob safle ar y brif sgrin",
+  "appSettingsLibraryHomeSitesHint": "Yn dangos eich holl safleoedd ar brif sgrin yr ap, uwchben eich gofodau gwe, fel bod unrhyw safle yn agor ag un tap. I ffwrdd, dim ond gofodau gwe sydd ar y brif sgrin, a daw safleoedd gofod gwe i'r golwg ar ôl ei agor.",
   "libraryRenameWebspace": "Ailenwi'r gofod gwe",
   "siteRedirectHomeSuggestion": "Ailgyfeiriodd y wefan hon i {url}. Defnyddio hwn fel ei hafan? Bydd dolenni i’r parth newydd hefyd yn agor yma.",
   "@siteRedirectHomeSuggestion": {

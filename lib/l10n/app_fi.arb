@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Laatikkoulkoasu",
   "appSettingsLibraryIconSize": "Kuvakkeiden koko",
   "appSettingsLibraryIconSizeHint": "Kuinka suurina kaikki sivustojen ja verkkotilojen kuvakkeet piirretään. Suurempia kuvakkeita mahtuu riville vähemmän, pienempiä enemmän.",
+  "appSettingsLibraryHomeSites": "Kaikki sivustot päänäkymässä",
+  "appSettingsLibraryHomeSitesHint": "Näyttää kaikki sivustosi sovelluksen päänäkymässä verkkotilojen yläpuolella, joten minkä tahansa sivuston voi avata yhdellä napautuksella. Pois päältä päänäkymässä näkyvät vain verkkotilat, ja verkkotilan sivustot näkyvät, kun avaat sen.",
   "libraryRenameWebspace": "Nimeä verkkotila uudelleen",
   "siteRedirectHomeSuggestion": "Tämä sivusto ohjasi osoitteeseen {url}. Käytetäänkö sitä sivuston aloitussivuna? Myös uuden verkkotunnuksen linkit avautuvat täällä.",
   "@siteRedirectHomeSuggestion": {

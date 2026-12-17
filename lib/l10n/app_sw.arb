@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Muundo wa droo",
   "appSettingsLibraryIconSize": "Ukubwa wa aikoni",
   "appSettingsLibraryIconSizeHint": "Jinsi kila aikoni ya tovuti na nafasi ya wavuti inavyochorwa kwa ukubwa. Aikoni kubwa zaidi hutoshea chache kwa safu; ndogo zaidi hutoshea nyingi.",
+  "appSettingsLibraryHomeSites": "Tovuti zote kwenye skrini kuu",
+  "appSettingsLibraryHomeSitesHint": "Huonyesha tovuti zako zote kwenye skrini kuu ya programu, juu ya nafasi zako za wavuti, ili tovuti yoyote ifunguke kwa mguso mmoja. Ikizimwa, skrini kuu huonyesha nafasi za wavuti pekee, na tovuti za nafasi ya wavuti huonekana inapofunguliwa.",
   "libraryRenameWebspace": "Badilisha jina la nafasi ya wavuti",
   "siteRedirectHomeSuggestion": "Tovuti hii imeelekeza upya kwenye {url}. Tumia anwani hii kama ukurasa wake wa mwanzo? Viungo vya kikoa kipya pia vitafunguliwa hapa.",
   "@siteRedirectHomeSuggestion": {

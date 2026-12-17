@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Laai-ontwerp",
   "appSettingsLibraryIconSize": "Ikoongrootte",
   "appSettingsLibraryIconSizeHint": "Hoe groot elke webwerf- en webruimte-ikoon geteken word. Groter ikone pas minder in 'n ry; kleiner ikone pas meer.",
+  "appSettingsLibraryHomeSites": "Alle werwe op die hoofskerm",
+  "appSettingsLibraryHomeSitesHint": "Wys al jou werwe op die app se hoofskerm, bo jou webruimtes, sodat enige werf met een tik oopmaak. Af: die hoofskerm wys net webruimtes, en 'n webruimte se werwe verskyn sodra dit oopgemaak word.",
   "libraryRenameWebspace": "Hernoem webruimte",
   "siteRedirectHomeSuggestion": "Hierdie werf het na {url} herlei. Gebruik dit as sy tuisblad? Skakels na die nuwe domein sal ook hier oopmaak.",
   "@siteRedirectHomeSuggestion": {

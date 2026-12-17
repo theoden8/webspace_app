@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Design cu sertar",
   "appSettingsLibraryIconSize": "Dimensiunea pictogramelor",
   "appSettingsLibraryIconSizeHint": "Cât de mari sunt desenate toate pictogramele site-urilor și spațiilor web. Pictogramele mai mari încap mai puține pe rând, cele mai mici mai multe.",
+  "appSettingsLibraryHomeSites": "Toate site-urile pe ecranul principal",
+  "appSettingsLibraryHomeSitesHint": "Afișează toate site-urile tale pe ecranul principal al aplicației, deasupra spațiilor web, astfel încât orice site se deschide cu o atingere. Dezactivat, ecranul principal afișează doar spațiile web, iar site-urile unui spațiu web apar după ce îl deschizi.",
   "libraryRenameWebspace": "Redenumește spațiul web",
   "siteRedirectHomeSuggestion": "Acest site a redirecționat către {url}. Folosiți această adresă ca pagină de pornire? Linkurile către noul domeniu se vor deschide tot aici.",
   "@siteRedirectHomeSuggestion": {

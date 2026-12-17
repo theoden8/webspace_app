@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Disinn tal-kexxun",
   "appSettingsLibraryIconSize": "Daqs tal-ikoni",
   "appSettingsLibraryIconSizeHint": "Kemm huma kbar l-ikoni kollha tas-siti u tal-ispazji tal-web. Ikoni akbar jidħlu inqas f'ringiela; iżgħar jidħlu aktar.",
+  "appSettingsLibraryHomeSites": "Is-siti kollha fuq l-iskrin ewlieni",
+  "appSettingsLibraryHomeSitesHint": "Juri s-siti kollha tiegħek fuq l-iskrin ewlieni tal-app, fuq l-ispazji tal-web tiegħek, biex kull sit jinfetaħ b'tektika waħda. Mitfi, l-iskrin ewlieni juri biss spazji tal-web, u s-siti ta' spazju tal-web jidhru meta tiftħu.",
   "libraryRenameWebspace": "Erġa' semmi l-ispazju tal-web",
   "siteRedirectHomeSuggestion": "Dan is-sit irridirezzjona lejn {url}. Tuża dan l-indirizz bħala l-paġna ewlenija tiegħu? Il-links għad-dominju l-ġdid se jinfetħu hawn ukoll.",
   "@siteRedirectHomeSuggestion": {

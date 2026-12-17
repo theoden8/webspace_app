@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Skuffdesign",
   "appSettingsLibraryIconSize": "Ikonstørrelse",
   "appSettingsLibraryIconSizeHint": "Hvor store alle ikoner for nettsteder og webområder tegnes. Større ikoner får plass til færre per rad; mindre ikoner får plass til flere.",
+  "appSettingsLibraryHomeSites": "Alle nettsteder på hovedskjermen",
+  "appSettingsLibraryHomeSitesHint": "Viser alle nettstedene dine på appens hovedskjerm, over nettområdene, slik at hvert nettsted åpnes med ett trykk. Av: hovedskjermen viser bare nettområder, og et nettområdes nettsteder vises når det åpnes.",
   "libraryRenameWebspace": "Gi nytt navn til webområdet",
   "siteRedirectHomeSuggestion": "Dette nettstedet videresendte til {url}. Vil du bruke denne adressen som startsiden? Lenker til det nye domenet åpnes også her.",
   "@siteRedirectHomeSuggestion": {

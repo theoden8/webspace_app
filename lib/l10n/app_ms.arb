@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Reka bentuk laci",
   "appSettingsLibraryIconSize": "Saiz ikon",
   "appSettingsLibraryIconSizeHint": "Sebesar mana setiap ikon laman dan ruang web dilukis. Ikon yang lebih besar muat lebih sedikit dalam satu baris; yang lebih kecil muat lebih banyak.",
+  "appSettingsLibraryHomeSites": "Semua laman pada skrin utama",
+  "appSettingsLibraryHomeSitesHint": "Memaparkan semua laman anda pada skrin utama apl, di atas ruang web anda, supaya mana-mana laman dibuka dengan satu ketikan. Apabila dimatikan, skrin utama hanya memaparkan ruang web, dan laman sesuatu ruang web dipaparkan setelah ia dibuka.",
   "libraryRenameWebspace": "Namakan semula ruang web",
   "siteRedirectHomeSuggestion": "Laman ini telah mengubah hala ke {url}. Gunakan alamat ini sebagai laman utamanya? Pautan ke domain baharu juga akan dibuka di sini.",
   "@siteRedirectHomeSuggestion": {

@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Dizajn s ladicom",
   "appSettingsLibraryIconSize": "Veličina ikona",
   "appSettingsLibraryIconSizeHint": "Koliko se velike crtaju sve ikone web-mjesta i web-prostora. Veće ikone stanu manje u red, a manjih stane više.",
+  "appSettingsLibraryHomeSites": "Sve stranice na glavnom zaslonu",
+  "appSettingsLibraryHomeSitesHint": "Prikazuje sve vaše stranice na glavnom zaslonu aplikacije, iznad web prostora, pa se svaka stranica otvara jednim dodirom. Kad je isključeno, glavni zaslon prikazuje samo web prostore, a stranice web prostora vidljive su tek kad ga otvorite.",
   "libraryRenameWebspace": "Preimenuj web-prostor",
   "siteRedirectHomeSuggestion": "Ova stranica preusmjerila je na {url}. Koristiti ovu adresu kao početnu stranicu? Poveznice na novu domenu također će se otvarati ovdje.",
   "@siteRedirectHomeSuggestion": {

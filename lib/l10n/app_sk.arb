@@ -1196,6 +1196,8 @@
   "backupPrefDrawerDesign": "Vzhľad so zásuvkou",
   "appSettingsLibraryIconSize": "Veľkosť ikon",
   "appSettingsLibraryIconSizeHint": "Ako veľké sa kreslia všetky ikony webov a webových priestorov. Väčších ikon sa do riadka zmestí menej, menších viac.",
+  "appSettingsLibraryHomeSites": "Všetky weby na hlavnej obrazovke",
+  "appSettingsLibraryHomeSitesHint": "Zobrazí všetky vaše weby na hlavnej obrazovke aplikácie nad webovými priestormi, takže sa každý web otvorí jedným ťuknutím. Keď je vypnuté, hlavná obrazovka ukazuje iba webové priestory a weby priestoru uvidíte až po jeho otvorení.",
   "libraryRenameWebspace": "Premenovať webový priestor",
   "siteRedirectHomeSuggestion": "Tento web presmeroval na {url}. Použiť túto adresu ako jeho domovskú stránku? Odkazy na novú doménu sa tiež budú otvárať tu.",
   "@siteRedirectHomeSuggestion": {
