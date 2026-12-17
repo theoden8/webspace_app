@@ -156,6 +156,28 @@ final class LibraryLevel {
     );
   }
 
+  /// How wide a column of [placement] is across [width].
+  double column(LibraryPlacement placement, {required double width}) =>
+      _column(placement.form, columns: placement.columns, width: width);
+
+  /// One line of [placement] as its own grid, [extent] tall, and the gap
+  /// before the line after it: a level whose lines are each as tall as their
+  /// own items need lays out one of these per line (WEBSPACE-022).
+  ({SliverGridDelegateWithFixedCrossAxisCount grid, double down}) line(
+    LibraryPlacement placement, {
+    required double extent,
+  }) {
+    final spacing = _of(placement.form);
+    return (
+      grid: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: placement.columns,
+        crossAxisSpacing: spacing.across,
+        mainAxisExtent: extent,
+      ),
+      down: spacing.down,
+    );
+  }
+
   /// The padding around the items, [placing] of the way.
   EdgeInsets padding(LibraryPlacing placing) => EdgeInsets.lerp(
     _of(placing.from.form).padding,

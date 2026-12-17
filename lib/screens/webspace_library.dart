@@ -1252,6 +1252,67 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
     final list = placing.list;
     final reorder = reorders && order.length > 1 ? widget.onReorderSite : null;
     final onReorder = reorder;
+    Widget tile({required List<int> places, required int index}) {
+      final i = order[places[index]];
+      final site = widget.sites[i];
+      return KeyedSubtree(
+        key: keys.putIfAbsent(site.siteId, GlobalKey.new),
+        child: LauncherCell<int>(
+          index: index,
+          child: LauncherSlot(
+            morphing: placing.moving,
+            child: SiteGridTile(
+              key: ValueKey(site.siteId),
+              site: site,
+              listIndex: places[index],
+              selected: identical(site, widget.currentSite),
+              showTabCount: widget.showsTabCount(site) && site.tabs.length > 1,
+              layout: SiteGridTileLayout.library,
+              webspaces: labels[i]!,
+              lookalike: _lookalikes.contains(site.siteId),
+              list: list,
+              onOpen: () {
+                FocusScope.of(context).unfocus();
+                widget.onOpenSite(site);
+              },
+              onMenu: (context, {required globalPosition}) => widget.onSiteMenu(
+                context,
+                site: site,
+                position: globalPosition,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    /// The line of [places] from [first] on, as one grid as tall as its own
+    /// sites need, the gap to the line before it above it.
+    Widget line({required List<int> places, required int first}) {
+      final placement = placing.to;
+      final end = math.min(first + placement.columns, places.length);
+      final column = level.column(placement, width: width);
+      final extent = [
+        for (var p = first; p < end; p++)
+          SiteGridTile.neededExtent(
+            context,
+            width: column,
+            site: widget.sites[order[places[p]]],
+            webspaceCount: labels[order[places[p]]]!.length,
+          ),
+      ].reduce(math.max);
+      final line = level.line(placement, extent: extent);
+      return SliverPadding(
+        padding: EdgeInsets.only(top: first == 0 ? 0 : line.down),
+        sliver: SliverGrid.builder(
+          gridDelegate: line.grid,
+          itemCount: end - first,
+          itemBuilder: (context, index) =>
+              tile(places: places, index: first + index),
+        ),
+      );
+    }
+
     return SliverPadding(
       padding: level.padding(placing),
       sliver: LauncherGrid<int>(
@@ -1260,51 +1321,32 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
         onMove: onReorder == null
             ? null
             : (from, {required to}) => onReorder(from, to: to),
-        builder: (context, {required places}) => SliverGrid.builder(
-          gridDelegate: level.morph(placing, width: width),
-          itemCount: places.length,
-          findChildIndexCallback: (key) {
-            final at = places.indexWhere(
-              (p) => identical(keys[widget.sites[order[p]].siteId], key),
-            );
-            return at < 0 ? null : at;
-          },
-          itemBuilder: (context, index) {
-            final i = order[places[index]];
-            final site = widget.sites[i];
-            return KeyedSubtree(
-              key: keys.putIfAbsent(site.siteId, GlobalKey.new),
-              child: LauncherCell<int>(
-                index: index,
-                child: LauncherSlot(
-                  morphing: placing.moving,
-                  child: SiteGridTile(
-                    key: ValueKey(site.siteId),
-                    site: site,
-                    listIndex: places[index],
-                    selected: identical(site, widget.currentSite),
-                    showTabCount:
-                        widget.showsTabCount(site) && site.tabs.length > 1,
-                    layout: SiteGridTileLayout.library,
-                    webspaces: labels[i]!,
-                    lookalike: _lookalikes.contains(site.siteId),
-                    list: list,
-                    onOpen: () {
-                      FocusScope.of(context).unfocus();
-                      widget.onOpenSite(site);
-                    },
-                    onMenu: (context, {required globalPosition}) =>
-                        widget.onSiteMenu(
-                          context,
-                          site: site,
-                          position: globalPosition,
-                        ),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
+        builder: (context, {required places}) => switch (of) {
+          _FolderPage() => SliverGrid.builder(
+            gridDelegate: level.morph(placing, width: width),
+            itemCount: places.length,
+            findChildIndexCallback: (key) {
+              final at = places.indexWhere(
+                (p) => identical(keys[widget.sites[order[p]].siteId], key),
+              );
+              return at < 0 ? null : at;
+            },
+            itemBuilder: (context, index) => tile(places: places, index: index),
+          ),
+          // Each line as tall as its own sites need, not as the tallest
+          // of them all: a site in two webspaces leaves the others' lines
+          // as they are.
+          _AcrossWebspaces() => SliverMainAxisGroup(
+            slivers: [
+              for (
+                var first = 0;
+                first < places.length;
+                first += placing.to.columns
+              )
+                line(places: places, first: first),
+            ],
+          ),
+        },
       ),
     );
   }

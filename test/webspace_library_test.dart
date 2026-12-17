@@ -2178,8 +2178,7 @@ void main() {
       'after it, All not among them',
       (tester) async {
         await _tall(tester);
-        await _tall(tester);
-      await pumpLocalized(tester, home: const _LibraryHarness());
+        await pumpLocalized(tester, home: const _LibraryHarness());
         await tester.pumpAndSettle();
         final state = tester.state<_LibraryHarnessState>(
           find.byType(_LibraryHarness),
@@ -2230,8 +2229,7 @@ void main() {
       'alone',
       (tester) async {
         await _tall(tester);
-        await _tall(tester);
-      await pumpLocalized(tester, home: const _LibraryHarness());
+        await pumpLocalized(tester, home: const _LibraryHarness());
         await tester.pumpAndSettle();
         tester
             .state<_LibraryHarnessState>(find.byType(_LibraryHarness))
@@ -2241,6 +2239,38 @@ void main() {
         expect(_homeTiles, findsNothing);
         expect(find.text('Webspaces'), findsOneWidget,
             reason: 'only the title says it; no heading over no webspaces');
+      },
+    );
+
+    testWidgets(
+      'WEBSPACE-022 each line of sites is as tall as its own sites need',
+      (tester) async {
+        await _tall(tester);
+        await pumpLocalized(tester, home: const _LibraryHarness());
+        await tester.pumpAndSettle();
+        final rects = [
+          for (final element in homeSites.evaluate())
+            tester.getRect(find.byElementPredicate((e) => e == element)),
+        ];
+        final firstLine = rects.where((r) => r.top == rects.first.top);
+        final secondLine = rects.where((r) => r.top > rects.first.top);
+        expect(firstLine.length, lessThan(rects.length));
+        final labelled = tester.widget<SiteGridTile>(homeSites.first);
+        expect(labelled.webspaces, isNotEmpty);
+        expect(
+          tester.widgetList<SiteGridTile>(homeSites).last.webspaces,
+          isEmpty,
+        );
+        expect(
+          secondLine.first.height,
+          lessThan(firstLine.first.height),
+          reason: 'a line of unlabelled sites keeps no room for labels',
+        );
+        expect(
+          secondLine.first.top - firstLine.first.bottom,
+          lessThanOrEqualTo(Spacing.lg),
+          reason: 'lines are spaced as a grid spaces them',
+        );
       },
     );
 
@@ -2268,8 +2298,7 @@ void main() {
       (tester) async {
         AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.list.name;
         await _tall(tester);
-        await _tall(tester);
-      await pumpLocalized(tester, home: const _LibraryHarness());
+        await pumpLocalized(tester, home: const _LibraryHarness());
         await tester.pumpAndSettle();
         final state = tester.state<_LibraryHarnessState>(
           find.byType(_LibraryHarness),
