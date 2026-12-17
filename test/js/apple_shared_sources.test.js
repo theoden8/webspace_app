@@ -12,7 +12,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { read, exists, files, code } = require('./helpers/source');
 
-const SHARED = ['AppGroup', 'ContentRuleListPlugin', 'ShareHandoff', 'ShareIntentPlugin', 'ShortcutsPlugin', 'WebSpaceAppIntents'];
+const SHARED = ['AppGroup', 'ContentRuleListPlugin', 'ShareHandoff', 'ShareIntentPlugin', 'ShortcutsPlugin', 'TorControlParsing', 'WebSpaceAppIntents'];
 // What the share extensions compile of the Runner's sources: Foundation only.
 const EXTENSION = ['AppGroup', 'ShareHandoff'];
 const PROJECTS = {

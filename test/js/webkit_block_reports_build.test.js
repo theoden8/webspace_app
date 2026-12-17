@@ -118,6 +118,7 @@ test('tool/swift_tests runs the files the Xcode projects compile, and CI runs it
     'ios/HomeWidgets/HomeWidgetSnapshot.swift',
     'ios/Runner/ShareHandoff.swift',
     'ios/Runner/SiteEntityResolution.swift',
+    'ios/Runner/TorControlParsing.swift',
     'ios/Runner/TorControllerPlugin.swift',
     'ios/Runner/WebKitBlockedLoads.swift',
     'ios/RunnerTests/HomeWidgetSnapshotTests.swift',
