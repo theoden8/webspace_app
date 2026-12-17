@@ -7,7 +7,6 @@ import 'package:webspace/services/file_store.dart';
 import 'package:webspace/services/keychain_aead.dart';
 import 'package:webspace/services/keystore.dart';
 import 'package:webspace/services/log_service.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// The site an imported HTML file becomes, named after the file without its
 /// extension. Three slashes (empty authority): `file://name.html` parses the
@@ -37,14 +36,14 @@ class HtmlImportStorage {
   /// Tests construct an instance directly with overrides; the production
   /// singleton uses the default-arg path.
   HtmlImportStorage({
-    FlutterSecureStorage? secureStorage,
+    AeadKeystore? keystore,
     FileStore? store,
     FileStore? retiredCache,
-  })  : _secureStorage = secureStorage ?? Keystores.aeadKeys,
+  })  : _keystore = keystore ?? Keystores.aeadKeys,
         _overrideStore = store,
         _retiredCache = retiredCache;
 
-  final FlutterSecureStorage _secureStorage;
+  final AeadKeystore _keystore;
   final FileStore? _overrideStore;
   final FileStore? _retiredCache;
 
@@ -58,7 +57,7 @@ class HtmlImportStorage {
   Future<void> initialize() async {
     _store = _overrideStore ?? defaultFileStore(_storageDir, kind: StoreKind.data);
 
-    _aead = await KeychainAead.open(_secureStorage, keyName: _encryptionKeyKey,
+    _aead = await KeychainAead.open(_keystore, keyName: _encryptionKeyKey,
         logTag: LogTag.htmlImport);
 
     await _store!.ensure();
@@ -214,13 +213,13 @@ class HtmlImportStorage {
     try {
       final names = await cache.list();
       if (names.isNotEmpty) {
-        final aead = await KeychainAead.open(_secureStorage,
+        final aead = await KeychainAead.open(_keystore,
             keyName: _retiredCacheKey, logTag: LogTag.htmlImport);
         if (aead == null) return;
         await _carryImports(cache, names: names, aead: aead);
       }
       await cache.deleteAll();
-      await _secureStorage.delete(key: _retiredCacheKey);
+      await _keystore.delete(key: _retiredCacheKey);
       await prefs.remove(_retiredCacheVersion);
     } on IOException catch (e) {
       LogTag.htmlImport.error('Retiring the snapshot cache failed: $e');

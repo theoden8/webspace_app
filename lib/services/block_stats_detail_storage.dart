@@ -1,4 +1,3 @@
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:webspace/platform/host_platform.dart' show IOException;
 import 'package:webspace/services/file_store.dart';
@@ -36,7 +35,7 @@ class SecureBlockStatsDetailStore implements BlockStatsDetailStore {
   static const String _fileName = 'detail.enc';
   static const String _encryptionKeyKey = 'block_stats_detail_encryption_key';
 
-  final FlutterSecureStorage _secureStorage;
+  final AeadKeystore _keystore;
   final FileStore? _overrideStore;
 
   FileStore? _store;
@@ -45,9 +44,9 @@ class SecureBlockStatsDetailStore implements BlockStatsDetailStore {
   final SingleFlight<(), void> _init = SingleFlight();
 
   SecureBlockStatsDetailStore({
-    FlutterSecureStorage? secureStorage,
+    AeadKeystore? keystore,
     FileStore? store,
-  })  : _secureStorage = secureStorage ?? Keystores.aeadKeys,
+  })  : _keystore = keystore ?? Keystores.aeadKeys,
         _overrideStore = store;
 
   /// Shared so a load racing the first flush cannot generate two keys and
@@ -66,7 +65,7 @@ class SecureBlockStatsDetailStore implements BlockStatsDetailStore {
   }
 
   Future<void> _open() async {
-    final aead = await KeychainAead.open(_secureStorage,
+    final aead = await KeychainAead.open(_keystore,
         keyName: _encryptionKeyKey, logTag: LogTag.blockStats);
     if (aead == null) return;
     final store = _overrideStore ?? defaultFileStore(_storageDir, kind: StoreKind.data);

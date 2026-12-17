@@ -3033,7 +3033,7 @@ final class ActivationWorld implements ScheduledWorld<SiteAction> {
         }
       case ImportStore():
         final storage = HtmlImportStorage(
-          secureStorage: MockFlutterSecureStorage(),
+          keystore: MockFlutterSecureStorage().aead,
           store: _PacedImports(gate),
         );
         await storage.initialize();

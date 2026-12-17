@@ -28,7 +28,7 @@ import 'package:webspace/services/tor_bridges.dart';
 import 'package:webspace/services/url_host.dart';
 import 'package:webspace/services/webview_state_secure_storage.dart';
 
-import 'helpers/mock_secure_storage.dart' show MockFlutterSecureStorage;
+import 'helpers/mock_secure_storage.dart' show AeadOnly, MockFlutterSecureStorage;
 
 /// The removed per-store sealing code, verbatim in effect: AES-GCM under the
 /// base64 key, a random 12-byte nonce prepended, the whole base64-encoded.
@@ -89,7 +89,21 @@ void main() {
       expect(opts(Keystores.torBridges),
           {...AndroidOptions.defaultOptions.toMap(), ...firstUnlock.toMap()});
       expect(opts(Keystores.archive), opts(const FlutterSecureStorage()));
-      expect(opts(Keystores.aeadKeys), opts(const FlutterSecureStorage()));
+      expect(opts(Keystores.aeadKeys.keys), {
+        ...AndroidOptions.defaultOptions.toMap(),
+        ...const IOSOptions(
+          accountName: 'webspace_aead_keys',
+          accessibility: KeychainAccessibility.first_unlock,
+        ).toMap(),
+      });
+      expect(Keystores.aeadKeys.keys.mOptions.toMap(),
+          const FlutterSecureStorage().mOptions.toMap(),
+          reason: 'only the iOS item moves; macOS reads the one it wrote');
+      expect(opts(Keystores.aeadKeysWhenUnlocked),
+          opts(const FlutterSecureStorage()),
+          reason: 'where the keys were written before BUG-027');
+      expect(Keystores.aeadKeys.movedFrom, isNull,
+          reason: 'off iOS both name the same item, so nothing moves');
     });
   });
 
@@ -98,7 +112,7 @@ void main() {
       final keychain = MockFlutterSecureStorage();
       await keychain.write(key: 'k', value: _key);
       final aead =
-          await KeychainAead.open(keychain, keyName: 'k', logTag: LogTag.test);
+          await KeychainAead.open(keychain.aead, keyName: 'k', logTag: LogTag.test);
       expect(await aead!.unseal(_oldSeal(_key, plaintext: 'hello')), 'hello');
       expect(_oldUnseal(_key, wireBase64: await aead.seal('world')), 'world');
       expect(keychain.storage, {'k': _key});
@@ -109,7 +123,7 @@ void main() {
       final keychain = MockFlutterSecureStorage();
       await keychain.write(key: 'k', value: _key);
       final aead =
-          (await KeychainAead.open(keychain, keyName: 'k', logTag: LogTag.test))!;
+          (await KeychainAead.open(keychain.aead, keyName: 'k', logTag: LogTag.test))!;
       final page = 'https://a\n${'<p>страница 页面 page</p>' * 60000}';
       expect(await aead.unseal(_oldSeal(_key, plaintext: page)), page);
       expect(_oldUnseal(_key, wireBase64: await aead.seal(page)), page);
@@ -117,7 +131,7 @@ void main() {
 
     test('a fresh key is 32 bytes, base64, under the given name', () async {
       final keychain = MockFlutterSecureStorage();
-      await KeychainAead.open(keychain, keyName: 'k', logTag: LogTag.test);
+      await KeychainAead.open(keychain.aead, keyName: 'k', logTag: LogTag.test);
       expect(base64.decode(keychain.storage['k']!), hasLength(32));
     });
 
@@ -126,27 +140,115 @@ void main() {
       await keychain.write(key: 'short', value: base64.encode([1, 2, 3]));
       await keychain.write(key: 'garbage', value: 'not base64!');
       expect(
-          await KeychainAead.open(keychain,
+          await KeychainAead.open(keychain.aead,
               keyName: 'short', logTag: LogTag.test),
           isNull);
       expect(
-          await KeychainAead.open(keychain,
+          await KeychainAead.open(keychain.aead,
               keyName: 'garbage', logTag: LogTag.test),
           isNull);
       expect(keychain.storage['short'], base64.encode([1, 2, 3]),
           reason: 'an unreadable key is reported, never replaced');
     });
 
+    group('a key moved out of the unlocked class (BUG-027, STATS-009)', () {
+      late MockFlutterSecureStorage keys;
+      late MockFlutterSecureStorage before;
+      AeadKeystore keystore() => AeadKeystore(keys, movedFrom: before);
+      Future<KeychainAead?> open() =>
+          KeychainAead.open(keystore(), keyName: 'k', logTag: LogTag.test);
+
+      setUp(() {
+        keys = MockFlutterSecureStorage();
+        before = MockFlutterSecureStorage();
+      });
+
+      test('opens what it sealed, and lives only in its new place', () async {
+        await before.write(key: 'k', value: _key);
+        final aead = await open();
+        expect(await aead!.unseal(_oldSeal(_key, plaintext: 'kept')), 'kept');
+        expect(keys.storage, {'k': _key});
+        expect(before.storage, isEmpty);
+        expect((await open())!.unseal(_oldSeal(_key, plaintext: 'again')),
+            completion('again'));
+      });
+
+      test('while the old copy is refused, no key is made', () async {
+        await before.write(key: 'k', value: _key);
+        before.throwOnRead = true;
+        expect(await open(), isNull);
+        expect(keys.storage, isEmpty,
+            reason: 'a fresh key would orphan every blob sealed under the old');
+        before.throwOnRead = false;
+        expect(await (await open())!.unseal(_oldSeal(_key, plaintext: 'x')),
+            'x', reason: 'the next open after unlock moves it');
+      });
+
+      test('a move whose write fails keeps the old copy, used this run',
+          () async {
+        await before.write(key: 'k', value: _key);
+        keys.throwOnWrite = true;
+        final aead = await open();
+        expect(await aead!.unseal(_oldSeal(_key, plaintext: 'x')), 'x');
+        expect(before.storage, {'k': _key});
+        keys.throwOnWrite = false;
+        await open();
+        expect(keys.storage, {'k': _key});
+        expect(before.storage, isEmpty);
+      });
+
+      test('a moved key is read from its new place, the old not consulted',
+          () async {
+        await keys.write(key: 'k', value: _key);
+        before.throwOnRead = true;
+        expect(await (await open())!.unseal(_oldSeal(_key, plaintext: 'x')),
+            'x');
+      });
+
+      test('an old copy that is not a key is reported, never moved', () async {
+        await before.write(key: 'k', value: 'not base64!');
+        expect(await open(), isNull);
+        expect(keys.storage, isEmpty);
+        expect(before.storage, {'k': 'not base64!'});
+      });
+
+      test('a fresh key, with no old copy, goes to the new place', () async {
+        expect(await open(), isNotNull);
+        expect(base64.decode(keys.storage['k']!), hasLength(32));
+        expect(before.storage, isEmpty);
+      });
+
+      test('a rotation forgets both copies', () async {
+        await keys.write(key: 'k', value: _key);
+        await before.write(key: 'k', value: _key);
+        await KeychainAead.rotate(keystore(), keyName: 'k', logTag: LogTag.test);
+        expect(before.storage, isEmpty);
+        expect(keys.storage['k'], isNot(_key));
+      });
+
+      test('a rotation the old place refuses keeps the key it had', () async {
+        await keys.write(key: 'k', value: _key);
+        await before.write(key: 'k', value: _key);
+        before.throwOnWrite = true;
+        expect(
+            await KeychainAead.rotate(keystore(),
+                keyName: 'k', logTag: LogTag.test),
+            isNull);
+        expect(keys.storage, {'k': _key},
+            reason: 'deleting only the new copy would let the old move back');
+      });
+    });
+
     test('seals with a fresh nonce each time', () async {
       final keychain = MockFlutterSecureStorage();
-      final aead = (await KeychainAead.open(keychain,
+      final aead = (await KeychainAead.open(keychain.aead,
           keyName: 'k', logTag: LogTag.test))!;
       expect(await aead.seal('same'), isNot(await aead.seal('same')));
     });
 
     test('a tampered, truncated or foreign blob reads as null', () async {
       final keychain = MockFlutterSecureStorage();
-      final aead = (await KeychainAead.open(keychain,
+      final aead = (await KeychainAead.open(keychain.aead,
           keyName: 'k', logTag: LogTag.test))!;
       final wire = base64.decode(await aead.seal('secret'));
       wire[wire.length - 1] ^= 1;
@@ -162,7 +264,7 @@ void main() {
     test('reads a pre-GCM import blob', () async {
       final keychain = MockFlutterSecureStorage();
       await keychain.write(key: 'k', value: _key);
-      final aead = (await KeychainAead.open(keychain,
+      final aead = (await KeychainAead.open(keychain.aead,
           keyName: 'k', logTag: LogTag.test))!;
       final legacy =
           _oldLegacyCbcSeal(_key, plaintext: 'https://a\n<p>old</p>');
@@ -184,7 +286,7 @@ void main() {
       await cache.writeText('s2.enc',
           contents: _oldSeal(_key, plaintext: 'https://b\n<p>b</p>'));
       final imports = HtmlImportStorage(
-          secureStorage: keychain, store: MemoryFileStore(), retiredCache: cache);
+          keystore: keychain.aead, store: MemoryFileStore(), retiredCache: cache);
       await imports.initialize();
       await imports.retireSnapshotCache();
 
@@ -203,7 +305,7 @@ void main() {
       final store = MemoryFileStore();
       await store.writeText('s1.enc',
           contents: _oldSeal(_key, plaintext: 'file:///a\n<p>a</p>'));
-      final imports = HtmlImportStorage(secureStorage: keychain, store: store);
+      final imports = HtmlImportStorage(keystore: keychain.aead, store: store);
       await imports.initialize();
       expect(await imports.loadHtml(SiteId('s1')), ('file:///a', '<p>a</p>'));
     });
@@ -215,7 +317,7 @@ void main() {
       await store.writeText('s1.t1.enc',
           contents: _oldSeal(_key, plaintext: base64.encode([1, 2, 3])));
       final state = SecureWebViewStateStorage(
-          secureStorage: keychain, store: store, versionProvider: () => 'v1');
+          keystore: keychain.aead, store: store, versionProvider: () => 'v1');
       expect(await state.loadState('s1.t1'), [1, 2, 3]);
     });
 
@@ -227,7 +329,7 @@ void main() {
       await store.writeText('detail.enc',
           contents: _oldSeal(_key, plaintext: '{"v":1}'));
       final detail =
-          SecureBlockStatsDetailStore(secureStorage: keychain, store: store);
+          SecureBlockStatsDetailStore(keystore: keychain.aead, store: store);
       expect(await detail.read(), '{"v":1}');
     });
   });

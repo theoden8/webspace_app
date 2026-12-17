@@ -1,6 +1,6 @@
 # BUG-027 — A background launch with the screen locked disables the encrypted caches
 
-Status: **open.** Recorded before any fix; nothing below has shipped.
+Status: **open.** Attempt 2 moves the four AES keys to `first_unlock`; the gaps below remain.
 
 **Spec:** [web-push-notifications](../../openspec/specs/web-push-notifications/spec.md)
 NOTIF-005-I (the wake that launches the app), [block-statistics](../../openspec/specs/block-statistics/spec.md)
@@ -9,8 +9,8 @@ STATS-009, [file-import-sites](../../openspec/specs/file-import-sites/spec.md),
 (the `first_unlock` choice the credential stores already made)
 **Code:** `Keystores.aeadKeys` in [lib/services/keystore.dart](../../lib/services/keystore.dart),
 [lib/services/keychain_aead.dart](../../lib/services/keychain_aead.dart)
-**Tests:** none yet. `test/secret_store_format_test.dart` pins each keystore's
-options, so a fix that changes them must change that test on purpose.
+**Tests:** `test/secret_store_format_test.dart`, "a key moved out of the
+unlocked class (BUG-027, STATS-009)", and the options it pins for each keystore.
 
 ## Symptom
 
@@ -60,14 +60,34 @@ for the life of the process.**
    for the process. *Why partial:* it covers the bridge store; the four AEAD
    stores above still keep a failed open.
 
+2. **2026-12-17.** *What:* `Keystores.aeadKeys` is an `AeadKeystore`: the
+   keys live under `first_unlock` in a keychain service of their own
+   (`webspace_aead_keys`), and on iOS `KeychainAead.open` moves a key it finds
+   only under the old `unlocked` item, writing the new copy before deleting
+   the old. While the old copy is refused it makes no key, so a locked wake
+   before the move fails as before rather than orphaning every sealed blob; a
+   rotation deletes the old copy first, so a refused delete cannot let a
+   retired key move back. *Why:* reported from a device whose protection
+   report listed 8 blocked hosts against 3108 counted that week, with all
+   three stores logging `Keystore refused to read ...: PlatformException` at
+   09:40:50. The detail of every process a locked wake started was kept in
+   memory only, and the list never caught up with the counters. A service of
+   its own because the plugin (flutter_secure_storage_darwin 0.4.3) rewrites
+   an item whose class changed by deleting it and adding it again, and a
+   failed add after that delete would lose the key, and with it the only copy
+   of every imported page. *Why partial:* see the gaps below.
+
 ## Known open gaps
 
-- Changing the accessibility class is not an edit to `Keystores`: the class is
-  part of the keychain query, so an item written under `unlocked` is not found
-  under `first_unlock`. A fix reads the key under the old class, writes it
-  under the new one and then deletes the old item.
-- Retrying a failed open on the next use would restore the stores once the
-  user unlocks, without touching the options. It would not make the cache
-  usable during the wake itself.
-- Android is not affected: the plugin ignores `encryptedSharedPreferences`
-  and has no lock-state class.
+- A locked wake before the first unlocked launch after the update still
+  cannot read the keys, and a store still keeps that failed open for the
+  life of the process. After a reboot, before the first unlock, no
+  `first_unlock` item reads either.
+- Detail recorded in the processes that ran before the fix is gone; the
+  plaintext counters kept their counts, so the report's lists stay short of
+  its totals until a reset.
+- An old copy whose delete is refused after the move stays in the keychain
+  under `unlocked`; nothing reads it again unless the new copy goes missing.
+- macOS keeps its items: `MacOsOptions` are unchanged, and no locked
+  launch has been seen there. Android, Linux and Windows have no
+  lock-state class.

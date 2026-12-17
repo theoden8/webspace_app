@@ -4,7 +4,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart'
     show MissingPluginException, PlatformException;
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -32,7 +31,7 @@ class SecureWebViewStateStorage implements WebViewStateStorage {
   static const String _cacheDir = 'webview_state';
   static const String _encryptionKeyKey = 'webview_state_encryption_key';
 
-  final FlutterSecureStorage _secureStorage;
+  final AeadKeystore _keystore;
   /// Optional override for the cache parent directory. When null,
   /// the app's support directory is queried at init. Tests
   /// inject a temp dir to avoid the path_provider plugin.
@@ -48,10 +47,10 @@ class SecureWebViewStateStorage implements WebViewStateStorage {
   final SingleFlight<(), void> _init = SingleFlight();
 
   SecureWebViewStateStorage({
-    FlutterSecureStorage? secureStorage,
+    AeadKeystore? keystore,
     FileStore? store,
     String Function()? versionProvider,
-  })  : _secureStorage = secureStorage ?? Keystores.aeadKeys,
+  })  : _keystore = keystore ?? Keystores.aeadKeys,
         _overrideStore = store,
         _versionProvider = versionProvider;
 
@@ -74,7 +73,7 @@ class SecureWebViewStateStorage implements WebViewStateStorage {
         LogTag.webViewState.error('Error initializing state storage: $e');
     try {
       _store = _overrideStore ?? defaultFileStore(_cacheDir, kind: StoreKind.data);
-      _aead = await KeychainAead.open(_secureStorage,
+      _aead = await KeychainAead.open(_keystore,
           keyName: _encryptionKeyKey, logTag: LogTag.webViewState);
       await _clearCacheOnUpgrade();
       await _store!.ensure();
@@ -101,7 +100,7 @@ class SecureWebViewStateStorage implements WebViewStateStorage {
       // rotation. Returns null on first run, just like the production
       // SharedPreferences path.
       prefs = null;
-      lastVersion = await _secureStorage.read(key: '$_versionKey.test');
+      lastVersion = await _keystore.keys.read(key: '$_versionKey.test');
     } else {
       prefs = await SharedPreferences.getInstance();
       final info = await PackageInfo.fromPlatform();
@@ -115,13 +114,13 @@ class SecureWebViewStateStorage implements WebViewStateStorage {
         } on IOException catch (e) {
           LogTag.webViewState.error('Error clearing cache on upgrade: $e');
         }
-        _aead = await KeychainAead.rotate(_secureStorage,
+        _aead = await KeychainAead.rotate(_keystore,
             keyName: _encryptionKeyKey, logTag: LogTag.webViewState);
       }
       if (prefs != null) {
         await prefs.setString(_versionKey, currentVersion);
       } else {
-        await _secureStorage.write(
+        await _keystore.keys.write(
           key: '$_versionKey.test',
           value: currentVersion,
         );

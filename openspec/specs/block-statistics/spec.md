@@ -377,6 +377,15 @@ load is still in flight
 **Then** the counters load as usual
 **And** the itemised lists start empty without throwing on the startup path
 
+#### Scenario: A background launch with the screen locked keeps the detail
+
+**Given** an iOS background wake that starts the process while the screen is locked
+**When** the detail store opens its key
+**Then** the key reads, because it is kept under `first_unlock` (BUG-027)
+**And** a key an earlier build kept under `unlocked` is moved there on the first
+open that can read it, never replaced by a fresh one while it is refused
+**And** `test/secret_store_format_test.dart` holds it
+
 #### Scenario: No secure storage on the device
 
 **Given** a platform where the keychain read fails

@@ -3,13 +3,12 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webspace/services/block_stats_detail_storage.dart';
 import 'package:webspace/services/file_store.dart' show StoreKind;
 import 'package:webspace/services/file_store_io.dart';
 
-import 'helpers/mock_secure_storage.dart' show MockFlutterSecureStorage;
+import 'helpers/mock_secure_storage.dart' show AeadOnly, MockFlutterSecureStorage;
 
 void main() {
   late Directory tempDir;
@@ -24,9 +23,9 @@ void main() {
     if (await tempDir.exists()) await tempDir.delete(recursive: true);
   });
 
-  SecureBlockStatsDetailStore newStore({FlutterSecureStorage? secureStorage}) =>
+  SecureBlockStatsDetailStore newStore({MockFlutterSecureStorage? secureStorage}) =>
       SecureBlockStatsDetailStore(
-        secureStorage: secureStorage ?? keychain,
+        keystore: (secureStorage ?? keychain).aead,
         store: IoFileStore('block_stats', kind: StoreKind.data, overrideRoot: tempDir),
       );
 

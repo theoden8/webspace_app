@@ -353,7 +353,7 @@ void main() {
         // site persists webview navigation state to the real encrypted
         // store rooted at our temp docs dir.
         final stateStore = SecureWebViewStateStorage(
-          secureStorage: MockFlutterSecureStorage(),
+          keystore: MockFlutterSecureStorage().aead,
           store: IoFileStore('webview_state', kind: StoreKind.data, overrideRoot: docs),
           versionProvider: () => 'test-v1',
         );

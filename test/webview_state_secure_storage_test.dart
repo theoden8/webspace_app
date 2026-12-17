@@ -77,7 +77,7 @@ void main() {
 
   SecureWebViewStateStorage newStorage({String version = 'v1'}) {
     return SecureWebViewStateStorage(
-      secureStorage: fakeStorage,
+      keystore: fakeStorage.aead,
       store: IoFileStore('webview_state', kind: StoreKind.data, overrideRoot: tempDir),
       versionProvider: () => version,
     );
@@ -257,7 +257,7 @@ void main() {
     test('a failing init never escapes into the caller', () async {
       final store = _FlakyEnsureStore(1);
       final storage = SecureWebViewStateStorage(
-        secureStorage: fakeStorage,
+        keystore: fakeStorage.aead,
         store: store,
         versionProvider: () => 'v1',
       );
@@ -273,7 +273,7 @@ void main() {
         () async {
       final store = _FlakyEnsureStore(1);
       final storage = SecureWebViewStateStorage(
-        secureStorage: fakeStorage,
+        keystore: fakeStorage.aead,
         store: store,
         versionProvider: () => 'v1',
       );

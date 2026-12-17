@@ -10,7 +10,7 @@ import 'package:webspace/services/file_store.dart';
 import 'package:webspace/services/file_store_io.dart';
 import 'package:webspace/services/html_import_storage.dart';
 
-import 'helpers/mock_secure_storage.dart' show MockFlutterSecureStorage;
+import 'helpers/mock_secure_storage.dart' show AeadOnly, MockFlutterSecureStorage;
 
 /// Tests for [HtmlImportStorage] — the persistent store for user-imported
 /// HTML files. Exercises round-trip, persistence across instance restarts
@@ -36,7 +36,7 @@ void main() {
 
   Future<HtmlImportStorage> newStorage() async {
     final storage = HtmlImportStorage(
-      secureStorage: fakeStorage,
+      keystore: fakeStorage.aead,
       store: IoFileStore('html_imports', kind: StoreKind.data, overrideRoot: tempDir),
     );
     await storage.initialize();
@@ -325,7 +325,7 @@ Future<void> writeLegacyBlob(String siteId, {required String plaintext}) async {
       final cache = MemoryFileStore();
       await cache.writeText('x.enc', contents: 'left alone');
       final storage = HtmlImportStorage(
-          secureStorage: fakeStorage,
+          keystore: fakeStorage.aead,
           store: IoFileStore('html_imports', kind: StoreKind.data, overrideRoot: tempDir),
           retiredCache: cache);
       await storage.initialize();
@@ -342,7 +342,7 @@ Future<void> writeLegacyBlob(String siteId, {required String plaintext}) async {
       final cache = MemoryFileStore();
       await cache.writeText('s1.enc', contents: 'maybe an import');
       final storage = HtmlImportStorage(
-          secureStorage: fakeStorage,
+          keystore: fakeStorage.aead,
           store: IoFileStore('html_imports', kind: StoreKind.data, overrideRoot: tempDir),
           retiredCache: cache);
       await storage.initialize();
