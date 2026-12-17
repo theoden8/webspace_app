@@ -22,6 +22,7 @@ import 'package:webspace/widgets/launcher_grid.dart';
 import 'package:webspace/widgets/launcher_row.dart';
 import 'package:webspace/widgets/launcher_slot.dart';
 import 'package:webspace/widgets/library_level.dart';
+import 'package:webspace/widgets/library_search.dart';
 import 'package:webspace/widgets/site_grid_tile.dart';
 import 'package:webspace/widgets/site_list_menu.dart';
 import 'package:webspace/widgets/accent_logo.dart';
@@ -457,7 +458,12 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
                   ),
                   _ => Row(
                     children: [
-                      Expanded(child: _searchField(context)),
+                      Expanded(
+                        child: LibrarySearchField(
+                          controller: _search,
+                          onChanged: () => setState(() {}),
+                        ),
+                      ),
                       const SizedBox(width: Spacing.sm),
                       LibraryLayoutSwitch(layout: _homeLayout),
                     ],
@@ -478,41 +484,6 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
         ),
       ),
     );
-  }
-
-  Widget _searchField(BuildContext context) {
-    final theme = Theme.of(context);
-    final loc = AppLocalizations.of(context);
-    return TextField(
-                key: const ValueKey('library-search'),
-                controller: _search,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  hintText: loc.librarySearchWebspaces,
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _search.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: loc.commonClose,
-                          onPressed: () {
-                            _search.clear();
-                            setState(() {});
-                          },
-                          icon: const Icon(Icons.close),
-                        ),
-                  filled: true,
-                  fillColor: LibraryStyle.field(theme.brightness),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(Radii.xl),
-                    borderSide: BorderSide.none,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(Radii.xl),
-                    borderSide: BorderSide.none,
-                  ),
-                  contentPadding: const EdgeInsets.all(Spacing.lg),
-                ),
-              );
   }
 
   /// The open folder: a panel over the blurred, dimmed grid, which grows out
@@ -1024,16 +995,16 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
   /// drawn among the webspaces.
   Widget _groups(BuildContext context) {
     final loc = AppLocalizations.of(context);
-    final query = _search.text.trim().toLowerCase();
+    final query = LibraryQuery(_search.text);
     final everySite = AppPref.libraryHomeSites.value;
     final shown = widget.webspaces
         .where((w) => !(everySite && w.isAll))
-        .where((w) => w.name.toLowerCase().contains(query))
+        .where(query.names)
         .toList();
     final order = _order(WebspaceId.all);
     final matchingSites = query.isEmpty && !everySite
         ? <int>[]
-        : _matchingSites(order);
+        : [for (final i in order) if (query.finds(widget.sites[i])) i];
     final none = shown.isEmpty && matchingSites.isEmpty;
     final mode = (query.isEmpty, none);
     if (mode != _mode) {
@@ -1048,7 +1019,7 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
         child: none
             ? _empty(
                 context,
-                message: query.isNotEmpty
+                message: !query.isEmpty
                     ? loc.libraryNoResults
                     : loc.webspacesListEmpty,
               )
@@ -1066,7 +1037,7 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
 
   Widget _found(
     BuildContext context, {
-    required String query,
+    required LibraryQuery query,
     required List<Webspace> shown,
     required List<int> order,
     required List<int> matchingSites,
@@ -1115,7 +1086,7 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
         );
         final list = _homeList = placing.list;
         final webspaces = [
-          if ((query.isNotEmpty || sitesFirst) && shown.isNotEmpty)
+          if ((!query.isEmpty || sitesFirst) && shown.isNotEmpty)
             _searchHeading(context, label: loc.libraryWebspaces),
           if (shown.isNotEmpty)
             SliverPadding(
@@ -1235,17 +1206,6 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
           ),
         ),
       );
-
-  List<int> _matchingSites(List<int> order) {
-    final query = _search.text.trim().toLowerCase();
-    return order
-        .where(
-          (i) =>
-              widget.sites[i].getDisplayName().toLowerCase().contains(query) ||
-              widget.sites[i].initUrl.toLowerCase().contains(query),
-        )
-        .toList();
-  }
 
   /// [shown] of [order] as icons, each under a key in [keys] so its well can
   /// be found, laid out as what the grid is [of] has them.

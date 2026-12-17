@@ -1,0 +1,159 @@
+// WEBSPACE-023: the Drawer design's webspace list searches the webspaces and
+// the sites, and lays the webspaces out as a List or Automatic.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:webspace/screens/webspaces_list.dart';
+import 'package:webspace/settings/app_prefs.dart';
+import 'package:webspace/settings/library_layout.dart';
+import 'package:webspace/settings/site_ids.dart';
+import 'package:webspace/theme/app_theme.dart';
+import 'package:webspace/web_view_model.dart';
+import 'package:webspace/webspace_model.dart';
+import 'package:webspace/widgets/drawer_webspace_tile.dart';
+import 'package:webspace/widgets/site_grid_tile.dart';
+import 'package:webspace/widgets/webspace_card.dart';
+
+import 'helpers/localized.dart';
+
+void main() {
+  late WebViewModel? opened;
+  late Webspace? selected;
+  late Webspace? edited;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    opened = null;
+    selected = null;
+    edited = null;
+    addTearDown(
+      () => AppPref.libraryWebspaceLayout.debugValue =
+          AppPref.libraryWebspaceLayout.fallback,
+    );
+  });
+
+  final sites = [
+    WebViewModel(siteId: SiteId('a'), initUrl: 'https://github.com', name: 'GitHub'),
+    WebViewModel(siteId: SiteId('b'), initUrl: 'https://wikipedia.org', name: 'Wikipedia'),
+  ];
+
+  Widget list({int named = 3}) => localizedApp(
+    Scaffold(
+      body: WebspacesListScreen(
+        webspaces: [
+          Webspace.all(),
+          Webspace(name: 'Work', siteIds: [SiteId('a')], siteIndices: [0]),
+          for (var i = 1; i < named; i++) Webspace(name: 'Space $i'),
+        ],
+        sites: sites,
+        accentColor: AccentColor.blue,
+        showsTabCount: (_) => false,
+        onSelectWebspace: (ws) => selected = ws,
+        onAddWebspace: () {},
+        onEditWebspace: (ws) => edited = ws,
+        onDeleteWebspace: (_) {},
+        onReorder: (from, {required newIndex}) {},
+        onOpenSite: (site) => opened = site,
+        onSiteMenu: (context, {required site, required position}) {},
+      ),
+    ),
+  );
+
+  testWidgets(
+    'WEBSPACE-023 a search finds webspaces by name and sites by name or '
+    'address, and a found site opens with a tap',
+    (tester) async {
+      await tester.pumpWidget(list());
+      await tester.pumpAndSettle();
+      expect(find.byType(SiteGridTile), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'wiki');
+      await tester.pumpAndSettle();
+      expect(find.byType(WebspaceCard), findsNothing);
+      expect(find.text('Sites'), findsOneWidget);
+      expect(find.byType(SiteGridTile), findsOneWidget);
+      await tester.tap(find.text('Wikipedia'));
+      expect(opened, same(sites[1]));
+
+      await tester.enterText(find.byType(TextField), 'work');
+      await tester.pumpAndSettle();
+      expect(find.byType(WebspaceCard), findsOneWidget);
+      expect(find.text('Webspaces'), findsOneWidget);
+      expect(find.byType(SiteGridTile), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'github.com');
+      await tester.pumpAndSettle();
+      expect(find.byType(SiteGridTile), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'nothing like it');
+      await tester.pumpAndSettle();
+      expect(find.text('No matches'), findsOneWidget);
+    },
+  );
+
+  testWidgets('WEBSPACE-023 the switch offers Automatic and List, no Grid', (
+    tester,
+  ) async {
+    await tester.pumpWidget(list());
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Automatic layout'), findsOneWidget);
+    expect(find.byTooltip('List view'), findsOneWidget);
+    expect(find.byTooltip('Grid view'), findsNothing);
+  });
+
+  testWidgets(
+    'WEBSPACE-023 Automatic keeps a row each while they fit and packs them '
+    'into tiles past that; List keeps cards',
+    (tester) async {
+      AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
+      await tester.pumpWidget(list());
+      await tester.pumpAndSettle();
+      expect(find.byType(WebspaceCard), findsNWidgets(4));
+      expect(find.byType(DrawerWebspaceTile), findsNothing);
+
+      await tester.pumpWidget(list(named: 30));
+      await tester.pumpAndSettle();
+      expect(find.byType(WebspaceCard), findsNothing);
+      expect(find.byType(DrawerWebspaceTile), findsWidgets);
+
+      await tester.tap(find.byTooltip('List view'));
+      await tester.pumpAndSettle();
+      expect(AppPref.libraryWebspaceLayout.value, LibraryLayout.list.name);
+      expect(find.byType(DrawerWebspaceTile), findsNothing);
+      expect(find.byType(WebspaceCard), findsWidgets);
+    },
+  );
+
+  testWidgets('WEBSPACE-023 a stored Grid reads as Automatic', (tester) async {
+    AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.grid.name;
+    await tester.pumpWidget(list(named: 30));
+    await tester.pumpAndSettle();
+    expect(find.byType(DrawerWebspaceTile), findsWidgets);
+    bool chosen(IconData icon) => tester
+        .widgetList<Semantics>(
+          find.ancestor(of: find.byIcon(icon), matching: find.byType(Semantics)),
+        )
+        .any((semantics) => semantics.properties.selected == true);
+    expect(chosen(Icons.auto_awesome_mosaic_outlined), isTrue);
+    expect(chosen(Icons.view_agenda_outlined), isFalse);
+  });
+
+  testWidgets(
+    'WEBSPACE-023 a packed tile opens its webspace with a tap and its menu '
+    'with a hold',
+    (tester) async {
+      AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
+      await tester.pumpWidget(list(named: 30));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Work'));
+      expect(selected?.name, 'Work');
+
+      await tester.longPress(find.text('Work'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      expect(edited?.name, 'Work');
+    },
+  );
+}

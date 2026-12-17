@@ -1386,8 +1386,11 @@ class _WebSpacePageState extends State<WebSpacePage>
                   ) : WebspacesListScreen(
                     webspaces: _sites.webspaces,
                     selectedWebspaceId: _sites.selectedWebspaceId,
-                    totalSitesCount: _sites.models.length,
+                    sites: _sites.models,
                     accentColor: _shell.theme.accentColor,
+                    showsTabCount: _tabs.enabledFor,
+                    onOpenSite: (site) => unawaited(_openSite(site)),
+                    onSiteMenu: _showSiteContextMenu,
                     onSelectWebspace: _webspaces.select,
                     onAddWebspace: _webspaces.add,
                     onEditWebspace: _webspaces.edit,

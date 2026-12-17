@@ -178,15 +178,18 @@ final class LibraryLevel {
 }
 
 /// How one level of the library lays out its items, following its [pref]
-/// (WEBSPACE-015), and the switch from the layout it had to the one it has,
-/// which moves rather than jumps unless motion is reduced ([still]).
+/// (WEBSPACE-015) among the layouts it [offers], a stored one it does not
+/// offer read as Automatic, and the switch from the layout it had to the one
+/// it has, which moves rather than jumps unless motion is reduced ([still]).
 final class LibraryLayoutMotion {
   LibraryLayoutMotion({
     required this.pref,
     required TickerProvider vsync,
     required this.still,
-  }) : _from = LibraryLayout.of(pref.value),
-       _to = LibraryLayout.of(pref.value),
+    this.offers = _every,
+  }) : assert(offers(LibraryLayout.auto), 'every level offers Automatic'),
+       _from = _read(pref, offers: offers),
+       _to = _read(pref, offers: offers),
        _switch = AnimationController(
          vsync: vsync,
          duration: Motion.layoutMorph,
@@ -198,6 +201,7 @@ final class LibraryLayoutMotion {
 
   final AppPref<String> pref;
   final bool Function() still;
+  final bool Function(LibraryLayout layout) offers;
   final AnimationController _switch;
   late final CurvedAnimation animation;
   LibraryLayout _from;
@@ -213,14 +217,39 @@ final class LibraryLayoutMotion {
     at: animation.value,
   );
 
-  /// Where the switch's thumb is, in segments from the first.
-  double get thumb =>
-      lerpDouble(_from.index, _to.index, animation.value)!;
+  /// The layouts the switch offers, in its order.
+  List<LibraryLayout> get offered => [
+    for (final layout in LibraryLayout.values)
+      if (offers(layout)) layout,
+  ];
 
-  void choose(LibraryLayout layout) => unawaited(pref.set(layout.name));
+  /// Where the switch's thumb is, in segments from the first.
+  double get thumb {
+    final order = offered;
+    return lerpDouble(
+      order.indexOf(_from),
+      order.indexOf(_to),
+      animation.value,
+    )!;
+  }
+
+  static bool _every(LibraryLayout layout) => true;
+
+  static LibraryLayout _read(
+    AppPref<String> pref, {
+    required bool Function(LibraryLayout layout) offers,
+  }) {
+    final stored = LibraryLayout.of(pref.value);
+    return offers(stored) ? stored : LibraryLayout.auto;
+  }
+
+  void choose(LibraryLayout layout) {
+    assert(offers(layout), 'a level is set only to a layout it offers');
+    unawaited(pref.set(layout.name));
+  }
 
   void _changed() {
-    final next = LibraryLayout.of(pref.value);
+    final next = _read(pref, offers: offers);
     if (next == _to) return;
     _from = _to;
     _to = next;
@@ -279,7 +308,7 @@ class LibraryLayoutSwitch extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    for (final option in LibraryLayout.values)
+                    for (final option in layout.offered)
                       _segment(
                         theme,
                         option: option,
@@ -311,7 +340,8 @@ class LibraryLayoutSwitch extends StatelessWidget {
     required String label,
     required IconData icon,
   }) {
-    final on = (1 - (layout.thumb - option.index).abs()).clamp(0.0, 1.0);
+    final at = layout.offered.indexOf(option);
+    final on = (1 - (layout.thumb - at).abs()).clamp(0.0, 1.0);
     return Tooltip(
       message: label,
       child: Semantics(

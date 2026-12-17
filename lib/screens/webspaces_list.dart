@@ -1,174 +1,423 @@
 import 'package:flutter/material.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
+import 'package:webspace/services/reduced_motion.dart';
+import 'package:webspace/settings/app_prefs.dart';
+import 'package:webspace/settings/library_layout.dart';
+import 'package:webspace/theme/design_tokens.dart';
+import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
 import 'package:webspace/theme/app_theme.dart';
 import 'package:webspace/widgets/accent_logo.dart';
+import 'package:webspace/widgets/drawer_grid.dart';
+import 'package:webspace/widgets/drawer_webspace_tile.dart';
+import 'package:webspace/widgets/library_level.dart';
+import 'package:webspace/widgets/library_search.dart';
+import 'package:webspace/widgets/site_grid_tile.dart';
+import 'package:webspace/widgets/site_list_menu.dart';
 import 'package:webspace/widgets/webspace_card.dart';
 
-class WebspacesListScreen extends StatelessWidget {
+enum _WebspaceAction { edit, delete }
+
+/// The Drawer design's webspaces (WEBSPACE-023): a search over the webspaces
+/// and the sites, and the webspaces as cards, a row each, or Automatic, a
+/// row each while they fit the screen's height and else packed into tiles as
+/// the drawer packs its sites, by the switch the library's home has.
+class WebspacesListScreen extends StatefulWidget {
   final List<Webspace> webspaces;
   final WebspaceId? selectedWebspaceId;
-  final int totalSitesCount;
+  final List<WebViewModel> sites;
   final AccentColor accentColor;
+  final bool Function(WebViewModel site) showsTabCount;
   final Function(Webspace) onSelectWebspace;
   final Function() onAddWebspace;
   final Function(Webspace) onEditWebspace;
   final Function(Webspace) onDeleteWebspace;
   final Function(int oldIndex, {required int newIndex})? onReorder;
+  final ValueChanged<WebViewModel> onOpenSite;
+  final void Function(
+    BuildContext context, {
+    required WebViewModel site,
+    required Offset position,
+  })
+  onSiteMenu;
 
   const WebspacesListScreen({
     super.key,
     required this.webspaces,
     this.selectedWebspaceId,
-    required this.totalSitesCount,
+    required this.sites,
     required this.accentColor,
+    required this.showsTabCount,
     required this.onSelectWebspace,
     required this.onAddWebspace,
     required this.onEditWebspace,
     required this.onDeleteWebspace,
     this.onReorder,
+    required this.onOpenSite,
+    required this.onSiteMenu,
   });
+
+  @override
+  State<WebspacesListScreen> createState() => _WebspacesListScreenState();
+}
+
+class _WebspacesListScreenState extends State<WebspacesListScreen>
+    with SingleTickerProviderStateMixin {
+  final _search = TextEditingController();
+  late final LibraryLayoutMotion _layout;
+
+  @override
+  void initState() {
+    super.initState();
+    _layout = LibraryLayoutMotion(
+      pref: AppPref.libraryWebspaceLayout,
+      vsync: this,
+      still: () => ReducedMotion.of(context),
+      offers: (layout) => layout.inDrawer,
+    );
+  }
+
+  @override
+  void dispose() {
+    _layout.dispose();
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
-    return Center(
-      child: Container(
-        constraints: BoxConstraints(maxWidth: 600),
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: Column(
-                children: [
-                  SizedBox(height: 32),
-                  AccentLogo(
-                    accentColor: accentColor,
-                    size: 80,
-                    brightness: Theme.of(context).brightness,
-                  ),
-                  SizedBox(height: 24),
-                  Text(
-                    loc.webspacesListSelectTitle,
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    selectedWebspaceId != null
-                        ? webspaces.firstWhere(
-                            (ws) => ws.id == selectedWebspaceId,
-                            orElse: () =>
-                                Webspace(name: loc.webspacesListUnknownName),
-                          ).name
-                        : loc.webspacesListNoneSelected,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  SizedBox(height: 16),
-                  if (webspaces.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 32.0),
-                      child: Text(
-                        loc.webspacesListEmpty,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium,
+    final theme = Theme.of(context);
+    final query = LibraryQuery(_search.text);
+    final webspaces = widget.webspaces.where(query.names).toList();
+    final sites = query.isEmpty
+        ? const <WebViewModel>[]
+        : widget.sites.where(query.finds).toList();
+    return LayoutBuilder(
+      builder: (context, box) => Center(
+        child: Container(
+          constraints: BoxConstraints(maxWidth: 600),
+          child: ListenableBuilder(
+            listenable: Listenable.merge([
+              _layout.animation,
+              AppPref.libraryWebspaceLayout.listenable,
+            ]),
+            builder: (context, _) => CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      SizedBox(height: 32),
+                      AccentLogo(
+                        accentColor: widget.accentColor,
+                        size: 80,
+                        brightness: theme.brightness,
                       ),
-                    ),
-                  SizedBox(height: 24),
+                      SizedBox(height: 24),
+                      Text(
+                        loc.webspacesListSelectTitle,
+                        style: theme.textTheme.headlineMedium,
+                      ),
+                      SizedBox(height: 8),
+                      Text(
+                        _selectedName(loc),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Spacing.lg,
+                          vertical: Spacing.lg,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: LibrarySearchField(
+                                controller: _search,
+                                onChanged: () => setState(() {}),
+                              ),
+                            ),
+                            const SizedBox(width: Spacing.sm),
+                            LibraryLayoutSwitch(layout: _layout),
+                          ],
+                        ),
+                      ),
+                      if (widget.webspaces.isEmpty)
+                        _note(context, text: loc.webspacesListEmpty)
+                      else if (webspaces.isEmpty && sites.isEmpty)
+                        _note(context, text: loc.libraryNoResults),
+                      SizedBox(height: 8),
+                    ],
+                  ),
+                ),
+                if (!query.isEmpty && webspaces.isNotEmpty)
+                  _heading(context, text: loc.libraryWebspaces),
+                if (webspaces.isNotEmpty)
+                  ..._webspaces(
+                    context,
+                    webspaces: webspaces,
+                    height: box.maxHeight,
+                    reorder: query.isEmpty ? widget.onReorder : null,
+                  ),
+                if (sites.isNotEmpty) ...[
+                  _heading(context, text: loc.librarySites),
+                  _sites(context, sites: sites, height: box.maxHeight),
                 ],
-              ),
+                SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      SizedBox(height: 16),
+                      Semantics(
+                        label: loc.webspacesListCreateButton,
+                        button: true,
+                        enabled: true,
+                        child: ElevatedButton.icon(
+                          onPressed: widget.onAddWebspace,
+                          icon: Icon(Icons.add),
+                          label: Text(loc.webspacesListCreateButton),
+                          style: ElevatedButton.styleFrom(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 32,
+                              vertical: 16,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 32),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            if (webspaces.isNotEmpty)
-              SliverReorderableList(
-                itemBuilder: (context, index) {
-                  final webspace = webspaces[index];
-                  final isSelected = selectedWebspaceId == webspace.id;
-                  final isAll = webspace.id == WebspaceId.all;
-                  final siteCount = isAll ? totalSitesCount : webspace.siteIndices.length;
-                  // A hold lifts a card on a touch screen, a handle drags
-                  // it with a mouse, as Flutter's own lists do (WEBSPACE-020).
-                  final holdToMove = switch (Theme.of(context).platform) {
-                    TargetPlatform.android ||
-                    TargetPlatform.iOS ||
-                    TargetPlatform.fuchsia => true,
-                    TargetPlatform.linux ||
-                    TargetPlatform.macOS ||
-                    TargetPlatform.windows => false,
-                  };
-Widget action(IconData icon, {required String tooltip, required VoidCallback onPressed}) => IconButton(
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _selectedName(AppLocalizations loc) {
+    final selected = widget.selectedWebspaceId;
+    if (selected == null) return loc.webspacesListNoneSelected;
+    for (final ws in widget.webspaces) {
+      if (ws.id == selected) return ws.name;
+    }
+    return loc.webspacesListUnknownName;
+  }
+
+  Widget _note(BuildContext context, {required String text}) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 32.0, vertical: 8.0),
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.bodyMedium,
+    ),
+  );
+
+  Widget _heading(BuildContext context, {required String text}) =>
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(
+          Spacing.lg,
+          Spacing.md,
+          Spacing.lg,
+          Spacing.xs,
+        ),
+        sliver: SliverToBoxAdapter(
+          child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+        ),
+      );
+
+  int _siteCount(Webspace webspace) =>
+      webspace.isAll ? widget.sites.length : webspace.siteIndices.length;
+
+  /// [webspaces] as cards while the layout is List or they fit [height] a
+  /// row each, else as tiles.
+  List<Widget> _webspaces(
+    BuildContext context, {
+    required List<Webspace> webspaces,
+    required double height,
+    required void Function(int oldIndex, {required int newIndex})? reorder,
+  }) {
+    final grid = DrawerGrid.of(
+      context,
+      count: webspaces.length,
+      height: height,
+    );
+    final rows = switch (_layout.mode) {
+      LibraryLayout.list => true,
+      LibraryLayout.auto || LibraryLayout.grid => grid.columns == 1,
+    };
+    if (rows) {
+      return [_cards(context, webspaces: webspaces, reorder: reorder)];
+    }
+    return [
+      SliverPadding(
+        padding: DrawerGrid.padding,
+        sliver: SliverGrid.builder(
+          gridDelegate: grid.delegate,
+          itemCount: webspaces.length,
+          itemBuilder: (context, index) {
+            final ws = webspaces[index];
+            return DrawerWebspaceTile(
+              key: Key(ws.id),
+              webspace: ws,
+              siteCount: _siteCount(ws),
+              selected: ws.id == widget.selectedWebspaceId,
+              onTap: () => widget.onSelectWebspace(ws),
+              onMenu: ws.isAll
+                  ? null
+                  : (position) => _webspaceMenu(ws, position: position),
+            );
+          },
+        ),
+      ),
+    ];
+  }
+
+  Future<void> _webspaceMenu(
+    Webspace webspace, {
+    required Offset position,
+  }) async {
+    final loc = AppLocalizations.of(context);
+    final action = await showLauncherMenu<_WebspaceAction>(
+      context,
+      position: position,
+      items: [
+        (
+          value: _WebspaceAction.edit,
+          icon: Icons.edit,
+          label: loc.commonEdit,
+          destructive: false,
+        ),
+        (
+          value: _WebspaceAction.delete,
+          icon: Icons.delete,
+          label: loc.commonDelete,
+          destructive: true,
+        ),
+      ],
+    );
+    switch (action) {
+      case _WebspaceAction.edit:
+        widget.onEditWebspace(webspace);
+      case _WebspaceAction.delete:
+        widget.onDeleteWebspace(webspace);
+      case null:
+        return;
+    }
+  }
+
+  Widget _cards(
+    BuildContext context, {
+    required List<Webspace> webspaces,
+    required void Function(int oldIndex, {required int newIndex})? reorder,
+  }) {
+    final loc = AppLocalizations.of(context);
+    // A hold lifts a card on a touch screen, a handle drags it with a mouse,
+    // as Flutter's own lists do (WEBSPACE-020).
+    final holdToMove = switch (Theme.of(context).platform) {
+      TargetPlatform.android ||
+      TargetPlatform.iOS ||
+      TargetPlatform.fuchsia => true,
+      TargetPlatform.linux ||
+      TargetPlatform.macOS ||
+      TargetPlatform.windows => false,
+    };
+    Widget action(
+      IconData icon, {
+      required String tooltip,
+      required VoidCallback onPressed,
+    }) => IconButton(
       tooltip: tooltip,
       icon: Icon(icon, size: 20),
       padding: EdgeInsets.zero,
       constraints: BoxConstraints(minWidth: 40, minHeight: 40),
       onPressed: onPressed,
     );
-
-                  final card = WebspaceCard(
-                    key: Key(webspace.id),
-                    webspace: webspace,
-                    siteCount: siteCount,
-                    selected: isSelected,
-                    onTap: () => onSelectWebspace(webspace),
-                    actions: [
-                      if (!isAll) ...[
-                        action(Icons.edit, tooltip: loc.commonEdit, onPressed: () => onEditWebspace(webspace)),
-                        action(Icons.delete,
-                            tooltip: loc.commonDelete,
-                            onPressed: () => onDeleteWebspace(webspace)),
-                        if (!holdToMove)
-                        ReorderableDragStartListener(
-                          index: index,
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 12),
-                            child: Icon(
-                              Icons.drag_handle,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  );
-                  return holdToMove && !isAll
-                      ? ReorderableDelayedDragStartListener(
-                          key: Key(webspace.id),
-                          index: index,
-                          child: card,
-                        )
-                      : card;
-                },
-                itemCount: webspaces.length,
-                onReorder: (oldIndex, newIndex) {
-                  // Don't allow moving "All" webspace (always at index 0)
-                  if (oldIndex == 0 || newIndex == 0) return;
-                  onReorder?.call(oldIndex, newIndex: newIndex);
-                },
+    return SliverReorderableList(
+      itemBuilder: (context, index) {
+        final webspace = webspaces[index];
+        final movable = !webspace.isAll && reorder != null;
+        final card = WebspaceCard(
+          key: Key(webspace.id),
+          webspace: webspace,
+          siteCount: _siteCount(webspace),
+          selected: widget.selectedWebspaceId == webspace.id,
+          onTap: () => widget.onSelectWebspace(webspace),
+          actions: [
+            if (!webspace.isAll) ...[
+              action(
+                Icons.edit,
+                tooltip: loc.commonEdit,
+                onPressed: () => widget.onEditWebspace(webspace),
               ),
-            SliverToBoxAdapter(
-              child: Column(
-                children: [
-                  SizedBox(height: 16),
-                  Semantics(
-                    label: loc.webspacesListCreateButton,
-                    button: true,
-                    enabled: true,
-                    child: ElevatedButton.icon(
-                      onPressed: onAddWebspace,
-                      icon: Icon(Icons.add),
-                      label: Text(loc.webspacesListCreateButton),
-                      style: ElevatedButton.styleFrom(
-                        padding: EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                      ),
+              action(
+                Icons.delete,
+                tooltip: loc.commonDelete,
+                onPressed: () => widget.onDeleteWebspace(webspace),
+              ),
+              if (movable && !holdToMove)
+                ReorderableDragStartListener(
+                  index: index,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Icon(
+                      Icons.drag_handle,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  SizedBox(height: 32),
-                ],
-              ),
-            ),
+                ),
+            ],
           ],
-        ),
+        );
+        return holdToMove && movable
+            ? ReorderableDelayedDragStartListener(
+                key: Key(webspace.id),
+                index: index,
+                child: card,
+              )
+            : card;
+      },
+      itemCount: webspaces.length,
+      onReorder: (oldIndex, newIndex) {
+        // Don't allow moving "All" webspace (always at index 0)
+        if (oldIndex == 0 || newIndex == 0) return;
+        reorder?.call(oldIndex, newIndex: newIndex);
+      },
+    );
+  }
+
+  /// The sites a search finds, laid out as the drawer lays out its sites.
+  Widget _sites(
+    BuildContext context, {
+    required List<WebViewModel> sites,
+    required double height,
+  }) {
+    final grid = DrawerGrid.of(context, count: sites.length, height: height);
+    return SliverPadding(
+      padding: DrawerGrid.padding,
+      sliver: SliverGrid.builder(
+        gridDelegate: grid.delegate,
+        itemCount: sites.length,
+        itemBuilder: (context, index) {
+          final site = sites[index];
+          return SiteGridTile(
+            key: ValueKey(site.siteId),
+            site: site,
+            listIndex: index,
+            selected: false,
+            showTabCount: widget.showsTabCount(site) && site.tabs.length > 1,
+            onOpen: () {
+              FocusScope.of(context).unfocus();
+              widget.onOpenSite(site);
+            },
+            onMenu: (context, {required globalPosition}) => widget.onSiteMenu(
+              context,
+              site: site,
+              position: globalPosition,
+            ),
+          );
+        },
       ),
     );
   }

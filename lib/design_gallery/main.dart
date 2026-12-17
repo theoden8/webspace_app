@@ -768,54 +768,7 @@ class _UserScriptsCardState extends State<_UserScriptsCard> {
   }
 }
 
-List<Webspace> _demoWebspaces() => [
-      Webspace(name: 'Work', siteIds: [SiteId('a'), SiteId('b'), SiteId('c')], siteIndices: [0, 1, 2]),
-      Webspace(name: 'Reading', siteIds: [SiteId('d'), SiteId('e')], siteIndices: [3, 4]),
-      Webspace(name: 'Banking', siteIds: [SiteId('f')], siteIndices: [5]),
-    ];
-
-/// The real WebspacesListScreen: the collections a user switches between,
-/// with per-collection site counts and reordering.
-class _WebspacesCard extends StatefulWidget {
-  const _WebspacesCard();
-
-  @override
-  State<_WebspacesCard> createState() => _WebspacesCardState();
-}
-
-class _WebspacesCardState extends State<_WebspacesCard> {
-  final List<Webspace> _webspaces = _demoWebspaces();
-  WebspaceId? _selected;
-
-  @override
-  Widget build(BuildContext context) => WebspacesListScreen(
-        webspaces: _webspaces,
-        selectedWebspaceId: _selected,
-        totalSitesCount: 6,
-        accentColor: AccentColor.blue,
-        onSelectWebspace: (w) => setState(() => _selected = w.id),
-        onAddWebspace: () {},
-        onEditWebspace: (_) {},
-        onDeleteWebspace: (w) => setState(() => _webspaces.remove(w)),
-        onReorder: (from, {required newIndex}) => setState(() {
-          final moved = _webspaces.removeAt(from);
-          _webspaces.insert(newIndex > from ? newIndex - 1 : newIndex, moved);
-        }),
-      );
-}
-
-/// The real WebspaceLibrary: the collections a user switches between,
-/// with per-collection site counts and reordering.
-class _SiteGroupsCard extends StatefulWidget {
-  const _SiteGroupsCard();
-
-  @override
-  State<_SiteGroupsCard> createState() => _SiteGroupsCardState();
-}
-
-class _SiteGroupsCardState extends State<_SiteGroupsCard> {
-  final _libraryKey = GlobalKey<WebspaceLibraryState>();
-  final List<WebViewModel> _sites = [
+List<WebViewModel> _demoSites() => [
     WebViewModel(
       siteId: SiteId('a'),
       initUrl: 'https://github.com',
@@ -853,7 +806,60 @@ class _SiteGroupsCardState extends State<_SiteGroupsCard> {
       initUrl: 'https://example.com',
       name: 'Banking',
     ),
-  ];
+];
+
+List<Webspace> _demoWebspaces() => [
+      Webspace(name: 'Work', siteIds: [SiteId('a'), SiteId('b'), SiteId('c')], siteIndices: [0, 1, 2]),
+      Webspace(name: 'Reading', siteIds: [SiteId('d'), SiteId('e')], siteIndices: [3, 4]),
+      Webspace(name: 'Banking', siteIds: [SiteId('f')], siteIndices: [5]),
+    ];
+
+/// The real WebspacesListScreen: the collections a user switches between,
+/// with per-collection site counts and reordering.
+class _WebspacesCard extends StatefulWidget {
+  const _WebspacesCard();
+
+  @override
+  State<_WebspacesCard> createState() => _WebspacesCardState();
+}
+
+class _WebspacesCardState extends State<_WebspacesCard> {
+  final List<Webspace> _webspaces = _demoWebspaces();
+  final List<WebViewModel> _sites = _demoSites();
+  WebspaceId? _selected;
+
+  @override
+  Widget build(BuildContext context) => WebspacesListScreen(
+        webspaces: _webspaces,
+        selectedWebspaceId: _selected,
+        sites: _sites,
+        accentColor: AccentColor.blue,
+        showsTabCount: (site) => site.effectiveTabsEnabled,
+        onOpenSite: (_) {},
+        onSiteMenu: (context, {required site, required position}) {},
+        onSelectWebspace: (w) => setState(() => _selected = w.id),
+        onAddWebspace: () {},
+        onEditWebspace: (_) {},
+        onDeleteWebspace: (w) => setState(() => _webspaces.remove(w)),
+        onReorder: (from, {required newIndex}) => setState(() {
+          final moved = _webspaces.removeAt(from);
+          _webspaces.insert(newIndex > from ? newIndex - 1 : newIndex, moved);
+        }),
+      );
+}
+
+/// The real WebspaceLibrary: the collections a user switches between,
+/// with per-collection site counts and reordering.
+class _SiteGroupsCard extends StatefulWidget {
+  const _SiteGroupsCard();
+
+  @override
+  State<_SiteGroupsCard> createState() => _SiteGroupsCardState();
+}
+
+class _SiteGroupsCardState extends State<_SiteGroupsCard> {
+  final _libraryKey = GlobalKey<WebspaceLibraryState>();
+  final List<WebViewModel> _sites = _demoSites();
   final List<Webspace> _webspaces = [Webspace.all(), ..._demoWebspaces()];
   WebspaceId? _selected;
 

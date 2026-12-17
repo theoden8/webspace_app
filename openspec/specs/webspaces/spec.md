@@ -730,6 +730,33 @@ existed SHALL import it off (BACKUP-012).
 **When** the app opens after the upgrade
 **Then** the home lists the webspaces only, and the switch reads off in Appearance
 
+### Requirement: WEBSPACE-023 - The Drawer Design's Webspaces Search and Pack
+
+In the Drawer design (WEBSPACE-019) the webspace list SHALL hold the
+library's search field and, beside it, its layout switch, offering
+Automatic and List but not Grid. The switch SHALL set the same pref as the
+library's home (`libraryWebspaceLayout`), a stored Grid read as Automatic.
+List SHALL show the webspaces as cards, a row each, as before. Automatic
+SHALL keep a row each while they fit the screen's height, and else pack
+them into tiles as the drawer packs its sites (WEBSPACE-021), a tap opening
+the webspace and a hold or a secondary click its menu, Edit and Delete, All
+having none. A search SHALL show the webspaces whose names hold it and,
+under a Sites heading, the sites whose names or addresses do, laid out as
+the drawer lays out sites, each opening with a tap; while it shows results
+no webspace moves.
+
+#### Scenario: A search finds a site from the webspace list
+
+**Given** the Drawer design with Wikipedia among the sites
+**When** the user types "wiki" in the search field
+**Then** Wikipedia shows under Sites, and a tap opens it
+
+#### Scenario: Many webspaces pack into tiles
+
+**Given** the Drawer design, Automatic chosen, and more webspaces than rows fit the screen
+**When** the webspace list shows
+**Then** the webspaces show as tiles in columns, and choosing List shows them as cards again
+
 ---
 
 ## Data Model
