@@ -332,6 +332,15 @@ abstract class TorRuntime {
   /// lines with a restarted transport's new port, or empty for none.
   Future<void> reopenListeners({required List<(String, String)> bridgeOptions});
 
+  /// On a tor still bootstrapping, close its relay connections and
+  /// listeners and bring its network back with [bridgeOptions] in force: a
+  /// restarted transport's new port (BUG-013 attempt 16). tor's SOCKS
+  /// listener moves with it, and the one tor names on coming up is the one
+  /// to ask. Answers false when tor is not bootstrapping here, so there is
+  /// nothing to renew; throws [TorRuntimeFailure] when tor could not be
+  /// reached or refused the options.
+  Future<bool> renewBridges({required List<(String, String)> bridgeOptions});
+
   /// Whether tor has completed a circuit since its network last came up
   /// (`status/circuit-established`). Throws [TorRuntimeFailure] when tor
   /// could not be asked.
@@ -424,12 +433,18 @@ class TorEngine {
   /// one cannot settle a later one.
   _OwedCircuit? _circuitOwed;
 
-  /// The bridges tor dials: those the start that launched it sent, or null
-  /// for none. tor launches once per process (BUG-013), so lines a later
-  /// start sends only queue for a launch that never comes, and once tor
-  /// has said anything ([_launched]) they are not recorded here.
-  TorBridgeConfig? _bridgesInForce;
+  /// The bridges tor dials and the transport port it dials them through, or
+  /// null for none. The bridges are those the start that launched it sent:
+  /// tor launches once per process (BUG-013), so lines a later start sends
+  /// only queue for a launch that never comes, and once tor has said
+  /// anything ([_launched]) they are not recorded here. The port is the
+  /// last one tor was told, by the launch, a reopen or a renewal.
+  ({TorBridgeConfig config, int port})? _bridgesInForce;
   bool _launched = false;
+
+  /// Whether the runtime's last word was that tor is bootstrapping: the one
+  /// state a renewal of its transport reaches.
+  bool _runtimeBootstrapping = false;
 
   bool get _pinPending => _exitNodes != null && !_exitNodesApplied;
 
@@ -590,6 +605,7 @@ class TorEngine {
     final up = _runtimeUp;
     if (up == null) {
       _checkNextUp = true;
+      await _renewIfDead();
       return;
     }
     if (_circuitOwed?.failure != null) {
@@ -652,14 +668,62 @@ class TorEngine {
     if (bridges == null) {
       return _runtime.reopenListeners(bridgeOptions: const []);
     }
-    final transport = bridges.transport.wireName;
+    final port = await _restartTransport(bridges.config);
+    await _runtime.reopenListeners(
+        bridgeOptions: torBridgeOptions(bridges.config, transportPort: port));
+    _bridgesInForce = (config: bridges.config, port: port);
+  }
+
+  /// Start [config]'s transport again and answer its new port.
+  Future<int> _restartTransport(TorBridgeConfig config) async {
+    final transport = config.transport.wireName;
     final port = await _runtime.restartTransport(transport);
     if (port <= 0) {
       throw TorRuntimeFailure('the $transport bridge transport did not start '
           'again.');
     }
-    await _runtime.reopenListeners(
-        bridgeOptions: torBridgeOptions(bridges, transportPort: port));
+    return port;
+  }
+
+  /// The return of an app suspended while tor was bootstrapping through a
+  /// bridge transport (BUG-013 attempt 16). The suspension killed the
+  /// transport's loopback listener with tor's, and tor dials the dead port
+  /// until it is told another: it never comes up, so the reopen, which
+  /// waits for `up`, never runs. The transport is asked, and a dead one is
+  /// started again and handed to tor.
+  Future<void> _renewIfDead() async {
+    final bridges = _bridgesInForce;
+    final probe = _socksProbe;
+    if (bridges == null || probe == null || !_runtimeBootstrapping) return;
+    if (await probe('127.0.0.1', port: bridges.port)) return;
+    if (_disposed || _runtimeUp != null) return;
+    try {
+      if (!await _renewTransport(bridges.config)) return;
+    } on TorRuntimeFailure catch (e) {
+      _cancelBootstrapTimeout();
+      _emit(TorErrored('$e'));
+      return;
+    }
+    // The deadline was the dead transport's: the new one starts over.
+    _armBootstrapTimeout();
+    if (_status is TorErrored) {
+      _emit(TorBootstrapping(_lastBootstrapPercent ?? 0,
+          tag: _lastBootstrapTag));
+    }
+  }
+
+  /// Start [config]'s transport again and point a bootstrapping tor at it.
+  /// False when tor is not bootstrapping, so nothing was renewed.
+  Future<bool> _renewTransport(TorBridgeConfig config) async {
+    final port = await _restartTransport(config);
+    final renewed = await _runtime.renewBridges(
+        bridgeOptions: torBridgeOptions(config, transportPort: port));
+    if (!renewed) return false;
+    _bridgesInForce = (config: config, port: port);
+    // The renewal cycled tor's network, which moved its SOCKS listener: the
+    // endpoint read when tor attached is stale.
+    _checkNextUp = true;
+    return true;
   }
 
   /// Whether tor has a circuit again after the reopen that owes one, asked
@@ -784,9 +848,10 @@ class TorEngine {
     await _hydrateBridges();
     final config = _bridges;
     var options = const <(String, String)>[];
+    var port = 0;
     if (config.enabled && config.isUsable) {
       final transport = config.transport.wireName;
-      final port = await _runtime.startTransport(transport);
+      port = await _runtime.startTransport(transport);
       if (port == 0) {
         throw TorRuntimeFailure('the $transport bridge transport did not '
             'start, and Tor does not connect without the bridges it was '
@@ -795,7 +860,9 @@ class TorEngine {
       options = torBridgeOptions(config, transportPort: port);
     }
     await _runtime.setTorrcOptions(options);
-    if (!_launched) _bridgesInForce = options.isEmpty ? null : config;
+    if (!_launched) {
+      _bridgesInForce = options.isEmpty ? null : (config: config, port: port);
+    }
   }
 
   /// Tear the runtime down and start it again, keeping the holder set.
@@ -840,6 +907,15 @@ class TorEngine {
     _emit(const TorStarting());
     _armBootstrapTimeout();
     try {
+      // A tor still bootstrapping through a transport is retried by
+      // renewing the transport: the start below is a no-op on it, and its
+      // transport is what a suspension killed (BUG-013 attempt 16).
+      final bridges = _bridgesInForce;
+      if (bridges != null &&
+          _runtimeBootstrapping &&
+          await _renewTransport(bridges.config)) {
+        return;
+      }
       // Still applied: `start()` is a no-op on a live tor, and on a dead one
       // this is what the launch would need. It never reaches a tor that is
       // already running — that is what makes an edited bridge configuration
@@ -1066,6 +1142,7 @@ class TorEngine {
     }
 
     if (s is TorBootstrapping || s is TorUp) _launched = true;
+    _runtimeBootstrapping = s is TorBootstrapping;
     if (s is TorUp) {
       _runtimeUp = s;
       // A fresh tor has no ExitNodes, so "no pin" is already in force.

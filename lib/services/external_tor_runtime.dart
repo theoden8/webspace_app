@@ -228,6 +228,11 @@ class ExternalTorRuntime implements TorRuntime {
   @override
   Future<void> setTorrcOptions(List<(String, String)> options) async {}
 
+  @override
+  Future<bool> renewBridges(
+          {required List<(String, String)> bridgeOptions}) async =>
+      false;
+
   Future<void> _connect() async {
     final attempt = ++_attempt;
     final address = _address();

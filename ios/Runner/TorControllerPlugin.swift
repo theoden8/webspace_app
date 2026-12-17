@@ -330,6 +330,10 @@ class TorControllerPlugin: NSObject {
       reopenListeners(
         bridgeOptions: Self.optionPairs((call.arguments as? [String: Any])?["bridgeOptions"]),
         result: result)
+    case "renewBridges":
+      renewBridges(
+        bridgeOptions: Self.optionPairs((call.arguments as? [String: Any])?["bridgeOptions"]),
+        result: result)
     case "circuitEstablished":
       circuitEstablished(result: result)
     case "setTorrcOptions":
@@ -1292,21 +1296,93 @@ class TorControllerPlugin: NSObject {
     }
   }
 
+  /// The reopen's network cycle on a tor still bootstrapping, answering
+  /// true once tor dials the transport's new port, false when tor is not
+  /// bootstrapping here (BUG-013 attempt 16).
+  ///
+  /// A suspension mid-bootstrap kills the transport's loopback listener, and
+  /// tor dials the dead port until it is told another: it never comes up,
+  /// so the reopen, which waits for `up`, never runs. Only SETCONFs go out,
+  /// no GETINFO: with the bootstrap's events flowing, Tor.framework's
+  /// SETCONF observer passes an event (650) on, where a GETINFO's would
+  /// take it as its reply (TOR-019). So tor's SOCKS listener, which the
+  /// cycle moves too, is not read here; Dart asks the one tor names at `up`
+  /// and reopens it then.
+  private func renewBridges(
+    bridgeOptions: [(String, String)], result: @escaping FlutterResult
+  ) {
+    let answer = OneShotResult(result)
+    DispatchQueue.global().asyncAfter(deadline: .now() + kTorReopenTimeout) {
+      answer.send(FlutterError(
+        code: "control_timeout",
+        message: "Tor's control port did not answer while its bridge transport was "
+          + "being renewed.",
+        details: nil))
+    }
+    stateQueue.async { [weak self] in
+      guard let self = self, let controller = self.controller,
+        self.state == "starting" || self.state == "bootstrapping"
+      else {
+        answer.send(false)
+        return
+      }
+      let generation = self.generation
+      Task {
+        self.note("Renewing the bridge transport while tor bootstraps.")
+        guard await self.setNetworkCycle(controller, bridgeOptions: bridgeOptions) else {
+          answer.send(FlutterError(
+            code: "renew_failed",
+            message: "Tor did not take the bridge transport's new port.",
+            details: nil))
+          return
+        }
+        self.stateQueue.async {
+          guard generation == self.generation else {
+            answer.send(FlutterError(
+              code: "tor_not_up",
+              message: "Tor stopped while its bridge transport was being renewed.",
+              details: nil))
+            return
+          }
+          self.note("Bridge transport renewed; its SOCKS listener is asked when tor is up.")
+          answer.send(true)
+        }
+      }
+    }
+  }
+
+  /// [setNetworkCycle], then the SOCKS listener tor opened. Nil when a step
+  /// went unanswered or refused.
+  private func cycleNetwork(
+    _ controller: TorController, bridgeOptions: [(String, String)]
+  ) async -> (host: String, port: Int)? {
+    guard await setNetworkCycle(controller, bridgeOptions: bridgeOptions) else { return nil }
+    // tor opens its listeners inside the SETCONF, before it answers; the
+    // second read covers an unrelated line landing in the first's place.
+    for _ in 0..<2 {
+      guard let listeners = await Self.controlRead(
+        controller, ["net/listeners/socks"], within: kTorControlReplyTimeout)
+      else { return nil }
+      if let endpoint = Self.parseSocksEndpoint(listeners.first) { return endpoint }
+    }
+    note("tor reopened no SOCKS listener.")
+    return nil
+  }
+
   /// `DisableNetwork 1`, then [bridgeOptions] and `DisableNetwork 0` in one
-  /// SETCONF, then the SOCKS listener tor opened. Nil when a step went
-  /// unanswered or refused.
+  /// SETCONF. False when a step went unanswered or refused.
   ///
   /// The bridge lines ride the second step because tor reads
   /// `ClientTransportPlugin` only while its network is enabled
   /// (`options_act`), so the transport's new port is in force the moment
   /// the network comes back, before any bridge is dialled through the old
   /// one. Bridge lines equal to those tor holds change nothing.
-  private func cycleNetwork(
+  private func setNetworkCycle(
     _ controller: TorController, bridgeOptions: [(String, String)]
-  ) async -> (host: String, port: Int)? {
+  ) async -> Bool {
     guard let bridges = Self.quotedConfs(bridgeOptions) else {
       note("A bridge option holds a line break, so it was not sent to tor.")
-      return nil
+      return false
     }
     let steps: [(label: String, confs: [[AnyHashable: Any]])] = [
       ("DisableNetwork 1", [["key": "DisableNetwork", "value": "1"]]),
@@ -1320,25 +1396,16 @@ class TorControllerPlugin: NSObject {
     for step in steps {
       guard let outcome = await Self.setConfs(controller, step.confs) else {
         note("tor did not answer \(step.label).")
-        return nil
+        return false
       }
       let (success, error) = outcome
       guard success else {
         note("tor refused \(step.label): "
           + (error?.localizedDescription ?? "no reason given"))
-        return nil
+        return false
       }
     }
-    // tor opens its listeners inside the SETCONF, before it answers; the
-    // second read covers an unrelated line landing in the first's place.
-    for _ in 0..<2 {
-      guard let listeners = await Self.controlRead(
-        controller, ["net/listeners/socks"], within: kTorControlReplyTimeout)
-      else { return nil }
-      if let endpoint = Self.parseSocksEndpoint(listeners.first) { return endpoint }
-    }
-    note("tor reopened no SOCKS listener.")
-    return nil
+    return true
   }
 
   /// Whether tor has completed a circuit since its network last came up

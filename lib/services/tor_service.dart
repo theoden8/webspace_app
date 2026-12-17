@@ -199,6 +199,15 @@ class MethodChannelTorRuntime implements TorRuntime {
   }
 
   @override
+  Future<bool> renewBridges(
+      {required List<(String, String)> bridgeOptions}) async {
+    if (!isAvailable) return false;
+    return await _invoke<bool>('renewBridges',
+            arguments: {'bridgeOptions': _pairs(bridgeOptions)}) ??
+        false;
+  }
+
+  @override
   Future<bool> circuitEstablished() async {
     if (!isAvailable) return false;
     return await _invoke<bool>('circuitEstablished') ?? false;

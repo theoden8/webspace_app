@@ -1537,6 +1537,14 @@ next foreground found "The previous Tor is still running".
   on a new port and put that port in force (`ClientTransportPlugin`, in the
   same `SETCONF` as `DisableNetwork 0`, since tor reads it only with its
   network on). A transport that does not start again SHALL fail the reopen.
+- A return while tor is still bootstrapping through a transport SHALL ask
+  the transport's listener, and a dead one SHALL be started again and put in
+  force on that tor (the reopen's two `SETCONF`s, with no `GETINFO` while the
+  bootstrap's events flow), with a bootstrap deadline of its own. tor with no
+  transport never reports `up`, so a renewal that waited for it, as the
+  reopen does, would never run. Retry on such a tor SHALL do the same, since
+  a start is a no-op on a tor that is running. The listener the renewal moved
+  is the one asked when tor reports `up`.
 - After a reopen the engine SHALL keep the sites held, as "Reconnecting",
   until tor reports `status/circuit-established`, and SHALL report a
   failure with Retry when it has none within a bounded wait. A listener
@@ -1637,6 +1645,20 @@ next foreground found "The previous Tor is still running".
   before the suspension
 - **THEN** that listener is asked before any site is bound to it
 - **AND** a dead one is reopened and never published as `up`
+
+#### Scenario: The transport died while tor was bootstrapping through it
+
+- **GIVEN** tor is bootstrapping through a bridge transport, past its first
+  connections through it
+- **AND** the process's sockets have been defuncted, the transport's
+  listener with tor's
+- **WHEN** the app returns to the foreground
+- **THEN** the transport starts again on a new port, and tor's next
+  `ClientTransportPlugin` names that port before tor is up
+- **AND** tor comes up, its listener is asked and reopened, and a request
+  through it leaves from a Tor exit
+- **AND** a Retry while tor is still short of `up` starts the transport
+  again in the same way, rather than a start that does nothing
 
 #### Scenario: The deadline slept through a suspension
 

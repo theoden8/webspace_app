@@ -599,6 +599,77 @@ thaw began with the same refusals (gaps 6 and 7).
 - A background wake still reopens tor and then skips every Tor site (gap 7).
 - Nothing executes the Swift half, as before (gaps 1 and 5).
 
+### Attempt 16 — The transport died before tor was up, and nothing could reach it
+**Date:** 2026-12-17 · **Commit:** (this one) · **Files:** `lib/services/tor_engine.dart`,
+`lib/services/tor_service.dart`, `lib/services/managed_tor_runtime.dart`,
+`lib/services/external_tor_runtime.dart`, `ios/Runner/TorControllerPlugin.swift`,
+`integration_test/tor_suspension_probe.dart`, `.github/workflows/build-and-test.yml`,
+`test/tor_engine_test.dart`, `test/managed_tor_runtime_test.dart`,
+`test/js/tor_suspension.test.js`, spec TOR-024
+
+**What happened.** An iPhone with bridges, a site on Tor, the interstitial at
+"Connecting… 76%", for good:
+
+```
+State: bootstrapping(76%, ap_conn_pt)
+Problem bootstrapping. Stuck at 76% (ap_conn_pt): Connecting to pluggable transport to build circuits.
+42 connections have failed:
+30 connections died in state connect()ing with SSL state (No SSL object)
+12 connections died in state handshaking (proxy) with SSL state (No SSL object)
+The connection to the SOCKS5 proxy server at 127.0.0.1:53586 just failed. ...
+```
+
+**Mechanism.** Attempt 14's transport restart is half of the reopen, and the reopen
+runs only on a tor that is up. A suspension before that kills the transport's loopback
+listener the same way, and tor dials its dead port (the `connect()ing` failures:
+nothing listens) without ever coming up. Every way out was closed:
+- `revive()` on a tor not up only set `_checkNextUp`, a check for an `up` that a
+  tor with no transport never reports.
+- Retry ran the start path: `startTransport` answers a transport it already
+  started with its old port, the torrc options only queue for a launch that never
+  comes, and the plugin's `start()` is a no-op on a live tor. Nothing changed.
+- The plugin's `reopenListeners` refuses anything but `up`, because it reads
+  `net/listeners/socks`, and with the bootstrap's events flowing an event answers a
+  GETINFO (TOR-019).
+- The bootstrap deadline is a report (TOR-013), and the app restart is the only
+  remedy left.
+`test/tor_engine_test.dart`'s mid-bootstrap resume test ran without bridges, so it
+assumed tor comes up on its own, which it does only when nothing it dials died.
+
+**What it did.**
+- Tor.framework 409.11.2's `setConfs` observer returns NO for an asynchronous event
+  (650), so a SETCONF is safe while the bootstrap's events flow, where a GETINFO is
+  not. The plugin's new `renewBridges` runs the reopen's two SETCONFs
+  (`DisableNetwork 1`, then the bridge lines and `DisableNetwork 0`) on a tor that is
+  starting or bootstrapping, reads nothing, and answers false on any other tor.
+- The engine records the transport port tor dials beside the bridges in force. On a
+  return mid-bootstrap it asks that port (the same SOCKS5 greeting as tor's
+  listener), and a dead one is restarted and handed to tor, with a bootstrap deadline
+  of its own; the listener the cycle moved is the one `_checkNextUp` asks at `up`,
+  which reopens it. Retry on a tor whose last word was bootstrapping renews the
+  transport the same way instead of the inert start.
+- The Linux runtime answers the same call over its control channel, reading the
+  moved listener there since its channel separates events from replies.
+- The macOS suspension probe now runs once per scenario (tor runs once per process):
+  no bridges as before, bridges suspended once up (gap 5), and bridges suspended
+  mid-bootstrap, past 10%. The bridge is the built-in meek_lite line, which a CI
+  runner reaches over HTTPS. The mid-bootstrap scenario fails unless the
+  transport's old port died, a new one started, tor was told before it came up, and
+  a request then leaves from a Tor exit.
+- Planted and kept as the tests' proof: before the engine change five of the seven
+  new engine tests failed (no renewal on a return, a renewal where the transport
+  answers, the deadline, Retry, and a transport that does not start); a GETINFO
+  planted in `renewBridges` fails `test/js/tor_suspension.test.js`.
+
+**Why it is partial.**
+- The probe's bridge scenarios have not run yet: they are in CI's integration tier
+  only, so until a run with `integration` reports, the Swift half is type-checked
+  and nothing more (gaps 1 and 5).
+- A renewal followed by `up` cycles tor's network twice, once for the transport and
+  once for the listener the first cycle moved; a GETINFO read of the moved listener
+  would save the second, and needs the event subscription quiet first.
+- It recovers from what the thaw does; it does not stop it (gap 6).
+
 ## Known open gaps
 
 1. **No tier runs the plugin on iOS.** The macOS half of this gap is closed by
@@ -637,10 +708,11 @@ thaw began with the same refusals (gaps 6 and 7).
    restart and, since attempt 11, a process whose sockets were defuncted; nothing
    simulates a control port that opens late, which is the mechanism of attempt 2, or a
    process frozen rather than merely cut off.
-5. **No tier runs a suspension with bridges.** The macOS probe defuncts a
-   bridgeless tor, so attempt 14's transport restart and its `SETCONF` have only
-   ever been type-checked. Running the probe through a built-in bridge would put
-   them under the one tier that executes the plugin.
+5. **No tier has yet run a suspension with bridges.** Since attempt 16 the macOS
+   probe defuncts a tor bootstrapping and one up through the built-in meek_lite
+   bridge, but only in CI's integration tier, and no run has reported. Until one
+   does, attempts 14 and 16's Swift half (the transport restart, the quoted
+   `SETCONF`, the renewal mid-bootstrap) has only been type-checked.
 6. **tor's network is on while the app is frozen.** So it thaws dialling the
    transport port the suspension killed, and marks every bridge's guard down for
    ten minutes or more before the reopen reaches it (attempt 15).

@@ -692,22 +692,44 @@ class ManagedTorRuntime implements TorRuntime {
   Future<void> reopenListeners(
           {required List<(String, String)> bridgeOptions}) =>
       _commandUp('reopening its listeners', body: (channel) async {
-        await channel.command('SETCONF DisableNetwork=1');
-        final bridges = [
-          for (final (key, value) in bridgeOptions) '$key=${torQuoted(value)}',
-        ];
-        await channel.command('SETCONF ${[...bridges, 'DisableNetwork=0'].join(' ')}');
-        final listeners = torKeyValues(
-            await channel.command('GETINFO net/listeners/socks'));
-        final socks = _socksOf(listeners['net/listeners/socks']?.firstOrNull);
-        final run = _run;
-        if (socks == null || run == null) {
-          throw const TorRuntimeFailure('Tor did not reopen its SOCKS listener.');
-        }
-        run.socks = socks;
+        final socks = await _cycleNetwork(channel, bridgeOptions: bridgeOptions);
         _emit(TorUp(socks.host, port: socks.port));
         _note('Reopened. SOCKS listener on ${socks.host}:${socks.port}.');
       });
+
+  /// The reopen's network cycle on a tor still bootstrapping, its SOCKS
+  /// listener kept for the `up` bootstrap ends with.
+  @override
+  Future<bool> renewBridges(
+      {required List<(String, String)> bridgeOptions}) async {
+    if (_status is! TorBootstrapping) return false;
+    await _commandUp('renewing its bridge transport', body: (channel) async {
+      await _cycleNetwork(channel, bridgeOptions: bridgeOptions);
+      _note('Bridge transport renewed during bootstrap.');
+    });
+    return true;
+  }
+
+  /// `DisableNetwork 1`, then [bridgeOptions] and `DisableNetwork 0` in one
+  /// SETCONF, which opens tor's listeners again; answers the SOCKS one,
+  /// recorded as the run's.
+  Future<({String host, int port})> _cycleNetwork(TorControlChannel channel,
+      {required List<(String, String)> bridgeOptions}) async {
+    await channel.command('SETCONF DisableNetwork=1');
+    final bridges = [
+      for (final (key, value) in bridgeOptions) '$key=${torQuoted(value)}',
+    ];
+    await channel.command('SETCONF ${[...bridges, 'DisableNetwork=0'].join(' ')}');
+    final listeners =
+        torKeyValues(await channel.command('GETINFO net/listeners/socks'));
+    final socks = _socksOf(listeners['net/listeners/socks']?.firstOrNull);
+    final run = _run;
+    if (socks == null || run == null) {
+      throw const TorRuntimeFailure('Tor did not reopen its SOCKS listener.');
+    }
+    run.socks = socks;
+    return socks;
+  }
 
   @override
   Future<bool> circuitEstablished() async {
