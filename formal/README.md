@@ -481,11 +481,20 @@ written as code over the methods). Nothing generated is committed; it is written
 - **Z3's options.** Z3 4.8 leaves a ground goal over maps, options and bit-vectors
   unsolved once any quantified axiom sits beside it, and closes it with relevancy off.
   The check writes that Z3 as a Why3 prover alternative of its own (`why3.conf` under
-  `build/formal/why3/`), keeping the driver `why3 config detect` chose. Relevancy off also
-  lets a goal that needs a quantifier's witness exhaust memory, so a module it leaves a goal
-  open in is given again to Z3 as configured, with more memory, and either proving a goal
-  proves it. Z3 is bounded by its steps, not by time, so a run proves the same goals on a
-  loaded machine as on an idle one.
+  `build/formal/why3/`), keeping the driver `why3 config detect` chose. A goal it leaves
+  open goes, alone, to the next prover: Z3 with relevancy off and without its int2bv
+  translation, which turns each `bv2int` into arithmetic over the bits and exhausts its
+  steps on a list of indices; then Z3 as configured, with more memory, as relevancy off
+  lets a goal that needs a quantifier's witness exhaust it; then CVC5, which proves at once
+  a congruence over a record's 64-bit field read as an integer that Z3 4.8 times out on.
+  Any of them proving a goal proves it. Each prover is bounded by its steps, not by time,
+  so a run proves the same goals on a loaded machine as on an idle one; the last two,
+  which take only the goals left open, count ten times the steps.
+- **Remembered proofs.** A module whose every goal proved is remembered in
+  `FORMAL_CACHE/why3` by what its proof rests on: its text, the texts of the modules it
+  uses, `dart.mlw` and the provers as configured; so is a planted mistake's outcome, by the
+  modules it changes. A run proves only the modules an edit reached, and a module that
+  changed is proved again whole.
 - **Modules.** Each method is a module of its own, over the types and the spec's preamble,
   the lemma groups its section names (`uses`) and the contracts of the methods it calls: a
   lemma one method needs is not in the context of another, where Z3 would instantiate it
@@ -512,14 +521,13 @@ written as code over the methods). Nothing generated is committed; it is written
   as the vector of that number, as Z3 does not find from the number that two equal lengths
   are one vector.
 - **What it covers.** `SurfaceRepaintEngine` (43 goals, 7 mistakes), the DNS level mask
-  builder and `dnsLevelBit`/`dnsLevelNeedsDownload` (32 goals, 8 mistakes), and
-  `TabLifecycleEngine`'s well-formed tree check and its uses, back at history start, moved
-  hosts, owner run and its move, home URL checks and the home landing (262 goals, 23
-  mistakes). Dart's
+  builder and `dnsLevelBit`/`dnsLevelNeedsDownload` (32 goals, 8 mistakes), and every
+  method of `TabLifecycleEngine` (1637 goals, 46 mistakes, each method at least one): the
+  tree's order, moves, drops, closes and reopens as well as its checks. Dart's
   `int` is a 64-bit vector, so overflow wraps as on the VM; maps, sets, lists (as
   sequences), nullable types (as `option`) and loops (with invariants from the spec) are
   taken. The check prints how many methods of the pure engines' classes the translator
-  takes (121 of 751 across 55 engines), and leaves `coverage.txt` naming what blocks the
+  takes (155 of 754 across 56 engines), and leaves `coverage.txt` naming what blocks the
   rest, by count.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
   where their tool is missing outside CI, and a floor would then fail every such run. The

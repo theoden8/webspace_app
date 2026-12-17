@@ -1,0 +1,239 @@
+// The AST queries kernel2why.dart's Translator asks of a method, and the
+// reader of a spec's hooks; part of that library, so its private names are
+// shared.
+part of 'kernel2why.dart';
+
+class Unsupported implements Exception {
+  final String reason;
+  Unsupported(this.reason);
+  @override
+  String toString() => reason;
+}
+
+const _keywords = {
+  'abstract', 'absurd', 'alias', 'any', 'as', 'assert', 'assume', 'at',
+  'axiom', 'begin', 'break', 'by', 'check', 'clone', 'coinductive',
+  'constant', 'continue', 'diverges', 'do', 'done', 'downto', 'else', 'end',
+  'ensures', 'epsilon', 'exception', 'exists', 'export', 'false', 'float',
+  'for', 'forall', 'fun', 'function', 'ghost', 'goal', 'if', 'import', 'in',
+  'inductive', 'invariant', 'label', 'lemma', 'let', 'match', 'meta',
+  'module', 'mutable', 'not', 'old', 'partial', 'predicate', 'private',
+  'pure', 'raise', 'range', 'reads', 'rec', 'ref', 'requires', 'result',
+  'return', 'returns', 'scope', 'so', 'then', 'theory', 'to', 'true', 'try',
+  'type', 'use', 'val', 'variant', 'while', 'with', 'writes',
+  // Names the prelude and the theories it opens take.
+  'map', 'set', 'get', 'self', 'unwrap', 'is_none', 'eqb',
+};
+
+String ident(String dartName) {
+  var n = dartName
+      .replaceAll(RegExp(r'^[_#]+'), '')
+      .replaceAll(RegExp(r'[^A-Za-z0-9_]'), '_');
+  if (n.isEmpty) n = 'x';
+  if (!RegExp(r'^[A-Za-z]').hasMatch(n)) n = 'v_$n';
+  n = n[0].toLowerCase() + n.substring(1);
+  if (_keywords.contains(n)) n = '${n}_';
+  return n;
+}
+
+String bv(int value) =>
+    '(0x${BigInt.from(value).toUnsigned(64).toRadixString(16)}:B.t)';
+
+bool _isCore(Class c, String name) =>
+    c.name == name && c.enclosingLibrary.importUri.toString() == 'dart:core';
+
+bool _isList(Class c) => _isCore(c, 'List') || _isCore(c, 'Iterable');
+
+/// `[]` as Kernel writes it for the VM: a growable list of length 0, a
+/// constant one, or an empty literal.
+bool _isEmptyList(Expression? e) => switch (e) {
+      StaticInvocation(:final target, :final arguments) =>
+        target.enclosingClass?.name == '_GrowableList' &&
+            arguments.positional.length == 1 &&
+            arguments.positional.single is IntLiteral &&
+            (arguments.positional.single as IntLiteral).value == 0,
+      ListLiteral(:final expressions) => expressions.isEmpty,
+      ConstantExpression(:final constant) =>
+        constant is ListConstant && constant.entries.isEmpty,
+      _ => false,
+    };
+
+/// [name] or a platform library's implementation of it (`_Set` in
+/// dart:_compact_hash for a set literal).
+bool _isCollection(Class c, String name) =>
+    _isCore(c, name) ||
+    (c.enclosingLibrary.importUri.isScheme('dart') && c.name.contains(name));
+
+/// The locals a body changes: assigned, or the receiver of an operation that
+/// changes a collection. Each is a `let ref`.
+class _Mutated extends RecursiveVisitor {
+  final Set<VariableDeclaration> vars = {};
+
+  @override
+  void visitVariableSet(VariableSet node) {
+    vars.add(node.variable);
+    node.visitChildren(this);
+  }
+
+  @override
+  void visitInstanceInvocation(InstanceInvocation node) {
+    final r = node.receiver;
+    if (r is VariableGet && _mutators.contains(node.name.text)) {
+      vars.add(r.variable);
+    }
+    if (r is InstanceInvocation &&
+        r.name.text == 'putIfAbsent' &&
+        r.receiver is VariableGet) {
+      vars.add((r.receiver as VariableGet).variable);
+    }
+    node.visitChildren(this);
+  }
+}
+
+const _mutators = {
+  '[]=', 'add', 'addAll', 'remove', 'removeLast', 'insert', 'updateAll',
+  'removeWhere',
+};
+
+/// The members the library assigns, on any receiver: a view class's field
+/// among them is heap state, a map from object to value.
+class _Writes extends RecursiveVisitor {
+  final Set<Member> members = {};
+
+  @override
+  void visitInstanceSet(InstanceSet node) {
+    members.add(node.interfaceTarget);
+    node.visitChildren(this);
+  }
+}
+
+/// The function literals a body holds as values, not as the argument of a
+/// call.
+class _Closures extends RecursiveVisitor {
+  final List<FunctionExpression> found = [];
+
+  @override
+  void visitFunctionExpression(FunctionExpression node) {
+    if (node.parent is! Arguments) found.add(node);
+  }
+}
+
+/// Whether a local function's body calls it.
+class _CallsItself extends RecursiveVisitor {
+  final VariableDeclaration fn;
+  bool found = false;
+  _CallsItself(this.fn);
+
+  @override
+  void visitLocalFunctionInvocation(LocalFunctionInvocation node) {
+    if (node.variable == fn) found = true;
+    node.visitChildren(this);
+  }
+}
+
+/// Whether a statement holds a `return`, which ends its procedure only
+/// where it is the last thing translated (outside a loop it is a value).
+class _Returns extends RecursiveVisitor {
+  bool found = false;
+
+  @override
+  void visitReturnStatement(ReturnStatement node) => found = true;
+
+  @override
+  void visitFunctionDeclaration(FunctionDeclaration node) {}
+
+  @override
+  void visitFunctionExpression(FunctionExpression node) {}
+}
+
+bool _returns(Statement? s) {
+  if (s == null) return false;
+  final v = _Returns();
+  s.accept(v);
+  return v.found;
+}
+
+/// Whether a statement breaks out of [label].
+class _BreaksTo extends RecursiveVisitor {
+  final LabeledStatement label;
+  bool found = false;
+  _BreaksTo(this.label);
+
+  @override
+  void visitBreakStatement(BreakStatement node) {
+    if (node.target == label) found = true;
+  }
+}
+
+bool _breaksTo(LabeledStatement s) {
+  final v = _BreaksTo(s);
+  s.body.accept(v);
+  return v.found;
+}
+
+/// Whether a tree reads [variable].
+class _Reads extends RecursiveVisitor {
+  final VariableDeclaration variable;
+  bool found = false;
+  _Reads(this.variable);
+
+  @override
+  void visitVariableGet(VariableGet node) {
+    if (node.variable == variable) found = true;
+  }
+}
+
+/// The variables a closure body reads from outside it, and whether it reads
+/// `this`.
+class _Captures extends RecursiveVisitor {
+  final Set<VariableDeclaration> declared = {};
+  final List<VariableDeclaration> captured = [];
+  bool self = false;
+
+  @override
+  void visitVariableDeclaration(VariableDeclaration node) {
+    declared.add(node);
+    node.visitChildren(this);
+  }
+
+  @override
+  void visitVariableGet(VariableGet node) {
+    if (!declared.contains(node.variable) &&
+        !captured.contains(node.variable)) {
+      captured.add(node.variable);
+    }
+  }
+
+  @override
+  void visitThisExpression(ThisExpression node) => self = true;
+}
+
+Map<String, String> readSpec(String path) {
+  final out = <String, String>{};
+  String? key;
+  final buf = StringBuffer();
+  for (final line in File(path).readAsLinesSync()) {
+    final m = RegExp(r'^\(\*@\s*(.*?)\s*\*\)\s*$').firstMatch(line);
+    if (m != null) {
+      if (key != null) out[key] = buf.toString();
+      key = m.group(1)!;
+      final uses = RegExp(r'^(.*?) uses (.*)$').firstMatch(key);
+      if (uses != null) {
+        key = uses.group(1)!;
+        out['uses $key'] = uses.group(2)!;
+      }
+      buf.clear();
+    } else if (key != null) {
+      buf.writeln(line);
+    }
+  }
+  if (key != null) out[key] = buf.toString();
+  return out;
+}
+
+String specKey(Procedure p) {
+  if (p.enclosingClass == null) return 'function ${ident(p.name.text)}';
+  return p.isGetter
+      ? 'method get_${ident(p.name.text)}'
+      : 'method ${ident(p.name.text)}';
+}

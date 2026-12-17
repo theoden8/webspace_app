@@ -5,7 +5,8 @@
 #
 # Needs why3 with Z3 (`why3 config detect`), git, Python 3 and the app's
 # Dart (DART, default `fvm dart`) after `pub get`. package:kernel is read at
-# the SDK tag of that Dart, fetched once into FORMAL_CACHE.
+# the SDK tag of that Dart, fetched once into FORMAL_CACHE, where the proofs
+# are remembered too (check.py), so a run proves only what changed.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="$ROOT/build/formal/why3"
@@ -26,4 +27,5 @@ if [ ! -f "$sdk/pkg/kernel/lib/kernel.dart" ]; then
   mv "$sdk.part" "$sdk"
 fi
 rm -rf "${OUT:?}"
-python3 -I "$ROOT/formal/why3/check.py" --root "$ROOT" --sdk "$sdk" --out "$OUT" --dart "$DART"
+python3 -I "$ROOT/formal/why3/check.py" --root "$ROOT" --sdk "$sdk" --out "$OUT" --dart "$DART" \
+  --cache "$CACHE/why3"
