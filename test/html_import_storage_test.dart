@@ -354,4 +354,16 @@ Future<void> writeLegacyBlob(String siteId, {required String plaintext}) async {
           isTrue);
     });
   });
+
+  test('a key refused at launch opens at a later load (BUG-027)', () async {
+    await (await newStorage()).saveHtml(SiteId('site-1'),
+        html: '<p>kept</p>', url: 'file:///kept.html');
+    fakeStorage.throwOnRead = true;
+    final s = await newStorage();
+    expect(await s.loadHtml(SiteId('site-1')), isNull);
+
+    fakeStorage.throwOnRead = false;
+    expect(await s.loadHtml(SiteId('site-1')),
+        ('file:///kept.html', '<p>kept</p>'));
+  });
 }

@@ -9,6 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:webspace/services/keystore.dart';
 import 'package:webspace/services/log_service.dart';
+import 'package:webspace/utils/concurrency.dart';
 
 const int _nonceLength = 12;
 const int _tagLength = 16;
@@ -161,6 +162,30 @@ final class KeychainAead {
     }
   }
 
+}
+
+/// A store's AES key, opened when the store first needs it and opened again
+/// at the next need after a refusal, so a wake that finds the keychain locked
+/// costs that wake, not the rest of the process (BUG-027).
+final class KeychainKey {
+  KeychainKey(this._keystore, {required this.keyName, required this.logTag})
+      : _turns = SerialQueue('keychainKey:$keyName');
+
+  final AeadKeystore _keystore;
+  final String keyName;
+  final LogTag logTag;
+  final SerialQueue _turns;
+  KeychainAead? _aead;
+
+  /// The key, or null while the keystore refuses it. Concurrent callers wait
+  /// for one open, so a first use cannot make two keys.
+  Future<KeychainAead?> open() => _turns.run(() async => _aead ??=
+      await KeychainAead.open(_keystore, keyName: keyName, logTag: logTag));
+
+  /// [KeychainAead.rotate], in the same turns as [open], so an open in
+  /// flight cannot hand out the key this forgets.
+  Future<KeychainAead?> rotate() => _turns.run(() async => _aead =
+      await KeychainAead.rotate(_keystore, keyName: keyName, logTag: logTag));
 }
 
 typedef _Job = ({Uint8List key, String text});

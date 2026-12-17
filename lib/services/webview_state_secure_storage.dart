@@ -42,7 +42,8 @@ class SecureWebViewStateStorage implements WebViewStateStorage {
   final String Function()? _versionProvider;
 
   FileStore? _store;
-  KeychainAead? _aead;
+  late final KeychainKey _key = KeychainKey(_keystore,
+      keyName: _encryptionKeyKey, logTag: LogTag.webViewState);
   bool _initialized = false;
   final SingleFlight<(), void> _init = SingleFlight();
 
@@ -54,9 +55,10 @@ class SecureWebViewStateStorage implements WebViewStateStorage {
         _overrideStore = store,
         _versionProvider = versionProvider;
 
-  /// Idempotent. Must complete before any save/load — the AES key is
-  /// provisioned here (or rotated on app upgrade) and the cache directory is
-  /// created if missing.
+  /// Idempotent. Must complete before any save/load: the AES key is rotated
+  /// here on app upgrade and the cache directory is created if missing. The
+  /// key itself opens at the first save or load, and again at the next after
+  /// a refusal (BUG-027).
   Future<void> initialize() {
     if (_initialized) return Future.value();
     // Shared so two first-touch callers (a first loadState racing a first
@@ -73,8 +75,6 @@ class SecureWebViewStateStorage implements WebViewStateStorage {
         LogTag.webViewState.error('Error initializing state storage: $e');
     try {
       _store = _overrideStore ?? defaultFileStore(_cacheDir, kind: StoreKind.data);
-      _aead = await KeychainAead.open(_keystore,
-          keyName: _encryptionKeyKey, logTag: LogTag.webViewState);
       await _clearCacheOnUpgrade();
       await _store!.ensure();
       _initialized = true;
@@ -114,8 +114,7 @@ class SecureWebViewStateStorage implements WebViewStateStorage {
         } on IOException catch (e) {
           LogTag.webViewState.error('Error clearing cache on upgrade: $e');
         }
-        _aead = await KeychainAead.rotate(_keystore,
-            keyName: _encryptionKeyKey, logTag: LogTag.webViewState);
+        await _key.rotate();
       }
       if (prefs != null) {
         await prefs.setString(_versionKey, currentVersion);
@@ -141,7 +140,7 @@ class SecureWebViewStateStorage implements WebViewStateStorage {
     if (state.isEmpty) return true;
     if (!_initialized) await initialize();
     final store = _store;
-    final aead = _aead;
+    final aead = await _key.open();
     if (store == null || aead == null) return false;
     try {
       await store.writeText(_fileNameFor(key),
@@ -160,7 +159,7 @@ class SecureWebViewStateStorage implements WebViewStateStorage {
   Future<Uint8List?> loadState(String key) async {
     if (!_initialized) await initialize();
     final store = _store;
-    final aead = _aead;
+    final aead = await _key.open();
     if (store == null || aead == null) return null;
     final String? raw;
     try {

@@ -43,6 +43,13 @@ void main() {
         },
       });
 
+  /// The payload a read found; fails the test on a store it could not open.
+  Future<String?> stored(SecureBlockStatsDetailStore store) async =>
+      switch (await store.read()) {
+        DetailStored(:final payload) => payload,
+        DetailUnreadable() => fail('the store could not be opened'),
+      };
+
   Future<List<String>> filesOnDisk() async {
     final dir = Directory('${tempDir.path}/block_stats');
     if (!await dir.exists()) return const [];
@@ -53,7 +60,7 @@ void main() {
     final payload = payloadFor('ads.example', siteId: 'site-a');
     await newStore().write(payload);
 
-    expect(await newStore().read(), payload);
+    expect(await stored(newStore()), payload);
   });
 
   test('the bytes on disk carry neither the host nor the siteId', () async {
@@ -72,8 +79,8 @@ void main() {
 
     await store.clear();
 
-    expect(await store.read(), isNull);
-    expect(await newStore().read(), isNull);
+    expect(await stored(store), isNull);
+    expect(await stored(newStore()), isNull);
     expect(await filesOnDisk(), isEmpty);
   });
 
@@ -85,7 +92,7 @@ void main() {
     // then undecryptable. The report must survive that as an empty list.
     final rotated = newStore(secureStorage: MockFlutterSecureStorage());
 
-    expect(await rotated.read(), isNull);
+    expect(await stored(rotated), isNull);
   });
 
   // The store used AES-CBC under an IV that was the first 16 bytes of the key.
@@ -105,7 +112,7 @@ void main() {
     expect(second, isNot(equals(first)));
     expect(second.substring(0, 8), isNot(equals(first.substring(0, 8))),
         reason: 'a fresh nonce per write must change the leading bytes');
-    expect(await store.read(), payload);
+    expect(await stored(store), payload);
   });
 
   test('a tampered blob reads as absent', () async {
@@ -116,7 +123,7 @@ void main() {
     wire[wire.length - 20] ^= 0x01;
     await File(path).writeAsString(base64.encode(wire));
 
-    expect(await newStore().read(), isNull);
+    expect(await stored(newStore()), isNull);
   });
 
   test('no keychain means no detail on disk, and no exception', () async {
@@ -124,7 +131,32 @@ void main() {
 
     await store.write(payloadFor('ads.example', siteId: 'site-a'));
 
-    expect(await store.read(), isNull);
+    expect(await store.read(), isA<DetailUnreadable>());
+    expect(await filesOnDisk(), isEmpty);
+  });
+
+  test('a key refused at launch is opened at a later use (BUG-027)', () async {
+    final payload = payloadFor('ads.example', siteId: 'site-a');
+    await newStore().write(payload);
+    keychain.throwOnRead = true;
+    final store = newStore();
+
+    expect(await store.read(), isA<DetailUnreadable>(),
+        reason: 'a locked keychain reads nothing, not an empty detail');
+    expect(await store.write('{}'), isFalse);
+
+    keychain.throwOnRead = false;
+    expect(await stored(store), payload);
+  });
+
+  test('a reset while the key is refused still clears the file', () async {
+    await newStore().write(payloadFor('ads.example', siteId: 'site-a'));
+    keychain.throwOnRead = true;
+
+    await newStore().clear();
+
+    keychain.throwOnRead = false;
+    expect(await stored(newStore()), isNull);
     expect(await filesOnDisk(), isEmpty);
   });
 }

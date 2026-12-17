@@ -1,6 +1,6 @@
 # BUG-027 — A background launch with the screen locked disables the encrypted caches
 
-Status: **open.** Attempt 2 moves the four AES keys to `first_unlock`; the gaps below remain.
+Status: **open.** Attempts 2 and 3 move the four AES keys to `first_unlock` and retry a refused open; the gaps below remain.
 
 **Spec:** [web-push-notifications](../../openspec/specs/web-push-notifications/spec.md)
 NOTIF-005-I (the wake that launches the app), [block-statistics](../../openspec/specs/block-statistics/spec.md)
@@ -9,8 +9,10 @@ STATS-009, [file-import-sites](../../openspec/specs/file-import-sites/spec.md),
 (the `first_unlock` choice the credential stores already made)
 **Code:** `Keystores.aeadKeys` in [lib/services/keystore.dart](../../lib/services/keystore.dart),
 [lib/services/keychain_aead.dart](../../lib/services/keychain_aead.dart)
-**Tests:** `test/secret_store_format_test.dart`, "a key moved out of the
-unlocked class (BUG-027, STATS-009)", and the options it pins for each keystore.
+**Tests:** `test/secret_store_format_test.dart` ("a key moved out of the
+unlocked class", "a key refused at first is opened again"), the BUG-027 cases
+in `test/block_stats_service_test.dart`, `test/block_stats_detail_storage_test.dart`,
+`test/html_import_storage_test.dart` and `test/webview_state_secure_storage_test.dart`.
 
 ## Symptom
 
@@ -77,12 +79,25 @@ for the life of the process.**
    failed add after that delete would lose the key, and with it the only copy
    of every imported page. *Why partial:* see the gaps below.
 
+3. **2026-12-17.** *What:* a store no longer keeps a failed open for the
+   process: each holds its key as a `KeychainKey`, which opens it at the
+   store's next use after a refusal, and runs a rotation in the same turns
+   so an open in flight cannot hand out a key it forgot. The protection
+   report's store now tells an unreadable store (`DetailUnreadable`) from an
+   empty one, and `BlockStatsService` writes the detail only once a read has
+   landed, merging the stored rows first, once; a reset during that read
+   merges nothing (`_detailEpoch`). *Why:* attempt 2 leaves the first locked
+   wake after the update, and any wake after a reboot before the first
+   unlock, failing for the rest of its process, which the user then opens.
+   *Why partial:* see the gaps below.
+
 ## Known open gaps
 
-- A locked wake before the first unlocked launch after the update still
-  cannot read the keys, and a store still keeps that failed open for the
-  life of the process. After a reboot, before the first unlock, no
-  `first_unlock` item reads either.
+- While the keychain refuses a key, its store does nothing: a wake with the
+  screen locked before the first unlocked launch after the update (or after
+  a reboot, before the first unlock) reads no import, saves no back stack
+  and persists no detail until the device is unlocked. Detail recorded in a
+  process that ends before then is lost, while the counters keep it.
 - Detail recorded in the processes that ran before the fix is gone; the
   plaintext counters kept their counts, so the report's lists stay short of
   its totals until a reset.

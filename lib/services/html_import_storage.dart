@@ -44,11 +44,12 @@ class HtmlImportStorage {
         _retiredCache = retiredCache;
 
   final AeadKeystore _keystore;
+  late final KeychainKey _key = KeychainKey(_keystore,
+      keyName: _encryptionKeyKey, logTag: LogTag.htmlImport);
   final FileStore? _overrideStore;
   final FileStore? _retiredCache;
 
   FileStore? _store;
-  KeychainAead? _aead;
 
   /// In-memory mirror used by [getHtmlSync] so [InAppWebViewInitialData]
   /// can be constructed without an awaited disk read at build time.
@@ -57,8 +58,7 @@ class HtmlImportStorage {
   Future<void> initialize() async {
     _store = _overrideStore ?? defaultFileStore(_storageDir, kind: StoreKind.data);
 
-    _aead = await KeychainAead.open(_keystore, keyName: _encryptionKeyKey,
-        logTag: LogTag.htmlImport);
+    await _key.open();
 
     await _store!.ensure();
   }
@@ -77,7 +77,7 @@ class HtmlImportStorage {
   /// form imports used before GCM, so the caller can reseal it. Imports are
   /// the user's only copy, so those blobs stay readable.
   Future<({String plaintext, bool legacy})?> _decrypt(String wire) async {
-    final aead = _aead;
+    final aead = await _key.open();
     if (aead == null) return null;
     final sealed = await aead.unseal(wire);
     if (sealed != null) return (plaintext: sealed, legacy: false);
@@ -93,7 +93,7 @@ class HtmlImportStorage {
   /// the readable legacy file in place.
   Future<void> _upgradeBlob(SiteId siteId, {required String plaintext}) async {
     final store = _store;
-    final aead = _aead;
+    final aead = await _key.open();
     if (store == null || aead == null) return;
     try {
       await store.writeText(_importFileName(siteId),
@@ -118,7 +118,7 @@ class HtmlImportStorage {
   Future<void> saveHtml(SiteId siteId,
       {required String html, required String url}) async {
     final store = _store;
-    final aead = _aead;
+    final aead = await _key.open();
     if (store == null || aead == null) return;
 
     if (html.length > _maxHtmlSize) {
@@ -144,7 +144,7 @@ class HtmlImportStorage {
 
   Future<(String, String)?> loadHtml(SiteId siteId) async {
     final store = _store;
-    if (store == null || _aead == null) return null;
+    if (store == null || await _key.open() == null) return null;
 
     try {
       final encrypted = await store.readText(_importFileName(siteId));

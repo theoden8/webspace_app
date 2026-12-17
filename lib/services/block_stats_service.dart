@@ -65,6 +65,15 @@ class BlockStatsService {
   Timer? _maxFlushTimer;
   final SerialQueue _flushes = SerialQueue('blockStatsFlushes');
   final SingleFlight<(), void> _init = SingleFlight();
+  final SingleFlight<(), void> _detailLoad = SingleFlight();
+
+  /// True once the stored detail has been read into [_detail]. Until then
+  /// the detail is not written: the store would lose the rows this process
+  /// never read (BUG-027).
+  bool _detailRead = false;
+
+  /// Bumped by a reset, so a read that began before it merges nothing.
+  int _detailEpoch = 0;
   bool _notifyScheduled = false;
   bool _initialized = false;
 
@@ -122,16 +131,32 @@ class BlockStatsService {
     notifyListeners();
   }
 
-  Future<void> _loadDetail() async {
-    try {
-      final raw = await _detailStore?.read();
-      if (raw == null || raw.isEmpty) return;
-      final decoded = jsonDecode(raw);
-      if (decoded is Map<String, dynamic>) {
-        _detail.mergeFromJson(decoded);
-      }
-    } on FormatException catch (e) {
-      LogTag.blockStats.warning('Failed to load detail: $e');
+  /// Read the stored detail into memory once. Shared by the launch and by a
+  /// flush that finds it unread, so the rows are never merged twice; a store
+  /// that is unreadable now is read again at the next flush.
+  Future<void> _loadDetail() =>
+      _detailRead ? Future.value() : _detailLoad.run((), call: _readDetail);
+
+  Future<void> _readDetail() async {
+    final store = _detailStore;
+    if (store == null) return;
+    final epoch = _detailEpoch;
+    final found = await store.read();
+    switch (found) {
+      case DetailUnreadable():
+        return;
+      case DetailStored(:final payload):
+        if (epoch != _detailEpoch) return;
+        _detailRead = true;
+        if (payload == null || payload.isEmpty) return;
+        try {
+          final decoded = jsonDecode(payload);
+          if (decoded is Map<String, dynamic>) {
+            _detail.mergeFromJson(decoded);
+          }
+        } on FormatException catch (e) {
+          LogTag.blockStats.warning('Failed to load detail: $e');
+        }
     }
   }
 
@@ -172,6 +197,7 @@ class BlockStatsService {
     _engine.reset();
     _detail.clear();
     _detail.markClean();
+    _detailEpoch++;
     await flush();
     // Delete rather than write an empty blob: nothing is then left for the
     // next launch to merge back in.
@@ -220,6 +246,8 @@ class BlockStatsService {
   Future<void> _flushDetail() async {
     final store = _detailStore;
     if (store == null || !_detail.isDirty) return;
+    await _loadDetail();
+    if (!_detailRead) return;
     final revision = _detail.revision;
     final payload = jsonEncode(_detail.toJson());
     if (await store.write(payload)) _detail.markCleanAt(revision);

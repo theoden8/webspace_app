@@ -443,4 +443,93 @@ void main() {
       expect(detailStore.payload, contains('second.example'));
     });
   });
+
+  group('a detail store locked at launch (BUG-027, STATS-009)', () {
+    String storedRow(String host, {required int count}) => jsonEncode({
+          'v': 1,
+          'cats': {
+            'dns': {
+              'items': [
+                [host, count, DateTime.now().millisecondsSinceEpoch],
+              ],
+            },
+          },
+        });
+
+    test('is read and merged before its first write', () async {
+      detailStore.payload = storedRow('earlier.example', count: 40);
+      detailStore.locked = true;
+      final service = BlockStatsService.instance;
+      await service.initialize(detailStore: detailStore);
+      service.setSiteContributes(SiteId('site'), contributes: true);
+      service.record(SiteId('site'),
+          category: BlockCategory.dnsBlocklist, label: 'now.example');
+      await service.flush();
+      expect(detailStore.writes, 0);
+      expect(service.detail.isDirty, isTrue, reason: 'kept for the retry');
+
+      detailStore.locked = false;
+      await service.flush();
+
+      final items = service.detail.topItems(BlockCategory.dnsBlocklist);
+      expect({for (final i in items) i.label: i.count},
+          {'earlier.example': 40, 'now.example': 1});
+      expect(detailStore.payload, contains('earlier.example'));
+      expect(detailStore.payload, contains('now.example'));
+
+      await service.flush();
+      expect(service.detail.topItems(BlockCategory.dnsBlocklist).first.count,
+          40, reason: 'the stored rows are merged once, not at every flush');
+    });
+
+    test('a read that fails is never written over, even when a write would land',
+        () async {
+      detailStore.payload = storedRow('earlier.example', count: 40);
+      detailStore.readFails = true;
+      final service = BlockStatsService.instance;
+      await service.initialize(detailStore: detailStore);
+      service.setSiteContributes(SiteId('site'), contributes: true);
+      service.record(SiteId('site'),
+          category: BlockCategory.dnsBlocklist, label: 'now.example');
+      await service.flush();
+
+      expect(detailStore.writes, 0);
+      expect(detailStore.payload, contains('earlier.example'));
+    });
+
+    test('a reset while locked is not undone once it opens', () async {
+      detailStore.payload = storedRow('earlier.example', count: 40);
+      detailStore.locked = true;
+      final service = BlockStatsService.instance;
+      await service.initialize(detailStore: detailStore);
+      service.setSiteContributes(SiteId('site'), contributes: true);
+
+      await service.reset();
+      detailStore.locked = false;
+      service.record(SiteId('site'),
+          category: BlockCategory.dnsBlocklist, label: 'now.example');
+      await service.flush();
+
+      expect(service.detail.topItems(BlockCategory.dnsBlocklist).single.label,
+          'now.example');
+      expect(detailStore.payload, isNot(contains('earlier.example')));
+    });
+
+    test('a reset during the launch read merges nothing it read', () async {
+      detailStore.payload = storedRow('earlier.example', count: 40);
+      final gate = Completer<void>();
+      detailStore.readGate = gate;
+      final service = BlockStatsService.instance;
+      final loading = service.initialize(detailStore: detailStore);
+      await Future<void>.delayed(Duration.zero);
+
+      final resetting = service.reset();
+      detailStore.readGate = null;
+      gate.complete();
+      await loading;
+      await resetting;
+
+      expect(service.detail.isEmpty, isTrue);
+    });
+  });
 }

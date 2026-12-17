@@ -239,6 +239,44 @@ void main() {
       });
     });
 
+    group('a key refused at first is opened again (BUG-027)', () {
+      test('a refusal lasts until the next open, not the process', () async {
+        final keychain = MockFlutterSecureStorage();
+        await keychain.write(key: 'k', value: _key);
+        keychain.throwOnRead = true;
+        final key =
+            KeychainKey(keychain.aead, keyName: 'k', logTag: LogTag.test);
+        expect(await key.open(), isNull);
+        expect(keychain.storage, {'k': _key},
+            reason: 'a refused read never makes a key');
+        keychain.throwOnRead = false;
+        expect(await (await key.open())!.unseal(_oldSeal(_key, plaintext: 'x')),
+            'x');
+      });
+
+      test('callers at once share one open, and one fresh key', () async {
+        final keychain = MockFlutterSecureStorage();
+        final key =
+            KeychainKey(keychain.aead, keyName: 'k', logTag: LogTag.test);
+        final opened = await Future.wait([key.open(), key.open()]);
+        final sealed = await opened.first!.seal('same key');
+        expect(await opened.last!.unseal(sealed), 'same key');
+      });
+
+      test('a rotation hands out the new key, not the one it forgot',
+          () async {
+        final keychain = MockFlutterSecureStorage();
+        await keychain.write(key: 'k', value: _key);
+        final key =
+            KeychainKey(keychain.aead, keyName: 'k', logTag: LogTag.test);
+        final old = (await key.open())!;
+        await key.rotate();
+        final now = (await key.open())!;
+        expect(await now.unseal(await old.seal('old')), isNull);
+        expect(keychain.storage['k'], isNot(_key));
+      });
+    });
+
     test('seals with a fresh nonce each time', () async {
       final keychain = MockFlutterSecureStorage();
       final aead = (await KeychainAead.open(keychain.aead,
@@ -330,7 +368,8 @@ void main() {
           contents: _oldSeal(_key, plaintext: '{"v":1}'));
       final detail =
           SecureBlockStatsDetailStore(keystore: keychain.aead, store: store);
-      expect(await detail.read(), '{"v":1}');
+      expect(await detail.read(),
+          isA<DetailStored>().having((d) => d.payload, 'payload', '{"v":1}'));
     });
   });
 

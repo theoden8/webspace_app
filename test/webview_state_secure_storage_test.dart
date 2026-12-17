@@ -285,4 +285,17 @@ void main() {
       expect(await storage.loadState('a'), bytes);
     });
   });
+
+  test('a key refused at first opens at a later load (BUG-027)', () async {
+    final bytes = Uint8List.fromList([1, 2, 3]);
+    await newStorage().saveState('alpha', state: bytes);
+    final storage = newStorage();
+    await storage.initialize();
+    fakeStorage.throwOnRead = true;
+    expect(await storage.loadState('alpha'), isNull);
+    expect(await storage.saveState('beta', state: bytes), isFalse);
+
+    fakeStorage.throwOnRead = false;
+    expect(await storage.loadState('alpha'), bytes);
+  });
 }
