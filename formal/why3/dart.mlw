@@ -28,6 +28,48 @@ module Core
     requires { B.sle B.zeros b }
     ensures { result = B.lsl_bv a b }
 
+  (* Axioms and lemmas of Why3's bv library (to_uint_bounds, ...),
+     restated: its SMT driver drops them for the solver's own bv2int, which
+     Z3 4.8.12 does not reason with, so neither an index that steps by one
+     nor two lengths that are one number are provable without them. *)
+  axiom to_uint_bounds: forall a: B.t [B.t'int a]. 0 <= B.t'int a < B.two_power_size
+  (* to_uint_extensionality, as an inverse: one instance per number, where
+     the pairwise form's instances square with the numbers in a goal. *)
+  function of_uint int : B.t
+  axiom to_uint_inverse: forall a: B.t [B.t'int a]. of_uint (B.t'int a) = a
+  axiom to_uint_add_bounded: forall a b: B.t [B.add a b].
+    B.t'int a + B.t'int b < B.two_power_size -> B.t'int (B.add a b) = B.t'int a + B.t'int b
+  axiom to_uint_sub_bounded: forall a b: B.t [B.sub a b].
+    0 <= B.t'int a - B.t'int b < B.two_power_size -> B.t'int (B.sub a b) = B.t'int a - B.t'int b
+  (* slt and sle as the library defines them, over to_int, which is
+     to_uint below 2^63. *)
+  axiom slt_small: forall a b: B.t [B.slt a b].
+    B.t'int a < 0x8000000000000000 -> B.t'int b < 0x8000000000000000 ->
+    (B.slt a b <-> B.t'int a < B.t'int b)
+  axiom sle_small: forall a b: B.t [B.sle a b].
+    B.t'int a < 0x8000000000000000 -> B.t'int b < 0x8000000000000000 ->
+    (B.sle a b <-> B.t'int a <= B.t'int b)
+
+  (* Dart's int comparisons, as calls: Z3 rewrites bvslt and bvsle before
+     it matches a pattern, so slt_small and sle_small never fire on a
+     comparison in the code, where a call's postcondition always holds. *)
+  val int_lt (a b: B.t) : bool
+    ensures { result <-> B.slt a b }
+    ensures { B.t'int a < 0x8000000000000000 -> B.t'int b < 0x8000000000000000 ->
+              (result <-> B.t'int a < B.t'int b) }
+  val int_le (a b: B.t) : bool
+    ensures { result <-> B.sle a b }
+    ensures { B.t'int a < 0x8000000000000000 -> B.t'int b < 0x8000000000000000 ->
+              (result <-> B.t'int a <= B.t'int b) }
+  val int_gt (a b: B.t) : bool
+    ensures { result <-> B.sgt a b }
+    ensures { B.t'int a < 0x8000000000000000 -> B.t'int b < 0x8000000000000000 ->
+              (result <-> B.t'int a > B.t'int b) }
+  val int_ge (a b: B.t) : bool
+    ensures { result <-> B.sge a b }
+    ensures { B.t'int a < 0x8000000000000000 -> B.t'int b < 0x8000000000000000 ->
+              (result <-> B.t'int a >= B.t'int b) }
+
   (* String: opaque, known only by equality. *)
   type dstring
   val eq_str (a b: dstring) : bool ensures { result <-> a = b }
@@ -44,13 +86,8 @@ module Core
   val map_set (m: map 'k (option 'v)) (k: 'k) (v: 'v) : map 'k (option 'v)
     ensures { result = m[k <- Some v] }
     ensures { mcard result = if m[k] = None then mcard m + 1 else mcard m }
-  (* A length is given twice: as a number, and as the vector of that
-     number, which says the same (it is below 2^63) in the form Z3 compares
-     two lengths by: from t'int alone it does not find that equal numbers
-     are one vector. *)
   val map_length (m: map 'k (option 'v)) : B.t
     ensures { B.t'int result = mcard m }
-    ensures { result = B.of_int (mcard m) }
   val map_contains_key (m: map 'k (option 'v)) (k: 'k) : bool
     ensures { result <-> m[k] <> None }
   val map_is_empty (m: map 'k (option 'v)) : bool
@@ -59,13 +96,29 @@ module Core
   (* A Dart assert that fails. *)
   exception DartAssert
 
-  (* List<T>: a sequence; first throws a StateError on an empty one. *)
+  (* List<T>: a sequence; first throws a StateError on an empty one. A
+     list the VM holds has fewer than 2^62 elements (its length is a Smi),
+     so an index one past it is an int that does not wrap. *)
+  axiom list_small: forall s: S.seq 'a [S.length s]. S.length s < 0x4000000000000000
+
   val list_length (s: S.seq 'a) : B.t
     ensures { B.t'int result = S.length s }
-    ensures { result = B.of_int (S.length s) }
   val list_first (s: S.seq 'a) : 'a
     requires { S.length s > 0 }
     ensures { result = S.get s 0 }
+  (* s[i] throws a RangeError outside the list. *)
+  val list_get (s: S.seq 'a) (i: B.t) : 'a
+    requires { B.t'int i < S.length s }
+    ensures { result = S.get s (B.t'int i) }
+  (* take and skip throw on a negative count (one 2^63 or more as an
+     unsigned vector); past the end they take all and skip all. *)
+  val list_take (s: S.seq 'a) (n: B.t) : S.seq 'a
+    requires { B.t'int n < 0x8000000000000000 }
+    ensures { result = if B.t'int n <= S.length s then S.([..]) s 0 (B.t'int n) else s }
+  val list_skip (s: S.seq 'a) (n: B.t) : S.seq 'a
+    requires { B.t'int n < 0x8000000000000000 }
+    ensures { result = if B.t'int n <= S.length s
+                       then S.([..]) s (B.t'int n) (S.length s) else S.empty }
 
   (* An object's field the library assigns: a map from object to value,
      read and written through these, as Why3 keeps map.Map's operations
@@ -92,9 +145,11 @@ module Core
     ensures { let (_, t) = result in card t = if s[x] then card s - 1 else card s }
   val set_length (s: map 'a bool) : B.t
     ensures { B.t'int result = card s }
-    ensures { result = B.of_int (card s) }
   val set_is_empty (s: map 'a bool) : bool
     ensures { result <-> forall x. not s[x] }
+  (* addAll: each element of the list a member. *)
+  val set_add_seq (s: map 'a bool) (l: S.seq 'a) : map 'a bool
+    ensures { forall x. result[x] <-> s[x] \/ exists i. 0 <= i < S.length l /\ S.get l i = x }
 
   (* Uri: parsed or not, and its parts, each a function of the text. *)
   type uri

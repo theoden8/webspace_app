@@ -239,6 +239,56 @@ ENGINES = {
                 "final fresh = SiteTab(url: initUrl);",
                 "final fresh = SiteTab(url: initUrl, parentId: activeTabId);",
                 "homeLanding", "homeLanding"),
+            "descendants_one_level": (
+                "a subtree stops at the tab's own children (TAB-015)",
+                "        out.add(c);\n        walk(c.id);\n",
+                "        out.add(c);\n",
+                "descendants", "descendants"),
+            "descendants_self": (
+                "the tab itself can come back among what is under it",
+                "final seen = <TabId>{id};",
+                "final seen = <TabId>{};",
+                "descendants", "descendants"),
+            "insert_before_anchor": (
+                "a duplicate lands before the tab it copies (TAB-010)",
+                "var at = anchorIndex + 1;",
+                "var at = anchorIndex;",
+                "insertAfter", "insertAfter"),
+            "child_root_first": (
+                "a new root tab opens at the top of the site, not the end",
+                "? [...tabs, tab]",
+                "? [tab, ...tabs]",
+                "insertChild", "insertChild"),
+            "move_keeps_parent": (
+                "a moved tab keeps its old parent (TAB-015)",
+                "    moving.parentId = newParentId;\n",
+                "",
+                "move", "move"),
+            "move_into_own_subtree": (
+                "a tab moves under a tab below it, a cycle (TAB-001)",
+                "(block.contains(newParentId) || !byId.containsKey(newParentId))",
+                "!byId.containsKey(newParentId)",
+                "move", "move"),
+            "move_drops_subtree": (
+                "a move loses the tabs it moves (LIR-026)",
+                "final out = [...rest.take(at), ...moved, ...rest.skip(at)];",
+                "final out = [...rest.take(at), ...rest.skip(at)];",
+                "move", "move"),
+            "reparent_to_root": (
+                "Move under... makes the tab a root (LIR-026)",
+                "      move(tabs, tabId: tabId, newParentId: newParentId);",
+                "      move(tabs, tabId: tabId, newParentId: null);",
+                "reparent", "reparent"),
+            "drop_into_as_sibling": (
+                "a tab dropped into a row lands beside it (TAB-015)",
+                "        return move(tabs, tabId: tabId, newParentId: targetId);",
+                "        return move(tabs, tabId: tabId, newParentId: target.parentId);",
+                "drop", "drop"),
+            "drop_after_ignores_children": (
+                "a drop after a row that shows children skips them (TAB-015)",
+                "        if (drop.targetExpanded) {",
+                "        if (!drop.targetExpanded) {",
+                "drop", "drop"),
         },
     ),
 }

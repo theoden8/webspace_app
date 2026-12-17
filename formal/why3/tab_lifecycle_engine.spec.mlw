@@ -171,6 +171,146 @@
     forall i. 0 <= i < S.length tabs ->
       rooted (by_id tabs (S.length tabs)) par (Some (st_id (S.get tabs i)))
 
+  (* Ranks for the listed tabs, each tab's parent listed and ranked below
+     it: what a change to the tree is proved by, its new ranks given from
+     the old (wf_ranks, ranks_wf). *)
+  (* The tab object is one of the list's. *)
+  predicate holds (tabs: S.seq siteTab) (t: siteTab) =
+    exists j. 0 <= j < S.length tabs /\ S.get tabs j = t
+
+  (* [m] maps each id to the tabs among the first [n] whose parent it is,
+     as Dart's putIfAbsent(parent, () => []).add(t) collects them. *)
+  predicate kids_of (m: map dstring (option (S.seq siteTab))) (tabs: S.seq siteTab)
+      (par: map siteTab (option dstring)) (n: int) =
+    (forall x l i. m[x] = Some l -> 0 <= i < S.length l ->
+       par[S.get l i] = Some x /\
+       exists j. 0 <= j < n /\ S.get tabs j = S.get l i) /\
+    (forall j. 0 <= j < n -> match par[S.get tabs j] with
+       | None -> true
+       | Some x -> exists l. m[x] = Some l /\
+                     exists i. 0 <= i < S.length l /\ S.get l i = S.get tabs j
+       end)
+
+  (* Every listed tab whose parent is [x] is in [seen]. *)
+  predicate closed (tabs: S.seq siteTab) (par: map siteTab (option dstring))
+      (seen: map dstring bool) (x: dstring) =
+    forall j. 0 <= j < S.length tabs -> par[S.get tabs j] = Some x ->
+      seen[st_id (S.get tabs j)]
+
+  (* The tabs descendants has found below [id], whose ids with [id] make
+     [seen]: listed, no id twice, each the child of one found before. *)
+  predicate found (tabs: S.seq siteTab) (par: map siteTab (option dstring))
+      (id: dstring) (seen: map dstring bool) (out: S.seq siteTab) =
+    seen[id] /\
+    (forall i. 0 <= i < S.length out -> holds tabs (S.get out i) /\
+       st_id (S.get out i) <> id /\ seen[st_id (S.get out i)] /\
+       match par[S.get out i] with None -> false | Some y -> seen[y] end) /\
+    (forall i j. 0 <= i < j < S.length out -> st_id (S.get out i) <> st_id (S.get out j)) /\
+    (forall x. seen[x] -> x = id \/
+       exists i. 0 <= i < S.length out /\ st_id (S.get out i) = x)
+
+  (* [out] is [tabs] with [t] put in at [k]. *)
+  predicate inserted (tabs: S.seq siteTab) (t: siteTab) (k: int) (out: S.seq siteTab) =
+    0 <= k <= S.length tabs /\ S.length out = S.length tabs + 1 /\
+    S.get out k = t /\
+    (forall i. 0 <= i < k -> S.get out i = S.get tabs i) /\
+    (forall i. k <= i < S.length tabs -> S.get out (i + 1) = S.get tabs i)
+
+  (* A tab with an id no listed tab holds, its parent none or listed. *)
+  predicate joins (tabs: S.seq siteTab) (par: map siteTab (option dstring)) (t: siteTab) =
+    not listed tabs (st_id t) /\
+    match par[t] with None -> true | Some p -> listed tabs p end
+
+  predicate ranked (tabs: S.seq siteTab) (par: map siteTab (option dstring))
+      (rk: dstring -> int) =
+    forall i. 0 <= i < S.length tabs ->
+      let t = S.get tabs i in 0 <= rk (st_id t) /\
+      match par[t] with
+      | None -> true
+      | Some p -> listed tabs p /\ rk p < rk (st_id t)
+      end
+
+  (* No two tabs of [s] share an id. *)
+  predicate pairwise (s: S.seq siteTab) =
+    forall i j. 0 <= i < j < S.length s -> st_id (S.get s i) <> st_id (S.get s j)
+
+  (* [a] and [b] hold the same tab objects. *)
+  predicate same_tabs (a b: S.seq siteTab) = forall t. holds a t <-> holds b t
+
+  (* [blk] is [m]'s subtree in [tabs] by id: [m]'s id, every other
+     member's parent a member, and every child of a member a member. *)
+  predicate subtree (tabs: S.seq siteTab) (par: map siteTab (option dstring))
+      (m: siteTab) (blk: map dstring bool) =
+    blk[st_id m] /\
+    (forall t. holds tabs t -> blk[st_id t] -> st_id t <> st_id m ->
+       match par[t] with None -> false | Some p -> blk[p] end) /\
+    (forall t y. holds tabs t -> par[t] = Some y -> blk[y] -> blk[st_id t])
+
+  (* [d] is every tab below [id] (below): each a listed tab other than
+     [id], the child of [id] or of one of [d]; no id twice; and every child
+     of [id] or of one of [d] among them. Three predicates, so each is its
+     own goal where descendants proves it. *)
+  predicate below_sound (tabs: S.seq siteTab) (par: map siteTab (option dstring))
+      (id: dstring) (d: S.seq siteTab) =
+    forall i. 0 <= i < S.length d -> holds tabs (S.get d i) /\
+      st_id (S.get d i) <> id /\
+      match par[S.get d i] with
+      | None -> false
+      | Some y -> y = id \/ exists k. 0 <= k < S.length d /\ st_id (S.get d k) = y
+      end
+
+  predicate below_closed (tabs: S.seq siteTab) (par: map siteTab (option dstring))
+      (id: dstring) (d: S.seq siteTab) =
+    forall j y. 0 <= j < S.length tabs -> par[S.get tabs j] = Some y ->
+      (y = id \/ exists k. 0 <= k < S.length d /\ st_id (S.get d k) = y) ->
+      st_id (S.get tabs j) = id \/
+      exists k. 0 <= k < S.length d /\ st_id (S.get d k) = st_id (S.get tabs j)
+
+  predicate below (tabs: S.seq siteTab) (par: map siteTab (option dstring))
+      (id: dstring) (d: S.seq siteTab) =
+    below_sound tabs par id d /\ pairwise d /\ below_closed tabs par id d
+
+  (* What a move leaves (TAB-015): refused, nothing changed; else the same
+     tabs, one of them [tabId], whose parent alone is now [np], and a
+     well-formed tree kept. *)
+  predicate moved_to (tabs: S.seq siteTab) (par0 par: map siteTab (option dstring))
+      (tabId: dstring) (np: option dstring) (r: option (S.seq siteTab)) =
+    match r with
+    | None -> par = par0
+    | Some out -> same_tabs tabs out /\ (wf tabs par0 -> wf out par) /\
+        exists m. holds tabs m /\ st_id m = tabId /\ par[m] = np /\
+          forall t. t <> m -> par[t] = par0[t]
+    end
+
+  (* The parent a drop gives the dragged tab (TAB-015): none past the last
+     row; a row's own parent before it; the row into it; after it, the row
+     where it shows children and has one, else the row's parent. *)
+  predicate dropped_under (tabs: S.seq siteTab) (par: map siteTab (option dstring))
+      (drop: tabDrop) (np: option dstring) =
+    match td_targetId drop with
+    | None -> np = None
+    | Some x ->
+      let as_sibling = exists a. first_with tabs x a /\ np = par[S.get tabs a] in
+      match td_zone drop with
+      | TabDropZone_before -> as_sibling
+      | TabDropZone_into -> np = Some x
+      | TabDropZone_after ->
+        if td_targetExpanded drop /\
+           exists j. 0 <= j < S.length tabs /\ par[S.get tabs j] = Some x
+        then np = Some x else as_sibling
+      end
+    end
+
+  (* [tmp] is the first [n] tabs whose ids [blk] answers [keep] for, as a
+     collection-if over them builds it: no other tab, no id twice where
+     [tabs] has none. *)
+  predicate filtered (tabs: S.seq siteTab) (blk: map dstring bool) (keep: bool)
+      (n: int) (tmp: S.seq siteTab) =
+    (forall k. 0 <= k < S.length tmp -> blk[st_id (S.get tmp k)] = keep /\
+       exists j. 0 <= j < n /\ S.get tmp k = S.get tabs j) /\
+    (forall j. 0 <= j < n -> blk[st_id (S.get tabs j)] = keep -> holds tmp (S.get tabs j)) /\
+    (pairwise tabs -> pairwise tmp)
+
 (*@ lemmas chain *)
   (* Steps taken by name, here and in the groups below, for the proofs that
      call them: Z3 rewrites k - 1 + 1 to k, which the step axiom's trigger no
@@ -329,7 +469,7 @@
     variant { n }
   = if n > 0 then begin ids_in_bound s (n - 1); ids_in_next s (n - 1) end
 
-(*@ lemmas distinct uses ids *)
+(*@ lemmas dcore uses ids *)
   (* Ghost functions, called by name: as axioms, stated over every tab, Z3
      instantiates them for every tab and key a walk's goals name. *)
   let rec ghost by_id_none (s: S.seq siteTab) (n: int) (x: dstring)
@@ -352,7 +492,7 @@
       by_id_none s (n - 1) (st_id (S.get s (n - 1)))
     end
 
-  let rec lemma by_id_at (s: S.seq siteTab) (n i: int)
+  let rec ghost by_id_at_g (s: S.seq siteTab) (n i: int) : unit
     requires { 0 <= i < n <= S.length s /\ distinct_ids s n }
     ensures { (by_id s n)[st_id (S.get s i)] = Some (S.get s i) }
     variant { n }
@@ -362,8 +502,14 @@
     if i < n - 1 then begin
       by_id_none s (n - 1) (st_id (S.get s (n - 1)));
       assert { st_id (S.get s i) <> st_id (S.get s (n - 1)) };
-      by_id_at s (n - 1) i
+      by_id_at_g s (n - 1) i
     end
+
+(*@ lemmas distinct uses ids dcore *)
+  let lemma by_id_at (s: S.seq siteTab) (n i: int)
+    requires { 0 <= i < n <= S.length s /\ distinct_ids s n }
+    ensures { (by_id s n)[st_id (S.get s i)] = Some (S.get s i) }
+  = by_id_at_g s n i
 
   (* A key of the map names a tab before [n]. Matched on a lookup in the
      map, for wellFormed's walk, whose variant falls only at a listed id. *)
@@ -432,7 +578,7 @@
       end in
     ()
 
-(*@ lemmas append uses chain ids distinct *)
+(*@ lemmas append uses chain ids dcore distinct *)
   (* A tab appended as a root, with an id no tab holds, keeps the tree
      well-formed: the walk up from every other tab meets the same ids. *)
   let rec lemma by_id_prefix (s t: S.seq siteTab) (n: int)
@@ -509,7 +655,456 @@
     chain_next (by_id s (n + 1)) par (Some (st_id t)) 0;
     assert { rooted (by_id s (n + 1)) par (Some (st_id t)) }
 
-(*@ method wellFormed uses chain unseen ids distinct rooted *)
+(*@ lemmas ranks uses chain ids dcore *)
+  let rec ghost chain_shift (b: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (x: option dstring) (j: int) : unit
+    requires { 0 <= j }
+    ensures { chain b par x (j + 1) = chain b par (up b par x) j }
+    variant { j }
+  = chain_next b par x j;
+    if j > 0 then begin
+      chain_shift b par x (j - 1);
+      chain_next b par (up b par x) (j - 1)
+    end
+
+  (* How many of the first [n] steps up from [x] land on an id: the rank
+     wf_ranks gives, with [n] past every listed tab's root. *)
+  function cnt (b: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (x: option dstring) (n: int) : int
+  axiom cnt_zero: forall b par x. cnt b par x 0 = 0
+  axiom cnt_step: forall b par x n [cnt b par x (n + 1)]. 0 <= n ->
+    cnt b par x (n + 1) =
+      cnt b par x n + (if chain b par x (n + 1) = None then 0 else 1)
+
+  let ghost cnt_next (b: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (x: option dstring) (n: int)
+    requires { 0 <= n }
+    ensures { cnt b par x (n + 1) =
+                cnt b par x n + (if chain b par x (n + 1) = None then 0 else 1) }
+  = ()
+
+  let rec ghost cnt_nonneg (b: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (x: option dstring) (n: int) : unit
+    requires { 0 <= n }
+    ensures { 0 <= cnt b par x n }
+    variant { n }
+  = if n > 0 then begin cnt_nonneg b par x (n - 1); cnt_next b par x (n - 1) end
+
+  let rec ghost cnt_shift (b: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (x: option dstring) (n: int) : unit
+    requires { 0 <= n }
+    ensures { cnt b par x (n + 1) =
+                (if up b par x = None then 0 else 1) + cnt b par (up b par x) n }
+    variant { n }
+  = cnt_next b par x n;
+    if n = 0 then chain_next b par x 0
+    else begin
+      cnt_shift b par x (n - 1);
+      chain_shift b par x n;
+      cnt_next b par (up b par x) (n - 1)
+    end
+
+  (* A well-formed tree's tabs are ranked: each by how many steps up its
+     chain lands on an id, counted past every tab's root. *)
+  (* A step count past where each of the first [n] tabs' chains ends. *)
+  let rec ghost horizon (b: map dstring (option siteTab))
+      (par: map siteTab (option dstring)) (s: S.seq siteTab) (n: int) : int
+    requires { 0 <= n <= S.length s }
+    requires { forall i. 0 <= i < n ->
+                 exists k. k >= 0 /\ chain b par (Some (st_id (S.get s i))) k = None }
+    ensures { result >= 0 }
+    ensures { forall j. 0 <= j < n -> chain b par (Some (st_id (S.get s j))) result = None }
+    variant { n }
+  = if n = 0 then 0
+    else begin
+      let m = horizon b par s (n - 1) in
+      let x = Some (st_id (S.get s (n - 1))) in
+      let k = any int ensures { result >= 0 /\ chain b par x result = None } in
+      if k > m then begin
+        let lemma ext (j: int) requires { 0 <= j < n - 1 }
+          ensures { chain b par (Some (st_id (S.get s j))) k = None }
+        = chain_ends b par (Some (st_id (S.get s j))) m k in
+        k
+      end else begin chain_ends b par x k m; m end
+    end
+
+  (* A well-formed tree's tabs are ranked: each by how many steps up its
+     chain lands on an id, counted past every tab's root. *)
+  let ghost wf_ranks (s: S.seq siteTab) (par: map siteTab (option dstring))
+      : dstring -> int
+    requires { wf s par }
+    ensures { ranked s par result }
+  = let n = S.length s in
+    let b = by_id s n in
+    let mm = horizon b par s n in
+    let ghost rk = pure { fun y -> cnt b par (Some y) mm } in
+    let lemma each (i: int) requires { 0 <= i < n }
+      ensures { let t = S.get s i in 0 <= rk (st_id t) /\
+                match par[t] with
+                | None -> true
+                | Some p -> listed s p /\ rk p < rk (st_id t)
+                end }
+    = let t = S.get s i in
+      let x = Some (st_id t) in
+      by_id_at_g s n i;
+      cnt_nonneg b par x mm;
+      match par[t] with
+      | None -> ()
+      | Some p ->
+        let k = any int ensures { result >= 0 /\ chain b par x result = None /\
+          forall j. 0 <= j < result -> kept_in b (chain b par x j) } in
+        chain_next b par x 0;
+        assert { k >= 2 };
+        assert { kept_in b (chain b par x 1) };
+        by_id_none s n p;
+        let j = any int ensures { 0 <= result < n /\ st_id (S.get s result) = p } in
+        assert { chain b par (Some p) mm = None };
+        assert { mm >= 1 };
+        cnt_shift b par x (mm - 1);
+        cnt_next b par (Some p) (mm - 1);
+        assert { j >= 0 }
+      end in
+    rk
+
+  (* Ranked tabs with distinct ids make a well-formed tree: each is rooted
+     within its rank's steps. *)
+  let rec ghost ranked_rooted (s: S.seq siteTab) (par: map siteTab (option dstring))
+      (rk: dstring -> int) (r: int) (x: dstring) : unit
+    requires { distinct_ids s (S.length s) /\ ranked s par rk }
+    requires { listed s x /\ rk x <= r }
+    ensures { rooted (by_id s (S.length s)) par (Some x) }
+    variant { r }
+  = let n = S.length s in
+    let b = by_id s n in
+    let j = any int ensures { 0 <= result < n /\ st_id (S.get s result) = x } in
+    by_id_at_g s n j;
+    let t = S.get s j in
+    chain_next b par (Some x) 0;
+    match par[t] with
+    | None ->
+      assert { chain b par (Some x) 1 = None };
+      assert { forall i. 0 <= i < 1 -> kept_in b (chain b par (Some x) i) }
+    | Some p ->
+      ranked_rooted s par rk (r - 1) p;
+      let k = any int ensures { result >= 0 /\ chain b par (Some p) result = None /\
+        forall i. 0 <= i < result -> kept_in b (chain b par (Some p) i) } in
+      let lemma sh (i: int) requires { 0 <= i }
+        ensures { chain b par (Some x) (i + 1) = chain b par (Some p) i }
+      = chain_shift b par (Some x) i in
+      sh k;
+      let lemma kp (i: int) requires { 1 <= i < k + 1 }
+        ensures { kept_in b (chain b par (Some x) i) }
+      = sh (i - 1) in
+      assert { kept_in b (chain b par (Some x) 0) }
+    end
+
+  let ghost ranks_wf (s: S.seq siteTab) (par: map siteTab (option dstring))
+      (rk: dstring -> int)
+    requires { S.length s > 0 /\ distinct_ids s (S.length s) /\ ranked s par rk }
+    ensures { wf s par }
+  = let lemma each (i: int) requires { 0 <= i < S.length s }
+      ensures { rooted (by_id s (S.length s)) par (Some (st_id (S.get s i))) }
+    = ranked_rooted s par rk (rk (st_id (S.get s i))) (st_id (S.get s i)) in
+    ()
+
+(*@ lemmas mono uses unseen *)
+  let rec lemma unseen_mono (s: S.seq siteTab) (a b: map dstring bool) (n: int)
+    requires { 0 <= n <= S.length s }
+    requires { forall x. a[x] -> b[x] }
+    ensures { unseen s b n <= unseen s a n }
+    ensures { (exists j. 0 <= j < n /\ b[st_id (S.get s j)] /\ not a[st_id (S.get s j)]) ->
+              unseen s b n < unseen s a n }
+    variant { n }
+  = if n > 0 then begin
+      unseen_mono s a b (n - 1);
+      unseen_next s a (n - 1);
+      unseen_next s b (n - 1)
+    end
+
+  (* What descendants has found is sound, matched where it is asked to be. *)
+  let lemma found_sound ()
+    ensures { forall tabs: S.seq siteTab, par: map siteTab (option dstring), id: dstring,
+               seen: map dstring bool, out: S.seq siteTab
+               [found tabs par id seen out, below_sound tabs par id out].
+      found tabs par id seen out -> below_sound tabs par id out }
+  = let lemma each (tabs: S.seq siteTab) (par: map siteTab (option dstring)) (id: dstring)
+        (seen: map dstring bool) (out: S.seq siteTab)
+      requires { found tabs par id seen out }
+      ensures { below_sound tabs par id out }
+    = let lemma one (i: int) requires { 0 <= i < S.length out }
+        ensures { holds tabs (S.get out i) /\ st_id (S.get out i) <> id /\
+                  match par[S.get out i] with
+                  | None -> false
+                  | Some y -> y = id \/ exists k. 0 <= k < S.length out /\ st_id (S.get out k) = y
+                  end }
+      = match par[S.get out i] with
+        | None -> ()
+        | Some y -> assert { seen[y] }
+        end in
+      () in
+    ()
+
+  (* A child of a found tab, its id not yet seen, joins what is found. *)
+  let lemma found_add ()
+    ensures { forall tabs: S.seq siteTab, par: map siteTab (option dstring), id: dstring,
+               seen: map dstring bool, out: S.seq siteTab, c: siteTab
+               [found tabs par id seen[st_id c <- true] (S.snoc out c)].
+      found tabs par id seen out -> holds tabs c -> not seen[st_id c] ->
+      (match par[c] with None -> false | Some y -> seen[y] end) ->
+      found tabs par id seen[st_id c <- true] (S.snoc out c) }
+  = ()
+
+(*@ lemmas insert uses ids dcore ranks *)
+  (* A tab that joins, put in anywhere, keeps the tree well-formed: its
+     rank one above its parent's. *)
+  let lemma inserted_concat (tabs: S.seq siteTab) (t: siteTab) (k: int)
+    requires { 0 <= k <= S.length tabs }
+    ensures { inserted tabs t k
+                (S.(++) (S.snoc (S.([..]) tabs 0 k) t) (S.([..]) tabs k (S.length tabs))) }
+  = ()
+
+  let lemma inserted_snoc (tabs: S.seq siteTab) (t: siteTab)
+    ensures { inserted tabs t (S.length tabs) (S.snoc tabs t) }
+  = ()
+
+  (* No two tabs of [out] share an id: [t]'s is none of [tabs]'. *)
+  let ghost distinct_inserted (tabs: S.seq siteTab) (t: siteTab) (k: int) (out: S.seq siteTab)
+    requires { inserted tabs t k out /\ not listed tabs (st_id t) }
+    requires { forall i j. 0 <= i < j < S.length tabs ->
+                 st_id (S.get tabs i) <> st_id (S.get tabs j) }
+    ensures { forall i j. 0 <= i < j < S.length out ->
+                st_id (S.get out i) <> st_id (S.get out j) }
+  = let n = S.length tabs in
+      let lemma pair (i j: int) requires { 0 <= i < j < n + 1 }
+        ensures { st_id (S.get out i) <> st_id (S.get out j) }
+      = if i = k then begin
+          assert { S.get out j = S.get tabs (j - 1) };
+          assert { listed tabs (st_id (S.get out j)) }
+        end else if j = k then begin
+          assert { S.get out i = S.get tabs i };
+          assert { listed tabs (st_id (S.get out i)) }
+        end else begin
+          let i2 = if i < k then i else i - 1 in
+          let j2 = if j < k then j else j - 1 in
+          assert { S.get out i = S.get tabs i2 /\ S.get out j = S.get tabs j2 };
+          assert { i2 < j2 }
+        end in
+    ()
+
+  let ghost wf_inserted (tabs: S.seq siteTab) (par: map siteTab (option dstring))
+      (t: siteTab) (k: int) (out: S.seq siteTab)
+    requires { inserted tabs t k out /\ joins tabs par t }
+    ensures { wf tabs par -> wf out par }
+  = if pure { wf tabs par } then begin
+      let rk = wf_ranks tabs par in
+      let ghost rt = pure { match par[t] with None -> 0 | Some p -> rk p + 1 end } in
+      let ghost rk2 = pure { fun y -> if y = st_id t then rt else rk y } in
+      let n = S.length tabs in
+      distinct_iff tabs n;
+      distinct_iff out (n + 1);
+      distinct_inserted tabs t k out;
+      let lemma old_at (i: int) requires { 0 <= i < n + 1 /\ i <> k }
+        ensures { exists j. 0 <= j < n /\ S.get out i = S.get tabs j }
+      = if i < k then assert { S.get out i = S.get tabs i }
+        else assert { S.get out i = S.get tabs (i - 1) } in
+      let lemma listed_out (p: dstring) requires { listed tabs p } ensures { listed out p }
+      = let j = any int ensures { 0 <= result < n /\ st_id (S.get tabs result) = p } in
+        if j < k then assert { S.get out j = S.get tabs j }
+        else assert { S.get out (j + 1) = S.get tabs j } in
+      assert { 0 <= rt };
+      let lemma rk_at (i: int) requires { 0 <= i < n + 1 }
+        ensures { let u = S.get out i in 0 <= rk2 (st_id u) /\
+                  match par[u] with
+                  | None -> true
+                  | Some p -> listed out p /\ rk2 p < rk2 (st_id u)
+                  end }
+      = if i = k then begin
+          match par[t] with
+          | None -> ()
+          | Some p -> listed_out p; assert { p <> st_id t }
+          end
+        end else begin
+          let j = if i < k then i else i - 1 in
+          assert { S.get out i = S.get tabs j };
+          assert { st_id (S.get tabs j) <> st_id t };
+          match par[S.get tabs j] with
+          | None -> ()
+          | Some p -> listed_out p; assert { p <> st_id t }
+          end
+        end in
+      ranks_wf out par rk2
+    end
+
+  (* wf_inserted, matched where a list that is an insertion is asked to
+     be well formed. *)
+  let lemma wf_insert ()
+    ensures { forall tabs: S.seq siteTab, par: map siteTab (option dstring), t: siteTab,
+               k: int, out: S.seq siteTab [inserted tabs t k out, wf out par].
+      inserted tabs t k out -> joins tabs par t -> wf tabs par -> wf out par }
+  = let lemma each (tabs: S.seq siteTab) (par: map siteTab (option dstring))
+        (t: siteTab) (k: int) (out: S.seq siteTab)
+      requires { inserted tabs t k out /\ joins tabs par t /\ wf tabs par }
+      ensures { wf out par }
+    = wf_inserted tabs par t k out in
+    ()
+
+(*@ lemmas move uses ids dcore ranks *)
+  (* A collection-if's step, taking the next tab or not. *)
+  let lemma filtered_take ()
+    ensures { forall tabs: S.seq siteTab, blk: map dstring bool, keep: bool, n: int,
+               tmp: S.seq siteTab
+               [filtered tabs blk keep (n + 1) (S.snoc tmp (S.get tabs n))].
+      0 <= n < S.length tabs -> filtered tabs blk keep n tmp ->
+      blk[st_id (S.get tabs n)] = keep ->
+      filtered tabs blk keep (n + 1) (S.snoc tmp (S.get tabs n)) }
+  = let lemma each (tabs: S.seq siteTab) (blk: map dstring bool) (keep: bool) (n: int)
+        (tmp: S.seq siteTab)
+      requires { 0 <= n < S.length tabs /\ filtered tabs blk keep n tmp }
+      requires { blk[st_id (S.get tabs n)] = keep }
+      ensures { filtered tabs blk keep (n + 1) (S.snoc tmp (S.get tabs n)) }
+    = let out = S.snoc tmp (S.get tabs n) in
+      assert { forall k. 0 <= k < S.length tmp -> S.get out k = S.get tmp k };
+      assert { S.get out (S.length tmp) = S.get tabs n };
+      assert { forall j. 0 <= j < n -> holds tmp (S.get tabs j) -> holds out (S.get tabs j) };
+      assert { pairwise tabs -> pairwise tmp ->
+               forall k. 0 <= k < S.length tmp ->
+                 st_id (S.get out k) <> st_id (S.get tabs n) } in
+    ()
+
+  let lemma filtered_skip ()
+    ensures { forall tabs: S.seq siteTab, blk: map dstring bool, keep: bool, n: int,
+               tmp: S.seq siteTab [filtered tabs blk keep (n + 1) tmp].
+      0 <= n < S.length tabs -> filtered tabs blk keep n tmp ->
+      blk[st_id (S.get tabs n)] <> keep -> filtered tabs blk keep (n + 1) tmp }
+  = ()
+
+  (* The two collection-ifs over all of [tabs], one keeping what the other
+     drops, hold every tab between them, and only those. *)
+  let ghost filters_cover (tabs: S.seq siteTab) (blk: map dstring bool) (a b: S.seq siteTab)
+    requires { filtered tabs blk true (S.length tabs) a }
+    requires { filtered tabs blk false (S.length tabs) b }
+    ensures { forall t. holds tabs t <-> holds a t \/ holds b t }
+  = ()
+
+  (* [rest] split at [k] around [moved] holds what either does, and no id
+     twice where neither does and they share none. *)
+  let ghost around (rest moved: S.seq siteTab) (k: int)
+    requires { 0 <= k <= S.length rest }
+    ensures { let out = S.(++) (S.(++) (S.([..]) rest 0 k) moved)
+                (S.([..]) rest k (S.length rest)) in
+      (forall t. holds out t <-> holds rest t \/ holds moved t) /\
+      (pairwise rest -> pairwise moved ->
+       (forall i j. 0 <= i < S.length rest -> 0 <= j < S.length moved ->
+          st_id (S.get rest i) <> st_id (S.get moved j)) ->
+       pairwise out) }
+  = let out = S.(++) (S.(++) (S.([..]) rest 0 k) moved) (S.([..]) rest k (S.length rest)) in
+    let nm = S.length moved in
+    let lemma piece (i: int) requires { 0 <= i < S.length out }
+      ensures { if i < k then S.get out i = S.get rest i
+                else if i < k + nm then S.get out i = S.get moved (i - k)
+                else S.get out i = S.get rest (i - nm) }
+    = () in
+    let lemma from_rest (j: int) requires { 0 <= j < S.length rest }
+      ensures { holds out (S.get rest j) }
+    = if j < k then piece j else piece (j + nm) in
+    let lemma from_moved (j: int) requires { 0 <= j < nm }
+      ensures { holds out (S.get moved j) }
+    = piece (j + k) in
+    let lemma into (i: int) requires { 0 <= i < S.length out }
+      ensures { holds rest (S.get out i) \/ holds moved (S.get out i) }
+    = piece i in
+    let lemma pair (i j: int) requires { 0 <= i < j < S.length out }
+      requires { pairwise rest /\ pairwise moved }
+      requires { forall a b. 0 <= a < S.length rest -> 0 <= b < nm ->
+                   st_id (S.get rest a) <> st_id (S.get moved b) }
+      ensures { st_id (S.get out i) <> st_id (S.get out j) }
+    = piece i; piece j;
+      let ri = if i < k then i else i - nm in
+      let rj = if j < k then j else j - nm in
+      assert { (i < k \/ i >= k + nm) -> (j < k \/ j >= k + nm) -> ri < rj } in
+    ()
+
+  (* The ids of [m] and what descendants found below it are its subtree,
+     one tab to an id. *)
+  let ghost block_subtree (tabs: S.seq siteTab) (par: map siteTab (option dstring))
+      (m: siteTab) (blk: map dstring bool) (d: S.seq siteTab)
+    requires { holds tabs m /\ pairwise tabs /\ below tabs par (st_id m) d }
+    requires { forall x. blk[x] <-> x = st_id m \/
+                 exists i. 0 <= i < S.length d /\ st_id (S.get d i) = x }
+    ensures { subtree tabs par m blk }
+  = let lemma one (a b: siteTab) requires { holds tabs a /\ holds tabs b /\ st_id a = st_id b }
+      ensures { a = b }
+    = () in
+    let lemma up_in (t: siteTab) requires { holds tabs t /\ blk[st_id t] /\ st_id t <> st_id m }
+      ensures { match par[t] with None -> false | Some p -> blk[p] end }
+    = let i = any int ensures { 0 <= result < S.length d /\ st_id (S.get d result) = st_id t } in
+      one t (S.get d i) in
+    let lemma down_in (t: siteTab) (y: dstring)
+      requires { holds tabs t /\ par[t] = Some y /\ blk[y] }
+      ensures { blk[st_id t] }
+    = let j = any int ensures { 0 <= result < S.length tabs /\ S.get tabs result = t } in
+      assert { y = st_id m \/ exists k. 0 <= k < S.length d /\ st_id (S.get d k) = y } in
+    ()
+
+  (* A subtree moved under a tab outside it keeps the tree well-formed:
+     its members ranked above the new parent, all else as they were. *)
+  let ghost wf_moved (tabs out: S.seq siteTab) (par par2: map siteTab (option dstring))
+      (m: siteTab) (blk: map dstring bool) (np: option dstring)
+    requires { wf tabs par /\ holds tabs m /\ subtree tabs par m blk }
+    requires { par2[m] = np /\ forall t. t <> m -> par2[t] = par[t] }
+    requires { match np with None -> true | Some p -> listed tabs p /\ not blk[p] end }
+    requires { same_tabs tabs out /\ pairwise out }
+    ensures { wf out par2 }
+  = let rk = wf_ranks tabs par in
+    let n = S.length tabs in
+    let lemma rank_of (p: dstring) requires { listed tabs p } ensures { 0 <= rk p }
+    = let j = any int ensures { 0 <= result < n /\ st_id (S.get tabs result) = p } in
+      assert { 0 <= rk (st_id (S.get tabs j)) } in
+    let ghost c = pure { 1 + match np with None -> 0 | Some p -> rk p end } in
+    (match np with None -> () | Some p -> rank_of p end);
+    assert { 1 <= c };
+    let ghost rk2 = pure { fun y -> if blk[y] then rk y + c else rk y } in
+    distinct_iff tabs n;
+    distinct_iff out (S.length out);
+    let lemma one (a b: siteTab) requires { holds tabs a /\ holds tabs b /\ st_id a = st_id b }
+      ensures { a = b }
+    = () in
+    let lemma listed_out (p: dstring) requires { listed tabs p } ensures { listed out p }
+    = let j = any int ensures { 0 <= result < n /\ st_id (S.get tabs result) = p } in
+      assert { holds out (S.get tabs j) } in
+    let lemma rk_at (i: int) requires { 0 <= i < S.length out }
+      ensures { let u = S.get out i in 0 <= rk2 (st_id u) /\
+                match par2[u] with
+                | None -> true
+                | Some p -> listed out p /\ rk2 p < rk2 (st_id u)
+                end }
+    = let u = S.get out i in
+      assert { holds out u };
+      let j = any int ensures { 0 <= result < n /\ S.get tabs result = u } in
+      assert { 0 <= rk (st_id u) };
+      if pure { u = m } then begin
+        match np with
+        | None -> ()
+        | Some p -> listed_out p; rank_of p; assert { rk2 p = rk p }
+        end
+      end else begin
+        assert { par2[u] = par[u] };
+        match par[u] with
+        | None -> ()
+        | Some p ->
+          assert { listed tabs p /\ rk p < rk (st_id u) };
+          listed_out p;
+          if pure { blk[st_id u] } then begin
+            assert { st_id u <> st_id m };
+            assert { blk[p] }
+          end else
+            assert { not blk[p] }
+        end
+      end in
+    assert { holds out m };
+    ranks_wf out par2 rk2
+
+(*@ method wellFormed uses chain unseen ids dcore distinct rooted *)
   ensures { result -> wf tabs st_parentId }
   ensures { wf tabs st_parentId -> result }
 
@@ -691,3 +1286,132 @@
             at_home (S.get s_1 j) initUrl st_homeArrival ->
             dt_us (st_lastActiveAt (S.get s_1 j)) <= dt_us (st_lastActiveAt h)
       end }
+
+(*@ method descendants uses mono *)
+  ensures { below_sound tabs st_parentId id result }
+  ensures { pairwise result }
+  ensures { below_closed tabs st_parentId id result }
+
+(*@ loop descendants 1 *)
+    invariant { kids_of childrenOf s_1 st_parentId i_1 }
+
+(*@ local descendants walk *)
+  requires { kids_of childrenOf tabs st_parentId (S.length tabs) }
+  requires { found tabs st_parentId id seen out /\ seen[from] }
+  ensures { found tabs st_parentId id seen out }
+  ensures { forall x. (old seen)[x] -> seen[x] }
+  ensures { closed tabs st_parentId seen from }
+  ensures { forall x. seen[x] -> not (old seen)[x] -> closed tabs st_parentId seen x }
+  variant { unseen tabs seen (S.length tabs) }
+
+(*@ loop descendants 2 *)
+    invariant { found tabs st_parentId id seen out }
+    invariant { forall x. (old seen)[x] -> seen[x] }
+    invariant { forall k. 0 <= k < i_2 -> seen[st_id (S.get s_2 k)] }
+    invariant { forall x. seen[x] -> not (old seen)[x] -> closed tabs st_parentId seen x }
+
+(*@ method insertAfter uses mono insert *)
+  (* [tab] put in after [anchorId], at the end when no tab has that id
+     (TAB-010); that it also clears the anchor's subtree is the tests'. *)
+  requires { joins tabs st_parentId tab }
+  ensures { exists k. inserted tabs tab k result /\
+              ((exists a. first_with tabs anchorId a /\ a < k) \/
+               (not listed tabs anchorId /\ k = S.length tabs)) }
+  ensures { wf tabs st_parentId -> wf result st_parentId }
+
+(*@ loop insertAfter 1 *)
+    invariant { 0 <= B.t'int anchorIndex < B.t'int at_ <= S.length tabs }
+    variant { S.length tabs - B.t'int at_ }
+
+(*@ assert insertAfter 1 *)
+  inserted_concat tabs tab (B.t'int at_);
+  assert { inserted tabs tab (B.t'int at_) out };
+  assert { first_with tabs anchorId (B.t'int anchorIndex) };
+  wf_inserted tabs st_parentId tab (B.t'int at_) out
+
+(*@ method insertChild uses insert *)
+  (* A child tab right under its parent's subtree; a root at the end. *)
+  requires { joins tabs st_parentId tab }
+  ensures { exists k. inserted tabs tab k result /\
+              (st_parentId[tab] = None -> k = S.length tabs) }
+  ensures { wf tabs st_parentId -> wf result st_parentId }
+
+(*@ assert insertChild 1 *)
+  if pure { st_parentId[tab] = None } then begin
+    inserted_snoc tabs tab;
+    wf_inserted tabs st_parentId tab (S.length tabs) out
+  end
+
+(*@ method move uses dcore move *)
+  writes { st_parentId }
+  (* [tabId] and the tabs below it moved under [newParentId] (TAB-015,
+     LIR-026): the same tabs, only the moved tab's parent changed, and a
+     well-formed tree kept; refused with nothing changed. *)
+  ensures { moved_to tabs (old st_parentId) st_parentId tabId newParentId result }
+
+(*@ loop move 1 *)
+    invariant { tmp_0 = by_id s_1 i_1 /\ keyed tmp_0 s_1 i_1 }
+
+(*@ loop move 2 *)
+    invariant { forall k. 0 <= k < i_2 -> match S.get s_2 k with
+                  | None -> true
+                  | Some a -> listed tabs a /\ not block[a]
+                  end }
+
+(*@ loop move 3 *)
+    invariant { filtered tabs block true i_3 tmp_2 }
+    invariant { match newParentId with None -> true | Some p -> listed tabs p /\ not block[p] end }
+
+(*@ loop move 4 *)
+    invariant { filtered tabs block false i_4 tmp_3 }
+    invariant { match newParentId with None -> true | Some p -> listed tabs p /\ not block[p] end }
+
+(*@ loop move 5 *)
+    invariant { 0 <= B.t'int i <= S.length rest }
+    invariant { last = (0xffffffffffffffff:B.t) \/ B.t'int last < B.t'int i }
+    variant { S.length rest - B.t'int i }
+
+(*@ loop move 6 *)
+    invariant { 0 <= B.t'int i <= S.length rest }
+    invariant { last = (0xffffffffffffffff:B.t) \/ B.t'int last < B.t'int i }
+    variant { S.length rest - B.t'int i }
+
+(*@ assert move 1 *)
+  let ghost m = unwrap moving in
+  assert { holds tabs m /\ st_id m = tabId };
+  assert { 0 <= B.t'int at_ <= S.length rest };
+  filters_cover tabs block moved rest;
+  around rest moved (B.t'int at_);
+  assert { same_tabs tabs out };
+  if pure { wf tabs (old st_parentId) } then begin
+    distinct_iff tabs (S.length tabs);
+    assert { pairwise out };
+    let ghost p0 = pure { old st_parentId } in
+    let ghost d = any (S.seq siteTab) ensures { below_sound tabs p0 tabId result /\
+      pairwise result /\ below_closed tabs p0 tabId result /\
+      forall x. block[x] <-> x = tabId \/
+        exists i. 0 <= i < S.length result /\ st_id (S.get result i) = x } in
+    block_subtree tabs p0 m block d;
+    wf_moved tabs out p0 st_parentId m block newParentId
+  end;
+  assert { st_parentId[m] = newParentId /\
+           forall t. t <> m -> st_parentId[t] = (old st_parentId)[t] };
+  assert { wf tabs (old st_parentId) -> wf out st_parentId };
+  assert { moved_to tabs (old st_parentId) st_parentId tabId newParentId (Some out) }
+
+(*@ method reparent *)
+  writes { st_parentId }
+  (* "Move under..." (LIR-026): a move with no sibling to land by. *)
+  ensures { moved_to tabs (old st_parentId) st_parentId tabId newParentId result }
+
+(*@ method drop *)
+  writes { st_parentId }
+  (* A tab dropped in the tab list (TAB-015): moved under the parent the
+     drop names, or refused with nothing changed, as on itself. *)
+  ensures { td_targetId drop = Some tabId -> result = None }
+  ensures { match result with
+            | None -> st_parentId = old st_parentId
+            | Some _ -> exists m. holds tabs m /\ st_id m = tabId /\
+                dropped_under tabs (old st_parentId) drop st_parentId[m] /\
+                moved_to tabs (old st_parentId) st_parentId tabId st_parentId[m] result
+            end }

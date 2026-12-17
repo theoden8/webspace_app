@@ -15,9 +15,11 @@
 //   Map<K, V>, Set<T>   map K (option V), map T bool, held by value: a
 //                       collection in a field is the class's own, read and
 //                       changed only as the receiver of its operations
-//   List<T>, Iterable<T> seq.Seq's seq T, read only: iterated, `any`,
-//                       `where(...).firstOrNull`, `isEmpty`, `isNotEmpty`,
-//                       `length`, `first`
+//   List<T>, Iterable<T> seq.Seq's seq T: iterated, `any`, `map`,
+//                       `indexWhere`, `where(...).firstOrNull`, `isEmpty`,
+//                       `isNotEmpty`, `length`, `first`, `[]`, `take`,
+//                       `skip`; a local one built by `add`, `addAll`, and a
+//                       map's by `putIfAbsent(k, () => []).add(x)`
 //   a class whose fields are all final and set from its constructor's
 //                       parameters: an immutable record
 //   another class of the app: an abstract type, each member the code
@@ -34,7 +36,8 @@
 //                       contract; as a parameter, a mapping; returned, a
 //                       record of what it captures with an `apply_<method>`,
 //                       contracted by the spec's `closure <method>`
-//   a local function    inlined at each call, not recursive
+//   a local function    inlined at each call; one that calls itself a
+//                       `let rec` over the method's state
 // Statements: blocks, if/else, return, locals (mutable ones `let ref`, an
 // unset one `any`), field and local assignment, expression statements,
 // labels and their breaks (an exception each, as a switch lowers to),
@@ -62,6 +65,10 @@
 //   (*@ function f *)  a top-level function of the library, and its clauses
 //   (*@ loop m n *)    the invariant of method m's n-th loop (from 1), which
 //                      reads the index as `i_<n>` and the list as `s_<n>`
+//   (*@ assert m n *)  ghost code run before method m's n-th assert (from
+//                      1): the lemma calls its proof takes
+//   (*@ local m f *)   the clauses of method m's local function f, one that
+//                      calls itself, translated as a `let rec`
 //   (*@ lemmas g *)    lemmas, ghost functions and their proofs, in a module
 //                      Lemmas_g of their own
 //   (*@ epilogue *)    WhyML appended at the end of the module
@@ -121,6 +128,20 @@ bool _isCore(Class c, String name) =>
 
 bool _isList(Class c) => _isCore(c, 'List') || _isCore(c, 'Iterable');
 
+/// `[]` as Kernel writes it for the VM: a growable list of length 0, a
+/// constant one, or an empty literal.
+bool _isEmptyList(Expression? e) => switch (e) {
+      StaticInvocation(:final target, :final arguments) =>
+        target.enclosingClass?.name == '_GrowableList' &&
+            arguments.positional.length == 1 &&
+            arguments.positional.single is IntLiteral &&
+            (arguments.positional.single as IntLiteral).value == 0,
+      ListLiteral(:final expressions) => expressions.isEmpty,
+      ConstantExpression(:final constant) =>
+        constant is ListConstant && constant.entries.isEmpty,
+      _ => false,
+    };
+
 /// [name] or a platform library's implementation of it (`_Set` in
 /// dart:_compact_hash for a set literal).
 bool _isCollection(Class c, String name) =>
@@ -144,11 +165,19 @@ class _Mutated extends RecursiveVisitor {
     if (r is VariableGet && _mutators.contains(node.name.text)) {
       vars.add(r.variable);
     }
+    if (r is InstanceInvocation &&
+        r.name.text == 'putIfAbsent' &&
+        r.receiver is VariableGet) {
+      vars.add((r.receiver as VariableGet).variable);
+    }
     node.visitChildren(this);
   }
 }
 
-const _mutators = {'[]=', 'add', 'remove', 'updateAll', 'removeWhere'};
+const _mutators = {
+  '[]=', 'add', 'addAll', 'remove', 'removeLast', 'insert', 'updateAll',
+  'removeWhere',
+};
 
 /// The members the library assigns, on any receiver: a view class's field
 /// among them is heap state, a map from object to value.
@@ -171,6 +200,59 @@ class _Closures extends RecursiveVisitor {
   void visitFunctionExpression(FunctionExpression node) {
     if (node.parent is! Arguments) found.add(node);
   }
+}
+
+/// Whether a local function's body calls it.
+class _CallsItself extends RecursiveVisitor {
+  final VariableDeclaration fn;
+  bool found = false;
+  _CallsItself(this.fn);
+
+  @override
+  void visitLocalFunctionInvocation(LocalFunctionInvocation node) {
+    if (node.variable == fn) found = true;
+    node.visitChildren(this);
+  }
+}
+
+/// Whether a statement holds a `return`, which ends its procedure only
+/// where it is the last thing translated (outside a loop it is a value).
+class _Returns extends RecursiveVisitor {
+  bool found = false;
+
+  @override
+  void visitReturnStatement(ReturnStatement node) => found = true;
+
+  @override
+  void visitFunctionDeclaration(FunctionDeclaration node) {}
+
+  @override
+  void visitFunctionExpression(FunctionExpression node) {}
+}
+
+bool _returns(Statement? s) {
+  if (s == null) return false;
+  final v = _Returns();
+  s.accept(v);
+  return v.found;
+}
+
+/// Whether a statement breaks out of [label].
+class _BreaksTo extends RecursiveVisitor {
+  final LabeledStatement label;
+  bool found = false;
+  _BreaksTo(this.label);
+
+  @override
+  void visitBreakStatement(BreakStatement node) {
+    if (node.target == label) found = true;
+  }
+}
+
+bool _breaksTo(LabeledStatement s) {
+  final v = _BreaksTo(s);
+  s.body.accept(v);
+  return v.found;
 }
 
 /// Whether a tree reads [variable].
@@ -243,6 +325,10 @@ class Translator {
 
   /// Local functions, inlined at each call.
   final Map<VariableDeclaration, FunctionNode> localFunctions = {};
+
+  /// Local functions that call themselves: a `let rec` each, contracted by
+  /// the spec's `(*@ local <method> <name> *)`.
+  final Set<VariableDeclaration> recursive = {};
   final Set<VariableDeclaration> inlining = {};
 
   /// A function literal the method returns: its captured variables and the
@@ -257,6 +343,7 @@ class Translator {
   DartType? returnType;
   String method = '';
   int loops = 0;
+  int asserts = 0;
   int temps = 0;
   int loopDepth = 0;
 
@@ -515,6 +602,11 @@ class Translator {
     '^': 'B.bw_xor',
   };
 
+  /// A comparison in the code, a call to dart.mlw's: see int_lt there.
+  static const _intCalls = {
+    '<': 'int_lt', '<=': 'int_le', '>': 'int_gt', '>=': 'int_ge',
+  };
+
   /// Dart `==`: values of one type, a non-null side compared with a
   /// nullable one as `Some`.
   String equality(Expression left, Expression right) {
@@ -606,6 +698,10 @@ class Translator {
             return '(${items.map((c) => '(set_contains $self ${constant(c)})').join(' && ')})';
           }
           throw Unsupported('containsAll of a non-constant');
+        case 'addAll':
+          final p = place(e.receiver);
+          if (p == null) throw Unsupported('change to a collection not owned');
+          return '($p <- set_add_seq $self ${expr(args.single)})';
         case 'add':
         case 'remove':
           final p = place(e.receiver);
@@ -709,12 +805,24 @@ class Translator {
     final (x, p) = predicate(fn, op);
     final elem = type(f.positionalParameters.single.type);
     final (params, args) = captures(f, f.positionalParameters);
-    final name = 'list_${op}_${closureVals.length}';
+    final name = 'list_${ident(op)}_${closureVals.length}';
     final at = (String i) => 'let $x = S.get s $i in $p';
     final String result, post;
     if (op == 'any') {
       result = 'bool';
       post = 'result <-> exists i. 0 <= i < S.length s /\\ (${at('i')})';
+    } else if (op == 'map') {
+      final fe = fn.function.returnType;
+      result = '(S.seq ${type(fe)})';
+      post = 'S.length result = S.length s /\\\n'
+          '    forall i. 0 <= i < S.length s -> S.get result i = (${at('i')})';
+    } else if (op == 'indexWhere') {
+      result = 'B.t';
+      post = '(result = (0xffffffffffffffff:B.t) /\\\n'
+          '     forall i. 0 <= i < S.length s -> not (${at('i')})) \\/\n'
+          '    (0 <= B.t\'int result < S.length s /\\\n'
+          '     (let i = B.t\'int result in ${at('i')}) /\\\n'
+          '     forall j. 0 <= j < B.t\'int result -> not (${at('j')}))';
     } else {
       result = '(option $elem)';
       post = 'match result with\n'
@@ -870,7 +978,8 @@ class Translator {
           final op = e.name.text;
           final args = e.arguments.positional;
           if (_intOps.containsKey(op) && args.length == 1) {
-            return '(${_intOps[op]} ${expr(e.receiver)} ${expr(args.single)})';
+            final fn = term ? _intOps[op] : _intCalls[op] ?? _intOps[op];
+            return '($fn ${expr(e.receiver)} ${expr(args.single)})';
           }
           if (op == '<<' && args.length == 1) {
             if (term) throw Unsupported('shift in a closure');
@@ -894,6 +1003,52 @@ class Translator {
         if (owner != null &&
             (_isCore(owner, 'Map') || _isCore(owner, 'Set'))) {
           return collectionCall(e, owner);
+        }
+        if (owner != null &&
+            _isList(owner) &&
+            e.name.text == 'add' &&
+            e.receiver is InstanceInvocation &&
+            (e.receiver as InstanceInvocation).name.text == 'putIfAbsent') {
+          // m.putIfAbsent(k, () => []).add(x): x appended to k's list.
+          final put = e.receiver as InstanceInvocation;
+          final p = place(put.receiver);
+          final fill = put.arguments.positional[1];
+          if (p == null || term) {
+            throw Unsupported('change to a collection not owned');
+          }
+          if (fill is! FunctionExpression ||
+              !_isEmptyList((fill.function.body as ReturnStatement?)?.expression)) {
+            throw Unsupported('putIfAbsent of a non-empty list');
+          }
+          final k = expr(put.arguments.positional[0]);
+          return '($p <- map_set $p $k (S.snoc (match map_get $p $k with '
+              'None -> S.empty | Some l_ -> l_ end) '
+              '${expr(e.arguments.positional.single)}))';
+        }
+        if (owner != null && _isList(owner) && e.name.text == 'addAll') {
+          final p = place(e.receiver);
+          if (p == null || term) {
+            throw Unsupported('change to a collection not owned');
+          }
+          return '($p <- S.(++) $p ${expr(e.arguments.positional.single)})';
+        }
+        if (owner != null &&
+            _isList(owner) &&
+            (e.name.text == 'take' || e.name.text == 'skip')) {
+          if (term) throw Unsupported('list ${e.name.text} in a closure');
+          return '(list_${e.name.text} ${expr(e.receiver)} '
+              '${expr(e.arguments.positional.single)})';
+        }
+        if (owner != null && _isList(owner) && e.name.text == '[]') {
+          if (term) throw Unsupported('list index in a closure');
+          return '(list_get ${expr(e.receiver)} '
+              '${expr(e.arguments.positional.single)})';
+        }
+        if (owner != null &&
+            _isList(owner) &&
+            (e.name.text == 'indexWhere' || e.name.text == 'map')) {
+          return listClosureCall(e.name.text, e.receiver,
+              e.arguments.positional.first);
         }
         if (owner != null && _isList(owner) && e.name.text == 'add') {
           final p = place(e.receiver);
@@ -931,6 +1086,14 @@ class Translator {
         final sext = extern(t.enclosingClass, t.name.text);
         if (sext != null) {
           return '($sext ${e.arguments.positional.map(expr).join(' ')})';
+        }
+        if (_isEmptyList(e)) return 'S.empty';
+        if (t.enclosingClass?.name == '_GrowableList' &&
+            t.name.text.startsWith('_literal')) {
+          // A list literal of n elements, lowered by the VM's front end.
+          final type = e.arguments.types.single;
+          return e.arguments.positional.reversed.fold(
+              'S.empty', (s, x) => '(S.cons ${exprAs(x, type)} $s)');
         }
         if (t.enclosingClass != null &&
             _isCore(t.enclosingClass!, 'List') &&
@@ -1021,6 +1184,12 @@ class Translator {
         final args = e.arguments.positional.map(expr).join(' ');
         return '(${expr(e.receiver)} $args)';
       case LocalFunctionInvocation():
+        if (recursive.contains(e.variable)) {
+          if (term) throw Unsupported('local function in a closure');
+          final f = localFunctions[e.variable]!;
+          final args = arguments(f, e.arguments);
+          return '(${varName(e.variable)} ${args.isEmpty ? '()' : args.join(' ')})';
+        }
         return inline(e.variable, e.arguments);
       case FunctionExpression():
         return closureValue(e);
@@ -1132,6 +1301,31 @@ class Translator {
         ': ${recordName(cls)}\n$clauses';
   }
 
+  /// A local function that calls itself, as a `let rec` over the state of
+  /// the method it is declared in.
+  String localRec(VariableDeclaration fn, FunctionNode f) {
+    final params = [
+      for (final v in [...f.positionalParameters, ...f.namedParameters])
+        '(${varName(v)}: ${type(v.type)})',
+    ];
+    final savedReturn = returnType, savedDepth = loopDepth;
+    returnType = f.returnType;
+    loopDepth = 0;
+    final ret = type(f.returnType);
+    final body = seq([f.body!], end: () {
+      if (ret == 'unit') return '()';
+      throw Unsupported('falls off the end of a non-void method');
+    });
+    returnType = savedReturn;
+    loopDepth = savedDepth;
+    final name = varName(fn);
+    final clauses = spec['local $method $name'] ?? '';
+    final raises =
+        body.contains('raise DartAssert') ? '  raises { DartAssert -> false }\n' : '';
+    return 'let rec $name ${params.isEmpty ? '()' : params.join(' ')} : $ret\n'
+        '$clauses$raises= $body';
+  }
+
   /// A call of a local function: its body, with each parameter bound to
   /// its argument, where the call stands.
   String inline(VariableDeclaration fn, Arguments a) {
@@ -1223,11 +1417,43 @@ class Translator {
         return seq([...s.statements, ...rest], end: end);
       case EmptyStatement():
         return seq(rest, end: end);
+      case SwitchStatement():
+        // A switch over an enum, each case its own arm with what follows
+        // the switch, as an if's branches are.
+        final on = typeOf(s.expression);
+        if (on is! InterfaceType || !on.classNode.isEnum) {
+          throw Unsupported('switch on ${on}');
+        }
+        final arms = <String>[];
+        var covered = 0;
+        for (final c in s.cases) {
+          final patterns = [
+            if (c.isDefault) '_',
+            for (final x in c.expressions)
+              x is ConstantExpression
+                  ? constant(x.constant)
+                  : throw Unsupported('case ${x.runtimeType}'),
+          ];
+          covered += c.expressions.length;
+          arms.add('| ${patterns.join(' | ')} -> ${seq([c.body, ...rest], end: end)}');
+        }
+        final values =
+            on.classNode.fields.where((f) => f.isEnumElement).length;
+        if (!s.cases.any((c) => c.isDefault) && covered < values) {
+          arms.add('| _ -> ${seq(rest, end: end)}');
+        }
+        return '(match ${expr(s.expression)} with ${arms.join(' ')} end)';
       case ReturnStatement():
         final v = s.expression;
         final value = v == null ? '()' : exprAs(v, returnType!);
         return loopDepth > 0 ? '(return $value)' : value;
+      case LabeledStatement() when !_breaksTo(s):
+        // A label nothing breaks to, as the front end puts on a switch.
+        return seq([s.body, ...rest], end: end);
       case LabeledStatement():
+        if (loopDepth == 0 && _returns(s.body)) {
+          throw Unsupported('return out of a block broken out of');
+        }
         final n = labels[s] = labels.length;
         return '(let _ = try ${seq([s.body], end: () => '()')} '
             'with Break_$n -> () end in ${seq(rest, end: end)})';
@@ -1235,6 +1461,16 @@ class Translator {
         final n = labels[s.target];
         if (n == null) throw Unsupported('break out of an untranslated label');
         return '(raise Break_$n)';
+      case IfStatement() when rest.isNotEmpty &&
+            !_returns(s.then) && !_returns(s.otherwise):
+        // Neither branch returns, so what follows is translated once, not
+        // into each branch.
+        final c = expr(s.condition);
+        final t = seq([s.then], end: () => '()');
+        final o = s.otherwise;
+        final f = o == null ? '()' : seq([o], end: () => '()');
+        return '(let _ = (if $c then begin $t end else begin $f end) in '
+            '${seq(rest, end: end)})';
       case IfStatement():
         final c = expr(s.condition);
         final t = seq([s.then, ...rest], end: end);
@@ -1245,12 +1481,19 @@ class Translator {
         if (s.expression is Throw) return '(raise DartThrow)';
         return '(let _ = ${expr(s.expression)} in ${seq(rest, end: end)})';
       case AssertStatement():
-        // An assert is proved to hold, as a raise no contract allows.
-        return '(let _ = if ${expr(s.condition)} then () else raise DartAssert '
-            'in ${seq(rest, end: end)})';
+        // An assert is proved to hold, as a raise no contract allows, after
+        // the ghost code the spec gives its proof as.
+        final proof = spec['assert $method ${++asserts}'];
+        final ghost = proof == null ? '' : '(let ghost _ = begin $proof end in ';
+        return '$ghost(let _ = if ${expr(s.condition)} then () else raise DartAssert '
+            'in ${seq(rest, end: end)})${proof == null ? '' : ')'}';
       case FunctionDeclaration():
         localFunctions[s.variable] = s.function;
-        return seq(rest, end: end);
+        final self = _CallsItself(s.variable);
+        s.function.body?.accept(self);
+        if (!self.found) return seq(rest, end: end);
+        recursive.add(s.variable);
+        return '(${localRec(s.variable, s.function)} in\n  ${seq(rest, end: end)})';
       case WhileStatement():
         final n = ++loops;
         final invariant = spec['loop $method $n'] ?? '';
@@ -1355,6 +1598,7 @@ class Translator {
     returnType = fn.returnType;
     method = specKey(p).split(' ').last;
     loops = 0;
+    asserts = 0;
     temps = 0;
     closureType = null;
     if (fn.returnType is FunctionType) {
@@ -1379,10 +1623,10 @@ class Translator {
       if (ret == 'unit') return '()';
       throw Unsupported('falls off the end of a non-void method');
     });
-    final asserts =
+    final raises =
         code.contains('raise DartAssert') ? '  raises { DartAssert -> false }\n' : '';
     return 'let $name ${params.isEmpty ? '()' : params.join(' ')} : $ret\n'
-        '$clauses$asserts'
+        '$clauses$raises'
         '= $code\n';
   }
 
