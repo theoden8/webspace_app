@@ -745,8 +745,19 @@ Every row of another tree SHALL open on a tap, whatever site it runs as.
 Those rows SHALL stay in the tree that holds them: a tap SHALL open that site
 on the tab, switching to All first when the current webspace does not show it
 (WEBSPACE-012), close and close-subtree SHALL close it there, collapsing it SHALL
-collapse it there too, and they SHALL NOT be dragged from this view. Tab ids
-repeat across sites, so what is collapsed SHALL be kept per site and tab.
+collapse it there too, and they SHALL NOT be dragged from this view. A tab
+of the site on screen dragged onto one of those rows, or onto its tree's
+heading, SHALL move to that site as TAB-015 moves one onto another site's tree
+in the All sites view (LIR-025): beside or under the row, or as the site's last
+root on the heading. Tab ids repeat across sites, so what is collapsed SHALL be
+kept per site and tab.
+
+#### Scenario: A tab dropped on another site's tree listed below
+
+- **GIVEN** DuckDuckGo on screen with a search tab S, and its This site list showing "In GitHub" with a tab running as DuckDuckGo
+- **WHEN** the user long-presses S and drops it on the middle of that tab's row
+- **THEN** S is GitHub's, under that tab, and DuckDuckGo no longer holds it
+- **AND** a row under "In GitHub" does not lift on a long press
 
 #### Scenario: The same subtree in both sites
 

@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -400,6 +401,71 @@ void main() {
               .tabs
               .where((t) => t.url == 'https://duckduckgo.com/?q=a'),
           hasLength(1));
+    });
+  });
+
+  group('LIR-025, TAB-017: a tab of the site on screen dropped on another '
+      'site\'s tree listed under it', () {
+    const search = 'https://duckduckgo.com/?q=x';
+    const hostedUrl = 'https://duckduckgo.com/?q=webspace';
+
+    /// DuckDuckGo on screen with a search of its own, its list in This site
+    /// showing GitHub's tree under it, which holds a tab running as
+    /// DuckDuckGo.
+    Future<void> listed(WidgetTester tester) async {
+      ddg.setTabs([
+        ...ddg.tabs,
+        SiteTab(url: search, parentId: ddg.tabs.single.id, homeUrl: search),
+      ]);
+      await onDuckDuckGoWithItsList(tester);
+      expect(find.text('In GitHub'), findsOneWidget);
+    }
+
+    Future<void> drag(WidgetTester tester, {required Finder onto}) async {
+      final from = tester.getCenter(find.text(search));
+      final to = tester.getCenter(onto);
+      final gesture = await tester.startGesture(from);
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      for (var i = 1; i <= 10; i++) {
+        await gesture.moveTo(Offset.lerp(from, to, i / 10)!);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await settleRealApp(tester);
+    }
+
+    testWidgets('on a row, it moves under that row', (tester) async {
+      await listed(tester);
+      final under = appSite('GitHub').tabs.last;
+      await drag(tester, onto: find.text(hostedUrl));
+      expect(appSite('DuckDuckGo').tabs.map((t) => t.url),
+          isNot(contains(search)));
+      final moved =
+          appSite('GitHub').tabs.singleWhere((t) => t.url == search);
+      expect(moved.parentId, under.id);
+      expect(find.text('Moved to GitHub'), findsOneWidget);
+    });
+
+    testWidgets('on its heading, it lands as that site\'s last root',
+        (tester) async {
+      await listed(tester);
+      await drag(tester, onto: find.text('In GitHub'));
+      final moved = appSite('GitHub').tabs.last;
+      expect(moved.url, search);
+      expect(moved.parentId, isNull);
+    });
+
+    testWidgets('a row of the other tree does not lift', (tester) async {
+      await listed(tester);
+      final from = tester.getCenter(find.text(hostedUrl));
+      final gesture = await tester.startGesture(from);
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await gesture.moveTo(tester.getCenter(find.text(search)));
+      await tester.pump();
+      await gesture.up();
+      await settleRealApp(tester);
+      expect(appSite('GitHub').tabs, hasLength(2));
+      expect(appSite('DuckDuckGo').tabs, hasLength(2));
     });
   });
 }

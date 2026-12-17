@@ -200,12 +200,17 @@ class TabsSheet extends StatefulWidget {
   State<TabsSheet> createState() => _TabsSheetState();
 }
 
-/// How a row is set: whether it drags within its tree, whether it keeps a
+/// What a row does with a drag: nothing; takes a tab dropped on it, as
+/// another site's tree under the site on screen does (TAB-017); or also
+/// lifts its own (TAB-015).
+enum _Drag { none, lands, lifts }
+
+/// How a row is set: what it does with a drag, whether it keeps a
 /// column for collapse chevrons (a flat tree in the sheet has none; the
 /// sidebar keeps it on every tab, so its tabs share one edge past their
 /// site's name), and whether
 /// it stands for a site with one tab (TAB-021).
-typedef _RowShape = ({bool draggable, bool gutter, bool asSite});
+typedef _RowShape = ({_Drag drag, bool gutter, bool asSite});
 
 /// What a drag carries: the tab, its site, and the ids it may not land in.
 class _DraggedTab {
@@ -545,7 +550,7 @@ class _TabsSheetState extends State<TabsSheet> {
                 orElse: () => TabLifecycleEngine.treeOrder(s.model.tabs).first),
             loc: loc,
             theme: theme,
-            shape: (draggable: false, gutter: false, asSite: true));
+            shape: (drag: _Drag.none, gutter: false, asSite: true));
         final site = widget.onMoveSite == null
             ? row
             : _siteDragAndDrop(s,
@@ -649,7 +654,8 @@ class _TabsSheetState extends State<TabsSheet> {
   /// and in branch order ([TabListEngine]); and the tree holding where the
   /// user was (TAB-019), so the way back is listed too. The rows stay in that
   /// site's tree: a tap opens that site on the tab, a close closes it there,
-  /// and they are not dragged from here.
+  /// and they are not dragged from here; a tab of [site] dropped on one, or
+  /// on its heading, moves to that site (LIR-025).
   List<Widget> _otherTrees(TabsSheetSite site,
       {required AppLocalizations loc, required ThemeData theme}) {
     final back = _listing.wayBack;
@@ -670,9 +676,16 @@ class _TabsSheetState extends State<TabsSheet> {
       final rows = _unfolded.contains(tree.siteId)
           ? TabLifecycleEngine.treeOrder(other.model.tabs)
           : tree.rows;
-      out.add(_heading(loc.tabsInSite(other.model.getDisplayName()), theme: theme,
-          site: other));
-      out.addAll(_rowsOf(other, rows: rows, loc: loc, theme: theme, draggable: false));
+      final heading = _heading(loc.tabsInSite(other.model.getDisplayName()),
+          theme: theme, site: other);
+      out.add(widget.onMoveTab == null
+          ? heading
+          : _siteTabTarget(other, drawn: heading, theme: theme));
+      out.addAll(_rowsOf(other,
+          rows: rows,
+          loc: loc,
+          theme: theme,
+          drag: widget.onMoveTab == null ? _Drag.none : _Drag.lands));
       final folded = other.model.tabs.length - rows.length;
       if (folded > 0) out.add(_foldRow(other, count: folded, loc: loc, theme: theme));
     }
@@ -973,18 +986,18 @@ class _TabsSheetState extends State<TabsSheet> {
         rows: TabLifecycleEngine.treeOrder(site.model.tabs),
         loc: loc,
         theme: theme,
-        draggable: widget.onMoveTab != null);
+        drag: widget.onMoveTab == null ? _Drag.none : _Drag.lifts);
     if (widget.onMoveTab != null) out.add(_endTarget(site, theme: theme));
     return out;
   }
 
   List<Widget> _rowsOf(TabsSheetSite site, {required List<TabRow> rows,
       required AppLocalizations loc, required ThemeData theme,
-     required bool draggable}) {
+     required _Drag drag}) {
     final hidden = <String>{};
     final out = <Widget>[];
     final shape = (
-      draggable: draggable,
+      drag: drag,
       gutter: _docked || rows.any((r) => r.childCount > 0),
       asSite: false,
     );
@@ -1158,7 +1171,7 @@ class _TabsSheetState extends State<TabsSheet> {
       ),
     );
     // The fade is the only visual cue, so a screen reader is told in words.
-    final dragged = shape.draggable && widget.onMoveTab != null;
+    final dragged = shape.drag == _Drag.lifts && widget.onMoveTab != null;
     final away = _toOtherSite(site, tab: tab);
     final drawn = Semantics(
       // A dragged row names its moves on the drag's node, this one with them.
@@ -1175,8 +1188,14 @@ class _TabsSheetState extends State<TabsSheet> {
             )
           : rowBody,
     );
-    if (!dragged) return drawn;
-    return _dragAndDrop(site, row: row, drawn: drawn, theme: theme);
+    if (widget.onMoveTab == null) return drawn;
+    return switch (shape.drag) {
+      _Drag.none => drawn,
+      _Drag.lands =>
+        _dragAndDrop(site, row: row, drawn: drawn, theme: theme, lifts: false),
+      _Drag.lifts =>
+        _dragAndDrop(site, row: row, drawn: drawn, theme: theme, lifts: true),
+    };
   }
 
   String _keyOf(TabsSheetSite site, {required TabId tabId}) =>
@@ -1184,9 +1203,12 @@ class _TabsSheetState extends State<TabsSheet> {
 
   /// A long press lifts the row with its subtree; a drop in the top or
   /// bottom quarter of another row lands beside it, and in the middle, under
-  /// it (TAB-015).
+  /// it (TAB-015). A row that does not [lifts] only takes the drop.
   Widget _dragAndDrop(TabsSheetSite site,
-      {required TabRow row, required Widget drawn, required ThemeData theme}) {
+      {required TabRow row,
+      required Widget drawn,
+      required ThemeData theme,
+      required bool lifts}) {
     final tab = row.tab;
     final key = _keyOf(site, tabId: tab.id);
     final rowKey = _rowKeys.putIfAbsent(key, GlobalKey.new);
@@ -1229,6 +1251,35 @@ class _TabsSheetState extends State<TabsSheet> {
                 (zone == TabDropZone.after && expanded ? 1 : 0)) *
             _rows.indent;
         final line = theme.colorScheme.accentIndicator;
+        final landing = Stack(
+          key: rowKey,
+          children: [
+            drawn,
+            if (zone == TabDropZone.into)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: line.withValues(alpha: 0.08),
+                      border: Border.all(
+                          color: line, width: TabRows.dropLineWidth),
+                      borderRadius: BorderRadius.circular(Radii.lg),
+                    ),
+                  ),
+                ),
+              ),
+            if (zone == TabDropZone.before || zone == TabDropZone.after)
+              PositionedDirectional(
+                start: indent,
+                end: 0,
+                top: zone == TabDropZone.before ? 0 : null,
+                bottom: zone == TabDropZone.after ? 0 : null,
+                height: TabRows.dropLineWidth,
+                child: IgnorePointer(child: ColoredBox(color: line)),
+              ),
+          ],
+        );
+        if (!lifts) return landing;
         return LongPressDraggable<_DraggedTab>(
           data: dragged,
           dragAnchorStrategy: pointerDragAnchorStrategy,
@@ -1243,34 +1294,7 @@ class _TabsSheetState extends State<TabsSheet> {
               ..._tabMoves(site, row: row, dragged: dragged),
               ..._toOtherSite(site, tab: row.tab),
             },
-            child: Stack(
-              key: rowKey,
-              children: [
-                drawn,
-                if (zone == TabDropZone.into)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: line.withValues(alpha: 0.08),
-                          border: Border.all(
-                              color: line, width: TabRows.dropLineWidth),
-                          borderRadius: BorderRadius.circular(Radii.lg),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (zone == TabDropZone.before || zone == TabDropZone.after)
-                  PositionedDirectional(
-                    start: indent,
-                    end: 0,
-                    top: zone == TabDropZone.before ? 0 : null,
-                    bottom: zone == TabDropZone.after ? 0 : null,
-                    height: TabRows.dropLineWidth,
-                    child: IgnorePointer(child: ColoredBox(color: line)),
-                  ),
-              ],
-            ),
+            child: landing,
           ),
         );
       },
