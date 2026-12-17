@@ -23,6 +23,7 @@ import 'package:webspace/services/host_storage.dart'
         createTorControlConnect,
         createTorCookieRead,
         createTorGeoIpStore,
+        createTorSocksNudge,
         createTorSocksProbe;
 
 import 'package:webspace/services/external_tor_control_password_storage.dart';
@@ -376,6 +377,7 @@ class TorService {
         // Downloaded on the device, never shipped (LICENSE-002).
         geoIpStore: createTorGeoIpStore(),
         socksProbe: createTorSocksProbe(),
+        socksNudge: createTorSocksNudge(),
       ),
       // No bridge loader and no GeoIP store: an external tor keeps its own
       // bridges and exits, and a pin it cannot take must not first download

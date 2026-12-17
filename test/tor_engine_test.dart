@@ -48,6 +48,7 @@ void main() {
     TorGeoIpStore? geoIpStore,
     DateTime Function()? clock,
     TorSocksProbe? socksProbe,
+    TorSocksNudge? socksNudge,
   }) =>
       TorEngine(
         runtime: runtime,
@@ -57,6 +58,7 @@ void main() {
         geoIpStore: geoIpStore,
         clock: clock,
         socksProbe: socksProbe,
+        socksNudge: socksNudge,
       );
 
   /// An engine whose runtime has bootstrapped on [port] for [holder].
@@ -827,9 +829,14 @@ void main() {
       return !dead.contains(port);
     }
 
+    final nudged = <int>[];
+    Future<void> nudge(String host, {required int port}) async =>
+        nudged.add(port);
+
     setUp(() {
       dead.clear();
       asked.clear();
+      nudged.clear();
     });
 
     test('a listener that still answers is left alone', () {
@@ -975,7 +982,8 @@ void main() {
           enabled: true, transport: TorTransport.obfs4, lines: [obfs4]);
 
       TorEngine upWithBridges(FakeAsync async) {
-        final e = build(socksProbe: probe)..setBridges(bridged);
+        final e = build(socksProbe: probe, socksNudge: nudge)
+          ..setBridges(bridged);
         unawaited(e.acquire(TorSiteHolder(SiteId('site-a'))));
         async.flushMicrotasks();
         runtime.bootstrapTo(41337);
@@ -1078,8 +1086,8 @@ void main() {
       test('no circuit within the wait is a failure, and Retry reopens the '
           'transport and listeners afresh (BUG-013 attempt 15)', () {
         // tor's thaw dials through the dead transport mark every bridge
-        // guard down; only a descriptor fetch through the new one lifts
-        // that, and fetches that hang stay hung however long the app waits.
+        // guard down for ten minutes; Retry is the user's way to start the
+        // transport and the reopen over sooner.
         fakeAsync((async) {
           final e = upWithBridges(async);
           runtime.circuit = false;
@@ -1108,6 +1116,61 @@ void main() {
           async.elapse(kTorCircuitPoll);
           expect(e.socksFor(TorTag.fromWire('site-a'))!.address,
               '127.0.0.1:45000');
+        });
+      });
+
+      test('a reopen through bridges nudges tor until it has a circuit '
+          '(BUG-013 attempt 16)', () {
+        // The macOS probe: tor had marked its one bridge down while the
+        // transport was dead, held every fetch ("No running bridges") and
+        // would try it again in ten minutes. The sites that would send it
+        // a request are held off the listener until the circuit exists, so
+        // the engine sends the request tor answers by trying its bridges.
+        fakeAsync((async) {
+          final e = upWithBridges(async);
+          runtime.circuit = false;
+
+          dead.add(41337);
+          unawaited(e.revive());
+          async.flushMicrotasks();
+          expect(nudged, [45000],
+              reason: 'the new listener, as soon as tor has no circuit');
+
+          async.elapse(kTorBridgeNudgeEvery);
+          expect(nudged, [45000, 45000]);
+
+          async.elapse(kTorReopenCircuitWait);
+          expect(e.status, isA<TorErrored>());
+          final before = nudged.length;
+          async.elapse(kTorCircuitRecheck);
+          expect(nudged.length, before + 1,
+              reason: 'still nudged while the failure is on screen');
+
+          runtime.circuit = true;
+          async.elapse(kTorCircuitRecheck);
+          final settled = nudged.length;
+          async.elapse(const Duration(minutes: 1));
+          expect(nudged, hasLength(settled), reason: 'a circuit ends it');
+          expect(e.socksFor(TorTag.fromWire('site-a'))!.address,
+              '127.0.0.1:45000');
+        });
+      });
+
+      test('a reopen with no bridges sends tor no request', () {
+        fakeAsync((async) {
+          final e = build(socksProbe: probe, socksNudge: nudge);
+          unawaited(e.acquire(TorSiteHolder(SiteId('site-a'))));
+          async.flushMicrotasks();
+          runtime.bootstrapTo(41337);
+          async.flushMicrotasks();
+          runtime.circuit = false;
+
+          dead.add(41337);
+          unawaited(e.revive());
+          async.elapse(kTorReopenCircuitWait + kTorCircuitRecheck * 3);
+          expect(runtime.reopenCalls, 1);
+          expect(nudged, isEmpty,
+              reason: 'tor retries its own guards; a nudge is a stream');
         });
       });
 

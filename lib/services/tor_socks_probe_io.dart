@@ -7,6 +7,8 @@ import 'package:webspace/services/tor_engine.dart';
 
 TorSocksProbe? createTorSocksProbe() => torSocksAnswers;
 
+TorSocksNudge? createTorSocksNudge() => torSocksNudge;
+
 ExternalTorIdentify? createExternalTorIdentify() => identifyTor;
 
 /// Whether tor's SOCKS listener at [host]:[port] answers a SOCKS5 greeting
@@ -34,6 +36,43 @@ Future<bool> torSocksAnswers(String host, {required int port}) async {
   } on StateError {
     // `first` on a stream the listener closed without a byte.
     return false;
+  }
+}
+
+/// A name under `.invalid` (RFC 2606): should a circuit carry the request
+/// after all, the exit's lookup fails and nothing is dialled.
+const String _kTorNudgeHost = 'webspace-nudge.invalid';
+
+/// One SOCKS5 CONNECT on tor's listener at [host]:[port], dropped after a
+/// moment (TOR-024, BUG-013 attempt 16).
+///
+/// A tor whose bridges are all marked down holds every fetch until it
+/// retries them, ten minutes on; a client request is what tor answers by
+/// trying them at once (`guards_retry_optimistic`, run as it reads the
+/// request). The reply waits for a circuit, so it is not waited for.
+Future<void> torSocksNudge(String host, {required int port}) async {
+  const patience = Duration(seconds: 3);
+  final Socket socket;
+  try {
+    socket = await Socket.connect(host, port, timeout: patience);
+  } on SocketException {
+    return;
+  }
+  final replies = StreamIterator<List<int>>(socket);
+  try {
+    socket.add(const [5, 1, 0]);
+    if (!await replies.moveNext().timeout(patience)) return;
+    final name = ascii.encode(_kTorNudgeHost);
+    socket.add([5, 1, 0, 3, name.length, ...name, 443 >> 8, 443 & 0xff]);
+    await socket.flush();
+    await replies.moveNext().timeout(const Duration(seconds: 1));
+  } on SocketException {
+    return;
+  } on TimeoutException {
+    return;
+  } finally {
+    socket.destroy();
+    await replies.cancel();
   }
 }
 

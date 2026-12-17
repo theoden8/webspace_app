@@ -669,7 +669,22 @@ assumed tor comes up on its own, which it does only when nothing it dials died.
   found it dead and reopened, which cycled tor's network a second time; after that tor
   logged "No running bridges" and built no circuit for six minutes. The plugin now
   reads the moved listener once bootstrap ends and its events are off (`socksMoved`
-  in `finishLocked`), so the second cycle does not happen. That run is still owed.
+  in `finishLocked`), so the second cycle does not happen.
+- The second run (run 50095688773, commit 6838e1d) recovered `listener` and
+  `bridge-bootstrap`, and failed `bridge-up`, which the first run had passed. Same
+  shape as the first failure, with no second cycle: tor had marked its one bridge down
+  while the transport was dead, and after the reopen logged "No running bridges" and
+  built nothing. tor retries a primary guard ten minutes after it fails
+  (`get_retry_schedule`) and holds every directory fetch until then
+  (`should_delay_dir_fetches`); attempt 15's reading, that a descriptor fetch through
+  the new transport lifts it, was wrong. What lifts it at once is a client request on
+  the SOCKS port (`guards_retry_optimistic`, "Optimistically trying known bridges
+  again"), and attempt 14 holds the sites off the listener until a circuit exists, so
+  none arrives. The engine now sends that request itself while a reopen through
+  bridges owes a circuit (`_nudgeBridges`, every `kTorBridgeNudgeEvery`), to a name
+  under `.invalid`, dropped after a second. The first run's `bridge-up` log has no "No
+  running bridges": the bridge was never marked down, so each scenario passes or fails
+  by whether tor dialled the dead transport first. A run with the nudge is owed.
 - It recovers from what the thaw does; it does not stop it (gap 6).
 
 ## Known open gaps

@@ -120,6 +120,18 @@ const Duration kTorSuspendedSlack = Duration(seconds: 15);
 /// Whether a SOCKS5 listener at [host]:[port] answers a greeting.
 typedef TorSocksProbe = Future<bool> Function(String host, {required int port});
 
+/// Hands tor's SOCKS listener at [host]:[port] one request and lets it go
+/// before any circuit could carry it, so tor sees an application waiting.
+typedef TorSocksNudge = Future<void> Function(String host, {required int port});
+
+/// How often a reopen through bridges nudges tor while it owes a circuit.
+/// A bridge tor failed to reach through the dead transport is marked down
+/// and retried ten minutes later, with every directory fetch held until
+/// then ("No running bridges"); an application request is what makes tor
+/// try its bridges again at once (`guards_retry_optimistic`), and the sites
+/// that would send one are held off the listener until the circuit exists.
+const Duration kTorBridgeNudgeEvery = Duration(seconds: 10);
+
 sealed class TorStatus {
   const TorStatus();
 
@@ -372,6 +384,7 @@ class TorEngine {
     TorGeoIpStore? geoIpStore,
     DateTime Function()? clock,
     TorSocksProbe? socksProbe,
+    TorSocksNudge? socksNudge,
   })  : _runtime = runtime,
         _sessionSecret = sessionSecret,
         _idleDebounce = idleDebounce,
@@ -379,7 +392,8 @@ class TorEngine {
         _bridgeLoader = bridgeLoader,
         _geoIpStore = geoIpStore,
         _clock = clock ?? DateTime.now,
-        _socksProbe = socksProbe {
+        _socksProbe = socksProbe,
+        _socksNudge = socksNudge {
     // Second gate, belt to the runtime's braces: a runtime with no plugin
     // behind it has nothing to say, and subscribing to find that out is
     // what threw MissingPluginException on Android.
@@ -422,6 +436,10 @@ class TorEngine {
   /// Asks tor's SOCKS listener whether it is alive. Null where nothing can
   /// suspend the app out from under it (tests that do not care).
   final TorSocksProbe? _socksProbe;
+
+  /// Asks tor to try its bridges again while a reopen waits for a circuit
+  /// ([kTorBridgeNudgeEvery]). Null where nothing can suspend the app.
+  final TorSocksNudge? _socksNudge;
 
   /// The app came back while tor was not up yet, so the listener tor
   /// reports when it is may be one the suspension already killed.
@@ -748,6 +766,7 @@ class TorEngine {
     if (!identical(_status, _reopenHold)) _emit(_reopenHold);
     var expired = false;
     final deadline = Timer(kTorReopenCircuitWait, () => expired = true);
+    var sinceNudge = kTorBridgeNudgeEvery;
     try {
       while (!expired) {
         final built = await _askCircuit();
@@ -756,6 +775,11 @@ class TorEngine {
           _circuitOwed = null;
           return true;
         }
+        if (sinceNudge >= kTorBridgeNudgeEvery) {
+          sinceNudge = Duration.zero;
+          _nudgeBridges(up);
+        }
+        sinceNudge += kTorCircuitPoll;
         await Future<void>.delayed(kTorCircuitPoll);
         if (superseded()) return false;
       }
@@ -786,11 +810,22 @@ class TorEngine {
       final built =
           await _pins.run(() async => !superseded() && await _askCircuit());
       if (superseded()) return;
-      if (!built) continue;
+      if (!built) {
+        _nudgeBridges(up);
+        continue;
+      }
       _circuitOwed = null;
       await _settleUp();
       return;
     }
+  }
+
+  /// One request on [up]'s listener, through bridges only: tor's own
+  /// guards are many and retried on their own, and a nudge is a stream.
+  void _nudgeBridges(TorUp up) {
+    final nudge = _socksNudge;
+    if (nudge == null || _bridgesInForce == null) return;
+    unawaited(nudge(up.host, port: up.port));
   }
 
   Future<bool> _askCircuit() async {
