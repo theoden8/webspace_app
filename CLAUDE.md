@@ -328,9 +328,9 @@ tar zxf swiftly-$(uname -m).tar.gz
 sudo apt-get install -y pipewire pipewire-bin wireplumber dbus-daemon jq \
   gstreamer1.0-pipewire gstreamer1.0-tools gstreamer1.0-plugins-base libpipewire-0.3-dev
 
-# Why3 and Z3: only to run formal/verify.sh's WHY3 check (formal/why3/).
+# Why3, Z3 and CVC5: only to run formal/verify.sh's WHY3 check (formal/why3/).
 # Without why3 the step skips locally and fails with CI=true.
-sudo apt-get install -y why3 z3 && why3 config detect
+sudo apt-get install -y why3 z3 cvc5 && why3 config detect
 
 # elan: only to run formal/verify.sh's Lean check (formal/lean/). Skip it if
 # `command -v lake` already prints a path. With no default toolchain,

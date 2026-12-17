@@ -11,14 +11,24 @@ Each names both: what rejects it as written, and which method's goal fails
 once the `writes` clauses are taken out, so the contracts are held to catch
 it apart from the frame.
 
+A proof is remembered in --cache by what it rests on: a module's text and
+the texts of the modules it uses, the library dart.mlw and the provers as
+configured. A module whose every goal proved, and a planted mistake's
+outcome, are not proved again while those hold.
+
 usage: check.py --root <repo> --sdk <dart sdk source> --out <dir> --dart <cmd>
+                --cache <dir>
 """
 import argparse
 import concurrent.futures
+import glob
+import hashlib
 import json
 import os
 import re
+import resource
 import shlex
+import shutil
 import subprocess
 import sys
 
@@ -263,7 +273,7 @@ ENGINES = {
                 "a moved tab keeps its old parent (TAB-015)",
                 "    moving.parentId = newParentId;\n",
                 "",
-                "move", "move"),
+                FRAME, "move"),
             "move_into_own_subtree": (
                 "a tab moves under a tab below it, a cycle (TAB-001)",
                 "(block.contains(newParentId) || !byId.containsKey(newParentId))",
@@ -289,6 +299,71 @@ ENGINES = {
                 "        if (drop.targetExpanded) {",
                 "        if (!drop.targetExpanded) {",
                 "drop", "drop"),
+            "tree_order_revisits": (
+                "a tab two parents reach is shown twice",
+                "      if (!visited.add(t.id)) return;",
+                "      visited.add(t.id);",
+                "treeOrder", None),
+            "tree_order_drops_unreached": (
+                "a tab no root reaches vanishes from the list",
+                "      if (!visited.contains(t.id)) out.add(TabRow(t, depth: 0));",
+                "      if (!visited.contains(t.id)) {}",
+                "treeOrder", None),
+            "tree_order_flat": (
+                "a child is shown at its parent's depth",
+                "        walk(c, depth: depth + 1);",
+                "        walk(c, depth: depth);",
+                "treeOrder", None),
+            "close_orphans_children": (
+                "a closed tab's children lose their parent instead of taking its own",
+                "        t.parentId = parent;",
+                "        t.parentId = null;",
+                "close", None),
+            "close_activates_oldest": (
+                "the least recently used survivor becomes active",
+                "        ..sort((a, b) => b.lastActiveAt.compareTo(a.lastActiveAt));",
+                "        ..sort((a, b) => a.lastActiveAt.compareTo(b.lastActiveAt));",
+                "close", None),
+            "close_tab_drops_children": (
+                "closing a tab cuts its children loose",
+                "          activeTabId: activeTabId, closeIds: {closeId}, reparent: true);",
+                "          activeTabId: activeTabId, closeIds: {closeId}, reparent: false);",
+                "closeTab", None),
+            "close_subtree_keeps_below": (
+                "closing a subtree leaves the tabs below it open",
+                "        closeIds: {closeId, ...descendants(tabs, id: closeId).map((t) => t.id)},",
+                "        closeIds: {closeId},",
+                "closeSubtree", None),
+            "close_where_inverted": (
+                "the tabs kept are the ones named to close",
+                "        closeIds: {for (final t in tabs) if (shouldClose(t)) t.id},",
+                "        closeIds: {for (final t in tabs) if (!shouldClose(t)) t.id},",
+                "closeWhere", None),
+            "normalize_keeps_duplicates": (
+                "a tab listed twice is kept twice",
+                "      if (!seen.add(t.id)) continue;",
+                "      seen.add(t.id);",
+                "normalize", None),
+            "normalize_keeps_unlisted_parent": (
+                "a tab keeps a parent no listed tab is",
+                "      if (parent == t.id || !byId.containsKey(parent)) {",
+                "      if (parent == t.id) {",
+                "normalize", None),
+            "rows_around_drops_first": (
+                "the first row is hidden though the filter takes it (TAB-031)",
+                "        shown[i] = true;",
+                "        shown[i] = i > 0;",
+                "rowsAround", None),
+            "closed_from_adopts_others": (
+                "a closed tab takes back the children moved up from the others",
+                "                if (from == row.tab.id) child,",
+                "                if (from != row.tab.id) child,",
+                "closedFrom", None),
+            "reopen_adopts_every_sibling": (
+                "a reopened tab takes every tab under its parent, not the ones it lost",
+                "      if (closed.adopt.contains(t.id) && t.parentId == movedTo) {",
+                "      if (closed.adopt.contains(t.id) || t.parentId == movedTo) {",
+                "reopen", None),
         },
     ),
 }
@@ -324,10 +399,70 @@ def package_config(root, sdk, out):
     return path
 
 
-def prove(dart, config, app, source, cls, spec, work):
+def modules(text):
+    """Each module of a translation by name, with its text."""
+    starts = [(m.start(), m.group(1)) for m in MODULE.finditer(text)]
+    return {name: text[start:(starts[i + 1][0] if i + 1 < len(starts) else len(text))]
+            for i, (start, name) in enumerate(starts)}
+
+
+USES = re.compile(r"^\s*use\s+(?:import\s+|export\s+)?(\w+)", re.M)
+CACHE = None
+SALT = b""
+
+
+def module_keys(text):
+    """Each module's key: what its proof rests on, the module's own text, the
+    texts of the modules it uses in this translation, and SALT."""
+    mods = modules(text)
+    uses = {n: set(USES.findall(body)) & set(mods) for n, body in mods.items()}
+    keys = {}
+    for n in mods:
+        reach, todo = {n}, [n]
+        while todo:
+            for d in uses[todo.pop()] - reach:
+                reach.add(d)
+                todo.append(d)
+        h = hashlib.sha256(SALT)
+        for m in sorted(reach):
+            h.update(b"\0" + m.encode() + b"\0" + mods[m].encode())
+        keys[n] = h.hexdigest()
+    return keys
+
+
+def remembered(key):
+    try:
+        with open(os.path.join(CACHE, key + ".json")) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return None
+
+
+def remember(key, value):
+    path = os.path.join(CACHE, key + ".json")
+    with open(path + ".part", "w") as f:
+        json.dump(value, f)
+    os.replace(path + ".part", path)
+
+
+def changed(baseline, text):
+    """The modules of [text] to prove when [baseline], the original's
+    translation, is proved: every one when a module the methods use differs,
+    else the methods' modules that differ, a module's proof resting only on
+    its own text and the shared modules'."""
+    old, new = modules(baseline), modules(text)
+    shared = [m for m in new if not m.startswith("Method_")]
+    if set(old) != set(new) or any(old[m] != new[m] for m in shared):
+        return None
+    return [m for m in new if old[m] != new[m]]
+
+
+def prove(dart, config, app, source, cls, spec, work, baseline=None):
     """Compiles source, translates cls, proves it: (rejection, {method: failed
-    goals}, valid goals), rejection the frame check's message or None, the
-    goals counted without the writes clauses when the frame check rejects."""
+    goals}, valid goals, translation), rejection the frame check's message or
+    None, the goals counted without the writes clauses when the frame check
+    rejects. Given the original's [baseline] translation, only the modules
+    that differ from it are proved."""
     os.makedirs(work, exist_ok=True)
     lib = os.path.join(work, "engine.dart")
     with open(lib, "w") as f:
@@ -346,24 +481,61 @@ def prove(dart, config, app, source, cls, spec, work):
     mlw = os.path.join(work, "engine.mlw")
     with open(mlw, "w") as f:
         f.write(r.stdout)
-    out = why3(mlw)
+    keys = module_keys(r.stdout)
+    if baseline is None:
+        done = {m: remembered(k) for m, k in keys.items()}
+        only = [m for m in keys if done[m] is None]
+        held = sum(d["valid"] for d in done.values() if d is not None)
+        if not only:
+            return None, {}, held, r.stdout
+        rejection, failed, valid = proved(mlw, r.stdout, only)
+        if not rejection:
+            for m, n in valid.items():
+                if not any(home == m for home in failed.get("@modules", ())):
+                    remember(keys[m], {"valid": n})
+        failed.pop("@modules", None)
+        return rejection, failed, held + sum(valid.values()), r.stdout
+    only = changed(baseline, r.stdout)
+    if only == []:
+        return None, {}, 0, r.stdout
+    key = hashlib.sha256(SALT + "\0".join(
+        keys[m] for m in sorted(only or keys)).encode()).hexdigest()
+    done = remembered(key)
+    if done is not None:
+        return done["rejection"], done["failed"], done["valid"], r.stdout
+    rejection, failed, valid = proved(mlw, r.stdout, only)
+    failed.pop("@modules", None)
+    remember(key, {"rejection": rejection, "failed": failed,
+                   "valid": sum(valid.values())})
+    return rejection, failed, sum(valid.values()), r.stdout
+
+
+def proved(mlw, text, only):
+    """Proves [only] (every module when None) of the translation [text] at
+    [mlw]: (rejection, {method: failed goals, "@modules": modules with a
+    failed goal}, {module: valid goals}), the goals counted without the
+    writes clauses when the frame check rejects."""
+    out = why3(mlw, only)
     rejection = None
     if "Prover result" not in out:
         rejection = (out.strip().splitlines() or ["no output"])[-1]
-        stripped = re.sub(r"^\s*writes\s*\{[^}]*\}\s*$", "", r.stdout, flags=re.M)
-        mlw = os.path.join(work, "engine_nowrites.mlw")
+        stripped = re.sub(r"^\s*writes\s*\{[^}]*\}\s*$", "", text, flags=re.M)
+        mlw = os.path.join(os.path.dirname(mlw), "engine_nowrites.mlw")
         with open(mlw, "w") as f:
             f.write(stripped)
-        out = why3(mlw)
+        out = why3(mlw, only)
         if "Prover result" not in out:
             sys.exit("why3: %s does not type-check without its writes "
-                     "clauses:\n%s" % (work, out))
-    failed, valid = {}, 0
+                     "clauses:\n%s" % (mlw, out))
+        text = stripped
+    home = homes(text)
+    failed, valid = {}, {m: 0 for m in (only or modules(text))}
     for method, result in GOAL.findall(out):
         if result == "Valid":
-            valid += 1
+            valid[home[method]] = valid.get(home[method], 0) + 1
         else:
             failed.setdefault(method, []).append(result)
+            failed.setdefault("@modules", []).append(home[method])
     return rejection, failed, valid
 
 
@@ -372,10 +544,18 @@ def prove(dart, config, app, source, cls, spec, work):
 # Relevancy off also lets a goal that needs a quantifier's witness exhaust
 # memory, which Z3 as configured proves: a goal either proves is proved.
 Z3_OPTIONS = "smt.relevancy=0"
+# Z3 4.8.12 turns each bv2int it meets into arithmetic over the bits, which
+# a goal over a list of indices (a path of row numbers that grows by one)
+# exhausts its steps on; without that translation it closes them at once.
+Z3_BV_OPTIONS = Z3_OPTIONS + " smt.bv.enable_int2bv=false"
 # A goal is limited by Z3's steps, which do not depend on how busy the
 # machine is, so a run proves what another run proves; the time limit only
 # stops a prover that ignores its steps.
 STEPS = "100000000"
+# The provers that take only the goals left open count more steps: Z3 as
+# configured closes some in under a second past STEPS, which relevancy off
+# spent its memory on.
+WIDE_STEPS = "1000000000"
 PROVER = None
 EXTRA = None
 
@@ -390,14 +570,22 @@ def prover_config(out):
             break
     else:
         sys.exit("why3: no Z3 prover configured; run `why3 config detect`")
-    block = re.sub(r'^(command(?:_steps)? = ".*?) (%f|-st)', r"\1 %s \2" % Z3_OPTIONS,
-                   block, flags=re.M)
-    block = re.sub(r'^shortcut = "z3"$', 'alternative = "webspace"', block, flags=re.M)
     version = re.search(r'^version = "(.*)"$', block, re.M).group(1)
+
+    def alternative(name, options):
+        b = re.sub(r'^(command(?:_steps)? = ".*?) (%f|-st)', r"\1 %s \2" % options,
+                   block, flags=re.M)
+        return re.sub(r'^shortcut = "z3"$', 'alternative = "%s"' % name, b, flags=re.M)
     path = os.path.join(out, "why3.conf")
     with open(path, "w") as f:
-        f.write("[prover]" + block.rstrip() + "\n")
-    return path, ["Z3,%s,webspace" % version, "Z3,%s" % version]
+        f.write("[main]\nrunning_provers_max = %d\n\n[prover]" % os.cpu_count()
+                + alternative("webspace", Z3_OPTIONS).rstrip() + "\n\n[prover]"
+                + alternative("webspace-bv", Z3_BV_OPTIONS).rstrip() + "\n")
+    cvc5 = re.search(r'^name = "CVC5"\n(?:[^\[\n]*\n)*?version = "([^"]*)"$', shown, re.M)
+    if not cvc5:
+        sys.exit("why3: no CVC5 prover configured; install cvc5, run `why3 config detect`")
+    return path, ["Z3,%s,webspace" % version, "Z3,%s,webspace-bv" % version,
+                  "Z3,%s" % version, "CVC5,%s" % cvc5.group(1)]
 
 
 RESULT = re.compile(GOAL.pattern + r"[^\n]*")
@@ -405,19 +593,30 @@ MODULE = re.compile(r"^module (\w+)", re.M)
 DECL = re.compile(r"^\s*(?:let|lemma|goal)\s+(?:(?:rec|ghost|lemma|function)\s+)*(\w+)", re.M)
 # The first prover gives up at LIMITS[0]; a module with a goal it left open
 # is run again under the next prover's, so a goal either proves is proved.
+# CVC5 last: Z3 4.8.12 times out on a congruence over a record's BV64 field
+# read as an int (`B.t'int (d a) + 1 = B.t'int (d b)` with `a2 = a`), which
+# CVC5 proves at once.
 LIMITS = [["-s", STEPS, "-t", "120", "-m", "1000"],
-          ["-s", STEPS, "-t", "120", "-m", "4000"]]
+          ["-s", STEPS, "-t", "120", "-m", "1000"],
+          ["-s", WIDE_STEPS, "-t", "120", "-m", "4000"],
+          ["-s", WIDE_STEPS, "-t", "120", "-m", "4000"]]
 
 
-def why3(mlw):
-    """Why3's output for the first prover, each goal it leaves open given
-    as proved where a later prover proves it."""
-    with open(mlw) as f:
-        text = f.read()
+def homes(text):
+    """The module each declaration of [text] is in, by the declaration's name."""
     starts = [(m.start(), m.group(1)) for m in MODULE.finditer(text)]
     home = {}
     for d in DECL.finditer(text):
         home[d.group(1)] = [name for start, name in starts if start <= d.start()][-1]
+    return home
+
+
+def why3(mlw, only=None):
+    """Why3's output for the first prover, each goal it leaves open given
+    as proved where a later prover proves it; [only] the modules to prove,
+    every one when None."""
+    with open(mlw) as f:
+        home = homes(f.read())
 
     def prove(prover, limits, modules=()):
         cmd = ["why3", "--extra-config", EXTRA, "prove", "-L", HERE, "-P", prover]
@@ -427,34 +626,91 @@ def why3(mlw):
         r = run(cmd)
         return r.stdout + r.stderr
 
-    out = prove(PROVER[0], LIMITS[0])
+    out = prove(PROVER[0], LIMITS[0], only or ())
     for prover, limits in zip(PROVER[1:], LIMITS[1:]):
         found = RESULT.findall(out)
-        open_ = sorted({home[goal] for goal, r in found if r != "Valid"})
+        nth, place = {}, []
+        for goal, _ in found:
+            place.append(nth.get(goal, 0))
+            nth[goal] = place[-1] + 1
+        open_ = [i for i, (_, r) in enumerate(found) if r != "Valid"]
         if not open_:
             break
-        again = {}
-        for goal, r in RESULT.findall(prove(prover, limits, open_)):
-            again.setdefault(home[goal], []).append(r)
-        seen = {}
+        tasks = goal_tasks(prover, mlw, sorted({home[found[i][0]] for i in open_}))
+        files = []
+        for i in open_:
+            goal, k = found[i][0], place[i]
+            files.append(next((p for vc in ("qtvc", "") for p in glob.glob(
+                glob.escape("%s%s%s" % (tasks.prefix(home[goal], goal), vc, k or ""))
+                + ".*")), None))
+            if files[-1] is None:
+                sys.exit("why3: no task for goal %s #%d of %s under %s"
+                         % (goal, k, mlw, prover))
+        with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
+            proved = dict(zip(open_, pool.map(
+                lambda f: tasks.proves(f, limits), files)))
+        count = iter(range(len(found)))
 
         def merged(m):
-            module = home[m.group(1)]
-            if module not in again:
-                return m.group(0)
-            k = seen[module] = seen.get(module, -1) + 1
-            if m.group(2) != "Valid" and again[module][k] == "Valid":
+            i = next(count)
+            if proved.get(i):
                 head = m.group(0)[:m.group(0).index("Prover result is: ")]
                 return head + "Prover result is: Valid (%s)" % prover
             return m.group(0)
-        for module in open_:
-            ours = [r for goal, r in found if home[goal] == module]
-            if len(ours) != len(again.get(module, [])):
-                sys.exit("why3: %s splits %s into %d goals for one prover and %d "
-                         "for another" % (mlw, module, len(ours),
-                                          len(again.get(module, []))))
         out = RESULT.sub(merged, out)
     return out
+
+
+class goal_tasks:
+    """[modules] of [mlw] split into one task file per goal for [prover], in
+    its driver's format, so a later prover runs only the goals the earlier
+    ones left open: a goal's k-th split is <prefix>qtvc<k>, the first with
+    no number, as Why3 names them."""
+
+    def __init__(self, prover, mlw, modules):
+        name, version, *alt = prover.split(",")
+        shown = run(["why3", "--extra-config", EXTRA, "config", "show"]).stdout
+        for block in shown.split("[prover]")[1:]:
+            block = block.split("\n[")[0]
+            field = {k: v for k, v in re.findall(r'^(\w+) = "(.*)"$', block, re.M)}
+            if (field.get("name"), field.get("version"), field.get("alternative", "")) == (
+                    name, version, alt[0] if alt else ""):
+                break
+        else:
+            sys.exit("why3: no prover %s configured" % prover)
+        self.command = field["command_steps"]
+        datadir = run(["why3", "--print-datadir"]).stdout.strip()
+        driver = os.path.join(datadir, "drivers", field["driver"] + ".drv")
+        self.dir = mlw + ".tasks." + re.sub(r"\W", "_", prover)
+        shutil.rmtree(self.dir, ignore_errors=True)
+        os.makedirs(self.dir)
+        cmd = ["why3", "--extra-config", EXTRA, "prove", "-L", HERE, "-D", driver,
+               "-a", "split_vc", mlw, "-o", self.dir]
+        for m in modules:
+            cmd += ["-T", m]
+        r = run(cmd)
+        if r.returncode:
+            sys.exit("why3: no tasks for %s:\n%s" % (mlw, r.stdout + r.stderr))
+        self.stem = os.path.splitext(os.path.basename(mlw))[0]
+
+    def prefix(self, module, goal):
+        return os.path.join(self.dir, "%s-%s-%s" % (self.stem, module, goal))
+
+    def proves(self, task, limits):
+        """Whether the prover shows [task] valid within [limits] (Why3's -s,
+        -t and -m)."""
+        limit = dict(zip(limits[::2], limits[1::2]))
+        cmd = shlex.split(self.command.replace("%S", limit["-s"]).replace("%f", task))
+        memory = int(limit["-m"]) * 1024 * 1024
+
+        def bounded():
+            resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True,
+                               timeout=float(limit["-t"]), preexec_fn=bounded)
+        except subprocess.TimeoutExpired:
+            return False
+        return r.stdout.split("\n", 1)[0].strip() == "unsat"
 
 
 def coverage(dart, config, app, root, work):
@@ -502,13 +758,22 @@ def main():
     p.add_argument("--sdk", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--dart", required=True)
+    p.add_argument("--cache", required=True)
     a = p.parse_args()
     dart = shlex.split(a.dart)
     a.out = os.path.abspath(a.out)
     os.makedirs(a.out, exist_ok=True)
     config = package_config(a.root, a.sdk, a.out)
-    global EXTRA, PROVER
+    global EXTRA, PROVER, CACHE, SALT
     EXTRA, PROVER = prover_config(a.out)
+    CACHE = os.path.abspath(a.cache)
+    os.makedirs(CACHE, exist_ok=True)
+    salt = hashlib.sha256()
+    for part in (run(["why3", "--version"]).stdout,
+                 open(EXTRA).read(), repr((PROVER, LIMITS, STEPS, Z3_OPTIONS, Z3_BV_OPTIONS)),
+                 open(os.path.join(HERE, "dart.mlw")).read()):
+        salt.update(part.encode() + b"\0")
+    SALT = salt.digest()
     app = os.path.join(a.root, ".dart_tool", "package_config.json")
     proved = caught = 0
     out = why3(os.path.join(HERE, "dart.mlw"))
@@ -521,7 +786,7 @@ def main():
         with open(os.path.join(a.root, "lib", path)) as f:
             original = f.read()
         spec = os.path.join(HERE, spec)
-        rejection, failed, valid = prove(
+        rejection, failed, valid, baseline = prove(
             dart, config, app, original, cls, spec,
             os.path.join(a.out, engine, "original"))
         if rejection or failed or not valid:
@@ -536,11 +801,11 @@ def main():
         def planted(item):
             name, (_, old, new, _, _) = item
             return prove(dart, config, app, original.replace(old, new), cls, spec,
-                         os.path.join(a.out, engine, name))
+                         os.path.join(a.out, engine, name), baseline)
 
         with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
             outcomes = list(pool.map(planted, mistakes.items()))
-        for (name, (breaks, _, _, rejects, fails)), (rejection, failed, _) in zip(
+        for (name, (breaks, _, _, rejects, fails)), (rejection, failed, _, _) in zip(
                 mistakes.items(), outcomes):
             as_written = FRAME if rejection else ",".join(sorted(failed)) or None
             without = ",".join(sorted(failed)) or None

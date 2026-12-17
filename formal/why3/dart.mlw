@@ -88,6 +88,14 @@ module Core
     ensures { mcard result = if m[k] = None then mcard m + 1 else mcard m }
   val map_length (m: map 'k (option 'v)) : B.t
     ensures { B.t'int result = mcard m }
+  (* Map.entries: every key with what the map binds it to, in an order the
+     proofs do not know. That no key comes twice is left out: no proof needs
+     it, and its pairs of entries swamp Z3 in a loop over them. *)
+  val map_entries (m: map 'k (option 'v)) : S.seq ('k, 'v)
+    ensures { forall i. 0 <= i < S.length result ->
+                let (k, v) = S.get result i in m[k] = Some v }
+    ensures { forall k v. m[k] = Some v ->
+                exists i. 0 <= i < S.length result /\ S.get result i = (k, v) }
   val map_contains_key (m: map 'k (option 'v)) (k: 'k) : bool
     ensures { result <-> m[k] <> None }
   val map_is_empty (m: map 'k (option 'v)) : bool
@@ -106,6 +114,40 @@ module Core
   val list_first (s: S.seq 'a) : 'a
     requires { S.length s > 0 }
     ensures { result = S.get s 0 }
+  val list_last (s: S.seq 'a) : 'a
+    requires { S.length s > 0 }
+    ensures { result = S.get s (S.length s - 1) }
+  (* List.filled(n, x): n of x; a negative n throws. *)
+  val list_filled (n: B.t) (x: 'a) : S.seq 'a
+    requires { 0 <= B.t'int n }
+    ensures { S.length result = B.t'int n /\
+              forall k. 0 <= k < S.length result -> S.get result k = x }
+  (* insert, s[i] = x and removeLast throw a RangeError outside the list. *)
+  val list_insert (s: S.seq 'a) (i: B.t) (x: 'a) : S.seq 'a
+    requires { 0 <= B.t'int i <= S.length s }
+    ensures { S.length result = S.length s + 1 /\ S.get result (B.t'int i) = x /\
+              (forall k. 0 <= k < B.t'int i -> S.get result k = S.get s k) /\
+              (forall k. B.t'int i <= k < S.length s -> S.get result (k + 1) = S.get s k) }
+  val list_set (s: S.seq 'a) (i: B.t) (x: 'a) : S.seq 'a
+    requires { 0 <= B.t'int i < S.length s }
+    ensures { S.length result = S.length s /\ S.get result (B.t'int i) = x /\
+              forall k. 0 <= k < S.length s -> k <> B.t'int i -> S.get result k = S.get s k }
+  val list_remove_last (s: S.seq 'a) : ('a, S.seq 'a)
+    requires { S.length s > 0 }
+    ensures { let (r, t) = result in r = S.get s (S.length s - 1) /\
+              S.length t = S.length s - 1 /\
+              forall k. 0 <= k < S.length t -> S.get t k = S.get s k }
+  (* x.clamp(lo, hi) for ints; lo above hi throws an ArgumentError. *)
+  val int_clamp (x lo hi: B.t) : B.t
+    requires { (B.t'int lo < 0x8000000000000000 /\ B.t'int hi < 0x8000000000000000 /\
+                B.t'int lo <= B.t'int hi) \/ B.sle lo hi }
+    ensures { result = if B.slt x lo then lo else if B.sgt x hi then hi else x }
+    (* The same over numbers where both bounds are, as the comparisons'
+       calls give them: a negative x is below lo. *)
+    ensures { B.t'int lo < 0x8000000000000000 -> B.t'int hi < 0x8000000000000000 ->
+              B.t'int result = (if B.t'int x >= 0x8000000000000000 then B.t'int lo
+                else if B.t'int x < B.t'int lo then B.t'int lo
+                else if B.t'int x > B.t'int hi then B.t'int hi else B.t'int x) }
   (* s[i] throws a RangeError outside the list. *)
   val list_get (s: S.seq 'a) (i: B.t) : 'a
     requires { B.t'int i < S.length s }
@@ -135,6 +177,9 @@ module Core
   val set_empty () : map 'a bool
     ensures { forall x. not result[x] }
     ensures { card result = 0 }
+  (* bool == bool. *)
+  let function eqb (a b: bool) : bool = if a then b else not b
+
   val set_contains (s: map 'a bool) (x: 'a) : bool
     ensures { result = s[x] }
   val set_add (s: map 'a bool) (x: 'a) : (bool, map 'a bool)
@@ -148,6 +193,10 @@ module Core
   val set_is_empty (s: map 'a bool) : bool
     ensures { result <-> forall x. not s[x] }
   (* addAll: each element of the list a member. *)
+  (* toList: each member once, in an order the model leaves open. *)
+  val set_to_list (s: map 'a bool) : S.seq 'a
+    ensures { forall i j. 0 <= i < j < S.length result -> S.get result i <> S.get result j }
+    ensures { forall x. s[x] <-> exists i. 0 <= i < S.length result /\ S.get result i = x }
   val set_add_seq (s: map 'a bool) (l: S.seq 'a) : map 'a bool
     ensures { forall x. result[x] <-> s[x] \/ exists i. 0 <= i < S.length l /\ S.get l i = x }
 
