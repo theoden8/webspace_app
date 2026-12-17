@@ -10,8 +10,9 @@
 //
 // Not a `flutter test`: the defunct takes every TCP socket the process owns,
 // the VM service connection `flutter test` drives the app over included.
-// The workflow builds this file as the Runner's entrypoint, runs the binary,
-// and reads the verdict off stderr (`[tor-suspend]` lines).
+// The workflow builds this file as the Runner's entrypoint, runs the binary
+// once per scenario (`WEBSPACE_TOR_PROBE`, see [_Scenario]; tor runs once
+// per process), and reads the verdict off stderr (`[tor-suspend]` lines).
 
 import 'dart:async';
 import 'dart:convert';
@@ -26,6 +27,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/services/log_service.dart';
 import 'package:webspace/services/outbound_http.dart';
+import 'package:webspace/services/tor_bridges.dart';
 import 'package:webspace/services/tor_service.dart';
 
 /// xnu bsd/sys/proc.h and bsd/kern/syscalls.master.
@@ -33,6 +35,63 @@ const int _kDisconnectAll = 0x2;
 const int _kSysPidShutdownSockets = 436;
 
 final Uri _exitCheck = Uri.parse('https://check.torproject.org/api/ip');
+
+/// What the suspension lands on. A bridge transport listens on loopback TCP
+/// as tor does, so a suspension kills it too (BUG-013 attempts 14 and 16).
+/// The bridge is the built-in meek_lite line: domain-fronted HTTPS, which a
+/// CI runner reaches where snowflake's WebRTC may not.
+enum _Scenario {
+  /// No bridges, suspended once tor is up (BUG-013 attempt 11).
+  listener('listener', bridges: false, midBootstrap: false),
+
+  /// Bridges, suspended once tor is up: the reopen restarts the transport.
+  bridgeUp('bridge-up', bridges: true, midBootstrap: false),
+
+  /// Bridges, suspended while tor is still bootstrapping through them: the
+  /// transport is renewed before tor can come up at all.
+  bridgeBootstrap('bridge-bootstrap', bridges: true, midBootstrap: true);
+
+  const _Scenario(this.wire, {required this.bridges, required this.midBootstrap});
+
+  final String wire;
+  final bool bridges;
+  final bool midBootstrap;
+
+  static _Scenario? fromEnvironment() {
+    final asked = Platform.environment['WEBSPACE_TOR_PROBE'] ?? 'listener';
+    for (final s in values) {
+      if (s.wire == asked) return s;
+    }
+    return null;
+  }
+}
+
+/// The plugin's line naming the transport's port, or what restarted it.
+final RegExp _transportPortLine =
+    RegExp(r'Pluggable transport \S+ (?:listening|started again) on port (\d+)');
+
+int? _transportPort() {
+  for (final e in LogService.instance.allEntriesMerged.reversed) {
+    final port = _transportPortLine.firstMatch(e.message)?.group(1);
+    if (port != null) return int.parse(port);
+  }
+  return null;
+}
+
+bool _logged(String text) =>
+    LogService.instance.allEntriesMerged.any((e) => e.message.contains(text));
+
+/// Whether anything accepts a connection on loopback [port].
+Future<bool> _accepts(int port) async {
+  try {
+    final socket = await Socket.connect(InternetAddress.loopbackIPv4, port,
+        timeout: const Duration(seconds: 3));
+    socket.destroy();
+    return true;
+  } on SocketException {
+    return false;
+  }
+}
 
 void _say(String message) => stderr.writeln('[tor-suspend] $message');
 
@@ -264,30 +323,57 @@ Future<({String? ip, String detail})> _exitAddressOnTwoCircuits(
   );
 }
 
-Future<bool> _run() async {
+Future<bool> _run(_Scenario scenario) async {
   var ok = true;
   void check({required bool passed, required String what}) {
     _say('${passed ? 'ok' : 'FAIL'}: $what');
     if (!passed) ok = false;
   }
 
+  _say('scenario: ${scenario.wire}');
   if (!TorService.instance.isAvailable) {
     check(passed: false, what: 'the Tor runtime is available on this build');
     return false;
   }
+  if (scenario.bridges) {
+    TorService.instance.setBridges(const TorBridgeConfig(
+        enabled: true, transport: TorTransport.meekLite));
+  }
   final reason = SiteId('suspend-probe');
   await TorService.instance.maybeStart(TorSiteHolder(reason));
-  final up = await _waitFor(() => TorService.instance.status is TorUp,
-      budget: const Duration(minutes: 4));
-  check(passed: up, what: 'tor bootstrapped (${TorService.instance.status})');
-  if (!up) return false;
 
-  final before = TorService.instance.socksEndpoint!;
-  final exitBefore = await _exitAddressOnTwoCircuits(reason);
-  check(
-      passed: exitBefore.ip != null,
-      what:
-          'a request through $before left from a Tor exit (${exitBefore.detail})');
+  String? before;
+  if (scenario.midBootstrap) {
+    // Past the handshake through the transport, so tor holds connections
+    // through it when they die, as the phone at 76% did.
+    final midway = await _waitFor(() {
+      final s = TorService.instance.status;
+      return s is TorUp || (s is TorBootstrapping && s.percent >= 10);
+    }, budget: const Duration(minutes: 4));
+    final status = TorService.instance.status;
+    check(
+        passed: midway && status is TorBootstrapping,
+        what: 'tor was caught mid-bootstrap ($status)');
+    if (status is! TorBootstrapping) return false;
+  } else {
+    final up = await _waitFor(() => TorService.instance.status is TorUp,
+        budget: const Duration(minutes: 4));
+    check(passed: up, what: 'tor bootstrapped (${TorService.instance.status})');
+    if (!up) return false;
+    before = TorService.instance.socksEndpoint!;
+    final exitBefore = await _exitAddressOnTwoCircuits(reason);
+    check(
+        passed: exitBefore.ip != null,
+        what: 'a request through $before left from a Tor exit '
+            '(${exitBefore.detail})');
+  }
+  final transportPort = scenario.bridges ? _transportPort() : null;
+  if (scenario.bridges) {
+    check(
+        passed: transportPort != null,
+        what: 'the bridge transport named its port ($transportPort)');
+    if (transportPort == null) return false;
+  }
 
   final tcp = await _Pair.open(InternetAddress.loopbackIPv4, port: 0);
   // sun_path is 104 bytes on macOS, and the sandbox's Caches directory plus
@@ -327,10 +413,19 @@ Future<bool> _run() async {
       what: 'a loopback TCP connection died with the defunct');
   check(passed: unixAfter, what: 'a Unix-domain connection survived it');
 
-  final socksAfter = await _socksAnswers(before);
-  _say('after defunct: SOCKS at $before answers=$socksAfter');
-  check(
-      passed: !socksAfter, what: 'tor\'s SOCKS listener died with the defunct');
+  if (before != null) {
+    final socksAfter = await _socksAnswers(before);
+    _say('after defunct: SOCKS at $before answers=$socksAfter');
+    check(
+        passed: !socksAfter,
+        what: 'tor\'s SOCKS listener died with the defunct');
+  }
+  if (transportPort != null) {
+    check(
+        passed: !await _accepts(transportPort),
+        what: 'the bridge transport\'s listener on $transportPort died with '
+            'the defunct');
+  }
   if (control != null) {
     final answered = await control.answers('GETINFO version');
     _say('after defunct: ${control.kind} control connection answers=$answered');
@@ -344,12 +439,24 @@ Future<bool> _run() async {
   final recovered = await _waitFor(() {
     final endpoint = TorService.instance.socksEndpoint;
     return endpoint != null && endpoint != before;
-  }, budget: const Duration(minutes: 2));
+  }, budget: Duration(minutes: scenario.midBootstrap ? 6 : 2));
   final after = TorService.instance.socksEndpoint;
   _say('after resume: status=${TorService.instance.status}');
   check(
       passed: recovered,
       what: 'tor published a new SOCKS listener after the resume');
+  if (scenario.bridges) {
+    final restarted = _transportPort();
+    check(
+        passed: restarted != null && restarted != transportPort,
+        what: 'the bridge transport started again ($transportPort -> '
+            '$restarted)');
+  }
+  if (scenario.midBootstrap) {
+    check(
+        passed: _logged('Bridge transport renewed'),
+        what: 'tor was pointed at the new transport before it came up');
+  }
   if (after != null) {
     check(
         passed: await _socksAnswers(after),
@@ -373,13 +480,19 @@ Future<bool> _run() async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final watchdog = Timer(const Duration(minutes: 12), () {
-    _say('verdict: FAILED (gave up after 12 minutes)');
+  final scenario = _Scenario.fromEnvironment();
+  if (scenario == null) {
+    _say('verdict: FAILED (no scenario named '
+        '"${Platform.environment['WEBSPACE_TOR_PROBE']}")');
+    exit(2);
+  }
+  final watchdog = Timer(const Duration(minutes: 14), () {
+    _say('verdict: FAILED (gave up after 14 minutes)');
     exit(2);
   });
   var ok = false;
   try {
-    ok = await _run();
+    ok = await _run(scenario);
   } on IOException catch (e, stack) {
     _say('FAIL: $e\n$stack');
   } on PlatformException catch (e, stack) {
