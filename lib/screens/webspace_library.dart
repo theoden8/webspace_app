@@ -35,8 +35,9 @@ enum _GroupAction { edit, delete, moveUp, moveDown }
 enum _AddAction { site, webspace }
 
 /// A grid of site icons: a folder's page, laid out as rows or a grid as every
-/// folder is and reordered where it is the selected webspace's, or search
-/// results across webspaces, each labelled with the webspaces it is in.
+/// folder is and reordered where it is the selected webspace's, or sites
+/// across webspaces (search results, or every site on the home), each
+/// labelled with the webspaces it is in.
 sealed class _SiteGridOf {
   const _SiteGridOf();
 }
@@ -50,8 +51,8 @@ final class _FolderPage extends _SiteGridOf {
   final LibraryPlacing placing;
 }
 
-final class _SearchResults extends _SiteGridOf {
-  const _SearchResults();
+final class _AcrossWebspaces extends _SiteGridOf {
+  const _AcrossWebspaces();
 }
 
 /// The user's sites as a phone's home screen: webspaces are its folders, and
@@ -465,8 +466,11 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
               ),
             ),
             Expanded(
-              child: AnimatedBuilder(
-                animation: _homeLayout.animation,
+              child: ListenableBuilder(
+                listenable: Listenable.merge([
+                  _homeLayout.animation,
+                  AppPref.libraryHomeSites.listenable,
+                ]),
                 builder: (context, _) => _groups(context),
               ),
             ),
@@ -1015,14 +1019,21 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
 
   /// The groups, or what a search finds; going between browsing, results
   /// and none crossfades, and icons a search keeps slide to their places.
+  /// The home's webspaces and sites. With every site on the home
+  /// (WEBSPACE-022) the sites come first and stand for All, which is not
+  /// drawn among the webspaces.
   Widget _groups(BuildContext context) {
     final loc = AppLocalizations.of(context);
     final query = _search.text.trim().toLowerCase();
+    final everySite = AppPref.libraryHomeSites.value;
     final shown = widget.webspaces
+        .where((w) => !(everySite && w.isAll))
         .where((w) => w.name.toLowerCase().contains(query))
         .toList();
     final order = _order(WebspaceId.all);
-    final matchingSites = query.isEmpty ? <int>[] : _matchingSites(order);
+    final matchingSites = query.isEmpty && !everySite
+        ? <int>[]
+        : _matchingSites(order);
     final none = shown.isEmpty && matchingSites.isEmpty;
     final mode = (query.isEmpty, none);
     if (mode != _mode) {
@@ -1047,6 +1058,7 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
                 shown: shown,
                 order: order,
                 matchingSites: matchingSites,
+                sitesFirst: everySite,
               ),
       ),
     );
@@ -1058,9 +1070,11 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
     required List<Webspace> shown,
     required List<int> order,
     required List<int> matchingSites,
+    required bool sitesFirst,
   }) {
     final loc = AppLocalizations.of(context);
     final reorder = query.isEmpty ? widget.onReorder : null;
+    final ids = [for (final w in shown) w.id];
     // This grid's own keys: it builds icons lazily while a crossfade fades
     // it out, after the next grid has taken fresh ones.
     final tiles = _groupTiles;
@@ -1100,102 +1114,110 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
           room: level.room(width: width, height: constraints.maxHeight),
         );
         final list = _homeList = placing.list;
-        return CustomScrollView(
-          key: const PageStorageKey('webspace-groups'),
-          slivers: [
-            if (query.isNotEmpty && shown.isNotEmpty)
-              _searchHeading(context, label: loc.libraryWebspaces),
-            if (shown.isNotEmpty)
-              SliverPadding(
-                padding: level.padding(placing),
-                sliver: LauncherGrid<WebspaceId>(
-                  order: [for (final w in shown) w.id],
-                  fixed: (id) => id == WebspaceId.all,
-                  onMove: reorder == null
-                      ? null
-                      : (id, {required to}) =>
-                            _moveGroup(id, to: to, reorder: reorder),
-                  builder: (context, {required places}) => SliverGrid.builder(
-                    gridDelegate: level.morph(placing, width: width),
-                    itemCount: places.length,
-                    findChildIndexCallback: (key) {
-                      final at = key is ValueKey
-                          ? places.indexOf(key.value)
-                          : -1;
-                      return at < 0 ? null : at;
-                    },
-                    itemBuilder: (context, index) {
-                      final webspace = shown.firstWhere(
-                        (w) => w.id == places[index],
-                      );
-                      return KeyedSubtree(
-                        key: ValueKey(webspace.id),
-                        child: LauncherCell<WebspaceId>(
-                          index: index,
-                          child: LauncherSlot(
-                            morphing: placing.moving,
-                            child: Builder(
-                              builder: (cell) => WebspaceGroupTile(
-                                key: tiles.putIfAbsent(
-                                  webspace.id,
-                                  GlobalKey.new,
-                                ),
-                                list: list,
-                                webspace: webspace,
-                                sites: [
-                                  for (final i in _order(webspace.id))
-                                    widget.sites[i],
-                                ],
-                                selected:
-                                    webspace.id == widget.selectedWebspaceId,
-                                onOpen: () {
-                                  FocusScope.of(context).unfocus();
-                                  _from = _groupWell(webspace.id);
-                                  widget.onSelectWebspace(webspace);
-                                },
-                                onMenu: (at) => unawaited(
-                                  _menu(
-                                    webspace,
-                                    at: at,
-                                    moves: LauncherCell.menuMoves(cell),
-                                  ),
+        final webspaces = [
+          if ((query.isNotEmpty || sitesFirst) && shown.isNotEmpty)
+            _searchHeading(context, label: loc.libraryWebspaces),
+          if (shown.isNotEmpty)
+            SliverPadding(
+              padding: level.padding(placing),
+              sliver: LauncherGrid<WebspaceId>(
+                order: ids,
+                fixed: (id) => id == WebspaceId.all,
+                onMove: reorder == null
+                    ? null
+                    : (id, {required to}) =>
+                          _moveGroup(id, to: to, among: ids, reorder: reorder),
+                builder: (context, {required places}) => SliverGrid.builder(
+                  gridDelegate: level.morph(placing, width: width),
+                  itemCount: places.length,
+                  findChildIndexCallback: (key) {
+                    final at = key is ValueKey
+                        ? places.indexOf(key.value)
+                        : -1;
+                    return at < 0 ? null : at;
+                  },
+                  itemBuilder: (context, index) {
+                    final webspace = shown.firstWhere(
+                      (w) => w.id == places[index],
+                    );
+                    return KeyedSubtree(
+                      key: ValueKey(webspace.id),
+                      child: LauncherCell<WebspaceId>(
+                        index: index,
+                        child: LauncherSlot(
+                          morphing: placing.moving,
+                          child: Builder(
+                            builder: (cell) => WebspaceGroupTile(
+                              key: tiles.putIfAbsent(
+                                webspace.id,
+                                GlobalKey.new,
+                              ),
+                              list: list,
+                              webspace: webspace,
+                              sites: [
+                                for (final i in _order(webspace.id))
+                                  widget.sites[i],
+                              ],
+                              selected:
+                                  webspace.id == widget.selectedWebspaceId,
+                              onOpen: () {
+                                FocusScope.of(context).unfocus();
+                                _from = _groupWell(webspace.id);
+                                widget.onSelectWebspace(webspace);
+                              },
+                              onMenu: (at) => unawaited(
+                                _menu(
+                                  webspace,
+                                  at: at,
+                                  moves: LauncherCell.menuMoves(cell),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      );
-                    },
-                  ),
+                      ),
+                    );
+                  },
                 ),
               ),
-            if (matchingSites.isNotEmpty) ...[
-              _searchHeading(context, label: loc.librarySites),
-              _siteGrid(
-                context,
-                width: constraints.maxWidth,
-                order: order,
-                shown: matchingSites,
-                keys: found,
-                of: const _SearchResults(),
-              ),
-            ],
+            ),
+        ];
+        final sites = [
+          if (matchingSites.isNotEmpty) ...[
+            _searchHeading(context, label: loc.librarySites),
+            _siteGrid(
+              context,
+              width: constraints.maxWidth,
+              order: order,
+              shown: matchingSites,
+              keys: found,
+              of: const _AcrossWebspaces(),
+            ),
           ],
+        ];
+        return CustomScrollView(
+          key: const PageStorageKey('webspace-groups'),
+          slivers: sitesFirst
+              ? [...sites, ...webspaces]
+              : [...webspaces, ...sites],
         );
       },
     );
   }
 
-  /// [id] dragged to place [to] of the groups, which only reorder while no
-  /// search filters them; "All" stays first.
+  /// [id] dragged to place [to] of the groups [among], which only reorder
+  /// while no search filters them, so [among] holds every webspace, but for
+  /// All where every site stands for it; "All" stays first.
   void _moveGroup(
     WebspaceId id, {
     required int to,
+    required List<WebspaceId> among,
     required void Function(int from, {required int newIndex}) reorder,
   }) {
     final from = widget.webspaces.indexWhere((w) => w.id == id);
-    if (from <= 0 || to <= 0 || from == to) return;
-    reorder(from, newIndex: to > from ? to + 1 : to);
+    final target = widget.webspaces.indexWhere((w) => w.id == among[to]);
+    if (from <= 0 || target <= 0 || from == target) return;
+    reorder(from, newIndex: target > from ? target + 1 : target);
   }
 
   Widget _searchHeading(BuildContext context, {required String label}) =>
@@ -1237,7 +1259,7 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
   }) {
     final memberships = switch (of) {
       _FolderPage() => false,
-      _SearchResults() => true,
+      _AcrossWebspaces() => true,
     };
     final labels = {
       for (final i in shown)
@@ -1256,8 +1278,8 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
     );
     final (reorders, placing) = switch (of) {
       _FolderPage(:final reorders, :final placing) => (reorders, placing),
-      // Search results are a grid whatever the folders' layout.
-      _SearchResults() => (
+      // Sites across webspaces are a grid whatever the folders' layout.
+      _AcrossWebspaces() => (
         false,
         LibraryPlacing.settled(
           LibraryLayout.grid.place(

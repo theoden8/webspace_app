@@ -37,7 +37,7 @@ void main() {
           SharedPreferences.setMockInitialValues({});
           await seedDemoData(theme: i.isEven ? 'light' : 'dark');
         }
-        await loadLegacyDesign(await SharedPreferences.getInstance());
+        await loadDesignChoices(await SharedPreferences.getInstance());
         await tester.pumpWidget(const WebSpaceApp(launch: ProcessLaunch.user));
         await settleRealApp(tester);
         final shots = <String>[];

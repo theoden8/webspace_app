@@ -180,7 +180,7 @@ void main([List<String> args = const []]) async {
     DeveloperModeService.instance.initialize(),
     ExperimentalFeaturesService.instance.initialize(),
     // Before the first frame, which draws one design or the other.
-    SharedPreferences.getInstance().then(loadLegacyDesign),
+    SharedPreferences.getInstance().then(loadDesignChoices),
     SharedPreferences.getInstance().then(loadSiteNavigation),
     WebExtensionLibrary.instance.initialize(),
     ExternalTorSettings.initialize(),

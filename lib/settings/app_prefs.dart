@@ -154,7 +154,7 @@ enum AppPref<T extends Object> {
   // and the recent-apps preview. Android only.
   blockScreenshots('blockScreenshots', section: PrefSection.privacy, fallback: false),
   // WEBSPACE-019: the webspace list and drawer in place of the library. Off:
-  // a new install starts in the library; loadLegacyDesign keeps an earlier
+  // a new install starts in the library; loadDesignChoices keeps an earlier
   // build's design on the device that ran it.
   legacyDesign('legacyDesign', section: PrefSection.appearance, fallback: false),
   // WEBSPACE-015: how the library's folders lay out their sites, every folder
@@ -165,6 +165,10 @@ enum AppPref<T extends Object> {
   // WEBSPACE-017: every icon in the library at once, as a percentage of its
   // own size.
   libraryIconSize('libraryIconSize', section: PrefSection.appearance, fallback: 100),
+  // WEBSPACE-022: the library's home lists every site above its webspaces.
+  // Off reads as the home of earlier builds; loadDesignChoices turns it on
+  // for a new install.
+  libraryHomeSites('libraryHomeSites', section: PrefSection.appearance, fallback: false),
   // NOTIF-018: closing the desktop window hides it and the app keeps running,
   // so its sites can still notify. Linux and macOS only.
   keepRunningWhenClosed('keepRunningWhenClosed', section: PrefSection.behaviour, fallback: false),

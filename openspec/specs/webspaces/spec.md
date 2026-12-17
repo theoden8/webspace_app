@@ -698,6 +698,38 @@ names.
 **Then** each webspace shows as a site does in the drawer: a row each while
 they fit, tiles in columns when they do not
 
+### Requirement: WEBSPACE-022 - Every Site on the Main Screen
+
+App Settings > Appearance SHALL hold an **Every site on the main screen**
+switch under Design, shown only while Folders is chosen (WEBSPACE-019), its
+explanation behind its hint (HINT-001). On, the library's home SHALL list
+every site first, under a Sites heading, each labelled with the webspaces it
+is in, and then the webspaces under a Webspaces heading, without All, whose
+sites the list above already shows; a site SHALL open with one tap, no
+folder opened on the way. With All the only webspace, the home SHALL hold
+the sites alone. A search SHALL filter both lists, sites first. A webspace
+moved among those shown SHALL land where the user dropped it, All not
+counted. Off, the home SHALL be the list of webspaces it was before.
+
+The switch is a global pref (`libraryHomeSites`) that persists and rides a
+settings backup. The first launch that knows it SHALL decide it once, as the
+design is decided: on for a device on which no earlier build saved a site or
+a webspace, off for any other, so an upgrade keeps the home it had. A stored
+choice SHALL never be decided again, and a backup written before the switch
+existed SHALL import it off (BACKUP-012).
+
+#### Scenario: A new install sees every site
+
+**Given** a device on which the app has saved nothing
+**When** the app opens and the user adds sites
+**Then** the library's home lists every site, and the webspaces after them
+
+#### Scenario: An upgrade keeps its home
+
+**Given** a device on which an earlier build saved sites
+**When** the app opens after the upgrade
+**Then** the home lists the webspaces only, and the switch reads off in Appearance
+
 ---
 
 ## Data Model

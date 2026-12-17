@@ -193,7 +193,7 @@ class StartupController implements DeferredStartupHost {
   Future<Reached<PrefsLoaded>> _loadPrefs() async {
     final prefs = await SharedPreferences.getInstance();
     AppPref.loadAll(prefs);
-    await loadLegacyDesign(prefs);
+    await loadDesignChoices(prefs);
     await loadSiteNavigation(prefs);
     // Before any icon draws: one that finds no kept URL searches the site.
     await FaviconUrlCache.initialize();

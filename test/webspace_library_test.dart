@@ -86,6 +86,9 @@ class _LibraryHarnessState extends State<_LibraryHarness> {
     ]);
   });
 
+  /// Leaves All the only webspace, as on a device whose user made none.
+  void onlyAll() => setState(() => webspaces.removeRange(1, webspaces.length));
+
   void giveGlyph(WebspaceGlyph glyph, {required String to}) => setState(
     () => webspaces.singleWhere((w) => w.name == to).glyph = glyph,
   );
@@ -201,6 +204,12 @@ void _layoutStartsAsGrid() {
 }
 
 final _homeTiles = find.byType(WebspaceGroupTile);
+
+/// A screen tall enough to hold every site and webspace of the harness at once.
+Future<void> _tall(WidgetTester tester) async {
+  await tester.binding.setSurfaceSize(const Size(800, 2400));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+}
 
 /// How many of [of]'s tiles share the first one's line, and how far that one
 /// has turned into a row.
@@ -2151,5 +2160,131 @@ void main() {
     await tester.tap(_inPanel(find.byTooltip('List view')));
     await tester.pump();
     expect(tester.getRect(_siteWell(0)).width, LibraryStyle.rowWell);
+  });
+
+  group('every site on the home (WEBSPACE-022)', () {
+    setUp(() {
+      AppPref.libraryHomeSites.debugValue = true;
+      addTearDown(
+        () => AppPref.libraryHomeSites.debugValue =
+            AppPref.libraryHomeSites.fallback,
+      );
+    });
+
+    final homeSites = find.byType(SiteGridTile);
+
+    testWidgets(
+      'WEBSPACE-022 every site comes first, labelled, and the webspaces '
+      'after it, All not among them',
+      (tester) async {
+        await _tall(tester);
+        await _tall(tester);
+      await pumpLocalized(tester, home: const _LibraryHarness());
+        await tester.pumpAndSettle();
+        final state = tester.state<_LibraryHarnessState>(
+          find.byType(_LibraryHarness),
+        );
+        expect(
+          tester.getTopLeft(find.text('Sites')).dy,
+          lessThan(tester.getTopLeft(homeSites.first).dy),
+        );
+        expect(
+          tester.widget<SiteGridTile>(homeSites.first).site,
+          same(state.sites.first),
+        );
+        expect(
+          [
+            for (final w in tester.widgetList<SiteGridTile>(homeSites).first
+                .webspaces)
+              w.name,
+          ],
+          ['Work'],
+          reason: 'a site is labelled with the webspaces it is in, but All',
+        );
+        expect(
+          tester.getTopLeft(find.text('Webspaces').last).dy,
+          greaterThan(tester.getTopLeft(homeSites.last).dy),
+        );
+        expect(_group('All'), findsNothing);
+        expect(_group('Work'), findsOneWidget);
+      },
+    );
+
+    testWidgets('WEBSPACE-022 a site on the home opens with one tap', (
+      tester,
+    ) async {
+      await _tall(tester);
+      await pumpLocalized(tester, home: const _LibraryHarness());
+      await tester.pumpAndSettle();
+      final state = tester.state<_LibraryHarnessState>(
+        find.byType(_LibraryHarness),
+      );
+      await tester.tap(find.text('GitHub'));
+      await tester.pumpAndSettle();
+      expect(state.opened, same(state.sites.first));
+      expect(_panel, findsNothing, reason: 'no folder opened on the way');
+    });
+
+    testWidgets(
+      'WEBSPACE-022 with All the only webspace the home holds its sites '
+      'alone',
+      (tester) async {
+        await _tall(tester);
+        await _tall(tester);
+      await pumpLocalized(tester, home: const _LibraryHarness());
+        await tester.pumpAndSettle();
+        tester
+            .state<_LibraryHarnessState>(find.byType(_LibraryHarness))
+            .onlyAll();
+        await tester.pumpAndSettle();
+        expect(homeSites, findsWidgets);
+        expect(_homeTiles, findsNothing);
+        expect(find.text('Webspaces'), findsOneWidget,
+            reason: 'only the title says it; no heading over no webspaces');
+      },
+    );
+
+    testWidgets('WEBSPACE-022 a search filters both, sites first', (
+      tester,
+    ) async {
+      await _tall(tester);
+      await pumpLocalized(tester, home: const _LibraryHarness());
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'priv');
+      await tester.pumpAndSettle();
+      expect(homeSites, findsNothing);
+      expect(_group('Privacy'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'site 3');
+      await tester.pumpAndSettle();
+      expect(homeSites, findsOneWidget);
+      expect(_homeTiles, findsNothing);
+      await tester.enterText(find.byType(TextField), '');
+      await tester.pumpAndSettle();
+      expect(homeSites, findsNWidgets(8));
+    });
+
+    testWidgets(
+      'WEBSPACE-022 webspaces reorder with All not drawn among them',
+      (tester) async {
+        AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.list.name;
+        await _tall(tester);
+        await _tall(tester);
+      await pumpLocalized(tester, home: const _LibraryHarness());
+        await tester.pumpAndSettle();
+        final state = tester.state<_LibraryHarnessState>(
+          find.byType(_LibraryHarness),
+        );
+        await _lift(
+          tester,
+          from: _groupTile('Privacy'),
+          to: _groupTile('Work'),
+        );
+        expect([for (final w in state.webspaces) w.name].take(3), [
+          'All',
+          'Privacy',
+          'Work',
+        ]);
+      },
+    );
   });
 }

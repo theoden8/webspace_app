@@ -163,6 +163,12 @@ class _AppAppearanceScreenState extends State<AppAppearanceScreen>
               step: LibraryStyle.iconSizeStep,
               label: (size) => '$size%',
             ),
+          if (!AppPref.legacyDesign.value)
+            SettingTile(
+              title: loc.appSettingsLibraryHomeSites,
+              hint: loc.appSettingsLibraryHomeSitesHint,
+              control: const PrefToggle(AppPref.libraryHomeSites),
+            ),
           // TAB-038: the sidebar and the strip are not a choice here; where
           // their control rests says which is in use.
           if (railHoverOffered(

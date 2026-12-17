@@ -1075,6 +1075,7 @@ String _prefTitle(AppPref pref, {required AppLocalizations loc}) =>
       AppPref.libraryLayout => loc.backupPrefFolderLayout,
       AppPref.libraryWebspaceLayout => loc.backupPrefWebspacesLayout,
       AppPref.libraryIconSize => loc.appSettingsLibraryIconSize,
+      AppPref.libraryHomeSites => loc.appSettingsLibraryHomeSites,
       AppPref.keepRunningWhenClosed => loc.appSettingsKeepRunningWhenClosed,
       AppPref.topSitesKeepFilters => loc.topSitesKeepFilters,
       AppPref.topSitesOffer => loc.topSitesOffer,
