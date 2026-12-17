@@ -662,12 +662,14 @@ assumed tor comes up on its own, which it does only when nothing it dials died.
   planted in `renewBridges` fails `test/js/tor_suspension.test.js`.
 
 **Why it is partial.**
-- The probe's bridge scenarios have not run yet: they are in CI's integration tier
-  only, so until a run with `integration` reports, the Swift half is type-checked
-  and nothing more (gaps 1 and 5).
-- A renewal followed by `up` cycles tor's network twice, once for the transport and
-  once for the listener the first cycle moved; a GETINFO read of the moved listener
-  would save the second, and needs the event subscription quiet first.
+- Its first integration run (2026-12-17, run 50053692854) recovered `listener` and
+  `bridge-up` on macOS and failed `bridge-bootstrap`: the renewal moved meek_lite
+  (52180 to 52364) and tor's SOCKS listener (52183 to 52366), tor bootstrapped to 100%
+  through it, and the plugin then published the listener read at attach (52183). Dart
+  found it dead and reopened, which cycled tor's network a second time; after that tor
+  logged "No running bridges" and built no circuit for six minutes. The plugin now
+  reads the moved listener once bootstrap ends and its events are off (`socksMoved`
+  in `finishLocked`), so the second cycle does not happen. That run is still owed.
 - It recovers from what the thaw does; it does not stop it (gap 6).
 
 ## Known open gaps

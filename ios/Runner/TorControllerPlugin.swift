@@ -278,6 +278,13 @@ class TorControllerPlugin: NSObject {
   private var pendingSocksHost: String?
   private var pendingSocksPort: Int?
 
+  /// A renewal cycled tor's network mid-bootstrap, so the listener read at
+  /// attach is gone and the one tor opened is read when bootstrap ends.
+  /// Set before the cycle, so a bootstrap ending inside it is covered.
+  private var socksMoved = false
+  /// That read is in flight; the second of bootstrap's two endings waits.
+  private var readingMovedSocks = false
+
   private var socksHost: String?
   private var socksPort: Int?
   private var lastError: String?
@@ -874,10 +881,48 @@ class TorControllerPlugin: NSObject {
     // quiet again, which is what lets an exit-country change read from it
     // later: with events flowing, one can land in a GETINFO's reply slot.
     // tor's log comes from its file, so nothing else rides the events.
+    guard !readingMovedSocks else { return }
     if let observer = statusObserver { controller?.removeObserver(observer) }
     statusObserver = nil
     controller?.listen(forEvents: []) { _, _ in }
 
+    guard socksMoved, let controller = controller else {
+      publishUpLocked(host: host, port: port)
+      return
+    }
+    // Published as it is, the listener read at attach is dead, and Dart's
+    // reopen of it cycles the network a second time, which left the bridge
+    // down with no circuit on the macOS probe (BUG-013 attempt 16).
+    socksMoved = false
+    readingMovedSocks = true
+    let generation = self.generation
+    Task {
+      var endpoint: (host: String, port: Int)?
+      // The second read covers an event landing in the first's place.
+      for _ in 0..<2 where endpoint == nil {
+        guard let listeners = await Self.controlRead(
+          controller, ["net/listeners/socks"], within: kTorControlReplyTimeout)
+        else { break }
+        endpoint = Self.parseSocksEndpoint(listeners.first)
+      }
+      self.stateQueue.async {
+        guard generation == self.generation else { return }
+        self.readingMovedSocks = false
+        guard
+          self.state == "starting" || self.state == "bootstrapping"
+        else { return }
+        guard let endpoint = endpoint else {
+          self.note("tor named no SOCKS listener after the renewal; the one read at "
+            + "attach is published, and Dart asks it.")
+          self.publishUpLocked(host: host, port: port)
+          return
+        }
+        self.publishUpLocked(host: endpoint.host, port: endpoint.port)
+      }
+    }
+  }
+
+  private func publishUpLocked(host: String, port: Int) {
     socksHost = host
     socksPort = port
     starting = false
@@ -956,6 +1001,8 @@ class TorControllerPlugin: NSObject {
       self.retireRunningLocked()
       self.pendingSocksHost = nil
       self.pendingSocksPort = nil
+      self.socksMoved = false
+      self.readingMovedSocks = false
       self.socksHost = nil
       self.socksPort = nil
       self.starting = false
@@ -1327,6 +1374,7 @@ class TorControllerPlugin: NSObject {
         return
       }
       let generation = self.generation
+      self.socksMoved = true
       Task {
         self.note("Renewing the bridge transport while tor bootstraps.")
         guard await self.setNetworkCycle(controller, bridgeOptions: bridgeOptions) else {
@@ -1344,7 +1392,7 @@ class TorControllerPlugin: NSObject {
               details: nil))
             return
           }
-          self.note("Bridge transport renewed; its SOCKS listener is asked when tor is up.")
+          self.note("Bridge transport renewed; its SOCKS listener is read when tor is up.")
           answer.send(true)
         }
       }

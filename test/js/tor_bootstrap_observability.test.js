@@ -203,7 +203,8 @@ test('every control-port read happens on a quiet connection', () => {
   // finishLocked has dropped the subscription. Reads in the second go
   // through controlRead, which also bounds them (BUG-018), and only paths
   // that run once the runtime is up call it: the exit-country change, the
-  // reopen after a suspension, and the circuit asked for after it.
+  // reopen after a suspension, and the circuit asked for after it; and
+  // finishLocked, for the listener a renewal moved, once it has dropped them.
   const count = (src, re) => (src.match(re) || []).length;
   const raw = /info\(forKeys:/g;
   const rawQuiet = ['observeLocked', 'controlRead']
@@ -215,7 +216,7 @@ test('every control-port read happens on a quiet connection', () => {
 
   const bounded = /controlRead\(\s*controller/g;
   const boundedQuiet = ['closeExitCircuits', 'geoipAvailable', 'liveController', 'cycleNetwork',
-    'circuitEstablished']
+    'circuitEstablished', 'finishLocked']
     .reduce((n, name) => n + count(functionBody(swiftCode, name), bounded), 0);
   assert.equal(count(swiftCode, bounded), boundedQuiet,
     'a post-bootstrap read outside the exit-country path');
@@ -229,8 +230,13 @@ test('every control-port read happens on a quiet connection', () => {
   const drop = finish.indexOf('listen(forEvents: [])');
   assert.ok(drop >= 0,
     'finishLocked must drop the event subscription once bootstrap is over');
-  assert.ok(drop < finish.indexOf('publishLocked(state: "up"'),
+  assert.ok(drop < finish.indexOf('publishUpLocked('),
     'dropped before up is published, so no read after up can meet an event');
+  assert.ok(drop < finish.indexOf('controlRead('),
+    'the moved listener is read on the quiet connection');
+  assert.match(functionBody(swiftCode, 'publishUpLocked'), /publishLocked\(state: "up"/);
+  assert.equal(count(swiftCode, /publishUpLocked\(/g) - 1,
+    count(finish, /publishUpLocked\(/g), 'up is published from finishLocked alone');
   assert.match(functionBody(swiftCode, 'setExitCountry'), /self\.state == "up"/,
     'the exit-country reads must only run once the runtime is up');
   assert.match(functionBody(swiftCode, 'reopenListeners'), /self\.state == "up"/,

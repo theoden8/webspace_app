@@ -98,6 +98,17 @@ test('a transport that died mid-bootstrap is renewed before tor is up', () => {
   assert.match(renew, /OneShotResult\(result\)/,
     'the call answers exactly once, whatever tor does (BUG-018)');
 
+  assert.match(renew, /self\.socksMoved = true/,
+    'the listener read at attach dies with the cycle');
+  const finish = blockAfter(swift, 'private func finishLocked(');
+  const quiet = finish.indexOf('listen(forEvents: [])');
+  const read = finish.indexOf('controlRead(');
+  assert.ok(finish.includes('guard socksMoved') && quiet > 0 && read > quiet,
+    'the moved listener is read once the events are off; published stale, Dart\'s '
+    + 'reopen cycles the network again and the bridge stayed down (macOS probe)');
+  assert.match(finish, /guard !readingMovedSocks else \{ return \}/,
+    'bootstrap ends twice (100% and the circuit), and only one read publishes up');
+
   const revive = blockAfter(engine, 'Future<void> revive(');
   assert.ok(revive.indexOf('_checkNextUp = true') < revive.indexOf('_renewIfDead()'),
     'the moved listener is asked at up, and the transport now');
