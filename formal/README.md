@@ -560,8 +560,9 @@ written as code over the methods). Nothing generated is committed; it is written
   Assumptions that contradict each other would make every goal prove, so each method with
   any also gets a goal that `false` follows from them, which must not prove: a method
   where it does is VACUOUS and fails the check (planted: `level_asserts_contradict`).
-  Today 211 of the 248 methods it takes prove safe, 48 of them with an obligation to
-  discharge (199 in all); 28 are open and 9 do not yet translate to well-typed WhyML.
+  Today 212 of the 248 methods it takes prove safe, 52 of them with an obligation to
+  discharge (208 in all), and none is vacuous; 28 are open and 8 do not yet translate to
+  well-typed WhyML.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
   where their tool is missing outside CI, and a floor would then fail every such run. The
   check holds itself instead: every mistake listed must be caught, and the list only grows.
