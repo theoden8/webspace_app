@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "No s'ha pogut obrir {site}: no se n'han pogut restaurar les galetes",
   "libraryWebspaces": "Espais web",
   "librarySites": "Llocs web",
+  "librarySitesShowMore": "Mostra'n més",
+  "librarySitesShowLess": "Mostra'n menys",
   "librarySearchWebspaces": "Cerca espais web",
   "libraryNoResults": "Cap coincidència",
   "siteImportedFile": "Fitxer importat",

@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Ezin izan da {site} ireki: ezin izan dira bere cookieak leheneratu",
   "libraryWebspaces": "Webgune-espazioak",
   "librarySites": "Webguneak",
+  "librarySitesShowMore": "Erakutsi gehiago",
+  "librarySitesShowLess": "Erakutsi gutxiago",
   "librarySearchWebspaces": "Bilatu webgune-espazioak",
   "libraryNoResults": "Ez dago emaitzarik",
   "siteImportedFile": "Inportatutako fitxategia",

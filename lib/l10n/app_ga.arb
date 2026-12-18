@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Níorbh fhéidir {site} a oscailt: níorbh fhéidir a fhianáin a athchur",
   "libraryWebspaces": "Spásanna gréasáin",
   "librarySites": "Suíomhanna",
+  "librarySitesShowMore": "Taispeáin níos mó",
+  "librarySitesShowLess": "Taispeáin níos lú",
   "librarySearchWebspaces": "Cuardaigh spásanna gréasáin",
   "libraryNoResults": "Gan torthaí",
   "siteImportedFile": "Comhad iompórtáilte",

@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} খোলা যায়নি: এর কুকি পুনরুদ্ধার করা যায়নি",
   "libraryWebspaces": "ওয়েবস্পেস",
   "librarySites": "সাইট",
+  "librarySitesShowMore": "আরও দেখান",
+  "librarySitesShowLess": "কম দেখান",
   "librarySearchWebspaces": "ওয়েবস্পেস খুঁজুন",
   "libraryNoResults": "কোনো ফলাফল নেই",
   "siteImportedFile": "আমদানি করা ফাইল",

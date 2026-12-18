@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Tidak dapat membuka {site}: cookie-nya tidak dapat dipulihkan",
   "libraryWebspaces": "Ruang web",
   "librarySites": "Situs",
+  "librarySitesShowMore": "Tampilkan lebih banyak",
+  "librarySitesShowLess": "Tampilkan lebih sedikit",
   "librarySearchWebspaces": "Cari ruang web",
   "libraryNoResults": "Tidak ada hasil",
   "siteImportedFile": "File yang diimpor",

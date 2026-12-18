@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "ไม่สามารถเปิด {site}: ไม่สามารถกู้คืนคุกกี้ของไซต์ได้",
   "libraryWebspaces": "พื้นที่เว็บ",
   "librarySites": "เว็บไซต์",
+  "librarySitesShowMore": "แสดงเพิ่มเติม",
+  "librarySitesShowLess": "แสดงน้อยลง",
   "librarySearchWebspaces": "ค้นหาพื้นที่เว็บ",
   "libraryNoResults": "ไม่พบผลลัพธ์",
   "siteImportedFile": "ไฟล์ที่นำเข้า",

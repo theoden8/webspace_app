@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} を開けませんでした: Cookie を復元できませんでした",
   "libraryWebspaces": "ウェブスペース",
   "librarySites": "サイト",
+  "librarySitesShowMore": "続きを表示",
+  "librarySitesShowLess": "折りたたむ",
   "librarySearchWebspaces": "ウェブスペースを検索",
   "libraryNoResults": "一致する項目はありません",
   "siteImportedFile": "インポートしたファイル",

@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "A(z) {site} nem nyitható meg: a sütijeit nem sikerült visszaállítani",
   "libraryWebspaces": "Webterek",
   "librarySites": "Webhelyek",
+  "librarySitesShowMore": "Több megjelenítése",
+  "librarySitesShowLess": "Kevesebb megjelenítése",
   "librarySearchWebspaces": "Webterek keresése",
   "libraryNoResults": "Nincs találat",
   "siteImportedFile": "Importált fájl",

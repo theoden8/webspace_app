@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} se nepodařilo otevřít: jeho cookies nebylo možné obnovit",
   "libraryWebspaces": "Webové prostory",
   "librarySites": "Weby",
+  "librarySitesShowMore": "Zobrazit více",
+  "librarySitesShowLess": "Zobrazit méně",
   "librarySearchWebspaces": "Hledat webové prostory",
   "libraryNoResults": "Žádné výsledky",
   "siteImportedFile": "Importovaný soubor",

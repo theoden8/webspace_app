@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Није могуће отворити {site}: његове колачиће није било могуће вратити",
   "libraryWebspaces": "Веб-простори",
   "librarySites": "Сајтови",
+  "librarySitesShowMore": "Прикажи више",
+  "librarySitesShowLess": "Прикажи мање",
   "librarySearchWebspaces": "Претражи веб-просторе",
   "libraryNoResults": "Нема резултата",
   "siteImportedFile": "Увезена датотека",

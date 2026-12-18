@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} විවෘත කළ නොහැකි විය: එහි කුකීස් ප්‍රතිසාධනය කළ නොහැකි විය",
   "libraryWebspaces": "වෙබ් අවකාශ",
   "librarySites": "අඩවි",
+  "librarySitesShowMore": "තවත් පෙන්වන්න",
+  "librarySitesShowLess": "අඩුවෙන් පෙන්වන්න",
   "librarySearchWebspaces": "වෙබ් අවකාශ සොයන්න",
   "libraryNoResults": "ප්‍රතිඵල නැත",
   "siteImportedFile": "ආයාත කළ ගොනුව",

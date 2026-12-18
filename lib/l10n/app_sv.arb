@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Kunde inte öppna {site}: dess cookies kunde inte återställas",
   "libraryWebspaces": "Webbutrymmen",
   "librarySites": "Webbplatser",
+  "librarySitesShowMore": "Visa mer",
+  "librarySitesShowLess": "Visa mindre",
   "librarySearchWebspaces": "Sök webbutrymmen",
   "libraryNoResults": "Inga träffar",
   "siteImportedFile": "Importerad fil",

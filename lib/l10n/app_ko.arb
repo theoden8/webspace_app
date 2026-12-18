@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site}을(를) 열 수 없습니다: 쿠키를 복원하지 못했습니다",
   "libraryWebspaces": "웹스페이스",
   "librarySites": "사이트",
+  "librarySitesShowMore": "더 보기",
+  "librarySitesShowLess": "간략히 보기",
   "librarySearchWebspaces": "웹스페이스 검색",
   "libraryNoResults": "일치하는 항목 없음",
   "siteImportedFile": "가져온 파일",

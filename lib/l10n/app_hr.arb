@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Nije moguće otvoriti {site}: njegove kolačiće nije bilo moguće vratiti",
   "libraryWebspaces": "Web prostori",
   "librarySites": "Stranice",
+  "librarySitesShowMore": "Prikaži više",
+  "librarySitesShowLess": "Prikaži manje",
   "librarySearchWebspaces": "Pretraži web prostore",
   "libraryNoResults": "Nema rezultata",
   "siteImportedFile": "Uvezena datoteka",

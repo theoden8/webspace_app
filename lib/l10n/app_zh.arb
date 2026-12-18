@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "無法開啟 {site}：無法還原其 Cookie",
   "libraryWebspaces": "網頁空間",
   "librarySites": "網站",
+  "librarySitesShowMore": "顯示更多",
+  "librarySitesShowLess": "顯示較少",
   "librarySearchWebspaces": "搜尋網頁空間",
   "libraryNoResults": "沒有符合項目",
   "siteImportedFile": "已匯入的檔案",

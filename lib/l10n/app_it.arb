@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Impossibile aprire {site}: non è stato possibile ripristinarne i cookie",
   "libraryWebspaces": "Spazi web",
   "librarySites": "Siti",
+  "librarySitesShowMore": "Mostra di più",
+  "librarySitesShowLess": "Mostra meno",
   "librarySearchWebspaces": "Cerca spazi web",
   "libraryNoResults": "Nessun risultato",
   "siteImportedFile": "File importato",

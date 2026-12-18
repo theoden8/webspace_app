@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} باز نشد: کوکی‌های آن بازیابی نشد",
   "libraryWebspaces": "فضاهای وب",
   "librarySites": "سایت‌ها",
+  "librarySitesShowMore": "نمایش بیشتر",
+  "librarySitesShowLess": "نمایش کمتر",
   "librarySearchWebspaces": "جستجوی فضاهای وب",
   "libraryNoResults": "نتیجه‌ای یافت نشد",
   "siteImportedFile": "فایل واردشده",

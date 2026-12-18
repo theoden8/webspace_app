@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Nevarēja atvērt {site}: tās sīkdatnes neizdevās atjaunot",
   "libraryWebspaces": "Tīmekļa telpas",
   "librarySites": "Vietnes",
+  "librarySitesShowMore": "Rādīt vairāk",
+  "librarySitesShowLess": "Rādīt mazāk",
   "librarySearchWebspaces": "Meklēt tīmekļa telpas",
   "libraryNoResults": "Nav atbilstību",
   "siteImportedFile": "Importēts fails",

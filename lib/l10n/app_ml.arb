@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} തുറക്കാൻ കഴിഞ്ഞില്ല: അതിന്റെ കുക്കികൾ പുനഃസ്ഥാപിക്കാനായില്ല",
   "libraryWebspaces": "വെബ്‌സ്‌പെയ്‌സുകൾ",
   "librarySites": "സൈറ്റുകൾ",
+  "librarySitesShowMore": "കൂടുതൽ കാണിക്കുക",
+  "librarySitesShowLess": "കുറച്ച് കാണിക്കുക",
   "librarySearchWebspaces": "വെബ്‌സ്‌പെയ്‌സുകൾ തിരയുക",
   "libraryNoResults": "ഫലങ്ങളില്ല",
   "siteImportedFile": "ഇമ്പോർട്ട് ചെയ്ത ഫയൽ",

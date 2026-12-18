@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Kon {site} niet openen: de cookies konden niet worden hersteld",
   "libraryWebspaces": "Webruimtes",
   "librarySites": "Websites",
+  "librarySitesShowMore": "Meer tonen",
+  "librarySitesShowLess": "Minder tonen",
   "librarySearchWebspaces": "Webruimtes zoeken",
   "libraryNoResults": "Geen resultaten",
   "siteImportedFile": "Geïmporteerd bestand",

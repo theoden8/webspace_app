@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} نہیں کھولا جا سکا: اس کی کوکیز بحال نہیں کی جا سکیں",
   "libraryWebspaces": "ویب اسپیسز",
   "librarySites": "سائٹس",
+  "librarySitesShowMore": "مزید دکھائیں",
+  "librarySitesShowLess": "کم دکھائیں",
   "librarySearchWebspaces": "ویب اسپیسز تلاش کریں",
   "libraryNoResults": "کوئی نتیجہ نہیں ملا",
   "siteImportedFile": "درآمد شدہ فائل",

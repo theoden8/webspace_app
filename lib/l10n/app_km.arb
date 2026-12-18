@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "មិនអាចបើក {site} បានទេ: មិនអាចស្ដារ Cookies របស់វាបានទេ",
   "libraryWebspaces": "លំហបណ្ដាញ",
   "librarySites": "គេហទំព័រ",
+  "librarySitesShowMore": "បង្ហាញច្រើនទៀត",
+  "librarySitesShowLess": "បង្ហាញតិចជាងនេះ",
   "librarySearchWebspaces": "ស្វែងរកលំហបណ្ដាញ",
   "libraryNoResults": "គ្មានលទ្ធផល",
   "siteImportedFile": "ឯកសារដែលបាននាំចូល",

@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site}-г нээж чадсангүй: түүний cookie-г сэргээж чадсангүй",
   "libraryWebspaces": "Вэб орон зай",
   "librarySites": "Сайтууд",
+  "librarySitesShowMore": "Илүүг харуулах",
+  "librarySitesShowLess": "Багыг харуулах",
   "librarySearchWebspaces": "Вэб орон зай хайх",
   "libraryNoResults": "Илэрц олдсонгүй",
   "siteImportedFile": "Импортолсон файл",

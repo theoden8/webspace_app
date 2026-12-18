@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} ਖੋਲ੍ਹ ਨਹੀਂ ਸਕਿਆ: ਇਸ ਦੀਆਂ ਕੂਕੀਜ਼ ਮੁੜ-ਬਹਾਲ ਨਹੀਂ ਕੀਤੀਆਂ ਜਾ ਸਕੀਆਂ",
   "libraryWebspaces": "ਵੈੱਬਸਪੇਸ",
   "librarySites": "ਸਾਈਟਾਂ",
+  "librarySitesShowMore": "ਹੋਰ ਦਿਖਾਓ",
+  "librarySitesShowLess": "ਘੱਟ ਦਿਖਾਓ",
   "librarySearchWebspaces": "ਵੈੱਬਸਪੇਸ ਖੋਜੋ",
   "libraryNoResults": "ਕੋਈ ਨਤੀਜੇ ਨਹੀਂ",
   "siteImportedFile": "ਆਯਾਤ ਕੀਤੀ ਫ਼ਾਈਲ",

@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} ತೆರೆಯಲಾಗಲಿಲ್ಲ: ಅದರ ಕುಕೀಗಳನ್ನು ಮರುಸ್ಥಾಪಿಸಲಾಗಲಿಲ್ಲ",
   "libraryWebspaces": "ವೆಬ್‌ಸ್ಪೇಸ್‌ಗಳು",
   "librarySites": "ತಾಣಗಳು",
+  "librarySitesShowMore": "ಇನ್ನಷ್ಟು ತೋರಿಸಿ",
+  "librarySitesShowLess": "ಕಡಿಮೆ ತೋರಿಸಿ",
   "librarySearchWebspaces": "ವೆಬ್‌ಸ್ಪೇಸ್‌ಗಳನ್ನು ಹುಡುಕಿ",
   "libraryNoResults": "ಫಲಿತಾಂಶಗಳಿಲ್ಲ",
   "siteImportedFile": "ಆಮದು ಮಾಡಿದ ಫೈಲ್",

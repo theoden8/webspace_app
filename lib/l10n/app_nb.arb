@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Kunne ikke åpne {site}: informasjonskapslene kunne ikke gjenopprettes",
   "libraryWebspaces": "Nettområder",
   "librarySites": "Nettsteder",
+  "librarySitesShowMore": "Vis mer",
+  "librarySitesShowLess": "Vis mindre",
   "librarySearchWebspaces": "Søk i nettområder",
   "libraryNoResults": "Ingen treff",
   "siteImportedFile": "Importert fil",

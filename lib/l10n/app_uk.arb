@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Не вдалося відкрити {site}: не вдалося відновити його cookie",
   "libraryWebspaces": "Вебпростори",
   "librarySites": "Сайти",
+  "librarySitesShowMore": "Показати більше",
+  "librarySitesShowLess": "Показати менше",
   "librarySearchWebspaces": "Шукати вебпростори",
   "libraryNoResults": "Збігів немає",
   "siteImportedFile": "Імпортований файл",

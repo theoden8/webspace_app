@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Saiti {site} ei saanud avada: selle küpsiseid ei õnnestunud taastada",
   "libraryWebspaces": "Veebiruumid",
   "librarySites": "Veebilehed",
+  "librarySitesShowMore": "Näita rohkem",
+  "librarySitesShowLess": "Näita vähem",
   "librarySearchWebspaces": "Otsi veebiruume",
   "libraryNoResults": "Vasteid pole",
   "siteImportedFile": "Imporditud fail",

@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Sivustoa {site} ei voitu avata: sen evästeitä ei voitu palauttaa",
   "libraryWebspaces": "Verkkotilat",
   "librarySites": "Sivustot",
+  "librarySitesShowMore": "Näytä lisää",
+  "librarySitesShowLess": "Näytä vähemmän",
   "librarySearchWebspaces": "Hae verkkotiloja",
   "libraryNoResults": "Ei osumia",
   "siteImportedFile": "Tuotu tiedosto",

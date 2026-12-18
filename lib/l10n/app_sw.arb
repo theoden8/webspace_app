@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Haikuweza kufungua {site}: vidakuzi vyake havikuweza kurejeshwa",
   "libraryWebspaces": "Nafasi za wavuti",
   "librarySites": "Tovuti",
+  "librarySitesShowMore": "Onyesha zaidi",
+  "librarySitesShowLess": "Onyesha kidogo",
   "librarySearchWebspaces": "Tafuta nafasi za wavuti",
   "libraryNoResults": "Hakuna matokeo",
   "siteImportedFile": "Faili iliyoingizwa",

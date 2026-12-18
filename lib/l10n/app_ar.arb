@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "تعذّر فتح {site}: تعذّرت استعادة ملفات تعريف الارتباط الخاصة به",
   "libraryWebspaces": "مساحات الويب",
   "librarySites": "المواقع",
+  "librarySitesShowMore": "عرض المزيد",
+  "librarySitesShowLess": "عرض أقل",
   "librarySearchWebspaces": "البحث في مساحات الويب",
   "libraryNoResults": "لا توجد نتائج",
   "siteImportedFile": "ملف مستورد",

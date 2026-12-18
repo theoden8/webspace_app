@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Nu s-a putut deschide {site}: cookie-urile sale nu au putut fi restaurate",
   "libraryWebspaces": "Spații web",
   "librarySites": "Site-uri",
+  "librarySitesShowMore": "Afișează mai mult",
+  "librarySitesShowLess": "Afișează mai puțin",
   "librarySearchWebspaces": "Caută spații web",
   "libraryNoResults": "Niciun rezultat",
   "siteImportedFile": "Fișier importat",

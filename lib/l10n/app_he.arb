@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "לא ניתן היה לפתוח את {site}: לא ניתן היה לשחזר את העוגיות שלו",
   "libraryWebspaces": "מרחבי רשת",
   "librarySites": "אתרים",
+  "librarySitesShowMore": "הצג עוד",
+  "librarySitesShowLess": "הצג פחות",
   "librarySearchWebspaces": "חיפוש מרחבי רשת",
   "libraryNoResults": "לא נמצאו התאמות",
   "siteImportedFile": "קובץ מיובא",

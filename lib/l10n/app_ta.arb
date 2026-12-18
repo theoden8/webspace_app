@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} ஐத் திறக்க முடியவில்லை: அதன் குக்கீகளை மீட்டமைக்க முடியவில்லை",
   "libraryWebspaces": "வலைவெளிகள்",
   "librarySites": "தளங்கள்",
+  "librarySitesShowMore": "மேலும் காட்டு",
+  "librarySitesShowLess": "குறைவாகக் காட்டு",
   "librarySearchWebspaces": "வலைவெளிகளைத் தேடு",
   "libraryNoResults": "பொருத்தங்கள் இல்லை",
   "siteImportedFile": "இறக்குமதி செய்த கோப்பு",

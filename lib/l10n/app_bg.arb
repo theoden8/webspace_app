@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} не можа да се отвори: бисквитките му не можаха да бъдат възстановени",
   "libraryWebspaces": "Уеб пространства",
   "librarySites": "Сайтове",
+  "librarySitesShowMore": "Показване на повече",
+  "librarySitesShowLess": "Показване на по-малко",
   "librarySearchWebspaces": "Търсене на уеб пространства",
   "libraryNoResults": "Няма резултати",
   "siteImportedFile": "Импортиран файл",

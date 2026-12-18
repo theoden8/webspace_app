@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} açılamadı: çerezleri geri yüklenemedi",
   "libraryWebspaces": "Web alanları",
   "librarySites": "Siteler",
+  "librarySitesShowMore": "Daha fazla göster",
+  "librarySitesShowLess": "Daha az göster",
   "librarySearchWebspaces": "Web alanlarında ara",
   "libraryNoResults": "Eşleşme yok",
   "siteImportedFile": "İçe aktarılan dosya",

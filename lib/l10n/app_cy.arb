@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Methwyd agor {site}: methwyd adfer ei gwcis",
   "libraryWebspaces": "Gofodau gwe",
   "librarySites": "Safleoedd",
+  "librarySitesShowMore": "Dangos rhagor",
+  "librarySitesShowLess": "Dangos llai",
   "librarySearchWebspaces": "Chwilio gofodau gwe",
   "libraryNoResults": "Dim canlyniadau",
   "siteImportedFile": "Ffeil wedi'i mewnforio",

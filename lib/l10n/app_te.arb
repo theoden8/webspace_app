@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site}ని తెరవడం సాధ్యం కాలేదు: దాని కుకీలను పునరుద్ధరించడం సాధ్యం కాలేదు",
   "libraryWebspaces": "వెబ్‌స్పేస్‌లు",
   "librarySites": "సైట్‌లు",
+  "librarySitesShowMore": "మరింత చూపు",
+  "librarySitesShowLess": "తక్కువ చూపు",
   "librarySearchWebspaces": "వెబ్‌స్పేస్‌లను వెతకండి",
   "libraryNoResults": "ఫలితాలు లేవు",
   "siteImportedFile": "దిగుమతి చేసిన ఫైల్",

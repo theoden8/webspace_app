@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Kon nie {site} oopmaak nie: sy koekies kon nie herstel word nie",
   "libraryWebspaces": "Webruimtes",
   "librarySites": "Webwerwe",
+  "librarySitesShowMore": "Wys meer",
+  "librarySitesShowLess": "Wys minder",
   "librarySearchWebspaces": "Soek webruimtes",
   "libraryNoResults": "Geen resultate",
   "siteImportedFile": "Ingevoerde lêer",

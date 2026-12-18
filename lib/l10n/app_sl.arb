@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} ni bilo mogoče odpreti: njegovih piškotkov ni bilo mogoče obnoviti",
   "libraryWebspaces": "Spletni prostori",
   "librarySites": "Spletišča",
+  "librarySitesShowMore": "Pokaži več",
+  "librarySitesShowLess": "Pokaži manj",
   "librarySearchWebspaces": "Poišči spletne prostore",
   "libraryNoResults": "Ni zadetkov",
   "siteImportedFile": "Uvožena datoteka",

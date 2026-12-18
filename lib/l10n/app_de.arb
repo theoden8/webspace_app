@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} konnte nicht geöffnet werden: Die Cookies der Website konnten nicht wiederhergestellt werden",
   "libraryWebspaces": "Webbereiche",
   "librarySites": "Websites",
+  "librarySitesShowMore": "Mehr anzeigen",
+  "librarySitesShowLess": "Weniger anzeigen",
   "librarySearchWebspaces": "Webbereiche suchen",
   "libraryNoResults": "Keine Treffer",
   "siteImportedFile": "Importierte Datei",

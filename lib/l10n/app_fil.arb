@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Hindi mabuksan ang {site}: hindi maibalik ang mga cookie nito",
   "libraryWebspaces": "Mga webspace",
   "librarySites": "Mga site",
+  "librarySitesShowMore": "Ipakita ang higit pa",
+  "librarySitesShowLess": "Ipakita ang mas kaunti",
   "librarySearchWebspaces": "Maghanap ng mga webspace",
   "libraryNoResults": "Walang mga tugma",
   "siteImportedFile": "Na-import na file",

@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Nuk u hap dot {site}: cookie-t e tij nuk u rikthyen dot",
   "libraryWebspaces": "Hapësirat e uebit",
   "librarySites": "Sajtet",
+  "librarySitesShowMore": "Shfaq më shumë",
+  "librarySitesShowLess": "Shfaq më pak",
   "librarySearchWebspaces": "Kërko hapësira uebi",
   "libraryNoResults": "Nuk ka rezultate",
   "siteImportedFile": "Skedar i importuar",

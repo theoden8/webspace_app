@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} उघडता आले नाही: त्याच्या कुकीज पुनर्संचयित करता आल्या नाहीत",
   "libraryWebspaces": "वेबस्पेस",
   "librarySites": "साइट्स",
+  "librarySitesShowMore": "अधिक दाखवा",
+  "librarySitesShowLess": "कमी दाखवा",
   "librarySearchWebspaces": "वेबस्पेस शोधा",
   "libraryNoResults": "कोणतेही परिणाम नाहीत",
   "siteImportedFile": "आयात केलेली फाइल",

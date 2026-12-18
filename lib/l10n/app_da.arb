@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Kunne ikke åbne {site}: dets cookies kunne ikke gendannes",
   "libraryWebspaces": "Webområder",
   "librarySites": "Websteder",
+  "librarySitesShowMore": "Vis mere",
+  "librarySitesShowLess": "Vis mindre",
   "librarySearchWebspaces": "Søg i webområder",
   "libraryNoResults": "Ingen resultater",
   "siteImportedFile": "Importeret fil",

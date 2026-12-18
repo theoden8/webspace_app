@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} aperiri non potuit: crustula eius restitui non potuerunt",
   "libraryWebspaces": "Spatia interretialia",
   "librarySites": "Situs",
+  "librarySitesShowMore": "Plura monstrare",
+  "librarySitesShowLess": "Pauciora monstrare",
   "librarySearchWebspaces": "Quaere spatia interretialia",
   "libraryNoResults": "Nihil inventum",
   "siteImportedFile": "Fasciculus importatus",

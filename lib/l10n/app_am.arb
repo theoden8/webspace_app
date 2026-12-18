@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site}ን መክፈት አልተቻለም: ኩኪዎቹን መመለስ አልተቻለም",
   "libraryWebspaces": "የድር ቦታዎች",
   "librarySites": "ድረ ገጾች",
+  "librarySitesShowMore": "ተጨማሪ አሳይ",
+  "librarySitesShowLess": "ያነሰ አሳይ",
   "librarySearchWebspaces": "የድር ቦታዎችን ፈልግ",
   "libraryNoResults": "ምንም ውጤት የለም",
   "siteImportedFile": "የገባ ፋይል",

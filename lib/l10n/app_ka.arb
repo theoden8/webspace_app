@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} ვერ გაიხსნა: მისი ქუქიების აღდგენა ვერ მოხერხდა",
   "libraryWebspaces": "ვებსივრცეები",
   "librarySites": "საიტები",
+  "librarySitesShowMore": "მეტის ჩვენება",
+  "librarySitesShowLess": "ნაკლების ჩვენება",
   "librarySearchWebspaces": "ვებსივრცეების ძიება",
   "libraryNoResults": "შედეგები არ არის",
   "siteImportedFile": "იმპორტირებული ფაილი",

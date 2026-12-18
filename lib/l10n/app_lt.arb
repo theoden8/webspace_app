@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Nepavyko atidaryti {site}: nepavyko atkurti jos slapukų",
   "libraryWebspaces": "Žiniatinklio erdvės",
   "librarySites": "Svetainės",
+  "librarySitesShowMore": "Rodyti daugiau",
+  "librarySitesShowLess": "Rodyti mažiau",
   "librarySearchWebspaces": "Ieškoti žiniatinklio erdvių",
   "libraryNoResults": "Atitikmenų nėra",
   "siteImportedFile": "Importuotas failas",

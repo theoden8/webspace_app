@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Չհաջողվեց բացել {site}-ը՝ նրա cookie-ները հնարավոր չեղավ վերականգնել",
   "libraryWebspaces": "Վեբ տարածքներ",
   "librarySites": "Կայքեր",
+  "librarySitesShowMore": "Ցույց տալ ավելին",
+  "librarySitesShowLess": "Ցույց տալ ավելի քիչ",
   "librarySearchWebspaces": "Որոնել վեբ տարածքներ",
   "libraryNoResults": "Համընկնումներ չկան",
   "siteImportedFile": "Ներմուծված ֆայլ",

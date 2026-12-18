@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Ekki tókst að opna {site}: ekki tókst að endurheimta vefkökur hans",
   "libraryWebspaces": "Vefsvæði",
   "librarySites": "Vefir",
+  "librarySitesShowMore": "Sýna meira",
+  "librarySitesShowLess": "Sýna minna",
   "librarySearchWebspaces": "Leita að vefsvæðum",
   "libraryNoResults": "Engar niðurstöður",
   "siteImportedFile": "Innflutt skrá",

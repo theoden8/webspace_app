@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Не можеше да се отвори {site}: неговите колачиња не можеа да се вратат",
   "libraryWebspaces": "Веб-простори",
   "librarySites": "Страници",
+  "librarySitesShowMore": "Прикажи повеќе",
+  "librarySitesShowLess": "Прикажи помалку",
   "librarySearchWebspaces": "Пребарај веб-простори",
   "libraryNoResults": "Нема резултати",
   "siteImportedFile": "Увезена датотека",
