@@ -509,8 +509,11 @@ missing-transition classes, and cross-spec interference — bugs in the gaps *be
 - `formal/why3/` proves an engine's own code: its Kernel translated to WhyML
   (`kernel2why.dart`, `package:kernel` at the app's Dart SDK tag) against contracts in
   `<engine>.spec.mlw`, each planted mistake in `check.py` caught by the frame check or a
-  goal. Run by `verify.sh`'s WHY3 step, which skips without why3 unless `CI=true`.
-  [formal/README.md](formal/README.md#engines-proved-from-their-kernel).
+  goal; and every method of the pure engines it takes with no contract at all, for Dart's
+  own obligations (null, index, division, assert), a method's leading asserts and its
+  constructor's being what it requires, so an assert at the owner is also a proof
+  obligation for its callers. Run by `verify.sh`'s WHY3 step, which skips without why3
+  unless `CI=true`. [formal/README.md](formal/README.md#engines-proved-from-their-kernel).
 - **An engine written as a step table is its own model.** A guard of a
   [`StepTable`](lib/services/step_table.dart) is one tree that runs and prints; its leaves are
   the model's variables, each declared once with how the engine reads it (`Var`) and takes a

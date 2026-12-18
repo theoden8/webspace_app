@@ -5,6 +5,7 @@
 // Usage:
 //   dart kernel2why.dart translate <file.dill> <library-uri> <Class|-> <spec.mlw>
 //   dart kernel2why.dart coverage  <file.dill> <library-uri-prefix>
+//   dart kernel2why.dart safety    <file.dill> <library-uri-prefix> <out-dir>
 //
 // What it takes, and as what (dart:core's part is formal/why3/dart.mlw):
 //   int                 bv.BV64, wrapping as the VM does
@@ -88,6 +89,7 @@ import 'package:kernel/type_environment.dart';
 import 'package:kernel/visitor.dart';
 
 part 'kernel_queries.dart';
+part 'kernel_translate.dart';
 
 class Translator {
   final Library library;
@@ -151,7 +153,120 @@ class Translator {
   /// Inside a closure body: a logic term, not a program expression.
   bool term = false;
 
-  Translator(this.library, this.target, [this.spec = const {}]);
+  /// No contract at all: each function may diverge and throw what it
+  /// throws, and proves only Dart's own obligations (no null unwrapped, no
+  /// index out of range, no overflow where Dart's int wraps, every assert).
+  final bool specFree;
+
+  Translator(this.library, this.target,
+      [this.spec = const {}, this.specFree = false]);
+
+  /// With no contract, the asserts a method opens with are what it
+  /// requires of its caller, which a caller translated with it proves.
+  String entryAsserts(Statement body) {
+    final out = StringBuffer();
+    for (final st in body is Block ? body.statements : [body]) {
+      if (st is! AssertStatement) break;
+      final wasTerm = term;
+      term = true;
+      try {
+        out.writeln('  requires { ${expr(st.condition)} }');
+      } finally {
+        term = wasTerm;
+      }
+    }
+    return out.toString();
+  }
+
+  /// With no contract, what the target's one constructor asserts of the
+  /// final fields it sets from its parameters holds of every instance: each
+  /// method requires it of `self`.
+  String classInvariant() {
+    final cls = target;
+    if (cls == null) return '';
+    final ctors = cls.constructors.where((c) => !c.isSynthetic).toList();
+    if (ctors.length != 1) return '';
+    final c = ctors.single;
+    final fieldOf = <VariableDeclaration, Field>{
+      for (final i in c.initializers.whereType<FieldInitializer>())
+        if (i.value case VariableGet(:final variable) when i.field.isFinal)
+          variable: i.field,
+    };
+    final out = StringBuffer();
+    for (final a in c.initializers.whereType<AssertInitializer>()) {
+      final saved = {for (final v in fieldOf.keys) v: names[v]};
+      fieldOf.forEach((v, f) => names[v] = '(self.${fieldName(f)})');
+      final wasTerm = term;
+      term = true;
+      try {
+        final reads = _AllReads();
+        a.statement.condition.accept(reads);
+        if (!reads.variables.every(fieldOf.containsKey)) continue;
+        out.writeln('  requires { ${expr(a.statement.condition)} }');
+      } on Unsupported {
+        continue;
+      } finally {
+        term = wasTerm;
+        saved.forEach((v, n) => n == null ? names.remove(v) : names[v] = n);
+      }
+    }
+    return out.toString();
+  }
+
+  /// With no contract, a counting loop's counter stays at or above where it
+  /// started: a loop variable set from a literal at least 0 that only the
+  /// update's `+ 1` changes.
+  String counterInvariant(ForStatement s) {
+    final out = StringBuffer();
+    for (final v in s.variables) {
+      final init = v.initializer;
+      if (init is! IntLiteral || init.value < 0) continue;
+      final writes = _SetsOf(v);
+      s.body.accept(writes);
+      if (writes.count != 0 || s.updates.length != 1) continue;
+      final u = s.updates.single;
+      if (u is VariableSet &&
+          u.variable == v &&
+          u.value is InstanceInvocation &&
+          (u.value as InstanceInvocation).name.text == '+' &&
+          (u.value as InstanceInvocation).receiver is VariableGet &&
+          ((u.value as InstanceInvocation).receiver as VariableGet).variable == v &&
+          (u.value as InstanceInvocation).arguments.positional.single is IntLiteral &&
+          ((u.value as InstanceInvocation).arguments.positional.single as IntLiteral)
+                  .value ==
+              1) {
+        out.writeln('    invariant { B.sle ${bv(init.value)} ${varName(v)} }');
+      }
+    }
+    return out.toString();
+  }
+
+  /// With no contract, each list local the loop changes only by setting
+  /// its elements keeps its length through the loop.
+  String lengthsKept(Statement loop, int n) {
+    final declared = _Declared();
+    loop.accept(declared);
+    final out = StringBuffer();
+    for (final v in mutable) {
+      if (declared.variables.contains(v)) continue;
+      final t = v.type;
+      if (t is! InterfaceType || !_isList(t.classNode)) continue;
+      final uses = _LengthKept(v);
+      loop.accept(uses);
+      if (uses.used && uses.kept) {
+        out.writeln('    invariant { S.length ${varName(v)} = '
+            'S.length (${varName(v)} at Loop$n) }');
+      }
+    }
+    return out.toString();
+  }
+
+  /// The clauses a function with no contract takes: it may diverge, and
+  /// an explicit throw is the code's to make.
+  String freeClauses(String code) => specFree
+      ? '${code.contains('while ') || code.contains('let rec ') ? '  diverges\n' : ''}'
+          '${code.contains('raise DartThrow') ? '  raises { DartThrow }\n' : ''}'
+      : '';
 
   TypeEnvironment get env {
     final c = library.enclosingComponent!;
@@ -198,7 +313,41 @@ class Translator {
             : '${initials(cls)}_${ident(f.name.text)}';
       });
 
-  String enumCtor(Class cls, String element) => '${cls.name}_$element';
+  /// The type parameters of classes the code names, each an abstract type.
+  final Map<TypeParameter, String> typeParams = {};
+
+  /// An enum's instance fields read, each a function of the value
+  /// defined by its elements' constants.
+  final Map<Field, String> enumFields = {};
+  final List<String> enumFieldDefs = [];
+
+  String enumField(Class cls, Field f) {
+    final known = enumFields[f];
+    if (known != null) return known;
+    final name = enumFields[f] = 'ef_${ident(cls.name)}_${ident(f.name.text)}';
+    final self = type(InterfaceType(cls, Nullability.nonNullable));
+    final ret = type(f.type);
+    final arms = <String>[];
+    for (final el in cls.fields.where((x) => x.isEnumElement)) {
+      final init = el.initializer;
+      if (init is! ConstantExpression || init.constant is! InstanceConstant) {
+        throw Unsupported('enum element without a constant');
+      }
+      final v = (init.constant as InstanceConstant).fieldValues[f.fieldReference];
+      if (v == null) throw Unsupported('enum element without ${f.name.text}');
+      final value = constant(v);
+      final wrapped = f.type.nullability == Nullability.nullable && v is! NullConstant
+          ? '(Some $value)'
+          : value;
+      arms.add('  | ${enumCtor(cls, el.name.text)} -> $wrapped');
+    }
+    enumFieldDefs.add('let function $name (o: $self) : $ret =\n  match o with\n'
+        '${arms.join('\n')}\n  end');
+    return name;
+  }
+
+  String enumCtor(Class cls, String element) =>
+      '${cls.name.replaceFirst(RegExp(r'^_+'), 'P')}_$element';
 
   /// A string literal's constant: `str_` and its text where that is a
   /// name, with a few punctuation marks spelled out, else `str_<k>`.
@@ -275,6 +424,13 @@ class Translator {
 
   String type(DartType t) {
     if (t is VoidType) return 'unit';
+    if (t is TypeParameterType && t.parameter.declaration is Class) {
+      // A class's type parameter: one abstract type for every one, nothing
+      // known of its values, so a member read through an instance whose
+      // parameter is another class's types the same.
+      final n = typeParams.putIfAbsent(t.parameter, () => 'tparam');
+      return t.nullability == Nullability.nullable ? '(option $n)' : n;
+    }
     if (t is ExtensionType) {
       final rep = t.extensionTypeDeclaration.declaredRepresentationType;
       final inner = type(rep);
@@ -306,6 +462,7 @@ class Translator {
       if (_isCore(c, 'String')) return 'dstring';
       if (_isCore(c, 'Uri')) return 'uri';
       if (_isCore(c, 'DateTime')) return 'datetime';
+      if (_isCore(c, 'Duration')) return 'B.t';
       if (_isCore(c, 'Map')) {
         return '(map ${type(t.typeArguments[0])} '
             '(option ${type(t.typeArguments[1])}))';
@@ -353,6 +510,7 @@ class Translator {
     if (e is NullLiteral) return 'None';
     final s = expr(e);
     if (to is! DynamicType &&
+        to is! VoidType &&
         to.nullability == Nullability.nullable &&
         typeOf(e).nullability == Nullability.nonNullable) {
       return '(Some $s)';
@@ -379,6 +537,11 @@ class Translator {
         }
         throw Unsupported('enum constant without a name');
       }
+      if (_isCore(cls, 'Duration')) {
+        final us = c.fieldValues.values.single;
+        if (us is IntConstant) return bv(us.value);
+        throw Unsupported('constant Duration');
+      }
       if (!isDataClass(cls)) throw Unsupported('constant ${cls.name}');
       if (c.fieldValues.isEmpty) throw Unsupported('constant ${cls.name}');
       type(InterfaceType(cls, Nullability.nonNullable));
@@ -400,6 +563,18 @@ class Translator {
     '+': 'B.add', '-': 'B.sub', '*': 'B.mul', '<': 'B.slt', '<=': 'B.sle',
     '>': 'B.sgt', '>=': 'B.sge', '&': 'B.bw_and', '|': 'B.bw_or',
     '^': 'B.bw_xor',
+  };
+
+  List<Expression> args0(InstanceInvocation e) => e.arguments.positional;
+
+  /// A Duration's microseconds in each unit a getter reads it in.
+  static const _durationUnits = {
+    'inMicroseconds': 1,
+    'inMilliseconds': 1000,
+    'inSeconds': 1000000,
+    'inMinutes': 60000000,
+    'inHours': 3600000000,
+    'inDays': 86400000000,
   };
 
   /// A comparison in the code, a call to dart.mlw's: see int_lt there.
@@ -747,6 +922,20 @@ class Translator {
             'else ${exprAs(e.otherwise, e.staticType)})';
       case StringLiteral():
         return stringLit(e.value);
+      case StringConcatenation():
+        // Interpolation: each part a string, a value through its toString,
+        // which the model leaves open.
+        final parts = [
+          for (final x in e.expressions)
+            switch (typeOf(x)) {
+              InterfaceType(classNode: final c, nullability: Nullability.nonNullable)
+                  when _isCore(c, 'String') =>
+                expr(x),
+              _ => '(show ${expr(x)})',
+            },
+        ];
+        if (parts.isEmpty) return stringLit('');
+        return parts.reduce((a, b) => '(str_concat $a $b)');
       case EqualsNull():
         return '(is_none ${expr(e.expression)})';
       case NullCheck():
@@ -792,6 +981,11 @@ class Translator {
           type(InterfaceType(t.enclosingClass!, Nullability.nonNullable));
           return enumCtor(t.enclosingClass!, t.name.text);
         }
+        if (t.enclosingClass != null &&
+            _isCore(t.enclosingClass!, 'Duration') &&
+            t.name.text == 'zero') {
+          return 'B.zeros';
+        }
         throw Unsupported('static get ${t.name.text}');
       case EqualsCall():
         return equality(e.left, e.right);
@@ -822,6 +1016,19 @@ class Translator {
             case 'value':
               return '(let (_, v_) = $pair in v_)';
           }
+        }
+        if (owner != null && _isCore(owner, 'Duration')) {
+          final unit = _durationUnits[t.name.text];
+          final r = expr(e.receiver);
+          if (unit == 1) return r;
+          if (unit != null) return '(B.sdiv $r ${bv(unit)})';
+          if (t.name.text == 'isNegative') {
+            return term ? '(B.slt $r B.zeros)' : '(int_lt $r B.zeros)';
+          }
+          throw Unsupported('get of Duration.${t.name.text}');
+        }
+        if (t is Field && owner != null && owner.isEnum && !t.isStatic) {
+          return '(${enumField(owner, t)} ${expr(e.receiver)})';
         }
         if (t is Field) {
           if (isCollection(t.type) && !t.isFinal) {
@@ -876,7 +1083,7 @@ class Translator {
         if (term) throw Unsupported('assignment in a closure');
         if (t is Field && e.receiver is ThisExpression) {
           type(t.type);
-          return '(self.${fieldName(t)} <- ${expr(e.value)})';
+          return '(self.${fieldName(t)} <- ${exprAs(e.value, t.type)})';
         }
         final owner = t.enclosingClass;
         if (t is Field && owner != null && isView(owner)) {
@@ -888,8 +1095,16 @@ class Translator {
       case InstanceInvocation():
         final t = e.interfaceTarget;
         final owner = t.enclosingClass;
-        if (owner != null && (_isCore(owner, 'num') || _isCore(owner, 'int'))) {
+        if (owner != null &&
+            (_isCore(owner, 'num') ||
+                _isCore(owner, 'int') ||
+                _isCore(owner, 'Duration'))) {
           final op = e.name.text;
+          if ((op == '~/' || op == '%') && args0(e).length == 1) {
+            if (term) throw Unsupported('division in a closure');
+            return '(${op == '%' ? 'int_mod' : 'int_div'} ${expr(e.receiver)} '
+                '${expr(args0(e).single)})';
+          }
           final args = e.arguments.positional;
           if (_intOps.containsKey(op) && args.length == 1) {
             final fn = term ? _intOps[op] : _intCalls[op] ?? _intOps[op];
@@ -908,9 +1123,13 @@ class Translator {
         }
         final ext = extern(owner, e.name.text);
         if (ext != null) {
+          final self = expr(e.receiver);
           final args = [
-            expr(e.receiver),
+            self,
             for (final a in e.arguments.positional) expr(a),
+            // substring(start) runs to the end.
+            if (ext == 'str_substring' && e.arguments.positional.length == 1)
+              '(str_length $self)',
           ];
           return '($ext ${args.join(' ')})';
         }
@@ -1037,7 +1256,14 @@ class Translator {
               'first_where', w.receiver, w.arguments.positional.single);
         }
         if (t.enclosingLibrary == library &&
-            (t.enclosingClass == null || t.enclosingClass == target)) {
+                (t.enclosingClass == null || t.enclosingClass == target) ||
+            specFree &&
+                t.isStatic &&
+                !t.isExternal &&
+                !_generated(t) &&
+                !t.enclosingLibrary.importUri.isScheme('dart')) {
+          // With no contract, a static function of another library the
+          // code calls is translated from its own Kernel too.
           usedProcs.add(t);
           return call(t, e.arguments, self: false);
         }
@@ -1080,6 +1306,23 @@ class Translator {
           type(InterfaceType(cls, Nullability.nonNullable));
           constructed.add(e.target);
           return newCall(e.target, e.arguments);
+        }
+        if (_isCore(cls, 'Duration')) {
+          const factor = {
+            'days': 86400000000,
+            'hours': 3600000000,
+            'minutes': 60000000,
+            'seconds': 1000000,
+            'milliseconds': 1000,
+            'microseconds': 1,
+          };
+          final parts = [
+            for (final n in e.arguments.named)
+              factor[n.name] == 1
+                  ? expr(n.value)
+                  : '(B.mul ${expr(n.value)} ${bv(factor[n.name]!)})',
+          ];
+          return parts.isEmpty ? 'B.zeros' : parts.reduce((a, b) => '(B.add $a $b)');
         }
         if (!isDataClass(cls)) {
           throw Unsupported('new ${cls.name}');
@@ -1185,8 +1428,24 @@ class Translator {
     'String.isEmpty': 'str_is_empty',
     'String.endsWith': 'str_ends_with',
     'String.substring': 'str_substring',
+    'String.trim': 'str_trim',
+    'String.contains': 'str_contains',
+    'String.startsWith': 'str_starts_with',
+    'String.isNotEmpty': 'str_is_not_empty',
+    'String.compareTo': 'str_compare',
+    'String.split': 'str_split',
+    'String.replaceAll': 'str_replace_all',
+    'String.+': 'str_concat',
+    'Uri.fragment': 'uri_fragment',
+    'Uri.hasAuthority': 'uri_has_authority',
+    'Iterable.contains': 'seq_contains',
+    'List.contains': 'seq_contains',
     'DateTime.isAfter': 'dt_is_after',
     'DateTime.compareTo': 'dt_compare',
+    'DateTime.isBefore': 'dt_is_before',
+    'DateTime.difference': 'dt_diff',
+    'DateTime.add': 'dt_add',
+    'DateTime.subtract': 'dt_subtract',
     'num.clamp': 'int_clamp',
   };
 
@@ -1344,7 +1603,7 @@ class Translator {
     final raises =
         body.contains('raise DartAssert') ? '  raises { DartAssert -> false }\n' : '';
     return 'let rec $name ${params.isEmpty ? '()' : params.join(' ')} : $ret\n'
-        '$clauses$raises= $body';
+        '$clauses${freeClauses(body)}$raises= $body';
   }
 
   /// A call of a local function: its body, with each parameter bound to
@@ -1423,8 +1682,20 @@ class Translator {
                 (throw Unsupported('missing named argument')),
             p.type),
     ];
-    final name = t.isGetter ? 'get_${ident(t.name.text)}' : ident(t.name.text);
-    return '($name${args.isEmpty ? ' ()' : ' ${args.join(' ')}'})';
+    return '(${procName(t)}${args.isEmpty ? ' ()' : ' ${args.join(' ')}'})';
+  }
+
+  /// A procedure's WhyML name: its own for the target's and the library's
+  /// functions, else led by its class or library, as another library's.
+  String procName(Procedure t) {
+    final base = t.isGetter ? 'get_${ident(t.name.text)}' : ident(t.name.text);
+    if (t.enclosingLibrary == library &&
+        (t.enclosingClass == null || t.enclosingClass == target)) {
+      return base;
+    }
+    final owner = t.enclosingClass?.name ??
+        t.enclosingLibrary.importUri.pathSegments.last.replaceAll('.dart', '');
+    return 'x_${ident(owner)}_$base';
   }
 
   // ----------------------------------------------------------- statements
@@ -1447,19 +1718,24 @@ class Translator {
         }
         final arms = <String>[];
         var covered = 0;
+        final nullable = on.nullability == Nullability.nullable;
         for (final c in s.cases) {
           final patterns = [
             if (c.isDefault) '_',
             for (final x in c.expressions)
               x is ConstantExpression
-                  ? constant(x.constant)
+                  ? x.constant is NullConstant
+                      ? 'None'
+                      : nullable
+                          ? '(Some ${constant(x.constant)})'
+                          : constant(x.constant)
                   : throw Unsupported('case ${x.runtimeType}'),
           ];
           covered += c.expressions.length;
           arms.add('| ${patterns.join(' | ')} -> ${seq([c.body, ...rest], end: end)}');
         }
-        final values =
-            on.classNode.fields.where((f) => f.isEnumElement).length;
+        final values = on.classNode.fields.where((f) => f.isEnumElement).length +
+            (nullable ? 1 : 0);
         if (!s.cases.any((c) => c.isDefault) && covered < values) {
           arms.add('| _ -> ${seq(rest, end: end)}');
         }
@@ -1517,25 +1793,34 @@ class Translator {
         return '(${localRec(s.variable, s.function)} in\n  ${seq(rest, end: end)})';
       case WhileStatement():
         final n = ++loops;
-        final invariant = spec['loop $method $n'] ?? '';
+        final kept = spec['loop $method $n'] == null && specFree
+            ? lengthsKept(s, n)
+            : '';
+        final invariant = spec['loop $method $n'] ?? kept;
         loopDepth++;
         final c = expr(s.condition);
         final body = stepped(n, seq([s.body], end: () => '()'));
         loopDepth--;
-        return '(while $c do\n$invariant    $body\n  done;\n'
+        return '(${kept.isEmpty ? '' : 'label Loop$n in '}'
+            'while $c do\n$invariant    $body\n  done;\n'
             '  ${seq(rest, end: end)})';
       case ForStatement():
         // `for (init; c; update) body`, the iterator form a for-in lowers
         // to taken above where its declaration is seen.
         final n = ++loops;
-        final invariant = spec['loop $method $n'] ?? '';
+        final kept = spec['loop $method $n'] == null && specFree
+            ? lengthsKept(s, n)
+            : '';
+        final invariant = spec['loop $method $n'] ??
+            (specFree ? counterInvariant(s) + kept : '');
         final c = s.condition;
         loopDepth++;
         final cond = c == null ? 'true' : expr(c);
         final body = stepped(n, seq([s.body], end: () => '()'));
         final updates = [for (final u in s.updates) 'let _ = ${expr(u)} in'];
         loopDepth--;
-        final loop = '(while $cond do\n$invariant    (let _ = $body in '
+        final loop = '(${kept.isEmpty ? '' : 'label Loop$n in '}'
+            'while $cond do\n$invariant    (let _ = $body in '
             '${updates.join(' ')} ())\n  done;\n  ${seq(rest, end: end)})';
         return seq(s.variables, end: () => loop);
       case VariableDeclaration() when s.type is NullType:
@@ -1586,14 +1871,20 @@ class Translator {
       throw Unsupported('a for loop not over a list');
     }
     final n = ++loops;
-    final invariant = spec['loop $method $n'] ?? '';
+    final kept = spec['loop $method $n'] == null && specFree
+        ? lengthsKept(loop, n)
+        : '';
+    final invariant = spec['loop $method $n'] ?? kept;
     final x = varName(first);
-    final s = expr(list);
+    final s = isSet(typeOf(list))
+        ? '(set_to_list ${collection(list)})'
+        : expr(list);
     loopDepth++;
     final code = stepped(n, seq(ss.sublist(1), end: () => '()'));
     loopDepth--;
     return '(let s_$n = $s in\n'
-        '  (for i_$n = 0 to S.length s_$n - 1 do\n'
+        '  (${kept.isEmpty ? '' : 'label Loop$n in '}'
+        'for i_$n = 0 to S.length s_$n - 1 do\n'
         '$invariant'
         '    let $x = S.get s_$n i_$n in $code\n'
         '  done);\n'
@@ -1648,7 +1939,7 @@ class Translator {
       for (final v in [...fn.positionalParameters, ...fn.namedParameters])
         '(${varName(v)}: ${type(v.type)})',
     ];
-    final name = p.isGetter ? 'get_${ident(p.name.text)}' : ident(p.name.text);
+    final name = procName(p);
     final code = seq([body], end: () {
       if (ret == 'unit') return '()';
       throw Unsupported('falls off the end of a non-void method');
@@ -1656,7 +1947,8 @@ class Translator {
     final raises =
         code.contains('raise DartAssert') ? '  raises { DartAssert -> false }\n' : '';
     return 'let $name ${params.isEmpty ? '()' : params.join(' ')} : $ret\n'
-        '$clauses$raises'
+        '$clauses${specFree ? entryAsserts(body) : ''}'
+        '${specFree && !p.isStatic ? classInvariant() : ''}${freeClauses(code)}$raises'
         '= $code\n';
   }
 
@@ -1690,291 +1982,5 @@ class Translator {
     final fields = c.fields.where((f) => !f.isStatic).map(
         (f) => '${mutable ? 'mutable ' : ''}${fieldName(f)} : ${type(f.type)};');
     return 'type ${recordName(c)} = {\n  ${fields.join('\n  ')}\n}\n';
-  }
-}
-
-String translate(Library lib, Class? cls, Map<String, String> spec) {
-  final tr = Translator(lib, cls, spec);
-  final candidates = [
-    ...lib.procedures,
-    if (cls != null) ...cls.procedures,
-  ].where((p) => !p.isAbstract && !p.isSynthetic && !p.isForwardingStub);
-  final byKey = {for (final p in candidates) specKey(p): p};
-  final methods = byKey.keys.map((k) => k.split(' ').last).toSet();
-  for (final key in spec.keys) {
-    final loop = RegExp(r'^(?:loop|step) (\w+) \d+$').firstMatch(key);
-    if ((key.startsWith('method ') || key.startsWith('function ')) &&
-            !byKey.containsKey(key) ||
-        loop != null && !methods.contains(loop.group(1))) {
-      throw Unsupported('the spec names $key, which the code does not have');
-    }
-  }
-  if (cls != null) {
-    for (final f in cls.fields.where((f) => !f.isStatic)) {
-      tr.fieldName(f);
-    }
-  }
-  // What the spec names, then what that calls, callees first.
-  final bodies = <Procedure, String>{};
-  final vals = <Procedure, String>{};
-  final callees = <Procedure, Set<Procedure>>{};
-  final order = <Procedure>[];
-  void visit(Procedure p, Set<Procedure> stack) {
-    if (bodies.containsKey(p)) return;
-    if (!stack.add(p)) throw Unsupported('recursion');
-    final before = tr.usedProcs.toSet();
-    tr.usedProcs.clear();
-    final applied = tr.applies.length;
-    final body = [
-      tr.procedure(p, spec[specKey(p)] ?? ''),
-      ...tr.applies.sublist(applied),
-    ].join('\n');
-    final calls = tr.usedProcs.toSet();
-    tr.usedProcs
-      ..clear()
-      ..addAll(before);
-    for (final q in calls) {
-      visit(q, stack);
-    }
-    stack.remove(p);
-    bodies[p] = body;
-    vals[p] = 'val ${body.split('\n= ').first.substring('let '.length)}';
-    callees[p] = calls;
-    order.add(p);
-  }
-
-  for (final key in spec.keys) {
-    final p = byKey[key];
-    if (p != null) visit(p, {});
-  }
-  final news = [for (final c in tr.constructed) tr.constructorVal(c)];
-  final create = cls != null && spec.containsKey('create')
-      ? tr.constructor(spec['create']!)
-      : null;
-  final name = cls?.name ?? ident(lib.importUri.pathSegments.last
-      .replaceAll('.dart', ''));
-  const header = [
-    '  use int.Int',
-    '  use option.Option',
-    '  use map.Map',
-    '  use bool.Bool',
-    '  use bv.BV64 as B',
-    '  use seq.Seq as S',
-    '  use dart.Core',
-  ];
-  final out = StringBuffer()
-    ..writeln('(* Generated by kernel2why.dart from Kernel of '
-        '${lib.importUri}${cls == null ? '' : ', class ${cls.name}'}.')
-    ..writeln('   ${name}Defs holds the types, the objects and the spec\'s '
-        'definitions; each')
-    ..writeln('   method is proved in a module of its own, which sees the '
-        'lemma groups it')
-    ..writeln('   names and the contracts of the methods it calls. *)')
-    ..writeln('module ${name}Defs')
-    ..writeln(header.join('\n'))
-    ..writeln();
-  final lits = tr.strings.entries.toList();
-  for (final l in lits) {
-    out.writeln('val constant ${l.value} : dstring  (* "${l.key}" *)');
-  }
-  for (var i = 0; i < lits.length; i++) {
-    for (var j = i + 1; j < lits.length; j++) {
-      out.writeln('axiom distinct_${lits[i].value}_${lits[j].value}: '
-          '${lits[i].value} <> ${lits[j].value}');
-    }
-  }
-  for (final e in tr.enums.entries) {
-    final elems = e.key.fields
-        .where((f) => f.isEnumElement)
-        .map((f) => tr.enumCtor(e.key, f.name.text))
-        .toList();
-    out
-      ..writeln('type ${e.value} = ${elems.join(' | ')}')
-      ..writeln('let eq_${e.value} (a b: ${e.value}) : bool '
-          'ensures { result <-> a = b }')
-      ..writeln('= match a, b with')
-      ..writeln(elems.map((c) => '  | $c, $c -> true').join('\n'))
-      ..writeln('  | _ -> false')
-      ..writeln('  end')
-      ..writeln();
-  }
-  // Objects first, then the values that hold them, then what objects hold.
-  for (final v in tr.views.keys) {
-    out.writeln('type ${tr.recordName(v)}');
-  }
-  out.writeln();
-  for (final d in tr.dataClasses.keys) {
-    out.writeln(tr.recordDecl(d, mutable: false));
-  }
-  for (final r in tr.records.entries) {
-    if (r.value.isEmpty) throw Unsupported('a record whose fields have no type');
-    final fields = r.value.entries.map((f) => '${f.key} : ${f.value}');
-    out.writeln('type ${r.key} = { ${fields.join('; ')} }');
-  }
-  for (final t in tr.closureTypes) {
-    out.writeln(t);
-  }
-  for (final v in tr.views.entries) {
-    for (final m in v.value.entries) {
-      out.writeln('val function ${m.key} (o: ${tr.recordName(v.key)}) : ${m.value}');
-    }
-    for (final m in (tr.heap[v.key] ?? const <String, String>{}).entries) {
-      out.writeln('val ref ${m.key} : map ${tr.recordName(v.key)} ${m.value}');
-    }
-    if (tr.constructed.any((c) => c.enclosingClass == v.key)) {
-      out.writeln('val ref alloc_${tr.recordName(v.key)} : '
-          'map ${tr.recordName(v.key)} bool');
-    }
-  }
-  for (final n in news) {
-    out.writeln(n);
-  }
-  for (final n in tr.labels.values) {
-    out.writeln('exception Break_$n');
-  }
-  if (cls != null && cls.fields.any((f) => !f.isStatic)) {
-    out.writeln(tr.recordDecl(cls, mutable: true));
-  }
-  final consts = [
-    ...lib.fields,
-    if (cls != null) ...cls.fields,
-  ].where((f) => f.isStatic && f.isConst);
-  for (final f in consts) {
-    final value = switch (f.initializer) {
-      IntLiteral(:final value) => value,
-      ConstantExpression(constant: IntConstant(:final value)) => value,
-      _ => null,
-    };
-    if (value != null) {
-      out.writeln('  constant ${ident(f.name.text)} : B.t = ${bv(value)}');
-    }
-  }
-  out.writeln();
-  for (final v in tr.closureVals) {
-    out.writeln(v);
-  }
-  if (spec['preamble'] != null) out.writeln(spec['preamble']);
-  if (create != null) out.writeln(create);
-  out.writeln('end');
-  final groups = [
-    for (final k in spec.keys)
-      if (k.startsWith('lemmas ')) k.substring('lemmas '.length),
-  ];
-  List<String> uses(String key) {
-    final named = (spec['uses $key'] ?? '').split(' ').where((g) => g.isNotEmpty);
-    for (final g in named) {
-      if (!groups.contains(g)) {
-        throw Unsupported('$key uses lemmas $g, which the spec does not have');
-      }
-    }
-    return [for (final g in named) '  use Lemmas_$g'];
-  }
-
-  for (final g in groups) {
-    out
-      ..writeln()
-      ..writeln('module Lemmas_$g')
-      ..writeln(header.join('\n'))
-      ..writeln('  use ${name}Defs')
-      ..writeln(uses('lemmas $g').join('\n'))
-      ..writeln(spec['lemmas $g'])
-      ..writeln('end');
-  }
-  for (final p in order) {
-    out
-      ..writeln()
-      ..writeln('module Method_${bodies[p]!.split(' ')[1]}')
-      ..writeln(header.join('\n'))
-      ..writeln('  use ${name}Defs')
-      ..writeln(uses(specKey(p)).join('\n'));
-    for (final q in order.where(callees[p]!.contains)) {
-      out.writeln(vals[q]);
-    }
-    out
-      ..writeln(bodies[p])
-      ..writeln('end');
-  }
-  if (spec['epilogue'] != null) {
-    out
-      ..writeln()
-      ..writeln('module Epilogue')
-      ..writeln(header.join('\n'))
-      ..writeln('  use ${name}Defs')
-      ..writeln([for (final g in groups) '  use Lemmas_$g'].join('\n'));
-    for (final p in order) {
-      out.writeln(vals[p]);
-    }
-    out
-      ..writeln(spec['epilogue'])
-      ..writeln('end');
-  }
-  return out.toString();
-}
-
-void coverage(Component c, String prefix) {
-  final reasons = <String, int>{};
-  final perLib = <String, List<int>>{};
-  var ok = 0, total = 0;
-  for (final lib in c.libraries) {
-    final uri = lib.importUri.toString();
-    if (!uri.startsWith(prefix)) continue;
-    final counts = perLib.putIfAbsent(uri, () => [0, 0]);
-    for (final cls in lib.classes) {
-      for (final p in cls.procedures) {
-        if (p.isAbstract || p.isSynthetic || p.isForwardingStub) continue;
-        total++;
-        counts[1]++;
-        try {
-          final tr = Translator(lib, cls);
-          for (final f in cls.fields.where((f) => !f.isStatic)) {
-            tr.fieldName(f);
-            tr.type(f.type);
-          }
-          tr.procedure(p, '');
-          ok++;
-          counts[0]++;
-        } on Unsupported catch (u) {
-          final r = u.reason.replaceAll(RegExp(r'type \w+'), 'type <class>');
-          reasons[r] = (reasons[r] ?? 0) + 1;
-        }
-      }
-    }
-  }
-  print('methods translated: $ok / $total');
-  print('\nper library (translated / methods):');
-  final libs = perLib.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
-  for (final e in libs) {
-    if (e.value[1] == 0) continue;
-    print('  ${e.value[0].toString().padLeft(3)} / '
-        '${e.value[1].toString().padLeft(3)}  ${e.key.replaceFirst(prefix, '')}');
-  }
-  print('\nfirst blocking construct, by count:');
-  final sorted = reasons.entries.toList()
-    ..sort((a, b) => b.value.compareTo(a.value));
-  for (final e in sorted) {
-    print('  ${e.value.toString().padLeft(4)}  ${e.key}');
-  }
-}
-
-void main(List<String> args) {
-  if (args.length < 3) {
-    stderr.writeln('usage: see the header of kernel2why.dart');
-    exit(64);
-  }
-  final component = loadComponentFromBinary(args[1]);
-  if (args[0] == 'coverage') {
-    coverage(component, args[2]);
-    return;
-  }
-  final lib =
-      component.libraries.firstWhere((l) => l.importUri.toString() == args[2]);
-  final cls = args[3] == '-'
-      ? null
-      : lib.classes.firstWhere((c) => c.name == args[3]);
-  try {
-    stdout.write(translate(lib, cls, readSpec(args[4])));
-  } on Unsupported catch (u) {
-    stderr.writeln('unsupported: $u');
-    exit(1);
   }
 }

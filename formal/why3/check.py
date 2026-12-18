@@ -749,7 +749,151 @@ def coverage(dart, config, app, root, work):
     with open(os.path.join(work, "coverage.txt"), "w") as f:
         f.write(r.stdout)
     m = re.search(r"methods translated: (\d+) / (\d+)", r.stdout)
-    return len(engines), int(m.group(1)), int(m.group(2))
+    return len(engines), int(m.group(1)), int(m.group(2)), dill
+
+
+SAFETY_GOAL = re.compile(
+    r'File "[^"]*", line (\d+), characters[^\n]*\n(?:Sub-goal .*? of goal|Goal) '
+    r"(\w+?)(?:'vc)?\.\nProver result is: (\w+)")
+
+
+def safety(dart, config, dill, prefix, work):
+    """Every method of the libraries under [prefix] the translator takes,
+    proved with no contract: only Dart's own obligations (no null unwrapped,
+    no index out of range, no division by zero, every assert), each method in
+    a file with what it calls, its leading asserts and its class's
+    constructor asserts its preconditions. {class/method: outcome}, an
+    outcome {"untyped": why} or {"goals": [[line, function, result]]}."""
+    if os.path.isdir(work):
+        shutil.rmtree(work)
+    os.makedirs(work)
+    r = run(dart + ["--packages=" + config, os.path.join(HERE, "kernel2why.dart"),
+                    "safety", dill, prefix, work])
+    if r.returncode:
+        sys.exit("why3: safety translation failed:\n%s" % (r.stdout + r.stderr))
+    files = sorted(os.path.join(d, f) for d, _, fs in os.walk(work) if d != work
+                   for f in fs if f.endswith(".mlw"))
+
+    def one(path):
+        with open(path) as f:
+            text = f.read()
+        key = "safety-" + module_keys(text)["Safety"]
+        known = remembered(key)
+        if known is not None:
+            return known
+        t = run(["why3", "prove", "--type-only", "-L", HERE, path])
+        errors = [l for l in (t.stdout + t.stderr).splitlines()
+                  if l.strip() and not l.startswith("Warning")]
+        if errors:
+            outcome = {"untyped": errors[-1][:200]}
+        else:
+            try:
+                out = why3(path, ["Safety"])
+                outcome = {"goals": [[int(line), goal, result] for line, goal, result
+                                     in SAFETY_GOAL.findall(out)]}
+            except SystemExit as e:
+                outcome = {"untyped": "a prover's task: %s" % str(e).splitlines()[-1][:160]}
+        remember(key, outcome)
+        return outcome
+
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        outcomes = list(pool.map(one, files))
+    return {os.path.relpath(p, work)[:-len(".mlw")]: o for p, o in zip(files, outcomes)}
+
+
+def verdict(outcome):
+    """SAFE, OPEN or UNTYPED, and what it says."""
+    if "untyped" in outcome:
+        return "UNTYPED", outcome["untyped"]
+    open_ = ["%s line %d" % (g, l) for l, g, r in outcome["goals"] if r != "Valid"]
+    if open_:
+        return "OPEN", ", ".join(open_)
+    return "SAFE", "%d goals" % len(outcome["goals"])
+
+
+def safety_report(outcomes, path):
+    """Writes each method's verdict to [path]: (methods, safe, obligations)."""
+    lines, safe, obligations = [], 0, 0
+    for name, o in sorted(outcomes.items()):
+        kind, said = verdict(o)
+        lines.append("%-8s %s: %s" % (kind, name, said))
+        if kind == "SAFE":
+            safe += 1
+            obligations += len(o["goals"])
+    with open(path, "w") as f:
+        f.write("\n".join(lines) + "\n")
+    return len(outcomes), safe, obligations
+
+
+# Mistakes planted in the code the no-contract proof must catch: each
+# method proved safe as written, and open with the mistake, which compiles.
+# (why, library under lib/services, class or "_", method, old, new)
+SAFETY_MISTAKES = {
+    "bytes_unequal_lengths": (
+        "a byte comparison reads past the shorter list",
+        "passkey_engine.dart", "PasskeyEngine", "equalBytes",
+        "    if (a.length != b.length) return false;\n    var diff = 0;",
+        "    var diff = 0;"),
+    "closed_tabs_may_be_empty": (
+        "a close's first tab, once nothing says a close holds one",
+        "recently_closed.dart", "ClosedTabs", "get_first",
+        "\n      : assert(tabs.isNotEmpty, 'a close takes at least the tab asked for');",
+        ";"),
+    "www_prefix_too_short": (
+        "the cut after www. made on a shorter prefix",
+        "url_host.dart", "_", "host_get_withoutWww",
+        "startsWith('www.') ? Host._(substring(4))",
+        "startsWith('ww') ? Host._(substring(4))"),
+    "icon_edge_unwrapped_null": (
+        "a stored icon size unwrapped where it may be absent",
+        "site_icon_engine.dart", "_", "shouldReplaceSiteIcon",
+        "  if (storedEdge == null) return true;\n  if (newEdge > storedEdge) return true;",
+        "  if (storedEdge == null && newEdge < 0) return true;\n"
+        "  if (newEdge > storedEdge!) return true;"),
+}
+
+
+def planted_safety(dart, config, app, root, outcomes, work):
+    """Each of SAFETY_MISTAKES: its method SAFE in [outcomes], the run over
+    the unchanged code, and OPEN in a copy of its library with the mistake."""
+    def one(item):
+        name, (why, path, cls, method, old, new) = item
+        stem = path[:-len(".dart")]
+        kind, said = verdict(outcomes.get("%s__%s/%s" % (stem, cls, method),
+                                          {"untyped": "not translated"}))
+        if kind != "SAFE":
+            return "FAIL safety.%s: %s is %s as written: %s" % (name, method, kind, said)
+        with open(os.path.join(root, "lib", "services", path)) as f:
+            original = f.read()
+        if original.count(old) != 1:
+            return "FAIL safety.%s: its text is not in lib/services/%s once" % (name, path)
+        one_work = os.path.join(work, name)
+        os.makedirs(one_work, exist_ok=True)
+        lib = os.path.join(one_work, "engine.dart")
+        with open(lib, "w") as f:
+            f.write(original.replace(old, new))
+        with open(os.path.join(one_work, "main.dart"), "w") as f:
+            f.write("// ignore: unused_import\nimport 'engine.dart';\n\nvoid main() {}\n")
+        dill = os.path.join(one_work, "main.dill")
+        r = run(dart + ["compile", "kernel", "--packages=" + app, "-o", dill,
+                        os.path.join(one_work, "main.dart")])
+        if r.returncode:
+            return "FAIL safety.%s: does not compile:\n%s" % (name, r.stdout + r.stderr)
+        planted = safety(dart, config, dill, "file://" + lib,
+                         os.path.join(one_work, "methods"))
+        kind, said = verdict(planted.get("engine__%s/%s" % (cls, method),
+                                         {"untyped": "not translated"}))
+        if kind != "OPEN":
+            return "FAIL safety.%s (%s): %s is %s: %s" % (name, why, method, kind, said)
+        return "  OK   safety.%s caught: %s open (%s)" % (name, method, said)
+
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(one, SAFETY_MISTAKES.items()))
+    for line in results:
+        if line.startswith("FAIL"):
+            sys.exit(line)
+        print(line)
+    return len(results)
 
 
 def main():
@@ -820,11 +964,20 @@ def main():
                 "" if rejects != FRAME else
                 ", then %s" % (fails or "no contract (a frame mistake alone)")))
             caught += 1
-    engines, translated, methods = coverage(dart, config, app, a.root,
-                                            os.path.join(a.out, "coverage"))
+    engines, translated, methods, dill = coverage(dart, config, app, a.root,
+                                                  os.path.join(a.out, "coverage"))
     print("  translator takes %d of %d methods across %d pure engines (%s)" % (
         translated, methods, engines, os.path.join(a.out, "coverage", "coverage.txt")))
-    print("WHY3 proved=%d caught=%d translated=%d" % (proved, caught, translated))
+    outcomes = safety(dart, config, dill, "package:webspace/services/",
+                      os.path.join(a.out, "safety", "methods"))
+    report = os.path.join(a.out, "safety", "safety.txt")
+    total, safe, obligations = safety_report(outcomes, report)
+    print("  with no contract, %d of %d methods proved safe, %d obligations (%s)" % (
+        safe, total, obligations, report))
+    caught += planted_safety(dart, config, app, a.root, outcomes,
+                             os.path.join(a.out, "safety", "planted"))
+    print("WHY3 proved=%d caught=%d translated=%d safe=%d" % (
+        proved, caught, translated, safe))
 
 
 main()

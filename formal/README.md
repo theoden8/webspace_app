@@ -529,6 +529,21 @@ written as code over the methods). Nothing generated is committed; it is written
   taken. The check prints how many methods of the pure engines' classes the translator
   takes (155 of 754 across 56 engines), and leaves `coverage.txt` naming what blocks the
   rest, by count.
+- **With no contract.** `kernel2why.dart safety` translates every method of the pure
+  engines it takes, each in a file with what it calls, and the check proves them with no
+  spec at all: only what Dart itself obliges, no null unwrapped, no index out of range, no
+  division by zero, no negative shift, every assert. What the code says stands in for a
+  contract: the asserts a method opens with are what it requires of its caller, the asserts
+  of a class's one constructor over the final fields it sets hold of every instance, a
+  counting loop's counter stays at or above where it starts, a list a loop changes only by
+  setting elements keeps its length, a string literal has its length, and a static function
+  of another library the code calls is translated from its own Kernel. A method is safe when
+  every goal of its file proves; one left open says either that the code relies on a fact
+  nothing in it states (`dnsLevelBit`'s level of at least 1) or that the model of
+  `dart:core` is too coarse to see it, and `safety.txt` under `build/formal/why3/safety/`
+  names each with its open lines. Its planted mistakes are `SAFETY_MISTAKES`, each a method
+  safe as written and open in a copy with the mistake: an index past a list, a class
+  invariant dropped, a substring cut too short, a null unwrapped.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
   where their tool is missing outside CI, and a floor would then fail every such run. The
   check holds itself instead: every mistake listed must be caught, and the list only grows.
