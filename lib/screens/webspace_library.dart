@@ -1236,10 +1236,12 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
                   ),
               ],
             );
-        Widget webspacesPart({required Size room}) => CustomScrollView(
-          key: const PageStorageKey('webspace-groups'),
-          slivers: webspaceSlivers(room: room),
-        );
+        Widget webspacesPart({required Size room, required bool shrink}) =>
+            CustomScrollView(
+              key: const PageStorageKey('webspace-groups'),
+              shrinkWrap: shrink,
+              slivers: webspaceSlivers(room: room),
+            );
         return HomeSplit(sites: sitesPart, webspaces: webspacesPart);
       },
     );

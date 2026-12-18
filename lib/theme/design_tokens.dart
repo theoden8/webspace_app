@@ -70,17 +70,13 @@ abstract final class LibraryStyle {
   /// webspaces until the user asks for all (WEBSPACE-022).
   static const int homeRecentSites = 8;
 
-  /// The share of the home the sites take at most, above its webspaces, or
+  /// The share of the home its sites take at most, above its webspaces, and
   /// beside them in landscape: most of it, never all (WEBSPACE-022).
   static const double homeSitesShare = 2 / 3;
 
-  /// How far the user may drag the line between the home's sites and its
-  /// webspaces: each keeps some of the home.
-  static const double homeSitesShareMin = .2;
-  static const double homeSitesShareMax = .85;
-
-  /// How thick the line between them is to a finger.
-  static const double homeSplitLine = Spacing.lg;
+  /// The least of the home its sites take once both it and its webspaces
+  /// overflow it: a third (WEBSPACE-022).
+  static const double homeSitesShareMin = 1 / 3;
   static const double maxWidth = 1440;
   static const int maxColumns = 8;
   static const double tileMinWidth = 112;

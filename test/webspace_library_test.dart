@@ -2333,15 +2333,27 @@ void main() {
           reason: 'the webspaces scroll on their own, below the sites',
         );
         expect(_group('Work').hitTestable(), findsOneWidget);
-        final before = tester.getSize(sites).height;
-        await tester.drag(
-          find.byKey(const Key('home-split-line')),
-          const Offset(0, -200),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.getSize(sites).height, lessThan(before - 150));
       },
     );
+
+    test('WEBSPACE-022 the home splits by what each part holds', () {
+      double sites({required double s, required double w}) =>
+          homeSitesHeight(available: 900, sites: s, webspaces: w);
+      expect(
+        homeSitesHeight(available: 900, sites: null, webspaces: 100),
+        900 * LibraryStyle.homeSitesShare,
+        reason: 'unmeasured, two thirds',
+      );
+      expect(sites(s: 300, w: 400), 300, reason: 'both fit: all of each');
+      expect(sites(s: 1000, w: 1000), 450, reason: 'even, half');
+      expect(sites(s: 4000, w: 1000), 600, reason: 'never past two thirds');
+      expect(sites(s: 1000, w: 4000), 300, reason: 'never under a third');
+      expect(
+        sites(s: 4000, w: 120),
+        780,
+        reason: 'webspaces shorter than their share leave the rest',
+      );
+    });
 
     testWidgets('WEBSPACE-022 in landscape the webspaces are to the right', (
       tester,
