@@ -22,6 +22,7 @@ import 'package:webspace/widgets/accent_logo.dart';
 import 'package:webspace/widgets/launcher_grid.dart';
 import 'package:webspace/widgets/site_grid_tile.dart';
 import 'package:webspace/widgets/webspace_group_tile.dart';
+import 'package:webspace/widgets/home_split.dart';
 import 'package:webspace/widgets/webspace_name.dart';
 import 'helpers/localized.dart';
 import 'helpers/group_tile.dart';
@@ -2278,6 +2279,85 @@ void main() {
         state.sites[5],
         ...state.sites.where((s) => !identical(s, state.sites[5])),
       ]);
+    });
+
+    testWidgets(
+      'WEBSPACE-022 the most recent sites show until all are asked for',
+      (tester) async {
+        await _tall(tester);
+        await pumpLocalized(tester, home: const _LibraryHarness());
+        await tester.pumpAndSettle();
+        final state = tester.state<_LibraryHarnessState>(
+          find.byType(_LibraryHarness),
+        );
+        state.addSites(4);
+        state.use(state.sites.last);
+        await tester.pumpAndSettle();
+        expect(homeSites, findsNWidgets(LibraryStyle.homeRecentSites));
+        expect(
+          tester.widget<SiteGridTile>(homeSites.first).site,
+          same(state.sites.last),
+          reason: 'the most recent first, though last in the list',
+        );
+        await tester.tap(find.text('Show more'));
+        await tester.pumpAndSettle();
+        await tester.dragUntilVisible(
+          find.text('Show less'),
+          find.byKey(const PageStorageKey('home-sites')),
+          const Offset(0, -300),
+        );
+        expect(homeSites, findsNWidgets(12));
+        await tester.tap(find.text('Show less'));
+        await tester.pumpAndSettle();
+        expect(homeSites, findsNWidgets(LibraryStyle.homeRecentSites));
+      },
+    );
+
+    testWidgets(
+      'WEBSPACE-022 the sites take most of the home, never the webspaces',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(400, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await pumpLocalized(tester, home: const _LibraryHarness());
+        await tester.pumpAndSettle();
+        final sites = find.byKey(const PageStorageKey('home-sites'));
+        final webspaces = find.byKey(const PageStorageKey('webspace-groups'));
+        final home = tester.getRect(find.byType(HomeSplit));
+        expect(
+          tester.getSize(sites).height,
+          lessThanOrEqualTo(home.height * LibraryStyle.homeSitesShare + 0.5),
+        );
+        expect(
+          tester.getRect(webspaces).top,
+          greaterThan(tester.getRect(sites).bottom - 0.5),
+          reason: 'the webspaces scroll on their own, below the sites',
+        );
+        expect(_group('Work').hitTestable(), findsOneWidget);
+        final before = tester.getSize(sites).height;
+        await tester.drag(
+          find.byKey(const Key('home-split-line')),
+          const Offset(0, -200),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getSize(sites).height, lessThan(before - 150));
+      },
+    );
+
+    testWidgets('WEBSPACE-022 in landscape the webspaces are to the right', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(1400, 700));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await pumpLocalized(tester, home: const _LibraryHarness());
+      await tester.pumpAndSettle();
+      final sites = tester.getRect(
+        find.byKey(const PageStorageKey('home-sites')),
+      );
+      final webspaces = tester.getRect(
+        find.byKey(const PageStorageKey('webspace-groups')),
+      );
+      expect(webspaces.left, greaterThanOrEqualTo(sites.right));
+      expect(webspaces.top, sites.top);
     });
 
     testWidgets('WEBSPACE-022 the sites follow the home layout into rows', (

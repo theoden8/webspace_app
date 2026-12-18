@@ -23,6 +23,7 @@ import 'package:webspace/widgets/launcher_grid.dart';
 import 'package:webspace/widgets/launcher_row.dart';
 import 'package:webspace/widgets/launcher_slot.dart';
 import 'package:webspace/widgets/library_level.dart';
+import 'package:webspace/widgets/home_split.dart';
 import 'package:webspace/widgets/library_search.dart';
 import 'package:webspace/widgets/site_grid_tile.dart';
 import 'package:webspace/widgets/site_list_menu.dart';
@@ -164,6 +165,10 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
   /// lays out the webspaces (WEBSPACE-015).
   late final LibraryLayoutMotion _folderLayout;
   late final LibraryLayoutMotion _homeLayout;
+
+  /// Whether the home lists every site, not only the most recent few
+  /// (WEBSPACE-022).
+  bool _allSites = false;
 
   /// What an open folder has room for, and how far the home's webspaces
   /// have turned into rows, at their last layout.
@@ -1061,7 +1066,6 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
     return LayoutBuilder(
       builder: (context, constraints) {
         final scaler = MediaQuery.textScalerOf(context);
-        final width = constraints.maxWidth;
         final level = LibraryLevel(
           rowExtent: LauncherMorphTile.rowExtentFor(context),
           iconExtent: (column) => WebspaceGroupTile.extentFor(
@@ -1088,98 +1092,155 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
             down: 0,
           ),
         );
-        final placing = _homeLayout.placing(
-          count: shown.length,
-          room: level.room(width: width, height: constraints.maxHeight),
-        );
-        final list = _homeList = placing.list;
-        final webspaces = [
-          if ((!query.isEmpty || sitesFirst) && shown.isNotEmpty)
-            _searchHeading(context, label: loc.libraryWebspaces),
-          if (shown.isNotEmpty)
-            SliverPadding(
-              padding: level.padding(placing),
-              sliver: LauncherGrid<WebspaceId>(
-                order: ids,
-                fixed: (id) => id == WebspaceId.all,
-                onMove: reorder == null
-                    ? null
-                    : (id, {required to}) =>
-                          _moveGroup(id, to: to, among: ids, reorder: reorder),
-                builder: (context, {required places}) => SliverGrid.builder(
-                  gridDelegate: level.morph(placing, width: width),
-                  itemCount: places.length,
-                  findChildIndexCallback: (key) {
-                    final at = key is ValueKey
-                        ? places.indexOf(key.value)
-                        : -1;
-                    return at < 0 ? null : at;
-                  },
-                  itemBuilder: (context, index) {
-                    final webspace = shown.firstWhere(
-                      (w) => w.id == places[index],
-                    );
-                    return KeyedSubtree(
-                      key: ValueKey(webspace.id),
-                      child: LauncherCell<WebspaceId>(
-                        index: index,
-                        child: LauncherSlot(
-                          morphing: placing.moving,
-                          child: Builder(
-                            builder: (cell) => WebspaceGroupTile(
-                              key: tiles.putIfAbsent(
-                                webspace.id,
-                                GlobalKey.new,
-                              ),
-                              list: list,
-                              webspace: webspace,
-                              sites: [
-                                for (final i in _order(webspace.id))
-                                  widget.sites[i],
-                              ],
-                              selected:
-                                  webspace.id == widget.selectedWebspaceId,
-                              onOpen: () {
-                                FocusScope.of(context).unfocus();
-                                _from = _groupWell(webspace.id);
-                                widget.onSelectWebspace(webspace);
-                              },
-                              onMenu: (at) => unawaited(
-                                _menu(
-                                  webspace,
-                                  at: at,
-                                  moves: LauncherCell.menuMoves(cell),
+        List<Widget> webspaceSlivers({required Size room}) {
+          final width = room.width;
+          final placing = _homeLayout.placing(
+            count: shown.length,
+            room: level.room(width: width, height: room.height),
+          );
+          final list = _homeList = placing.list;
+          return [
+            if ((!query.isEmpty || sitesFirst) && shown.isNotEmpty)
+              _searchHeading(context, label: loc.libraryWebspaces),
+            if (shown.isNotEmpty)
+              SliverPadding(
+                padding: level.padding(placing),
+                sliver: LauncherGrid<WebspaceId>(
+                  order: ids,
+                  fixed: (id) => id == WebspaceId.all,
+                  onMove: reorder == null
+                      ? null
+                      : (id, {required to}) =>
+                            _moveGroup(id, to: to, among: ids, reorder: reorder),
+                  builder: (context, {required places}) => SliverGrid.builder(
+                    gridDelegate: level.morph(placing, width: width),
+                    itemCount: places.length,
+                    findChildIndexCallback: (key) {
+                      final at = key is ValueKey
+                          ? places.indexOf(key.value)
+                          : -1;
+                      return at < 0 ? null : at;
+                    },
+                    itemBuilder: (context, index) {
+                      final webspace = shown.firstWhere(
+                        (w) => w.id == places[index],
+                      );
+                      return KeyedSubtree(
+                        key: ValueKey(webspace.id),
+                        child: LauncherCell<WebspaceId>(
+                          index: index,
+                          child: LauncherSlot(
+                            morphing: placing.moving,
+                            child: Builder(
+                              builder: (cell) => WebspaceGroupTile(
+                                key: tiles.putIfAbsent(
+                                  webspace.id,
+                                  GlobalKey.new,
+                                ),
+                                list: list,
+                                webspace: webspace,
+                                sites: [
+                                  for (final i in _order(webspace.id))
+                                    widget.sites[i],
+                                ],
+                                selected:
+                                    webspace.id == widget.selectedWebspaceId,
+                                onOpen: () {
+                                  FocusScope.of(context).unfocus();
+                                  _from = _groupWell(webspace.id);
+                                  widget.onSelectWebspace(webspace);
+                                },
+                                onMenu: (at) => unawaited(
+                                  _menu(
+                                    webspace,
+                                    at: at,
+                                    moves: LauncherCell.menuMoves(cell),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
-            ),
-        ];
-        final sites = [
-          if (matchingSites.isNotEmpty) ...[
+          ];
+        }
+
+        List<Widget> siteSlivers({
+          required Size room,
+          required List<int> listed,
+        }) => [
+          if (listed.isNotEmpty) ...[
             _searchHeading(context, label: loc.librarySites),
             _siteGrid(
               context,
-              width: constraints.maxWidth,
+              width: room.width,
               order: order,
-              shown: matchingSites,
+              shown: listed,
               keys: found,
-              of: _AcrossWebspaces(height: constraints.maxHeight),
+              of: _AcrossWebspaces(height: room.height),
             ),
           ],
         ];
-        return CustomScrollView(
+
+        final whole = constraints.biggest;
+        // Every site above webspaces of their own: each scrolls apart, the
+        // sites the most recent few until asked for all, and in landscape
+        // the webspaces to their right (WEBSPACE-022).
+        if (!(sitesFirst &&
+            query.isEmpty &&
+            shown.isNotEmpty &&
+            matchingSites.isNotEmpty)) {
+          final sites = siteSlivers(room: whole, listed: matchingSites);
+          final webspaces = webspaceSlivers(room: whole);
+          return CustomScrollView(
+            key: const PageStorageKey('webspace-groups'),
+            slivers: sitesFirst
+                ? [...sites, ...webspaces]
+                : [...webspaces, ...sites],
+          );
+        }
+        final more = matchingSites.length > LibraryStyle.homeRecentSites;
+        final listed = more && !_allSites
+            ? matchingSites.take(LibraryStyle.homeRecentSites).toList()
+            : matchingSites;
+        Widget sitesPart({required Size room, required bool shrink}) =>
+            CustomScrollView(
+              key: const PageStorageKey('home-sites'),
+              shrinkWrap: shrink,
+              slivers: [
+                ...siteSlivers(room: room, listed: listed),
+                if (more)
+                  SliverToBoxAdapter(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Spacing.sm,
+                        ),
+                        child: TextButton(
+                          key: const Key('home-all-sites'),
+                          onPressed: () =>
+                              setState(() => _allSites = !_allSites),
+                          child: Text(
+                            _allSites
+                                ? loc.librarySitesShowLess
+                                : loc.librarySitesShowMore,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+        Widget webspacesPart({required Size room}) => CustomScrollView(
           key: const PageStorageKey('webspace-groups'),
-          slivers: sitesFirst
-              ? [...sites, ...webspaces]
-              : [...webspaces, ...sites],
+          slivers: webspaceSlivers(room: room),
         );
+        return HomeSplit(sites: sitesPart, webspaces: webspacesPart);
       },
     );
   }

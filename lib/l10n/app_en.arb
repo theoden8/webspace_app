@@ -5706,6 +5706,14 @@
   "@librarySites": {
     "description": "Title and bottom navigation label for the library of all saved websites."
   },
+  "librarySitesShowMore": "Show more",
+  "@librarySitesShowMore": {
+    "description": "Button under the most recent sites on the library home, which lists the rest of the user’s sites below them. Short."
+  },
+  "librarySitesShowLess": "Show less",
+  "@librarySitesShowLess": {
+    "description": "Button under every site on the library home, once all are listed, which goes back to only the most recent ones. Short."
+  },
   "librarySearchWebspaces": "Search webspaces",
   "@librarySearchWebspaces": {
     "description": "Search field hint for filtering webspace folders by name."

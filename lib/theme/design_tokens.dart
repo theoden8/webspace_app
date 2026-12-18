@@ -65,6 +65,22 @@ abstract final class LibraryStyle {
   static const double selectionWidth = 2;
   static const int siteTintAlpha = 26;
   static const int membershipLimit = 2;
+
+  /// How many of the home's sites, the most recent, show above its
+  /// webspaces until the user asks for all (WEBSPACE-022).
+  static const int homeRecentSites = 8;
+
+  /// The share of the home the sites take at most, above its webspaces, or
+  /// beside them in landscape: most of it, never all (WEBSPACE-022).
+  static const double homeSitesShare = 2 / 3;
+
+  /// How far the user may drag the line between the home's sites and its
+  /// webspaces: each keeps some of the home.
+  static const double homeSitesShareMin = .2;
+  static const double homeSitesShareMax = .85;
+
+  /// How thick the line between them is to a finger.
+  static const double homeSplitLine = Spacing.lg;
   static const double maxWidth = 1440;
   static const int maxColumns = 8;
   static const double tileMinWidth = 112;

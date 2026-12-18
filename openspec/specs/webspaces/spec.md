@@ -708,7 +708,12 @@ is in, and then the webspaces under a Webspaces heading, without All, whose
 sites the list above already shows; a site SHALL open with one tap, no
 folder opened on the way. The sites SHALL be listed the most recently used
 first, a site counting as used when it lands on screen; sites used at one
-moment keep their order. The sites SHALL take the layout the home's switch
+moment keep their order. With webspaces of the user's own below them, the home
+SHALL list the 8 most recent sites until the user asks for all, and the
+sites and the webspaces SHALL each scroll on their own: the sites taking at
+most two thirds of the home, above the webspaces, or beside them, to their
+left, when the home is wider than tall. The user SHALL be able to drag the
+line between them to give either more of the home, each keeping some. The sites SHALL take the layout the home's switch
 gives its webspaces: rows of icon and text under List. Each line of sites
 SHALL be only as tall as its
 own sites need, so one site's long name or second label leaves the other
