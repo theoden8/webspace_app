@@ -475,9 +475,19 @@ written as code over the methods). Nothing generated is committed; it is written
   (`fvm dart --version`), fetched once into `FORMAL_CACHE`, so the translator's AST is the
   one the compiler wrote. A Flutter upgrade moves the tag, and an AST the translator no
   longer matches fails to compile, which fails the check.
-- **What it assumes.** Dart's `int` is 64-bit (the VM and AOT; a web build differs), and
-  only the engine's own library writes its fields (they are library-private). The host
-  that calls the engine is outside the proof.
+- **What a proof here trusts.** Each of these is taken, not proved:
+  - the Dart front end, from source to Kernel, and everything below Kernel (the VM, the
+    AOT compiler, the runtime): the proof is of the `.dill`;
+  - the translator, `kernel2why.dart`, whose output is checked only by Why3's type checker
+    and by the planted mistakes it must keep catching;
+  - [`dart.mlw`](why3/dart.mlw), what the proofs take of `dart:core` (below);
+  - Why3's transformations and the provers: a goal Why3 cannot encode for a prover fails
+    the check, never passes it;
+  - that Dart's `int` is 64-bit (the VM and AOT; a web build differs), and that only the
+    engine's own library writes its fields (they are library-private);
+  - every call that leaves Dart (a platform channel, `dart:ffi`, an `external`): a method
+    that makes one does not translate, and the host that calls the engine is outside the
+    proof.
 - **Z3's options.** Z3 4.8 leaves a ground goal over maps, options and bit-vectors
   unsolved once any quantified axiom sits beside it, and closes it with relevancy off.
   The check writes that Z3 as a Why3 prover alternative of its own (`why3.conf` under
@@ -539,11 +549,17 @@ written as code over the methods). Nothing generated is committed; it is written
   setting elements keeps its length, a string literal has its length, and a static function
   of another library the code calls is translated from its own Kernel. A method is safe when
   every goal of its file proves; one left open says either that the code relies on a fact
-  nothing in it states (`dnsLevelBit`'s level of at least 1) or that the model of
-  `dart:core` is too coarse to see it, and `safety.txt` under `build/formal/why3/safety/`
+  nothing in it states (a loop's index within a list it does not say it walks) or that the
+  model of `dart:core` is too coarse to see it, and `safety.txt` under `build/formal/why3/safety/`
   names each with its open lines. Its planted mistakes are `SAFETY_MISTAKES`, each a method
   safe as written and open in a copy with the mistake: an index past a list, a class
   invariant dropped, a substring cut too short, a null unwrapped.
+  Safe means none of those can happen on any input its assumptions allow; it does not mean
+  the method returns (a loop is `diverges`, and termination is not proved), that its
+  arithmetic does not wrap, or that it throws nothing: a `throw` the code writes is allowed.
+  Assumptions that contradict each other would make every goal prove, so each method with
+  any also gets a goal that `false` follows from them, which must not prove: a method
+  where it does is VACUOUS and fails the check (planted: `level_asserts_contradict`).
   Today 211 of the 248 methods it takes prove safe, 48 of them with an obligation to
   discharge (199 in all); 28 are open and 9 do not yet translate to well-typed WhyML.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
