@@ -119,8 +119,8 @@ ENGINES = {
                 FRAME, "dropLevel"),
             "bit_off_by_one": (
                 "level n holds bit n, so the top level's bit leaves the mask",
-                "int dnsLevelBit(int level) => 1 << (level - 1);",
-                "int dnsLevelBit(int level) => 1 << level;",
+                "return 1 << (level - 1);",
+                "return 1 << level;",
                 "dnsLevelBit", None),
             "off_needs_download": (
                 "Off asks for a list to be downloaded (DNS-021)",
@@ -611,22 +611,41 @@ def homes(text):
     return home
 
 
+class EncodingFailure(Exception):
+    """A goal Why3 could not hand to any prover: its output names no goal
+    for it, so a run that went on would count it as never there."""
+
+
+# Why3 1.6's polymorphic encoding fails on some goals beside a tuple that
+# holds a map (a set's add, `Ident (->) is not yet declared`), with no goal
+# named in the output; with algebraic types eliminated first they encode.
+ENCODING_FAILED = "Failure in transformation"
+WITHOUT_ALGEBRAIC = ["-a", "eliminate_algebraic"]
+
+
 def why3(mlw, only=None):
     """Why3's output for the first prover, each goal it leaves open given
     as proved where a later prover proves it; [only] the modules to prove,
-    every one when None."""
+    every one when None. Raises EncodingFailure when a goal reaches no
+    prover."""
     with open(mlw) as f:
         home = homes(f.read())
 
-    def prove(prover, limits, modules=()):
+    def prove(prover, limits, modules=(), transforms=()):
         cmd = ["why3", "--extra-config", EXTRA, "prove", "-L", HERE, "-P", prover]
-        cmd += limits + ["-a", "split_vc", mlw]
+        cmd += limits + ["-a", "split_vc", *transforms, mlw]
         for m in modules:
             cmd += ["-T", m]
         r = run(cmd)
         return r.stdout + r.stderr
 
+    transforms = []
     out = prove(PROVER[0], LIMITS[0], only or ())
+    if ENCODING_FAILED in out:
+        transforms = WITHOUT_ALGEBRAIC
+        out = prove(PROVER[0], LIMITS[0], only or (), transforms)
+        if ENCODING_FAILED in out:
+            raise EncodingFailure("%s: %s" % (mlw, out[out.index(ENCODING_FAILED):][:300]))
     for prover, limits in zip(PROVER[1:], LIMITS[1:]):
         found = RESULT.findall(out)
         nth, place = {}, []
@@ -636,7 +655,8 @@ def why3(mlw, only=None):
         open_ = [i for i, (_, r) in enumerate(found) if r != "Valid"]
         if not open_:
             break
-        tasks = goal_tasks(prover, mlw, sorted({home[found[i][0]] for i in open_}))
+        tasks = goal_tasks(prover, mlw, sorted({home[found[i][0]] for i in open_}),
+                           transforms)
         files = []
         for i in open_:
             goal, k = found[i][0], place[i]
@@ -667,7 +687,7 @@ class goal_tasks:
     ones left open: a goal's k-th split is <prefix>qtvc<k>, the first with
     no number, as Why3 names them."""
 
-    def __init__(self, prover, mlw, modules):
+    def __init__(self, prover, mlw, modules, transforms=()):
         name, version, *alt = prover.split(",")
         shown = run(["why3", "--extra-config", EXTRA, "config", "show"]).stdout
         for block in shown.split("[prover]")[1:]:
@@ -685,7 +705,7 @@ class goal_tasks:
         shutil.rmtree(self.dir, ignore_errors=True)
         os.makedirs(self.dir)
         cmd = ["why3", "--extra-config", EXTRA, "prove", "-L", HERE, "-D", driver,
-               "-a", "split_vc", mlw, "-o", self.dir]
+               "-a", "split_vc", *transforms, mlw, "-o", self.dir]
         for m in modules:
             cmd += ["-T", m]
         r = run(cmd)
@@ -777,7 +797,7 @@ def safety(dart, config, dill, prefix, work):
     def one(path):
         with open(path) as f:
             text = f.read()
-        key = "safety-" + module_keys(text)["Safety"]
+        key = "safety-v3-" + module_keys(text)["Safety"]
         known = remembered(key)
         if known is not None:
             return known
@@ -793,6 +813,8 @@ def safety(dart, config, dill, prefix, work):
                                      in SAFETY_GOAL.findall(out)]}
             except SystemExit as e:
                 outcome = {"untyped": "a prover's task: %s" % str(e).splitlines()[-1][:160]}
+            except EncodingFailure:
+                outcome = {"goals": [[0, "a goal no prover was given", "Failure"]]}
         remember(key, outcome)
         return outcome
 
@@ -801,33 +823,46 @@ def safety(dart, config, dill, prefix, work):
     return {os.path.relpath(p, work)[:-len(".mlw")]: o for p, o in zip(files, outcomes)}
 
 
+def obligations(outcome):
+    """The goals of [outcome] the code owes, not its vacuity checks."""
+    return [g for g in outcome["goals"] if not g[1].startswith("vacuity_")]
+
+
 def verdict(outcome):
-    """SAFE, OPEN or UNTYPED, and what it says."""
+    """SAFE, OPEN, VACUOUS or UNTYPED, and what it says. VACUOUS: a method's
+    assumptions (its leading asserts, its class's constructor asserts)
+    contradict each other, so false follows and every goal proves."""
     if "untyped" in outcome:
         return "UNTYPED", outcome["untyped"]
-    open_ = ["%s line %d" % (g, l) for l, g, r in outcome["goals"] if r != "Valid"]
+    vacuous = ["%s line %d" % (g[len("vacuity_"):], l) for l, g, r in outcome["goals"]
+               if g.startswith("vacuity_") and r == "Valid"]
+    if vacuous:
+        return "VACUOUS", ", ".join(vacuous)
+    owed = obligations(outcome)
+    open_ = ["%s line %d" % (g, l) for l, g, r in owed if r != "Valid"]
     if open_:
         return "OPEN", ", ".join(open_)
-    return "SAFE", "%d goals" % len(outcome["goals"])
+    return "SAFE", "%d goals" % len(owed)
 
 
 def safety_report(outcomes, path):
     """Writes each method's verdict to [path]: (methods, safe, obligations)."""
-    lines, safe, obligations = [], 0, 0
+    lines, safe, owed = [], 0, 0
     for name, o in sorted(outcomes.items()):
         kind, said = verdict(o)
         lines.append("%-8s %s: %s" % (kind, name, said))
         if kind == "SAFE":
             safe += 1
-            obligations += len(o["goals"])
+            owed += len(obligations(o))
     with open(path, "w") as f:
         f.write("\n".join(lines) + "\n")
-    return len(outcomes), safe, obligations
+    return len(outcomes), safe, owed
 
 
 # Mistakes planted in the code the no-contract proof must catch: each
-# method proved safe as written, and open with the mistake, which compiles.
-# (why, library under lib/services, class or "_", method, old, new)
+# method proved safe as written, and open with the mistake, which compiles,
+# or vacuous where the mistake is an assumption that contradicts another.
+# (why, library under lib/services, class or "_", method, old, new[, kind])
 SAFETY_MISTAKES = {
     "bytes_unequal_lengths": (
         "a byte comparison reads past the shorter list",
@@ -850,6 +885,18 @@ SAFETY_MISTAKES = {
         "  if (storedEdge == null) return true;\n  if (newEdge > storedEdge) return true;",
         "  if (storedEdge == null && newEdge < 0) return true;\n"
         "  if (newEdge > storedEdge!) return true;"),
+    "level_asserts_contradict": (
+        "a level asserted both at least 1 and below it, which proves anything",
+        "dns_level_mask_engine.dart", "_", "dnsLevelBit",
+        "  assert(level >= 1, 'a blocklist level is 1 or more');\n",
+        "  assert(level >= 1, 'a blocklist level is 1 or more');\n"
+        "  assert(level < 1, 'a level below 1');\n",
+        "VACUOUS"),
+    "level_guard_lets_zero": (
+        "a level started without the guard that keeps it at 1 or more",
+        "dns_level_mask_engine.dart", "DnsLevelSetsBuilder", "startLevel",
+        "    if (level < 1 || level > kDnsMaxLevel) {",
+        "    if (level < 0 || level > kDnsMaxLevel) {"),
 }
 
 
@@ -857,7 +904,8 @@ def planted_safety(dart, config, app, root, outcomes, work):
     """Each of SAFETY_MISTAKES: its method SAFE in [outcomes], the run over
     the unchanged code, and OPEN in a copy of its library with the mistake."""
     def one(item):
-        name, (why, path, cls, method, old, new) = item
+        name, (why, path, cls, method, old, new, *want) = item
+        want = want[0] if want else "OPEN"
         stem = path[:-len(".dart")]
         kind, said = verdict(outcomes.get("%s__%s/%s" % (stem, cls, method),
                                           {"untyped": "not translated"}))
@@ -883,9 +931,9 @@ def planted_safety(dart, config, app, root, outcomes, work):
                          os.path.join(one_work, "methods"))
         kind, said = verdict(planted.get("engine__%s/%s" % (cls, method),
                                          {"untyped": "not translated"}))
-        if kind != "OPEN":
+        if kind != want:
             return "FAIL safety.%s (%s): %s is %s: %s" % (name, why, method, kind, said)
-        return "  OK   safety.%s caught: %s open (%s)" % (name, method, said)
+        return "  OK   safety.%s caught: %s %s (%s)" % (name, method, kind.lower(), said)
 
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         results = list(pool.map(one, SAFETY_MISTAKES.items()))
@@ -974,6 +1022,10 @@ def main():
     total, safe, obligations = safety_report(outcomes, report)
     print("  with no contract, %d of %d methods proved safe, %d obligations (%s)" % (
         safe, total, obligations, report))
+    vacuous = sorted(n for n, o in outcomes.items() if verdict(o)[0] == "VACUOUS")
+    if vacuous:
+        sys.exit("FAIL safety: assumptions that contradict each other in %s"
+                 % ", ".join(vacuous))
     caught += planted_safety(dart, config, app, a.root, outcomes,
                              os.path.join(a.out, "safety", "planted"))
     print("WHY3 proved=%d caught=%d translated=%d safe=%d" % (
