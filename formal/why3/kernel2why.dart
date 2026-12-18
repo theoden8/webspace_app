@@ -321,6 +321,27 @@ class Translator {
   final Map<Field, String> enumFields = {};
   final List<String> enumFieldDefs = [];
 
+  /// Each type a value is seen at as an `Object`, by the tag its injection
+  /// into `dobject` is named by: `obj_<tag>`, `is_<tag>`, `as_<tag>`.
+  final Map<String, String> objTags = {};
+
+  /// `Object`, `Object?` or `dynamic`: a value whose type the code tests.
+  bool isObject(DartType t) =>
+      t is DynamicType || (t is InterfaceType && _isCore(t.classNode, 'Object'));
+
+  bool nullableAt(DartType t) =>
+      t is DynamicType || t.nullability == Nullability.nullable;
+
+  /// The tag of [t], a type that is not `Object`, made non-nullable.
+  String objTag(DartType t) {
+    final w = type(t.withDeclaredNullability(Nullability.nonNullable));
+    final tag = w
+        .replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    objTags[tag] = w;
+    return tag;
+  }
+
   String enumField(Class cls, Field f) {
     final known = enumFields[f];
     if (known != null) return known;
@@ -424,6 +445,7 @@ class Translator {
 
   String type(DartType t) {
     if (t is VoidType) return 'unit';
+    if (t is DynamicType) return '(option dobject)';
     if (t is TypeParameterType && t.parameter.declaration is Class) {
       // A class's type parameter: one abstract type for every one, nothing
       // known of its values, so a member read through an instance whose
@@ -457,6 +479,7 @@ class Translator {
         return '(option ${type(t.withDeclaredNullability(Nullability.nonNullable))})';
       }
       final c = t.classNode;
+      if (_isCore(c, 'Object')) return 'dobject';
       if (_isCore(c, 'int')) return 'B.t';
       if (_isCore(c, 'bool')) return 'bool';
       if (_isCore(c, 'String')) return 'dstring';
@@ -471,6 +494,7 @@ class Translator {
       if (_isCore(c, 'MapEntry')) {
         return '(${type(t.typeArguments[0])}, ${type(t.typeArguments[1])})';
       }
+      if (_isBytes(c)) return '(S.seq B.t)';
       if (_isList(c)) return '(S.seq ${type(t.typeArguments[0])})';
       if (c.isEnum) return enums[c] = ident(c.name);
       if (isDataClass(c)) {
@@ -508,6 +532,24 @@ class Translator {
   /// nullable place is `Some`.
   String exprAs(Expression e, DartType to) {
     if (e is NullLiteral) return 'None';
+    final from = typeOf(e);
+    if (to is InterfaceType &&
+        _isList(to.classNode) &&
+        !_isBytes(to.classNode) &&
+        isSet(from) &&
+        from.nullability == Nullability.nonNullable) {
+      // A set where an iterable is asked for: its elements in some order.
+      return '(set_to_list ${expr(e)})';
+    }
+    if (isObject(to) && !isObject(from) && from is! NeverType && from is! NullType) {
+      final tag = objTag(from);
+      final s = expr(e);
+      if (nullableAt(from)) {
+        if (!nullableAt(to)) throw Unsupported('a nullable value as an Object');
+        return '(match $s with None -> None | Some v_up -> Some (obj_$tag v_up) end)';
+      }
+      return nullableAt(to) ? '(Some (obj_$tag $s))' : '(obj_$tag $s)';
+    }
     final s = expr(e);
     if (to is! DynamicType &&
         to is! VoidType &&
@@ -555,8 +597,33 @@ class Translator {
       if (c is MapConstant && c.entries.isEmpty) return '(map_empty ())';
       if (c is SetConstant && c.entries.isEmpty) return '(set_empty ())';
     }
-    if (c is ListConstant && c.entries.isEmpty) return 'S.empty';
+    if (c is ListConstant) {
+      return c.entries.reversed.fold(
+          'S.empty', (s, x) => '(S.cons ${constantAs(x, c.typeArgument)} $s)');
+    }
+    if (!term && c is SetConstant) {
+      final items = c.entries.reversed.fold(
+          'S.empty', (s, x) => '(S.cons ${constantAs(x, c.typeArgument)} $s)');
+      return '(set_add_seq (set_empty ()) $items)';
+    }
+    if (c is RecordConstant) {
+      if (c.positional.isNotEmpty) throw Unsupported('positional record');
+      final r = recordType(c.recordType);
+      final parts = [
+        for (final f in c.recordType.named)
+          '${r}_${ident(f.name)} = ${constantAs(c.named[f.name]!, f.type)}',
+      ];
+      return '{ ${parts.join('; ')} }';
+    }
     throw Unsupported('constant ${c.runtimeType}');
+  }
+
+  /// [c] where a value of type [to] is expected: a non-null value in a
+  /// nullable place is `Some`.
+  String constantAs(Constant c, DartType to) {
+    final s = constant(c);
+    if (c is NullConstant || to.nullability != Nullability.nullable) return s;
+    return '(Some $s)';
   }
 
   static const _intOps = {
@@ -675,6 +742,11 @@ class Translator {
               '${exprAs(args[1], mapType.typeArguments[1])})');
         case 'containsKey':
           return '(map_contains_key $self ${expr(args.single)})';
+        case 'remove':
+          final p = place(e.receiver);
+          if (p == null) throw Unsupported('change to a collection not owned');
+          return '(let rm_k = ${expr(args.single)} in let rm_v = map_get $self rm_k in '
+              'begin $p <- map_remove $self rm_k; rm_v end)';
         case 'updateAll':
         case 'removeWhere':
           return write(closureCall(name, self, e));
@@ -902,6 +974,13 @@ class Translator {
         type(e.variable.type);
         final n = varName(e.variable);
         final promoted = e.promotedType;
+        if (promoted != null && isObject(e.variable.type) && !isObject(promoted)) {
+          if (promoted.nullability == Nullability.nullable) {
+            throw Unsupported('an Object promoted to a nullable type');
+          }
+          final inner = nullableAt(e.variable.type) ? '(unwrap $n)' : n;
+          return '(as_${objTag(promoted)} $inner)';
+        }
         if (promoted != null &&
             e.variable.type.nullability == Nullability.nullable &&
             promoted.nullability == Nullability.nonNullable) {
@@ -1114,6 +1193,11 @@ class Translator {
             if (term) throw Unsupported('shift in a closure');
             return '(shl ${expr(e.receiver)} ${expr(args.single)})';
           }
+          if ((op == '>>' || op == '>>>') && args.length == 1) {
+            if (term) throw Unsupported('shift in a closure');
+            return '(${op == '>>' ? 'shr' : 'ushr'} ${expr(e.receiver)} '
+                '${expr(args.single)})';
+          }
           if (op == '~' && args.isEmpty) {
             return '(B.bw_not ${expr(e.receiver)})';
           }
@@ -1193,7 +1277,8 @@ class Translator {
           final args = e.arguments.positional;
           return switch (e.name.text) {
             'insert' => '($p <- list_insert $p ${expr(args[0])} ${expr(args[1])})',
-            '[]=' => '($p <- list_set $p ${expr(args[0])} ${expr(args[1])})',
+            '[]=' => '($p <- list_set $p ${expr(args[0])} '
+                '${exprAs(args[1], (typeOf(e.receiver) as InterfaceType).typeArguments.single)})',
             _ => '(let (r_, s_) = list_remove_last $p in begin $p <- s_; r_ end)',
           };
         }
@@ -1293,6 +1378,35 @@ class Translator {
             t.name.text == 'of') {
           return expr(e.arguments.positional.single);
         }
+        final lib = t.enclosingLibrary.importUri.toString();
+        final at = '$lib::${t.enclosingClass?.name ?? ''}.${t.name.text}';
+        final pos = e.arguments.positional;
+        switch (at) {
+          case 'dart:math::.min' || 'dart:math::.max'
+              when _isInt(e.arguments.types.single):
+            return '(${t.name.text == 'min' ? 'int_min' : 'int_max'} '
+                '${pos.map(expr).join(' ')})';
+          case 'dart:core::.EnumName|get#name':
+            return '(show ${expr(pos.single)})';
+          case 'dart:core::Object.hash':
+            return '(hash_of (${pos.map(expr).join(', ')}))';
+          case 'dart:core::Set.of'
+              when typeOf(pos.single) is InterfaceType &&
+                  _isList((typeOf(pos.single) as InterfaceType).classNode):
+            return '(set_add_seq (set_empty ()) ${expr(pos.single)})';
+          case 'dart:core::Set.of':
+            return expr(pos.single);
+          case 'dart:typed_data::Uint8List.fromList':
+            return '(bytes_of ${expr(pos.single)})';
+          case 'dart:typed_data::Uint8List.sublistView':
+            final whole = expr(pos[0]);
+            final start = pos.length > 1 ? expr(pos[1]) : 'B.zeros';
+            if (pos.length > 2 && !_isInt(typeOf(pos[2]))) {
+              throw Unsupported('a view whose end may be null');
+            }
+            final end = pos.length > 2 ? expr(pos[2]) : '(list_length $whole)';
+            return '(list_sublist $whole $start $end)';
+        }
         throw Unsupported('static call ${t.name.text}');
       case ConstructorInvocation():
         final cls = e.target.enclosingClass;
@@ -1379,6 +1493,14 @@ class Translator {
       case IsExpression():
         final from = typeOf(e.operand);
         final to = e.type;
+        if (isObject(from) && to.nullability == Nullability.nonNullable) {
+          final o = expr(e.operand);
+          if (isObject(to)) return nullableAt(from) ? '(not (is_none $o))' : 'true';
+          final tag = objTag(to);
+          return nullableAt(from)
+              ? '(match $o with None -> false | Some v_is -> is_$tag v_is end)'
+              : '(is_$tag $o)';
+        }
         if (to is RecordType &&
             from is RecordType &&
             from.nullability == Nullability.nullable &&
@@ -1388,6 +1510,21 @@ class Translator {
         }
         throw Unsupported('is test');
       case AsExpression():
+        final from = typeOf(e.operand);
+        final to = e.type;
+        if (!e.isUnchecked && isObject(from) && !isObject(to) && to is! DynamicType) {
+          if (term) throw Unsupported('cast in a closure');
+          final o = expr(e.operand);
+          final tag = objTag(to);
+          final toNull = to.nullability == Nullability.nullable;
+          if (!nullableAt(from)) {
+            return toNull ? '(Some (cast_$tag $o))' : '(cast_$tag $o)';
+          }
+          if (toNull) {
+            return '(match $o with None -> None | Some v_as -> Some (cast_$tag v_as) end)';
+          }
+          return '(cast_$tag (unwrap $o))';
+        }
         if (!e.isUnchecked) throw Unsupported('cast');
         return expr(e.operand);
       case FunctionInvocation():
@@ -1424,6 +1561,9 @@ class Translator {
     'Uri.hasPort': 'uri_has_port',
     'Uri.port': 'uri_port',
     'String.toLowerCase': 'str_lower',
+    'String.toUpperCase': 'str_upper',
+    'String.indexOf': 'str_index_of',
+    'Uri.toString': 'uri_show',
     'String.length': 'str_length',
     'String.isEmpty': 'str_is_empty',
     'String.endsWith': 'str_ends_with',

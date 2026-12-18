@@ -184,6 +184,17 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
   } else if (specFree && cls != null && !cls.isEnum) {
     out.writeln('type ${tr.recordName(cls)}');
   }
+  for (final t in tr.objTags.entries) {
+    final (tag, w) = (t.key, t.value);
+    out
+      ..writeln('val function obj_$tag (x: $w) : dobject')
+      ..writeln('val predicate is_$tag (o: dobject)')
+      ..writeln('val function as_$tag (o: dobject) : $w')
+      ..writeln('axiom is_obj_$tag: forall x: $w. is_$tag (obj_$tag x)')
+      ..writeln('axiom as_obj_$tag: forall x: $w. as_$tag (obj_$tag x) = x')
+      ..writeln('let cast_$tag (o: dobject) : $w requires { is_$tag o } '
+          'ensures { result = as_$tag o } = as_$tag o');
+  }
   final consts = [
     ...lib.fields,
     if (cls != null) ...cls.fields,
@@ -225,15 +236,20 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
       ..writeln('module Safety')
       ..writeln(header.join('\n'))
       ..writeln('  use ${name}Defs');
-    final diverging = <Procedure>{};
+    // What a callee may do, its caller may: run forever, or throw.
+    final spread = <String, Set<Procedure>>{
+      '  diverges': {},
+      '  raises { DartThrow }': {},
+    };
     for (final p in order) {
       var body = bodies[p]!;
-      if (body.contains('\n  diverges\n') ||
-          callees[p]!.any(diverging.contains)) {
-        diverging.add(p);
-        if (!body.contains('\n  diverges\n')) {
-          final cut = body.indexOf('\n');
-          body = '${body.substring(0, cut)}\n  diverges${body.substring(cut)}';
+      for (final MapEntry(key: clause, value: doing) in spread.entries) {
+        if (body.contains('\n$clause\n') || callees[p]!.any(doing.contains)) {
+          doing.add(p);
+          if (!body.contains('\n$clause\n')) {
+            final cut = body.indexOf('\n');
+            body = '${body.substring(0, cut)}\n$clause${body.substring(cut)}';
+          }
         }
       }
       out.writeln(body);
@@ -286,6 +302,7 @@ void coverage(Component c, String prefix) {
   final reasons = <String, int>{};
   final types = <String, int>{};
   final perLib = <String, List<int>>{};
+  final blocked = <String>[];
   var ok = 0, total = 0;
   for (final lib in c.libraries) {
     final uri = lib.importUri.toString();
@@ -310,6 +327,8 @@ void coverage(Component c, String prefix) {
           reasons[r] = (reasons[r] ?? 0) + 1;
           final cls = RegExp(r'^type (\w+)$').firstMatch(u.reason)?.group(1);
           if (cls != null) types[cls] = (types[cls] ?? 0) + 1;
+          blocked.add('${uri.replaceFirst(prefix, '')} '
+              '${p.enclosingClass?.name}.${p.name}: ${u.reason}');
         }
       }
     }
@@ -333,6 +352,10 @@ void coverage(Component c, String prefix) {
     ..sort((a, b) => b.value.compareTo(a.value));
   for (final e in byType) {
     print('  ${e.value.toString().padLeft(4)}  ${e.key}');
+  }
+  print('\nevery method left out, with what stops it:');
+  for (final b in blocked..sort()) {
+    print('  $b');
   }
 }
 
