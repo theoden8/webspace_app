@@ -363,6 +363,45 @@ void main() {
     });
   });
 
+  group('torSocksNudge (BUG-013 attempt 16)', () {
+    test('one CONNECT to a name nobody resolves, then the socket goes',
+        () async {
+      final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(server.close);
+      final request = <int>[];
+      final closed = Completer<void>();
+      server.listen((socket) {
+        var greeted = false;
+        socket.listen((chunk) {
+          if (!greeted) {
+            greeted = true;
+            expect(chunk, [5, 1, 0]);
+            socket.add(const [5, 0]);
+            return;
+          }
+          request.addAll(chunk);
+        }, onDone: () {
+          closed.complete();
+          socket.destroy();
+        });
+      });
+
+      await torSocksNudge('127.0.0.1', port: server.port);
+      await closed.future.timeout(const Duration(seconds: 5));
+      const name = 'webspace-nudge.invalid';
+      expect(request, [
+        5, 1, 0, 3, name.length, ...name.codeUnits, 443 >> 8, 443 & 0xff, //
+      ]);
+    });
+
+    test('a closed port is no failure', () async {
+      final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final port = server.port;
+      await server.close();
+      await torSocksNudge('127.0.0.1', port: port);
+    });
+  });
+
   group('identifyTor', () {
     Future<int> serve(List<int> reply) async {
       final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);

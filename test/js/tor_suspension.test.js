@@ -34,11 +34,13 @@ test('tor\'s control channel is a Unix socket, the kind a suspension spares', ()
 test('a dead listener is reopened, not reconfigured', () => {
   // SETCONF SocksPort keeps a listener tor believes is running
   // (socksPortValue says why); only DisableNetwork closes it.
-  const cycle = blockAfter(swift, 'func cycleNetwork(');
+  const cycle = blockAfter(swift, 'func setNetworkCycle(');
   const off = cycle.indexOf('"DisableNetwork", "value": "1"');
   const on = cycle.indexOf('"DisableNetwork", "value": "0"');
   assert.ok(off > 0 && on > off,
     'DisableNetwork 1 closes the dead listener, then 0 opens a fresh one');
+  assert.match(blockAfter(swift, 'private func cycleNetwork('),
+    /setNetworkCycle\(controller, bridgeOptions: bridgeOptions\)/);
   const reopen = blockAfter(swift, 'func reopenListeners(');
   assert.match(reopen, /publishLocked\(state: "up"/,
     'the new endpoint is published, so every Tor-bound site rebinds');
@@ -53,8 +55,8 @@ test('a reopen brings the bridge transport back with tor', () => {
   // bridge dialled through the dead port: no circuit, pages loading
   // forever, nothing on screen. The engine's half is in tor_engine_test.
   const reopen = blockAfter(engine, 'Future<void> _reopen(');
-  const restart = reopen.indexOf('restartTransport(');
-  const lines = reopen.indexOf('torBridgeOptions(bridges, transportPort: port)');
+  const restart = reopen.indexOf('_restartTransport(');
+  const lines = reopen.indexOf('torBridgeOptions(bridges.config, transportPort: port)');
   assert.ok(restart > 0 && lines > restart,
     'the transport starts again first, and tor gets lines naming its new port');
 
@@ -63,7 +65,7 @@ test('a reopen brings the bridge transport back with tor', () => {
     'a restart stops the dead transport, or start answers its old port');
   assert.match(swift, /case "restartTransport":[\s\S]{0,200}restart: true/);
 
-  const cycle = blockAfter(swift, 'func cycleNetwork(');
+  const cycle = blockAfter(swift, 'func setNetworkCycle(');
   assert.match(cycle,
     /bridges \+ \[\["key": "DisableNetwork", "value": "0"\]\]/,
     'tor reads ClientTransportPlugin only with its network on (options_act), '
@@ -77,6 +79,49 @@ test('a reopen brings the bridge transport back with tor', () => {
   const quoted = blockAfter(swift, 'static func quotedConfs(');
   assert.match(quoted, /\$0 == "\\n" \|\| \$0 == "\\r"/);
   assert.match(quoted, /"\\"\\\(escaped\)\\""/);
+});
+
+test('a transport that died mid-bootstrap is renewed before tor is up', () => {
+  // BUG-013 attempt 16. A phone suspended at 76% (ap_conn_pt) came back
+  // with tor dialling the transport's dead port for good: the reopen waits
+  // for `up`, and a tor with no transport never comes up. The engine's half
+  // is in tor_engine_test.
+  const renew = blockAfter(swift, 'private func renewBridges(');
+  assert.match(swift, /case "renewBridges":[\s\S]{0,200}renewBridges\(/);
+  assert.match(renew, /self\.state == "starting" \|\| self\.state == "bootstrapping"/,
+    'it reaches the tor that is not up, which the reopen cannot');
+  assert.match(renew, /setNetworkCycle\(controller, bridgeOptions: bridgeOptions\)/,
+    'the same SETCONFs as the reopen, the new port riding DisableNetwork 0');
+  assert.ok(!/controlRead|liveController|info\(forKeys/.test(renew),
+    'no GETINFO while the bootstrap\'s events flow: an event would answer it '
+    + '(TOR-019), where Tor.framework\'s SETCONF observer passes events on');
+  assert.match(renew, /OneShotResult\(result\)/,
+    'the call answers exactly once, whatever tor does (BUG-018)');
+
+  assert.match(renew, /self\.socksMoved = true/,
+    'the listener read at attach dies with the cycle');
+  const finish = blockAfter(swift, 'private func finishLocked(');
+  const quiet = finish.indexOf('listen(forEvents: [])');
+  const read = finish.indexOf('controlRead(');
+  assert.ok(finish.includes('guard socksMoved') && quiet > 0 && read > quiet,
+    'the moved listener is read once the events are off; published stale, Dart\'s '
+    + 'reopen cycles the network again and the bridge stayed down (macOS probe)');
+  assert.match(finish, /guard !readingMovedSocks else \{ return \}/,
+    'bootstrap ends twice (100% and the circuit), and only one read publishes up');
+
+  const revive = blockAfter(engine, 'Future<void> revive(');
+  assert.ok(revive.indexOf('_checkNextUp = true') < revive.indexOf('_renewIfDead()'),
+    'the moved listener is asked at up, and the transport now');
+  assert.match(blockAfter(engine, 'Future<void> restart('), /_renewTransport\(/,
+    'Retry renews the transport where the start is a no-op on a live tor');
+
+  const apple = workflow.slice(workflow.indexOf('\n  build-apple:'));
+  const at = apple.indexOf('- name: Run the Tor suspension probe');
+  const step = apple.slice(at, apple.indexOf('\n      - name:', at + 1));
+  assert.match(step, /for scenario in [^\n]*\bbridge-bootstrap\b/,
+    'the probe suspends a tor bootstrapping through a bridge');
+  assert.match(step, /for scenario in [^\n]*\bbridge-up\b/,
+    'and one that is up through a bridge (BUG-013 gap 5)');
 });
 
 test('sites wait for a circuit after a reopen, and say so', () => {

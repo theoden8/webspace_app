@@ -1521,35 +1521,47 @@ jobs:
       # `flutter test` drives the app over, so the probe is the Runner's
       # entrypoint here and reports on stderr. The root helper serves one
       # request if the app sandbox refuses the call on the app's own pid.
+      # tor runs once per process, so each scenario is a run of its own:
+      # without bridges, then through a bridge transport suspended once tor
+      # is up and while it is still bootstrapping (BUG-013 attempts 14, 16).
       - name: Run the Tor suspension probe
         id: tor_suspend
         if: (success() || failure()) && needs.plan.outputs.integration == 'true'
-        timeout-minutes: 25
+        timeout-minutes: 50
         run: |
           log="${RUNNER_TEMP:-/tmp}/tor-suspend.log"
+          : > "$log"
           helper="${RUNNER_TEMP:-/tmp}/defunct_sockets"
           cc -Wno-deprecated-declarations -o "$helper" tool/tor_suspension/defunct_sockets.c
           fvm flutter build macos --debug -t integration_test/tor_suspension_probe.dart
           app="$(ls -d build/macos/Build/Products/Debug/*.app | head -1)"
           exe="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
-          "$exe" > "$log" 2>&1 &
-          pid=$!
-          for _ in $(seq 1 900); do
-            kill -0 "$pid" 2>/dev/null || break
-            if grep -q 'request-defunct' "$log"; then
-              sudo "$helper" "$pid"
-              break
+          failed=""
+          for scenario in listener bridge-up bridge-bootstrap; do
+            run_log="${RUNNER_TEMP:-/tmp}/tor-suspend-$scenario.log"
+            WEBSPACE_TOR_PROBE="$scenario" "$exe" > "$run_log" 2>&1 &
+            pid=$!
+            for _ in $(seq 1 900); do
+              kill -0 "$pid" 2>/dev/null || break
+              if grep -q 'request-defunct' "$run_log"; then
+                sudo "$helper" "$pid"
+                break
+              fi
+              sleep 1
+            done
+            rc=0
+            wait "$pid" || rc=$?
+            grep -F '[tor-suspend]' "$run_log" | tee -a "$log" || true
+            if [ $rc -ne 0 ]; then
+              failed="$failed $scenario"
+              echo "=== Tor suspension probe ($scenario): last 80 lines ==="
+              tail -80 "$run_log" || true
             fi
-            sleep 1
           done
-          rc=0
-          wait "$pid" || rc=$?
-          grep -F '[tor-suspend]' "$log" || true
-          if [ $rc -ne 0 ]; then
-            echo "=== Tor suspension probe: last 80 lines ==="
-            tail -80 "$log" || true
+          if [ -n "$failed" ]; then
+            echo "::error::Tor suspension probe failed:$failed"
+            exit 1
           fi
-          exit $rc
 
       # Last, so the tail of the job log always says how the Tor scenario
       # went even when its own step scrolled past behind the tier's summary.

@@ -45,7 +45,8 @@ done
 sed 's/#if canImport(FlutterMacOS)/#if false/' \
   "$root/ios/Runner/TorControllerPlugin.swift" > "$work/plugin.swift"
 
-"$swiftc" -typecheck -swift-version 5 -I "$work" "$work/plugin.swift"
+"$swiftc" -typecheck -swift-version 5 -I "$work" "$work/plugin.swift" \
+  "$root/ios/Runner/TorControlParsing.swift"
 echo "swift_typecheck: TorControllerPlugin.swift type-checks"
 
 # The sources both Runners share, once per side of their

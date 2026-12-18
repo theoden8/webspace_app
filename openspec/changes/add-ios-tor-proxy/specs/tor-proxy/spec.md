@@ -1537,6 +1537,14 @@ next foreground found "The previous Tor is still running".
   on a new port and put that port in force (`ClientTransportPlugin`, in the
   same `SETCONF` as `DisableNetwork 0`, since tor reads it only with its
   network on). A transport that does not start again SHALL fail the reopen.
+- A return while tor is still bootstrapping through a transport SHALL ask
+  the transport's listener, and a dead one SHALL be started again and put in
+  force on that tor (the reopen's two `SETCONF`s, with no `GETINFO` while the
+  bootstrap's events flow), with a bootstrap deadline of its own. tor with no
+  transport never reports `up`, so a renewal that waited for it, as the
+  reopen does, would never run. Retry on such a tor SHALL do the same, since
+  a start is a no-op on a tor that is running. The listener the renewal moved
+  is the one asked when tor reports `up`.
 - After a reopen the engine SHALL keep the sites held, as "Reconnecting",
   until tor reports `status/circuit-established`, and SHALL report a
   failure with Retry when it has none within a bounded wait. A listener
@@ -1552,11 +1560,15 @@ next foreground found "The previous Tor is still running".
   its bridges through the transport port the suspension killed, before the
   reopen reaches it. Each refusal marks that bridge's guard down for ten
   minutes or more (`entry_guards_note_guard_failure`,
-  `get_retry_schedule`); only a bridge descriptor fetch through the new
-  transport lifts it sooner, and fetches that hang stay hung however long
-  the app waits. A reopen closes them, and its SETCONF rebuilds tor's
-  bridge list with every fetch due at once (`options_act` ->
-  `bridge_add_from_config`).
+  `get_retry_schedule`). With every bridge down tor holds its directory
+  fetches ("No running bridges", `should_delay_dir_fetches`), and the
+  sooner way out is a client request on its SOCKS port, which tor answers
+  by marking its bridges maybe reachable (`guards_retry_optimistic`). The
+  sites are held off the reopened listener until it has a circuit, so
+  while a reopen through bridges waits for one the engine SHALL itself send
+  tor such a request every few seconds, to a name under `.invalid`, and
+  drop it before a circuit could carry it. A reopen without bridges SHALL
+  send none.
 - An exit-country pin in force SHALL stay in force across a reopen: it is
   the same tor, and nothing re-applies it.
 - tor SHALL run with conflux off for the life of the runtime:
@@ -1603,6 +1615,8 @@ next foreground found "The previous Tor is still running".
   `ClientTransportPlugin` names that port
 - **AND** the site waits behind "Reconnecting" until tor has a circuit, then
   loads through the new listener
+- **AND** a bridge tor marked down while the transport was dead is tried
+  again within seconds of the reopen, not ten minutes later
 - **AND** once the reopen's SETCONF is in force, tor dials no bridge through
   the transport's old port (the dials it made on thawing, before the reopen
   reached it, are the ones its log names)
@@ -1637,6 +1651,20 @@ next foreground found "The previous Tor is still running".
   before the suspension
 - **THEN** that listener is asked before any site is bound to it
 - **AND** a dead one is reopened and never published as `up`
+
+#### Scenario: The transport died while tor was bootstrapping through it
+
+- **GIVEN** tor is bootstrapping through a bridge transport, past its first
+  connections through it
+- **AND** the process's sockets have been defuncted, the transport's
+  listener with tor's
+- **WHEN** the app returns to the foreground
+- **THEN** the transport starts again on a new port, and tor's next
+  `ClientTransportPlugin` names that port before tor is up
+- **AND** tor comes up, its listener is asked and reopened, and a request
+  through it leaves from a Tor exit
+- **AND** a Retry while tor is still short of `up` starts the transport
+  again in the same way, rather than a start that does nothing
 
 #### Scenario: The deadline slept through a suspension
 

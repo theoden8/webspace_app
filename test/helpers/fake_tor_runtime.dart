@@ -59,6 +59,14 @@ class FakeTorRuntime implements TorRuntime {
   /// The bridge lines each [reopenListeners] put in force.
   final reopenBridgeOptions = <List<(String, String)>>[];
 
+  /// The bridge lines each [renewBridges] put in force.
+  final renewBridgeOptions = <List<(String, String)>>[];
+  TorRuntimeFailure? renewError;
+
+  /// The last status [emit] pushed: [renewBridges] reaches only a tor that
+  /// last said it was bootstrapping, as the plugin does.
+  TorStatus? _last;
+
   /// What [circuitEstablished] answers; every ask is counted.
   bool circuit = true;
   int circuitAsks = 0;
@@ -66,7 +74,10 @@ class FakeTorRuntime implements TorRuntime {
   @override
   Stream<TorStatus> get events => _events.stream;
 
-  void emit(TorStatus s) => _events.add(s);
+  void emit(TorStatus s) {
+    _last = s;
+    _events.add(s);
+  }
 
   /// Drive a full successful bootstrap.
   void bootstrapTo(int port) {
@@ -125,6 +136,15 @@ class FakeTorRuntime implements TorRuntime {
     if (reopenError != null) throw reopenError!;
     reopenBridgeOptions.add(bridgeOptions);
     emit(TorUp('127.0.0.1', port: reopenPort));
+  }
+
+  @override
+  Future<bool> renewBridges(
+      {required List<(String, String)> bridgeOptions}) async {
+    if (renewError != null) throw renewError!;
+    if (_last is! TorBootstrapping) return false;
+    renewBridgeOptions.add(bridgeOptions);
+    return true;
   }
 
   @override

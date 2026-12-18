@@ -278,6 +278,13 @@ class TorControllerPlugin: NSObject {
   private var pendingSocksHost: String?
   private var pendingSocksPort: Int?
 
+  /// A renewal cycled tor's network mid-bootstrap, so the listener read at
+  /// attach is gone and the one tor opened is read when bootstrap ends.
+  /// Set before the cycle, so a bootstrap ending inside it is covered.
+  private var socksMoved = false
+  /// That read is in flight; the second of bootstrap's two endings waits.
+  private var readingMovedSocks = false
+
   private var socksHost: String?
   private var socksPort: Int?
   private var lastError: String?
@@ -328,6 +335,10 @@ class TorControllerPlugin: NSObject {
       result(nil)
     case "reopenListeners":
       reopenListeners(
+        bridgeOptions: Self.optionPairs((call.arguments as? [String: Any])?["bridgeOptions"]),
+        result: result)
+    case "renewBridges":
+      renewBridges(
         bridgeOptions: Self.optionPairs((call.arguments as? [String: Any])?["bridgeOptions"]),
         result: result)
     case "circuitEstablished":
@@ -870,102 +881,53 @@ class TorControllerPlugin: NSObject {
     // quiet again, which is what lets an exit-country change read from it
     // later: with events flowing, one can land in a GETINFO's reply slot.
     // tor's log comes from its file, so nothing else rides the events.
+    guard !readingMovedSocks else { return }
     if let observer = statusObserver { controller?.removeObserver(observer) }
     statusObserver = nil
     controller?.listen(forEvents: []) { _, _ in }
 
+    guard socksMoved, let controller = controller else {
+      publishUpLocked(host: host, port: port)
+      return
+    }
+    // Published as it is, the listener read at attach is dead, and Dart's
+    // reopen of it cycles the network a second time, which left the bridge
+    // down with no circuit on the macOS probe (BUG-013 attempt 16).
+    socksMoved = false
+    readingMovedSocks = true
+    let generation = self.generation
+    Task {
+      var endpoint: (host: String, port: Int)?
+      // The second read covers an event landing in the first's place.
+      for _ in 0..<2 where endpoint == nil {
+        guard let listeners = await Self.controlRead(
+          controller, ["net/listeners/socks"], within: kTorControlReplyTimeout)
+        else { break }
+        endpoint = Self.parseSocksEndpoint(listeners.first)
+      }
+      self.stateQueue.async {
+        guard generation == self.generation else { return }
+        self.readingMovedSocks = false
+        guard
+          self.state == "starting" || self.state == "bootstrapping"
+        else { return }
+        guard let endpoint = endpoint else {
+          self.note("tor named no SOCKS listener after the renewal; the one read at "
+            + "attach is published, and Dart asks it.")
+          self.publishUpLocked(host: host, port: port)
+          return
+        }
+        self.publishUpLocked(host: endpoint.host, port: endpoint.port)
+      }
+    }
+  }
+
+  private func publishUpLocked(host: String, port: Int) {
     socksHost = host
     socksPort = port
     starting = false
     publishLocked(state: "up", pct: 100)
     note("Connected. SOCKS listener on \(host):\(port).")
-  }
-
-  /// `"127.0.0.1:41337"`, sometimes quoted. A `unix:/path` form can only
-  /// appear if someone sets `socksURL`, which we never do.
-  static func parseSocksEndpoint(_ raw: String?) -> (host: String, port: Int)? {
-    let trimmed = raw?.trimmingCharacters(in: CharacterSet(charactersIn: "\"")) ?? ""
-    let parts = trimmed.split(separator: ":")
-    guard parts.count == 2, let port = Int(parts[1]), port > 0 else { return nil }
-    return (String(parts[0]), port)
-  }
-
-  /// Split a control-port async event line into a log severity and its
-  /// message, or nil when it is not a log event. A `STATUS_*` line is one
-  /// such: it belongs to the status observer, not the log.
-  static func parseLogEvent(_ line: String) -> (severity: String, message: String)? {
-    for severity in ["NOTICE", "WARN", "ERR"] {
-      guard line.hasPrefix(severity) else { continue }
-      let rest = line.dropFirst(severity.count)
-      if rest.isEmpty { return (severity.lowercased(), "") }
-      guard rest.hasPrefix(" ") else { continue }
-      return (severity.lowercased(), String(rest.dropFirst()))
-    }
-    return nil
-  }
-
-  /// Parse `NOTICE BOOTSTRAP PROGRESS=45 TAG=loading_descriptors
-  /// SUMMARY="Loading relay descriptors"`, the form `GETINFO
-  /// status/bootstrap-phase` answers with.
-  static func parseBootstrapPhase(_ line: String)
-    -> (pct: Int, tag: String?, summary: String?)?
-  {
-    guard line.contains("BOOTSTRAP") else { return nil }
-    let fields = parseKeyValues(line)
-    guard let progress = fields["PROGRESS"], let pct = Int(progress) else { return nil }
-    return (pct, fields["TAG"], fields["SUMMARY"])
-  }
-
-  /// `KEY=value KEY="quoted value"` pairs off one control-port line. Bare
-  /// words are skipped. Quoted so a `SUMMARY` keeps its spaces, which is
-  /// the whole reason this is not a `split(separator: " ")`.
-  static func parseKeyValues(_ line: String) -> [String: String] {
-    var fields: [String: String] = [:]
-    var key = ""
-    var value = ""
-    var readingKey = true
-    var quoted = false
-    var escaped = false
-
-    func flush() {
-      if !readingKey, !key.isEmpty { fields[key] = value }
-      key = ""
-      value = ""
-      readingKey = true
-      quoted = false
-    }
-
-    for character in line {
-      if readingKey {
-        switch character {
-        case "=": readingKey = false
-        case " ": key = ""
-        default: key.append(character)
-        }
-        continue
-      }
-      if escaped {
-        value.append(character)
-        escaped = false
-        continue
-      }
-      switch character {
-      case "\\" where quoted:
-        escaped = true
-      case "\"":
-        if quoted {
-          flush()
-        } else if value.isEmpty {
-          quoted = true
-        }
-      case " " where !quoted:
-        flush()
-      default:
-        value.append(character)
-      }
-    }
-    flush()
-    return fields
   }
 
   /// Forward whatever tor has written to its log since the last poll.
@@ -998,25 +960,6 @@ class TorControllerPlugin: NSObject {
     }
     stateQueue.asyncAfter(deadline: .now() + kTorLogPollInterval) { [weak self] in
       self?.pumpLogLocked()
-    }
-  }
-
-  /// Split one of tor's log lines into a severity and its message.
-  ///
-  /// `Sep 15 16:29:42.123 [notice] Opening Socks listener on 127.0.0.1:0`.
-  /// The timestamp goes: every entry in the app log already carries one.
-  static func parseTorLogLine(_ line: String) -> (severity: String, message: String) {
-    guard let open = line.firstIndex(of: "["),
-      let close = line[open...].firstIndex(of: "]")
-    else { return ("notice", line) }
-    let level = String(line[line.index(after: open)..<close])
-    let rest = String(line[line.index(after: close)...])
-      .trimmingCharacters(in: .whitespaces)
-    let message = rest.isEmpty ? line : rest
-    switch level {
-    case "err": return ("err", message)
-    case "warn": return ("warn", message)
-    default: return ("notice", message)
     }
   }
 
@@ -1058,6 +1001,8 @@ class TorControllerPlugin: NSObject {
       self.retireRunningLocked()
       self.pendingSocksHost = nil
       self.pendingSocksPort = nil
+      self.socksMoved = false
+      self.readingMovedSocks = false
       self.socksHost = nil
       self.socksPort = nil
       self.starting = false
@@ -1398,21 +1343,94 @@ class TorControllerPlugin: NSObject {
     }
   }
 
+  /// The reopen's network cycle on a tor still bootstrapping, answering
+  /// true once tor dials the transport's new port, false when tor is not
+  /// bootstrapping here (BUG-013 attempt 16).
+  ///
+  /// A suspension mid-bootstrap kills the transport's loopback listener, and
+  /// tor dials the dead port until it is told another: it never comes up,
+  /// so the reopen, which waits for `up`, never runs. Only SETCONFs go out,
+  /// no GETINFO: with the bootstrap's events flowing, Tor.framework's
+  /// SETCONF observer passes an event (650) on, where a GETINFO's would
+  /// take it as its reply (TOR-019). So tor's SOCKS listener, which the
+  /// cycle moves too, is not read here; Dart asks the one tor names at `up`
+  /// and reopens it then.
+  private func renewBridges(
+    bridgeOptions: [(String, String)], result: @escaping FlutterResult
+  ) {
+    let answer = OneShotResult(result)
+    DispatchQueue.global().asyncAfter(deadline: .now() + kTorReopenTimeout) {
+      answer.send(FlutterError(
+        code: "control_timeout",
+        message: "Tor's control port did not answer while its bridge transport was "
+          + "being renewed.",
+        details: nil))
+    }
+    stateQueue.async { [weak self] in
+      guard let self = self, let controller = self.controller,
+        self.state == "starting" || self.state == "bootstrapping"
+      else {
+        answer.send(false)
+        return
+      }
+      let generation = self.generation
+      self.socksMoved = true
+      Task {
+        self.note("Renewing the bridge transport while tor bootstraps.")
+        guard await self.setNetworkCycle(controller, bridgeOptions: bridgeOptions) else {
+          answer.send(FlutterError(
+            code: "renew_failed",
+            message: "Tor did not take the bridge transport's new port.",
+            details: nil))
+          return
+        }
+        self.stateQueue.async {
+          guard generation == self.generation else {
+            answer.send(FlutterError(
+              code: "tor_not_up",
+              message: "Tor stopped while its bridge transport was being renewed.",
+              details: nil))
+            return
+          }
+          self.note("Bridge transport renewed; its SOCKS listener is read when tor is up.")
+          answer.send(true)
+        }
+      }
+    }
+  }
+
+  /// [setNetworkCycle], then the SOCKS listener tor opened. Nil when a step
+  /// went unanswered or refused.
+  private func cycleNetwork(
+    _ controller: TorController, bridgeOptions: [(String, String)]
+  ) async -> (host: String, port: Int)? {
+    guard await setNetworkCycle(controller, bridgeOptions: bridgeOptions) else { return nil }
+    // tor opens its listeners inside the SETCONF, before it answers; the
+    // second read covers an unrelated line landing in the first's place.
+    for _ in 0..<2 {
+      guard let listeners = await Self.controlRead(
+        controller, ["net/listeners/socks"], within: kTorControlReplyTimeout)
+      else { return nil }
+      if let endpoint = Self.parseSocksEndpoint(listeners.first) { return endpoint }
+    }
+    note("tor reopened no SOCKS listener.")
+    return nil
+  }
+
   /// `DisableNetwork 1`, then [bridgeOptions] and `DisableNetwork 0` in one
-  /// SETCONF, then the SOCKS listener tor opened. Nil when a step went
-  /// unanswered or refused.
+  /// SETCONF. False when a step went unanswered or refused.
   ///
   /// The bridge lines ride the second step because tor reads
   /// `ClientTransportPlugin` only while its network is enabled
   /// (`options_act`), so the transport's new port is in force the moment
   /// the network comes back, before any bridge is dialled through the old
   /// one. Bridge lines equal to those tor holds change nothing.
-  private func cycleNetwork(
+  private func setNetworkCycle(
     _ controller: TorController, bridgeOptions: [(String, String)]
-  ) async -> (host: String, port: Int)? {
+  ) async -> Bool {
     guard let bridges = Self.quotedConfs(bridgeOptions) else {
       note("A bridge option holds a line break, so it was not sent to tor.")
-      return nil
+      return false
     }
     let steps: [(label: String, confs: [[AnyHashable: Any]])] = [
       ("DisableNetwork 1", [["key": "DisableNetwork", "value": "1"]]),
@@ -1426,25 +1444,16 @@ class TorControllerPlugin: NSObject {
     for step in steps {
       guard let outcome = await Self.setConfs(controller, step.confs) else {
         note("tor did not answer \(step.label).")
-        return nil
+        return false
       }
       let (success, error) = outcome
       guard success else {
         note("tor refused \(step.label): "
           + (error?.localizedDescription ?? "no reason given"))
-        return nil
+        return false
       }
     }
-    // tor opens its listeners inside the SETCONF, before it answers; the
-    // second read covers an unrelated line landing in the first's place.
-    for _ in 0..<2 {
-      guard let listeners = await Self.controlRead(
-        controller, ["net/listeners/socks"], within: kTorControlReplyTimeout)
-      else { return nil }
-      if let endpoint = Self.parseSocksEndpoint(listeners.first) { return endpoint }
-    }
-    note("tor reopened no SOCKS listener.")
-    return nil
+    return true
   }
 
   /// Whether tor has completed a circuit since its network last came up

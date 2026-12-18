@@ -379,6 +379,39 @@ void main() {
       expect((seen.last as TorUp).port, 41999);
     });
 
+    test('a renewal mid-bootstrap points tor at the new transport, and the '
+        'listener it moved is the one up names (BUG-013 attempt 16)', () async {
+      await runtime.start();
+      await _settle();
+      host.tor.bootstrap(40, tag: 'loading_keys');
+      await _settle();
+      final seen = _recording(runtime);
+
+      host.tor.socksListeners = ['127.0.0.1:41888'];
+      expect(
+          await runtime.renewBridges(bridgeOptions: const [
+            ('ClientTransportPlugin', 'obfs4 socks5 127.0.0.1:5001'),
+          ]),
+          isTrue);
+      final commands = host.tor.commands;
+      final off = commands.indexOf('SETCONF DisableNetwork=1');
+      final on = commands.indexOf('SETCONF ClientTransportPlugin="obfs4 '
+          'socks5 127.0.0.1:5001" DisableNetwork=0');
+      expect(off, greaterThanOrEqualTo(0));
+      expect(on, greaterThan(off));
+      expect(seen.whereType<TorUp>(), isEmpty, reason: 'tor is not up yet');
+
+      host.tor.bootstrap(100, tag: 'done');
+      await _settle();
+      expect((seen.last as TorUp).port, 41888);
+    });
+
+    test('a renewal on a tor that is up answers false', () async {
+      await up();
+      expect(await runtime.renewBridges(bridgeOptions: const []), isFalse);
+      expect(host.tor.commands, isNot(contains('SETCONF DisableNetwork=1')));
+    });
+
     test('a command before tor is up is refused, not sent', () async {
       await expectLater(runtime.circuitEstablished(),
           throwsA(isA<TorRuntimeFailure>()));

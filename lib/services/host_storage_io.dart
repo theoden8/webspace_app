@@ -11,7 +11,7 @@ export 'package:webspace/services/tor_control_io.dart'
     show createTorControlConnect, createTorCookieRead;
 export 'package:webspace/services/tor_geoip_io.dart' show createTorGeoIpStore;
 export 'package:webspace/services/tor_socks_probe_io.dart'
-    show createTorSocksProbe, createExternalTorIdentify;
+    show createTorSocksProbe, createTorSocksNudge, createExternalTorIdentify;
 
 /// Read the cache entry [name], or null when absent.
 Future<String?> hostReadCacheText(String name) async {

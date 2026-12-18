@@ -5,7 +5,8 @@ import 'package:webspace/services/managed_tor_runtime.dart'
     show ManagedTorRuntime;
 import 'package:webspace/services/tor_control_link.dart'
     show TorControlConnect, TorCookieRead;
-import 'package:webspace/services/tor_engine.dart' show TorSocksProbe;
+import 'package:webspace/services/tor_engine.dart'
+    show TorSocksNudge, TorSocksProbe;
 import 'package:webspace/services/tor_geoip.dart' show TorGeoIpStore;
 
 /// No app directories on web; cache-backed services run empty.
@@ -15,6 +16,7 @@ FileStore createFileStore(String directoryName, {required StoreKind kind}) =>
 /// No Tor runtime on web: no GeoIP table to keep and no listener to ask.
 TorGeoIpStore? createTorGeoIpStore() => null;
 TorSocksProbe? createTorSocksProbe() => null;
+TorSocksNudge? createTorSocksNudge() => null;
 ExternalTorIdentify? createExternalTorIdentify() => null;
 TorControlConnect? createTorControlConnect() => null;
 TorCookieRead? createTorCookieRead() => null;

@@ -42,6 +42,7 @@
 		7AC2A0000000000000000S02 /* ScreenSharePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC2A0000000000000000S01 /* ScreenSharePlugin.swift */; };
 		7AC2A0000000000000000M02 /* ShortcutMenuPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC2A0000000000000000M01 /* ShortcutMenuPlugin.swift */; };
 		7AC2A0000000000000000T02 /* TorControllerPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC2A0000000000000000T01 /* TorControllerPlugin.swift */; };
+		7AC2A0000000000000000P02 /* TorControlParsing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC2A0000000000000000P01 /* TorControlParsing.swift */; };
 		C0471E5100000000000000C4 /* ContentRuleListPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000C3 /* ContentRuleListPlugin.swift */; };
 		C0471E5100000000000000D4 /* WebKitBlockReports.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000D3 /* WebKitBlockReports.swift */; };
 		C0471E5100000000000000E4 /* WebKitBlockedLoads.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0471E5100000000000000E3 /* WebKitBlockedLoads.swift */; };
@@ -142,6 +143,7 @@
 		7AC2A0000000000000000S01 /* ScreenSharePlugin.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ScreenSharePlugin.swift; sourceTree = "<group>"; };
 		7AC2A0000000000000000M01 /* ShortcutMenuPlugin.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShortcutMenuPlugin.swift; sourceTree = "<group>"; };
 		7AC2A0000000000000000T01 /* TorControllerPlugin.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = TorControllerPlugin.swift; path = ../ios/Runner/TorControllerPlugin.swift; sourceTree = SOURCE_ROOT; };
+		7AC2A0000000000000000P01 /* TorControlParsing.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = TorControlParsing.swift; path = ../ios/Runner/TorControlParsing.swift; sourceTree = SOURCE_ROOT; };
 		C0471E5100000000000000C3 /* ContentRuleListPlugin.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ContentRuleListPlugin.swift; path = ../ios/Runner/ContentRuleListPlugin.swift; sourceTree = SOURCE_ROOT; };
 		C0471E5100000000000000D3 /* WebKitBlockReports.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = WebKitBlockReports.swift; path = ../ios/Runner/WebKitBlockReports.swift; sourceTree = SOURCE_ROOT; };
 		C0471E5100000000000000E3 /* WebKitBlockedLoads.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = WebKitBlockedLoads.swift; path = ../ios/Runner/WebKitBlockedLoads.swift; sourceTree = SOURCE_ROOT; };
@@ -269,6 +271,7 @@
 				33CC11122044BFA00003C045 /* MainFlutterWindow.swift */,
 				7AC2A0000000000000000001 /* ShortcutsPlugin.swift */,
 				7AC2A0000000000000000T01 /* TorControllerPlugin.swift */,
+				7AC2A0000000000000000P01 /* TorControlParsing.swift */,
 				C0471E5100000000000000C3 /* ContentRuleListPlugin.swift */,
 				C0471E5100000000000000D3 /* WebKitBlockReports.swift */,
 				C0471E5100000000000000E3 /* WebKitBlockedLoads.swift */,
@@ -630,6 +633,7 @@
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
 				7AC2A0000000000000000002 /* ShortcutsPlugin.swift in Sources */,
 				7AC2A0000000000000000T02 /* TorControllerPlugin.swift in Sources */,
+				7AC2A0000000000000000P02 /* TorControlParsing.swift in Sources */,
 				C0471E5100000000000000C4 /* ContentRuleListPlugin.swift in Sources */,
 				C0471E5100000000000000D4 /* WebKitBlockReports.swift in Sources */,
 				C0471E5100000000000000E4 /* WebKitBlockedLoads.swift in Sources */,
