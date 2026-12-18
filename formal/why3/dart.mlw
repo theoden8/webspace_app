@@ -53,6 +53,13 @@ module Core
   (* Dart's int comparisons, as calls: Z3 rewrites bvslt and bvsle before
      it matches a pattern, so slt_small and sle_small never fire on a
      comparison in the code, where a call's postcondition always holds. *)
+  (* ~/ and %: Dart throws on a zero divisor; % is never negative. *)
+  val int_div (a b: B.t) : B.t
+    requires { b <> B.zeros }
+    ensures { result = B.sdiv a b }
+  val int_mod (a b: B.t) : B.t
+    requires { b <> B.zeros }
+    ensures { B.sle B.zeros result }
   val int_lt (a b: B.t) : bool
     ensures { result <-> B.slt a b }
     ensures { B.t'int a < 0x8000000000000000 -> B.t'int b < 0x8000000000000000 ->
@@ -218,14 +225,39 @@ module Core
   val function str_is_empty (s: dstring) : bool
     ensures { result <-> str_length s = B.zeros }
   val function str_ends_with (s t: dstring) : bool
+    ensures { result -> B.t'int (str_length t) <= B.t'int (str_length s) }
   val function str_substring (s: dstring) (a b: B.t) : dstring
     requires { B.sle B.zeros a /\ B.sle a b /\ B.sle b (str_length s) }
+  val function str_trim (s: dstring) : dstring
+  val function str_contains (s t: dstring) : bool
+  val function str_starts_with (s t: dstring) : bool
+    ensures { result -> B.t'int (str_length t) <= B.t'int (str_length s) }
+  val function str_is_not_empty (s: dstring) : bool
+    ensures { result <-> str_length s <> B.zeros }
+  val function str_compare (a b: dstring) : B.t
+  val function str_split (s t: dstring) : S.seq dstring
+  val function str_replace_all (s a b: dstring) : dstring
+  val function str_concat (a b: dstring) : dstring
+  (* A value interpolated into a string, through its toString. *)
+  val function show (x: 'a) : dstring
+  val function uri_fragment (u: uri) : dstring
+  val function uri_has_authority (u: uri) : bool
+
+  (* A list's contains: whether some element equals the value. *)
+  val function seq_contains (s: S.seq 'a) (x: 'a) : bool
+    ensures { result <-> exists i. 0 <= i < S.length s /\ S.get s i = x }
 
   (* DateTime: ordered by its microseconds since the epoch. *)
   type datetime
   val function dt_us (d: datetime) : int
   val function dt_is_after (a b: datetime) : bool
     ensures { result <-> dt_us a > dt_us b }
+  val function dt_is_before (a b: datetime) : bool
+    ensures { result <-> dt_us a < dt_us b }
+  (* A Duration is its microseconds, as Dart keeps it. *)
+  val function dt_diff (a b: datetime) : B.t
+  val function dt_add (a: datetime) (d: B.t) : datetime
+  val function dt_subtract (a: datetime) (d: B.t) : datetime
   val function dt_compare (a b: datetime) : B.t
     ensures { (B.slt result B.zeros <-> dt_us a < dt_us b) /\
               (result = B.zeros <-> dt_us a = dt_us b) }

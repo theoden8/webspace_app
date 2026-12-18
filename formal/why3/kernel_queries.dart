@@ -183,6 +183,86 @@ class _Reads extends RecursiveVisitor {
   }
 }
 
+/// A member with no code of the author's: abstract, a stub, or the
+/// `_enumToString` the front end writes into every enum.
+bool _generated(Procedure p) =>
+    p.isAbstract ||
+    p.isSynthetic ||
+    p.isForwardingStub ||
+    p.name.text == '_enumToString';
+
+/// The variables a statement declares.
+class _Declared extends RecursiveVisitor {
+  final Set<VariableDeclaration> variables = {};
+
+  @override
+  void visitVariableDeclaration(VariableDeclaration node) {
+    variables.add(node);
+    super.visitVariableDeclaration(node);
+  }
+}
+
+/// Whether a statement reads list [variable] and changes it only by setting
+/// its elements, never its length.
+class _LengthKept extends RecursiveVisitor {
+  final VariableDeclaration variable;
+  bool used = false, kept = true;
+
+  /// The variable and the temporaries the front end binds it to, as it
+  /// does for `l[i]++`.
+  final Set<VariableDeclaration> watched;
+  _LengthKept(this.variable) : watched = {variable};
+
+  @override
+  void visitVariableSet(VariableSet node) {
+    if (watched.contains(node.variable)) kept = false;
+    super.visitVariableSet(node);
+  }
+
+  @override
+  void visitVariableGet(VariableGet node) {
+    if (!watched.contains(node.variable)) return;
+    used = true;
+    final p = node.parent;
+    if (p is VariableDeclaration &&
+        p.initializer == node &&
+        (p.name == null || p.name!.startsWith('#'))) {
+      watched.add(p);
+      return;
+    }
+    final ok = switch (p) {
+      InstanceInvocation(:final receiver, :final name) =>
+        receiver == node && (name.text == '[]' || name.text == '[]='),
+      InstanceGet(:final receiver, :final name) => receiver == node &&
+          const {'length', 'isEmpty', 'isNotEmpty', 'first', 'last'}
+              .contains(name.text),
+      _ => false,
+    };
+    if (!ok) kept = false;
+  }
+}
+
+/// How many times a statement assigns [variable].
+class _SetsOf extends RecursiveVisitor {
+  final VariableDeclaration variable;
+  int count = 0;
+  _SetsOf(this.variable);
+
+  @override
+  void visitVariableSet(VariableSet node) {
+    if (node.variable == variable) count++;
+    super.visitVariableSet(node);
+  }
+}
+
+/// Every variable an expression reads.
+class _AllReads extends RecursiveVisitor {
+  final Set<VariableDeclaration> variables = {};
+
+  @override
+  void visitVariableGet(VariableGet node) => variables.add(node.variable);
+}
+
 /// The variables a closure body reads from outside it, and whether it reads
 /// `this`.
 class _Captures extends RecursiveVisitor {
