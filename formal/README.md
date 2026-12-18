@@ -527,7 +527,7 @@ written as code over the methods). Nothing generated is committed; it is written
   `int` is a 64-bit vector, so overflow wraps as on the VM; maps, sets, lists (as
   sequences), nullable types (as `option`) and loops (with invariants from the spec) are
   taken. The check prints how many methods of the pure engines' classes the translator
-  takes (155 of 754 across 56 engines), and leaves `coverage.txt` naming what blocks the
+  takes (202 of 671 across 56 engines), and leaves `coverage.txt` naming what blocks the
   rest, by count.
 - **With no contract.** `kernel2why.dart safety` translates every method of the pure
   engines it takes, each in a file with what it calls, and the check proves them with no
@@ -544,6 +544,8 @@ written as code over the methods). Nothing generated is committed; it is written
   names each with its open lines. Its planted mistakes are `SAFETY_MISTAKES`, each a method
   safe as written and open in a copy with the mistake: an index past a list, a class
   invariant dropped, a substring cut too short, a null unwrapped.
+  Today 211 of the 248 methods it takes prove safe, 48 of them with an obligation to
+  discharge (199 in all); 28 are open and 9 do not yet translate to well-typed WhyML.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
   where their tool is missing outside CI, and a floor would then fail every such run. The
   check holds itself instead: every mistake listed must be caught, and the list only grows.
