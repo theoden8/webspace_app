@@ -684,7 +684,13 @@ assumed tor comes up on its own, which it does only when nothing it dials died.
   bridges owes a circuit (`_nudgeBridges`, every `kTorBridgeNudgeEvery`), to a name
   under `.invalid`, dropped after a second. The first run's `bridge-up` log has no "No
   running bridges": the bridge was never marked down, so each scenario passes or fails
-  by whether tor dialled the dead transport first. A run with the nudge is owed.
+  by whether tor dialled the dead transport first.
+- The third run (run 50129023112, commit 35bcf01, its third attempt after a
+  gitlab.torproject.org 503 and an unrelated widget-test flake) recovered all three
+  scenarios. The probe prints tor's log only for a failed scenario, so it does not say
+  whether tor marked the bridge down in that run and the nudge lifted it; the engine
+  test holds the nudge, and no run yet shows tor's "Optimistically trying known
+  bridges again" after a reopen.
 - It recovers from what the thaw does; it does not stop it (gap 6).
 
 ## Known open gaps
