@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Kunde inte öppna {site}: dess cookies kunde inte återställas",
   "libraryWebspaces": "Webbutrymmen",
   "librarySites": "Webbplatser",
+  "librarySitesShowMore": "Visa mer",
+  "librarySitesShowLess": "Visa mindre",
   "librarySearchWebspaces": "Sök webbutrymmen",
   "libraryNoResults": "Inga träffar",
   "siteImportedFile": "Importerad fil",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "Låddesign",
   "appSettingsLibraryIconSize": "Ikonstorlek",
   "appSettingsLibraryIconSizeHint": "Hur stora alla ikoner för webbplatser och webbutrymmen ritas. Större ikoner får plats färre per rad; mindre ikoner får plats fler.",
+  "appSettingsLibraryHomeSites": "Alla webbplatser på huvudskärmen",
+  "appSettingsLibraryHomeSitesHint": "Visar alla dina webbplatser på appens huvudskärm, ovanför dina webbutrymmen, så att varje webbplats öppnas med ett tryck. Av: huvudskärmen visar bara webbutrymmen, och ett webbutrymmes webbplatser visas när det öppnas.",
   "libraryRenameWebspace": "Byt namn på webbutrymmet",
   "siteRedirectHomeSuggestion": "Den här webbplatsen omdirigerade till {url}. Vill du använda adressen som dess startsida? Länkar till den nya domänen öppnas också här.",
   "@siteRedirectHomeSuggestion": {

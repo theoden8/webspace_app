@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Tidak dapat membuka {site}: cookie-nya tidak dapat dipulihkan",
   "libraryWebspaces": "Ruang web",
   "librarySites": "Situs",
+  "librarySitesShowMore": "Tampilkan lebih banyak",
+  "librarySitesShowLess": "Tampilkan lebih sedikit",
   "librarySearchWebspaces": "Cari ruang web",
   "libraryNoResults": "Tidak ada hasil",
   "siteImportedFile": "File yang diimpor",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "Desain laci",
   "appSettingsLibraryIconSize": "Ukuran ikon",
   "appSettingsLibraryIconSizeHint": "Seberapa besar setiap ikon situs dan ruang web digambar. Ikon yang lebih besar muat lebih sedikit dalam satu baris; yang lebih kecil muat lebih banyak.",
+  "appSettingsLibraryHomeSites": "Semua situs di layar utama",
+  "appSettingsLibraryHomeSitesHint": "Menampilkan semua situs Anda di layar utama aplikasi, di atas ruang web Anda, sehingga situs mana pun terbuka dengan sekali ketuk. Jika nonaktif, layar utama hanya menampilkan ruang web, dan situs dalam ruang web muncul setelah ruang web itu dibuka.",
   "libraryRenameWebspace": "Ganti nama ruang web",
   "siteRedirectHomeSuggestion": "Situs ini dialihkan ke {url}. Gunakan alamat ini sebagai berandanya? Tautan ke domain baru juga akan terbuka di sini.",
   "@siteRedirectHomeSuggestion": {

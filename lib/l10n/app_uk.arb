@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Не вдалося відкрити {site}: не вдалося відновити його cookie",
   "libraryWebspaces": "Вебпростори",
   "librarySites": "Сайти",
+  "librarySitesShowMore": "Показати більше",
+  "librarySitesShowLess": "Показати менше",
   "librarySearchWebspaces": "Шукати вебпростори",
   "libraryNoResults": "Збігів немає",
   "siteImportedFile": "Імпортований файл",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "Дизайн із шухлядою",
   "appSettingsLibraryIconSize": "Розмір значків",
   "appSettingsLibraryIconSizeHint": "Наскільки великими малюються всі значки сайтів і вебпросторів. Більших значків уміщується в рядку менше, менших – більше.",
+  "appSettingsLibraryHomeSites": "Усі сайти на головному екрані",
+  "appSettingsLibraryHomeSitesHint": "Показує всі ваші сайти на головному екрані застосунку, над вебпросторами, тож будь-який сайт відкривається одним дотиком. Якщо вимкнено, головний екран показує лише вебпростори, а сайти вебпростору видно, коли його відкрито.",
   "libraryRenameWebspace": "Перейменувати вебпростір",
   "siteRedirectHomeSuggestion": "Цей сайт переспрямував на {url}. Використовувати цю адресу як його домашню сторінку? Посилання на новий домен також відкриватимуться тут.",
   "@siteRedirectHomeSuggestion": {

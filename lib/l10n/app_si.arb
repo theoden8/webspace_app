@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} විවෘත කළ නොහැකි විය: එහි කුකීස් ප්‍රතිසාධනය කළ නොහැකි විය",
   "libraryWebspaces": "වෙබ් අවකාශ",
   "librarySites": "අඩවි",
+  "librarySitesShowMore": "තවත් පෙන්වන්න",
+  "librarySitesShowLess": "අඩුවෙන් පෙන්වන්න",
   "librarySearchWebspaces": "වෙබ් අවකාශ සොයන්න",
   "libraryNoResults": "ප්‍රතිඵල නැත",
   "siteImportedFile": "ආයාත කළ ගොනුව",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "ලාච්චු සැලසුම",
   "appSettingsLibraryIconSize": "අයිකන ප්‍රමාණය",
   "appSettingsLibraryIconSizeHint": "සෑම අඩවියක හා වෙබ් අවකාශයක අයිකනය කොතරම් විශාලව අඳින්නේද යන්න. විශාල අයිකන පේළියකට අඩුවෙන් ගැළපේ; කුඩා ඒවා වැඩියෙන් ගැළපේ.",
+  "appSettingsLibraryHomeSites": "ප්‍රධාන තිරයේ සියලු අඩවි",
+  "appSettingsLibraryHomeSitesHint": "යෙදුමේ ප්‍රධාන තිරයේ ඔබගේ වෙබ් අවකාශවලට ඉහළින් ඔබගේ සියලු අඩවි පෙන්වයි, එබැවින් ඕනෑම අඩවියක් එක් තට්ටුවකින් විවෘත වේ. අක්‍රිය විට ප්‍රධාන තිරය වෙබ් අවකාශ පමණක් පෙන්වන අතර, වෙබ් අවකාශයක අඩවි එය විවෘත කළ පසු පෙනේ.",
   "libraryRenameWebspace": "වෙබ් අවකාශය නැවත නම් කරන්න",
   "siteRedirectHomeSuggestion": "මෙම අඩවිය {url} වෙත යළි යොමු විය. මෙය එහි මුල් පිටුව ලෙස භාවිත කරන්නද? නව වසම වෙත සබැඳි ද මෙහි විවෘත වේ.",
   "@siteRedirectHomeSuggestion": {

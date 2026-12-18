@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Nije moguće otvoriti {site}: njegove kolačiće nije bilo moguće vratiti",
   "libraryWebspaces": "Web prostori",
   "librarySites": "Stranice",
+  "librarySitesShowMore": "Prikaži više",
+  "librarySitesShowLess": "Prikaži manje",
   "librarySearchWebspaces": "Pretraži web prostore",
   "libraryNoResults": "Nema rezultata",
   "siteImportedFile": "Uvezena datoteka",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "Dizajn s ladicom",
   "appSettingsLibraryIconSize": "Veličina ikona",
   "appSettingsLibraryIconSizeHint": "Koliko se velike crtaju sve ikone stranica i web prostora. Veće ikone stanu manje u red, a manje ih stane više.",
+  "appSettingsLibraryHomeSites": "Sve stranice na glavnom ekranu",
+  "appSettingsLibraryHomeSitesHint": "Prikazuje sve vaše stranice na glavnom ekranu aplikacije, iznad web prostora, pa se svaka stranica otvara jednim dodirom. Kada je isključeno, glavni ekran prikazuje samo web prostore, a stranice web prostora vide se tek kada ga otvorite.",
   "libraryRenameWebspace": "Preimenuj web prostor",
   "siteRedirectHomeSuggestion": "Ova stranica je preusmjerila na {url}. Koristiti ovu adresu kao početnu stranicu? Linkovi na novu domenu također će se otvarati ovdje.",
   "@siteRedirectHomeSuggestion": {

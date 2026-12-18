@@ -5706,6 +5706,14 @@
   "@librarySites": {
     "description": "Title and bottom navigation label for the library of all saved websites."
   },
+  "librarySitesShowMore": "Show more",
+  "@librarySitesShowMore": {
+    "description": "Button under the most recent sites on the library home, which lists the rest of the user’s sites below them. Short."
+  },
+  "librarySitesShowLess": "Show less",
+  "@librarySitesShowLess": {
+    "description": "Button under every site on the library home, once all are listed, which goes back to only the most recent ones. Short."
+  },
   "librarySearchWebspaces": "Search webspaces",
   "@librarySearchWebspaces": {
     "description": "Search field hint for filtering webspace folders by name."
@@ -5849,6 +5857,14 @@
   "appSettingsLibraryIconSizeHint": "How large every site and webspace icon is drawn. Larger icons fit fewer to a row; smaller ones fit more.",
   "@appSettingsLibraryIconSizeHint": {
     "description": "Explanation behind the hint button of the Icon size slider in Appearance, which sizes all launcher icons at once."
+  },
+  "appSettingsLibraryHomeSites": "Every site on the main screen",
+  "@appSettingsLibraryHomeSites": {
+    "description": "Title of a switch in App Settings, Appearance, under the Design heading, shown while the Folders design is chosen: whether the app's main screen (its first screen, not the device's home screen) lists all of the user's sites, above their webspaces (folders of sites)."
+  },
+  "appSettingsLibraryHomeSitesHint": "Lists all your sites on the app's main screen, above your webspaces, so any site opens with one tap. Off, the main screen lists only webspaces, and a webspace's sites show once it is opened.",
+  "@appSettingsLibraryHomeSitesHint": {
+    "description": "Explanation behind the hint button of the 'Every site on the main screen' switch in Appearance. A webspace is a named folder of sites the user made."
   },
   "siteRedirectHomeSuggestion": "This site redirected to {url}. Use this as its homepage? Links to the new domain will also open here.",
   "@siteRedirectHomeSuggestion": {

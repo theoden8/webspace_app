@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "تعذّر فتح {site}: تعذّرت استعادة ملفات تعريف الارتباط الخاصة به",
   "libraryWebspaces": "مساحات الويب",
   "librarySites": "المواقع",
+  "librarySitesShowMore": "عرض المزيد",
+  "librarySitesShowLess": "عرض أقل",
   "librarySearchWebspaces": "البحث في مساحات الويب",
   "libraryNoResults": "لا توجد نتائج",
   "siteImportedFile": "ملف مستورد",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "تصميم الدرج",
   "appSettingsLibraryIconSize": "حجم الأيقونات",
   "appSettingsLibraryIconSizeHint": "حجم رسم كل أيقونة موقع ومساحة ويب. الأيقونات الأكبر يتسع منها عدد أقل في الصف، والأصغر يتسع منها عدد أكبر.",
+  "appSettingsLibraryHomeSites": "كل المواقع في الشاشة الرئيسية",
+  "appSettingsLibraryHomeSitesHint": "يعرض كل مواقعك في الشاشة الرئيسية للتطبيق فوق مساحات الويب، فيُفتح أي موقع بنقرة واحدة. عند إيقافه، تعرض الشاشة الرئيسية مساحات الويب فقط، ولا تظهر مواقع مساحة الويب إلا بعد فتحها.",
   "libraryRenameWebspace": "إعادة تسمية مساحة الويب",
   "siteRedirectHomeSuggestion": "أعاد هذا الموقع التوجيه إلى {url}. هل تريد استخدام هذا العنوان كصفحته الرئيسية؟ ستُفتح روابط النطاق الجديد هنا أيضًا.",
   "@siteRedirectHomeSuggestion": {

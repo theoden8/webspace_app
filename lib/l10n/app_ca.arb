@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "No s'ha pogut obrir {site}: no se n'han pogut restaurar les galetes",
   "libraryWebspaces": "Espais web",
   "librarySites": "Llocs web",
+  "librarySitesShowMore": "Mostra'n més",
+  "librarySitesShowLess": "Mostra'n menys",
   "librarySearchWebspaces": "Cerca espais web",
   "libraryNoResults": "Cap coincidència",
   "siteImportedFile": "Fitxer importat",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "Disseny de calaix",
   "appSettingsLibraryIconSize": "Mida de les icones",
   "appSettingsLibraryIconSizeHint": "La mida amb què es dibuixen totes les icones de llocs i d'espais web. Les icones més grans hi caben menys per fila; les més petites, més.",
+  "appSettingsLibraryHomeSites": "Tots els llocs a la pantalla principal",
+  "appSettingsLibraryHomeSitesHint": "Mostra tots els teus llocs web a la pantalla principal de l'aplicació, damunt dels espais web, perquè qualsevol lloc s'obri amb un toc. Desactivat, la pantalla principal només mostra espais web, i els llocs d'un espai web es veuen quan l'obres.",
   "libraryRenameWebspace": "Canvia el nom de l'espai web",
   "siteRedirectHomeSuggestion": "Aquest lloc ha redirigit a {url}. Voleu utilitzar aquesta adreça com a pàgina d’inici? Els enllaços al domini nou també s’obriran aquí.",
   "@siteRedirectHomeSuggestion": {

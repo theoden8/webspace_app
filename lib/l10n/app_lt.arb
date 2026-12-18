@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Nepavyko atidaryti {site}: nepavyko atkurti jos slapukų",
   "libraryWebspaces": "Žiniatinklio erdvės",
   "librarySites": "Svetainės",
+  "librarySitesShowMore": "Rodyti daugiau",
+  "librarySitesShowLess": "Rodyti mažiau",
   "librarySearchWebspaces": "Ieškoti žiniatinklio erdvių",
   "libraryNoResults": "Atitikmenų nėra",
   "siteImportedFile": "Importuotas failas",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "Stalčiaus dizainas",
   "appSettingsLibraryIconSize": "Piktogramų dydis",
   "appSettingsLibraryIconSizeHint": "Kokio dydžio piešiamos visos svetainių ir žiniatinklio erdvių piktogramos. Didesnių piktogramų eilutėje telpa mažiau, mažesnių – daugiau.",
+  "appSettingsLibraryHomeSites": "Visos svetainės pagrindiniame ekrane",
+  "appSettingsLibraryHomeSitesHint": "Rodo visas jūsų svetaines programos pagrindiniame ekrane virš žiniatinklio erdvių, kad bet kuri svetainė atsidarytų vienu bakstelėjimu. Išjungus pagrindiniame ekrane rodomos tik žiniatinklio erdvės, o erdvės svetainės matomos ją atidarius.",
   "libraryRenameWebspace": "Pervardyti žiniatinklio erdvę",
   "siteRedirectHomeSuggestion": "Ši svetainė nukreipė į {url}. Naudoti šį adresą kaip jos pradžios puslapį? Nuorodos į naująjį domeną taip pat bus atidaromos čia.",
   "@siteRedirectHomeSuggestion": {

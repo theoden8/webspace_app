@@ -14,6 +14,13 @@ enum LibraryLayout {
   /// knows.
   static LibraryLayout of(String stored) => values.asNameMap()[stored] ?? auto;
 
+  /// Whether the Drawer design's webspace list offers this layout
+  /// (WEBSPACE-023); it has no Grid yet.
+  bool get inDrawer => switch (this) {
+    auto || list => true,
+    grid => false,
+  };
+
   /// Where [count] items go in [room].
   LibraryPlacement place({required int count, required LibraryRoom room}) {
     assert(

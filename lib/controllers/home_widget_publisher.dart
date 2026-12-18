@@ -5,6 +5,7 @@ import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:webspace/controllers/site_runtime.dart';
 import 'package:webspace/screens/add_site.dart' show FaviconUrlCache;
+import 'package:webspace/services/site_tab.dart';
 import 'package:webspace/services/background_wake_engine.dart'
     show unreadCountFromTitle;
 import 'package:webspace/services/home_widget_engine.dart';
@@ -42,9 +43,7 @@ List<HomeWidgetSite> homeWidgetSitesOf(SiteRuntime sites) {
         archived: m.isArchiveTier,
         running: running.contains(m.siteId),
         unread: unreadCountFromTitle(m.pageTitle),
-        used: m.tabs.map((t) => t.lastActiveAt).fold(
-            DateTime.fromMillisecondsSinceEpoch(0),
-            (a, b) => b.isAfter(a) ? b : a),
+        used: lastUsedOf(m.tabs),
       ),
   ];
 }

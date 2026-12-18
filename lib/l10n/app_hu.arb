@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "A(z) {site} nem nyitható meg: a sütijeit nem sikerült visszaállítani",
   "libraryWebspaces": "Webterek",
   "librarySites": "Webhelyek",
+  "librarySitesShowMore": "Több megjelenítése",
+  "librarySitesShowLess": "Kevesebb megjelenítése",
   "librarySearchWebspaces": "Webterek keresése",
   "libraryNoResults": "Nincs találat",
   "siteImportedFile": "Importált fájl",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "Fiókos kialakítás",
   "appSettingsLibraryIconSize": "Ikonméret",
   "appSettingsLibraryIconSizeHint": "Mekkorára rajzolódik minden webhely- és webtér-ikon. A nagyobb ikonokból kevesebb fér el egy sorban, a kisebbekből több.",
+  "appSettingsLibraryHomeSites": "Minden webhely a főképernyőn",
+  "appSettingsLibraryHomeSitesHint": "Az alkalmazás főképernyőjén a webterek fölött mutatja az összes webhelyedet, így bármelyik egy koppintással megnyílik. Kikapcsolva a főképernyő csak a webtereket mutatja, egy webtér webhelyei pedig a megnyitása után látszanak.",
   "libraryRenameWebspace": "Webtér átnevezése",
   "siteRedirectHomeSuggestion": "Ez a webhely átirányított ide: {url}. Ezt használja a webhely kezdőlapjaként? Az új domainre mutató hivatkozások is itt nyílnak majd meg.",
   "@siteRedirectHomeSuggestion": {

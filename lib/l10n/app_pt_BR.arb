@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Não foi possível abrir {site}: não foi possível restaurar os cookies do site",
   "libraryWebspaces": "Espaços web",
   "librarySites": "Sites",
+  "librarySitesShowMore": "Mostrar mais",
+  "librarySitesShowLess": "Mostrar menos",
   "librarySearchWebspaces": "Pesquisar espaços web",
   "libraryNoResults": "Nenhum resultado",
   "siteImportedFile": "Arquivo importado",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "Design de gaveta",
   "appSettingsLibraryIconSize": "Tamanho dos ícones",
   "appSettingsLibraryIconSizeHint": "O tamanho em que todos os ícones de sites e espaços web são desenhados. Ícones maiores cabem menos por linha; menores cabem mais.",
+  "appSettingsLibraryHomeSites": "Todos os sites na tela principal",
+  "appSettingsLibraryHomeSitesHint": "Mostra todos os seus sites na tela principal do app, acima dos seus espaços web, para que qualquer site abra com um toque. Desativado, a tela principal mostra apenas espaços web, e os sites de um espaço web aparecem quando você o abre.",
   "libraryRenameWebspace": "Renomear espaço web",
   "siteRedirectHomeSuggestion": "Este site redirecionou para {url}. Usar este endereço como página inicial? Os links para o novo domínio também serão abertos aqui.",
   "@siteRedirectHomeSuggestion": {

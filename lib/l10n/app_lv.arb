@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Nevarēja atvērt {site}: tās sīkdatnes neizdevās atjaunot",
   "libraryWebspaces": "Tīmekļa telpas",
   "librarySites": "Vietnes",
+  "librarySitesShowMore": "Rādīt vairāk",
+  "librarySitesShowLess": "Rādīt mazāk",
   "librarySearchWebspaces": "Meklēt tīmekļa telpas",
   "libraryNoResults": "Nav atbilstību",
   "siteImportedFile": "Importēts fails",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "Atvilktnes dizains",
   "appSettingsLibraryIconSize": "Ikonu izmērs",
   "appSettingsLibraryIconSizeHint": "Cik lielas tiek zīmētas visas vietņu un tīmekļa telpu ikonas. Lielākas ikonas rindā ietilpst mazāk, mazākas – vairāk.",
+  "appSettingsLibraryHomeSites": "Visas vietnes galvenajā ekrānā",
+  "appSettingsLibraryHomeSitesHint": "Rāda visas jūsu vietnes lietotnes galvenajā ekrānā virs tīmekļa telpām, lai jebkuru vietni varētu atvērt ar vienu pieskārienu. Kad izslēgts, galvenajā ekrānā redzamas tikai tīmekļa telpas, un telpas vietnes parādās, kad to atverat.",
   "libraryRenameWebspace": "Pārdēvēt tīmekļa telpu",
   "siteRedirectHomeSuggestion": "Šī vietne pāradresēja uz {url}. Izmantot šo adresi kā tās sākumlapu? Arī saites uz jauno domēnu tiks atvērtas šeit.",
   "@siteRedirectHomeSuggestion": {

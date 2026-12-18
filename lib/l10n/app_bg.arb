@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} не можа да се отвори: бисквитките му не можаха да бъдат възстановени",
   "libraryWebspaces": "Уеб пространства",
   "librarySites": "Сайтове",
+  "librarySitesShowMore": "Показване на повече",
+  "librarySitesShowLess": "Показване на по-малко",
   "librarySearchWebspaces": "Търсене на уеб пространства",
   "libraryNoResults": "Няма резултати",
   "siteImportedFile": "Импортиран файл",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "Дизайн с чекмедже",
   "appSettingsLibraryIconSize": "Размер на иконите",
   "appSettingsLibraryIconSizeHint": "Колко големи се рисуват всички икони на сайтове и уеб пространства. По-големите икони се побират по-малко на ред, а по-малките – повече.",
+  "appSettingsLibraryHomeSites": "Всички сайтове на главния екран",
+  "appSettingsLibraryHomeSitesHint": "Показва всичките ви сайтове на главния екран на приложението, над уеб пространствата, така че всеки сайт се отваря с едно докосване. Изключено: главният екран показва само уеб пространства, а сайтовете на едно уеб пространство се виждат, след като го отворите.",
   "libraryRenameWebspace": "Преименуване на уеб пространството",
   "siteRedirectHomeSuggestion": "Този сайт пренасочи към {url}. Да се използва ли този адрес като начална страница? Връзките към новия домейн също ще се отварят тук.",
   "@siteRedirectHomeSuggestion": {

@@ -10,21 +10,28 @@ const String _sitesKey = 'webViewModels';
 const String _webspacesKey = 'webspaces';
 const String _alternativeDesignKey = 'experimentalFolderLibrary';
 
-/// Loads [AppPref.legacyDesign], deciding it once on the first launch that
-/// knows it (WEBSPACE-019): a device that saved a site or a webspace under an
-/// earlier build keeps the design that build showed, the legacy one unless
-/// developer mode and Alternative design were both on; any other starts in
-/// the library.
-Future<void> loadLegacyDesign(SharedPreferences prefs) async {
-  if (prefs.containsKey(AppPref.legacyDesign.key)) {
-    AppPref.legacyDesign.load(prefs);
-    return;
-  }
+/// Loads the choices that a device an earlier build ran on keeps as that
+/// build showed them, deciding each once, on the first launch that knows it:
+/// [AppPref.legacyDesign] (WEBSPACE-019), the legacy design unless developer
+/// mode and Alternative design were both on, else the library; and
+/// [AppPref.libraryHomeSites] (WEBSPACE-022), off there, so its home keeps
+/// listing webspaces alone. A device that saved no site and no webspace
+/// starts in the library with every site on its home.
+Future<void> loadDesignChoices(SharedPreferences prefs) async {
   final ranBefore =
       prefs.containsKey(_sitesKey) || prefs.containsKey(_webspacesKey);
-  final ranLibrary = AppPref.developerMode.stored(prefs) &&
-      readPrefAs<bool>(prefs, key: _alternativeDesignKey) == true;
-  await AppPref.legacyDesign.set(ranBefore && !ranLibrary);
+  if (prefs.containsKey(AppPref.legacyDesign.key)) {
+    AppPref.legacyDesign.load(prefs);
+  } else {
+    final ranLibrary = AppPref.developerMode.stored(prefs) &&
+        readPrefAs<bool>(prefs, key: _alternativeDesignKey) == true;
+    await AppPref.legacyDesign.set(ranBefore && !ranLibrary);
+  }
+  if (prefs.containsKey(AppPref.libraryHomeSites.key)) {
+    AppPref.libraryHomeSites.load(prefs);
+  } else {
+    await AppPref.libraryHomeSites.set(!ranBefore);
+  }
 }
 
 /// The two home screens, as Appearance names them: Folders, where each

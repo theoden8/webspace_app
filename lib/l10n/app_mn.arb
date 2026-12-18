@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site}-г нээж чадсангүй: түүний cookie-г сэргээж чадсангүй",
   "libraryWebspaces": "Вэб орон зай",
   "librarySites": "Сайтууд",
+  "librarySitesShowMore": "Илүүг харуулах",
+  "librarySitesShowLess": "Багыг харуулах",
   "librarySearchWebspaces": "Вэб орон зай хайх",
   "libraryNoResults": "Илэрц олдсонгүй",
   "siteImportedFile": "Импортолсон файл",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "Шургуулганы загвар",
   "appSettingsLibraryIconSize": "Дүрс тэмдгийн хэмжээ",
   "appSettingsLibraryIconSizeHint": "Сайт болон вэб орон зайн бүх дүрс тэмдгийг ямар хэмжээтэй зурах. Том дүрс тэмдэг нэг мөрөнд цөөн багтана; жижиг нь олон багтана.",
+  "appSettingsLibraryHomeSites": "Үндсэн дэлгэц дээр бүх сайт",
+  "appSettingsLibraryHomeSitesHint": "Аппын үндсэн дэлгэц дээр вэб орон зайнуудын дээр таны бүх сайтыг харуулж, аль ч сайтыг нэг товшилтоор нээх боломжтой болгоно. Унтраасан үед үндсэн дэлгэц зөвхөн вэб орон зайг харуулах ба вэб орон зайн сайтууд түүнийг нээсний дараа харагдана.",
   "libraryRenameWebspace": "Вэб орон зайн нэрийг солих",
   "siteRedirectHomeSuggestion": "Энэ сайт {url} руу шилжүүллээ. Энэ хаягийг нүүр хуудас болгох уу? Шинэ домэйны холбоосууд мөн энд нээгдэнэ.",
   "@siteRedirectHomeSuggestion": {

@@ -698,6 +698,80 @@ names.
 **Then** each webspace shows as a site does in the drawer: a row each while
 they fit, tiles in columns when they do not
 
+### Requirement: WEBSPACE-022 - Every Site on the Main Screen
+
+App Settings > Appearance SHALL hold an **Every site on the main screen**
+switch under Design, shown only while Folders is chosen (WEBSPACE-019), its
+explanation behind its hint (HINT-001). On, the library's home SHALL list
+every site first, under a Sites heading, each labelled with the webspaces it
+is in, and then the webspaces under a Webspaces heading, without All, whose
+sites the list above already shows; a site SHALL open with one tap, no
+folder opened on the way. The sites SHALL be listed the most recently used
+first, a site counting as used when it lands on screen; sites used at one
+moment keep their order. With webspaces of the user's own below them, the home
+SHALL list the 8 most recent sites until the user asks for all, and the
+sites and the webspaces SHALL each scroll on their own, above the webspaces,
+or beside them, to their left, when the home is wider than tall. Where both
+fit, each SHALL take what it holds; where they do not, the home SHALL be
+shared in proportion to what each holds, the sites taking between a third and
+two thirds of it, and a part shorter than its share leaving the rest to the
+other. The line between them SHALL not be dragged. The sites SHALL take the layout the home's switch
+gives its webspaces: rows of icon and text under List, each
+row giving the site's address and the webspaces it is in, each cut short only
+where both do not fit. Each line of sites
+SHALL be only as tall as its
+own sites need, so one site's long name or second label leaves the other
+lines as they are. With All the only webspace, the home SHALL hold
+the sites alone. A search SHALL filter both lists, sites first. A webspace
+moved among those shown SHALL land where the user dropped it, All not
+counted. Off, the home SHALL be the list of webspaces it was before.
+
+The switch is a global pref (`libraryHomeSites`) that persists and rides a
+settings backup. The first launch that knows it SHALL decide it once, as the
+design is decided: on for a device on which no earlier build saved a site or
+a webspace, off for any other, so an upgrade keeps the home it had. A stored
+choice SHALL never be decided again, and a backup written before the switch
+existed SHALL import it off (BACKUP-012).
+
+#### Scenario: A new install sees every site
+
+**Given** a device on which the app has saved nothing
+**When** the app opens and the user adds sites
+**Then** the library's home lists every site, and the webspaces after them
+
+#### Scenario: An upgrade keeps its home
+
+**Given** a device on which an earlier build saved sites
+**When** the app opens after the upgrade
+**Then** the home lists the webspaces only, and the switch reads off in Appearance
+
+### Requirement: WEBSPACE-023 - The Drawer Design's Webspaces Search and Pack
+
+In the Drawer design (WEBSPACE-019) the webspace list SHALL hold the
+library's search field and, beside it, its layout switch, offering
+Automatic and List but not Grid. The switch SHALL set the same pref as the
+library's home (`libraryWebspaceLayout`), a stored Grid read as Automatic.
+List SHALL show the webspaces as cards, a row each, as before. Automatic
+SHALL keep a row each while they fit the screen's height, and else pack
+them into tiles as the drawer packs its sites (WEBSPACE-021), a tap opening
+the webspace and a hold or a secondary click its menu, Edit and Delete, All
+having none. A search SHALL show the webspaces whose names hold it and,
+under a Sites heading, the sites whose names or addresses do, laid out as
+the drawer lays out sites, each opening with a tap; while it shows results
+no webspace moves.
+
+#### Scenario: A search finds a site from the webspace list
+
+**Given** the Drawer design with Wikipedia among the sites
+**When** the user types "wiki" in the search field
+**Then** Wikipedia shows under Sites, and a tap opens it
+
+#### Scenario: Many webspaces pack into tiles
+
+**Given** the Drawer design, Automatic chosen, and more webspaces than rows fit the screen
+**When** the webspace list shows
+**Then** the webspaces show as tiles in columns, and choosing List shows them as cards again
+
 ---
 
 ## Data Model

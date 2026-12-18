@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Níorbh fhéidir {site} a oscailt: níorbh fhéidir a fhianáin a athchur",
   "libraryWebspaces": "Spásanna gréasáin",
   "librarySites": "Suíomhanna",
+  "librarySitesShowMore": "Taispeáin níos mó",
+  "librarySitesShowLess": "Taispeáin níos lú",
   "librarySearchWebspaces": "Cuardaigh spásanna gréasáin",
   "libraryNoResults": "Gan torthaí",
   "siteImportedFile": "Comhad iompórtáilte",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "Dearadh tarraiceáin",
   "appSettingsLibraryIconSize": "Méid na ndeilbhíní",
   "appSettingsLibraryIconSizeHint": "Cé chomh mór is a tharraingítear gach deilbhín suímh agus spáis ghréasáin. Is lú deilbhíní móra a oireann i ró; is mó beaga a oireann.",
+  "appSettingsLibraryHomeSites": "Gach suíomh ar an bpríomhscáileán",
+  "appSettingsLibraryHomeSitesHint": "Taispeánann sé do shuíomhanna go léir ar phríomhscáileán na haipe, os cionn do spásanna gréasáin, ionas go n-osclaítear aon suíomh le tapáil amháin. Nuair atá sé múchta, ní thaispeánann an príomhscáileán ach spásanna gréasáin, agus feictear suíomhanna spáis ghréasáin nuair a osclaítear é.",
   "libraryRenameWebspace": "Athainmnigh an spás gréasáin",
   "siteRedirectHomeSuggestion": "Rinne an suíomh seo atreorú chuig {url}. An úsáidfear é seo mar a leathanach baile? Osclófar naisc chuig an bhfearann nua anseo freisin.",
   "@siteRedirectHomeSuggestion": {

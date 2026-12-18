@@ -18,6 +18,7 @@ void main() {
       pref.debugValue = pref.fallback;
     }
     AppPref.legacyDesign.debugValue = AppPref.legacyDesign.fallback;
+    AppPref.libraryHomeSites.debugValue = AppPref.libraryHomeSites.fallback;
   });
 
   /// The design a launch settles on for a device that holds [stored], and
@@ -26,9 +27,55 @@ void main() {
     SharedPreferences.setMockInitialValues(stored);
     final prefs = await SharedPreferences.getInstance();
     AppPref.loadAll(prefs);
-    await loadLegacyDesign(prefs);
+    await loadDesignChoices(prefs);
     return (AppPref.legacyDesign.value, prefs.get(AppPref.legacyDesign.key));
   }
+
+  /// Whether a launch on a device that holds [stored] lists every site on
+  /// the library's home, and what it leaves stored.
+  Future<(bool, Object?)> homeSites(Map<String, Object> stored) async {
+    SharedPreferences.setMockInitialValues(stored);
+    final prefs = await SharedPreferences.getInstance();
+    AppPref.loadAll(prefs);
+    await loadDesignChoices(prefs);
+    return (
+      AppPref.libraryHomeSites.value,
+      prefs.get(AppPref.libraryHomeSites.key),
+    );
+  }
+
+  test('WEBSPACE-022 a new install lists every site on the home and keeps '
+      'it once it saves sites', () async {
+    expect(await homeSites({}), (true, true));
+    final prefs = await SharedPreferences.getInstance();
+    expect(await homeSites({
+      ...{for (final k in prefs.getKeys()) k: prefs.get(k)!},
+      'webViewModels': ['{}'],
+    }), (true, true));
+  });
+
+  for (final key in ['webViewModels', 'webspaces']) {
+    test('WEBSPACE-022 a device an earlier build saved $key on keeps a home '
+        'of webspaces', () async {
+      expect(await homeSites({key: ['{}']}), (false, false));
+    });
+  }
+
+  test('WEBSPACE-022 a stored choice is never decided again', () async {
+    expect(await homeSites({AppPref.libraryHomeSites.key: false}),
+        (false, false));
+    expect(
+        await homeSites({
+          'webViewModels': ['{}'],
+          AppPref.libraryHomeSites.key: true,
+        }),
+        (true, true));
+  });
+
+  test('WEBSPACE-022 demo mode decides without writing', () async {
+    isDemoMode = true;
+    expect(await homeSites({}), (true, null));
+  });
 
   test('WEBSPACE-019 a new install starts in the library and keeps it once '
       'it saves sites', () async {

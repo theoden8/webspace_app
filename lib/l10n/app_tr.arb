@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} açılamadı: çerezleri geri yüklenemedi",
   "libraryWebspaces": "Web alanları",
   "librarySites": "Siteler",
+  "librarySitesShowMore": "Daha fazla göster",
+  "librarySitesShowLess": "Daha az göster",
   "librarySearchWebspaces": "Web alanlarında ara",
   "libraryNoResults": "Eşleşme yok",
   "siteImportedFile": "İçe aktarılan dosya",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "Çekmece tasarımı",
   "appSettingsLibraryIconSize": "Simge boyutu",
   "appSettingsLibraryIconSizeHint": "Tüm site ve web alanı simgelerinin ne kadar büyük çizildiği. Daha büyük simgelerden bir satıra daha az, daha küçüklerden daha çok sığar.",
+  "appSettingsLibraryHomeSites": "Ana ekranda tüm siteler",
+  "appSettingsLibraryHomeSitesHint": "Tüm sitelerinizi uygulamanın ana ekranında, web alanlarınızın üstünde gösterir; böylece her site tek dokunuşla açılır. Kapalıyken ana ekran yalnızca web alanlarını gösterir ve bir web alanının siteleri o alan açıldığında görünür.",
   "libraryRenameWebspace": "Web alanını yeniden adlandır",
   "siteRedirectHomeSuggestion": "Bu site {url} adresine yönlendirdi. Bu adres ana sayfası olarak kullanılsın mı? Yeni alan adına ait bağlantılar da burada açılacak.",
   "@siteRedirectHomeSuggestion": {

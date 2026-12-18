@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} を開けませんでした: Cookie を復元できませんでした",
   "libraryWebspaces": "ウェブスペース",
   "librarySites": "サイト",
+  "librarySitesShowMore": "続きを表示",
+  "librarySitesShowLess": "折りたたむ",
   "librarySearchWebspaces": "ウェブスペースを検索",
   "libraryNoResults": "一致する項目はありません",
   "siteImportedFile": "インポートしたファイル",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "ドロワーデザイン",
   "appSettingsLibraryIconSize": "アイコンのサイズ",
   "appSettingsLibraryIconSizeHint": "すべてのサイトとウェブスペースのアイコンを描く大きさです。大きいアイコンは1行に並ぶ数が減り、小さいアイコンは増えます。",
+  "appSettingsLibraryHomeSites": "メイン画面にすべてのサイトを表示",
+  "appSettingsLibraryHomeSitesHint": "アプリのメイン画面で、ウェブスペースの上にすべてのサイトを表示し、どのサイトも1回のタップで開けるようにします。オフにすると、メイン画面にはウェブスペースだけが表示され、ウェブスペースのサイトはそれを開いたときに表示されます。",
   "libraryRenameWebspace": "ウェブスペースの名前を変更",
   "siteRedirectHomeSuggestion": "このサイトは {url} にリダイレクトされました。このアドレスをホームページに設定しますか？新しいドメインへのリンクもここで開きます。",
   "@siteRedirectHomeSuggestion": {

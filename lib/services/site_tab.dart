@@ -238,3 +238,12 @@ class SiteTab {
       '${hostSiteId == null ? '' : ', host=$hostSiteId'}'
       '${openerSiteId == null ? '' : ', opener=$openerSiteId'})';
 }
+
+/// When the user last had any of [tabs] on screen: its site's last use, which
+/// the library lists sites by (WEBSPACE-022) and the home widgets show.
+DateTime lastUsedOf(Iterable<SiteTab> tabs) => tabs
+    .map((t) => t.lastActiveAt)
+    .fold(
+      DateTime.fromMillisecondsSinceEpoch(0),
+      (a, b) => b.isAfter(a) ? b : a,
+    );

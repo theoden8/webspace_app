@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:webspace/theme/accent_theme.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
@@ -94,6 +96,62 @@ class SiteGridTile extends StatelessWidget {
             (scaler.scale(label.fontSize!) * (label.height ?? 1) +
                 Spacing.xs * 3);
   }
+
+  /// A library tile's height in a column [width] wide as [site] under
+  /// [webspaceCount] labels needs it: its name's lines, its badges' where it
+  /// has any, and its labels, so a line of tiles is only as tall as its own
+  /// tiles need (WEBSPACE-022). Never taller than [extentFor].
+  static double neededExtent(
+    BuildContext context, {
+    required double width,
+    required WebViewModel site,
+    required int webspaceCount,
+  }) {
+    final most = extentFor(context, width: width, webspaceCount: webspaceCount);
+    if (_packed(context, width: width)) return most;
+    final scaler = MediaQuery.textScalerOf(context);
+    final theme = Theme.of(context);
+    final title = TextPainter(
+      text: TextSpan(text: site.getDisplayName(), style: _titleStyle(theme)),
+      maxLines: 2,
+      textAlign: TextAlign.center,
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+    )..layout(maxWidth: width);
+    final titleHeight = title.height;
+    title.dispose();
+    const badge = IconSizes.inline;
+    const badgeGap = badge * 0.1;
+    final badges = sitePermissionBadges(site).length;
+    final badgeLines = badges == 0
+        ? 0
+        : (badges /
+                  math.max(
+                    1,
+                    ((width + badgeGap) / (badge + badgeGap)).floor(),
+                  ))
+              .ceil();
+    final label = theme.textTheme.labelSmall!;
+    final labels = webspaceCount.clamp(0, LibraryStyle.membershipLimit);
+    return math.min(
+      most,
+      Spacing.sm +
+          LibraryStyle.wellFor(width: width) +
+          Spacing.sm +
+          titleHeight +
+          badgeLines * badge +
+          math.max(0, badgeLines - 1) * badgeGap +
+          labels *
+              (scaler.scale(label.fontSize!) * (label.height ?? 1) +
+                  Spacing.xs * 3),
+    );
+  }
+
+  static TextStyle? _titleStyle(ThemeData theme) =>
+      theme.textTheme.bodyMedium?.copyWith(
+        fontSize: LibraryStyle.siteTitleSize,
+        fontWeight: FontWeight.w500,
+      );
 
   /// Whether a library tile [width] wide is in a column narrower than Grid
   /// lays icons in, as Automatic layout packs them: its caption is one line.
@@ -292,6 +350,12 @@ class _SiteGridTileContent extends StatelessWidget {
         row: LauncherRowText(
           name: site.getDisplayName(),
           detail: addressOf(site.initUrl, loc: AppLocalizations.of(context)),
+          also: webspaces.isEmpty
+              ? null
+              : Localized.joined(
+                  webspaces.map((w) => Localized.verbatim(w.name)),
+                  by: Joined.list,
+                ),
           trailing: [
             SitePermissionBadges(model: site, iconSize: IconSizes.inline),
             if (showTabCount) ...[
@@ -380,10 +444,7 @@ class _SiteGridTileContent extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontSize: LibraryStyle.siteTitleSize,
-            fontWeight: FontWeight.w500,
-          ),
+          style: SiteGridTile._titleStyle(theme),
         ),
         Flexible(
           child: SitePermissionBadges(model: site, iconSize: IconSizes.inline),

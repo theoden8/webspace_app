@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Kunne ikke åbne {site}: dets cookies kunne ikke gendannes",
   "libraryWebspaces": "Webområder",
   "librarySites": "Websteder",
+  "librarySitesShowMore": "Vis mere",
+  "librarySitesShowLess": "Vis mindre",
   "librarySearchWebspaces": "Søg i webområder",
   "libraryNoResults": "Ingen resultater",
   "siteImportedFile": "Importeret fil",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "Skuffedesign",
   "appSettingsLibraryIconSize": "Ikonstørrelse",
   "appSettingsLibraryIconSizeHint": "Hvor store alle ikoner for websteder og webspaces tegnes. Større ikoner fylder færre på en række; mindre ikoner fylder flere.",
+  "appSettingsLibraryHomeSites": "Alle websteder på hovedskærmen",
+  "appSettingsLibraryHomeSitesHint": "Viser alle dine websteder på appens hovedskærm over dine webområder, så ethvert websted åbner med ét tryk. Slået fra viser hovedskærmen kun webområder, og et webområdes websteder vises, når det åbnes.",
   "libraryRenameWebspace": "Omdøb webspace",
   "siteRedirectHomeSuggestion": "Dette websted omdirigerede til {url}. Vil du bruge denne adresse som dets startside? Links til det nye domæne åbnes også her.",
   "@siteRedirectHomeSuggestion": {

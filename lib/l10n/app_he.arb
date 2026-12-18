@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "לא ניתן היה לפתוח את {site}: לא ניתן היה לשחזר את העוגיות שלו",
   "libraryWebspaces": "מרחבי רשת",
   "librarySites": "אתרים",
+  "librarySitesShowMore": "הצג עוד",
+  "librarySitesShowLess": "הצג פחות",
   "librarySearchWebspaces": "חיפוש מרחבי רשת",
   "libraryNoResults": "לא נמצאו התאמות",
   "siteImportedFile": "קובץ מיובא",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "עיצוב מגירה",
   "appSettingsLibraryIconSize": "גודל הסמלים",
   "appSettingsLibraryIconSizeHint": "באיזה גודל מצוירים כל סמלי האתרים ומרחבי הרשת. בשורה נכנסים פחות סמלים גדולים ויותר סמלים קטנים.",
+  "appSettingsLibraryHomeSites": "כל האתרים במסך הראשי",
+  "appSettingsLibraryHomeSitesHint": "מציג את כל האתרים שלך במסך הראשי של האפליקציה, מעל מרחבי הרשת, כך שכל אתר נפתח בהקשה אחת. כשהאפשרות כבויה, המסך הראשי מציג רק מרחבי רשת, והאתרים של מרחב רשת מופיעים לאחר שפותחים אותו.",
   "libraryRenameWebspace": "שינוי שם מרחב הרשת",
   "siteRedirectHomeSuggestion": "אתר זה הפנה אל {url}. להשתמש בכתובת זו כדף הבית שלו? גם קישורים לדומיין החדש ייפתחו כאן.",
   "@siteRedirectHomeSuggestion": {

@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} খোলা যায়নি: এর কুকি পুনরুদ্ধার করা যায়নি",
   "libraryWebspaces": "ওয়েবস্পেস",
   "librarySites": "সাইট",
+  "librarySitesShowMore": "আরও দেখান",
+  "librarySitesShowLess": "কম দেখান",
   "librarySearchWebspaces": "ওয়েবস্পেস খুঁজুন",
   "libraryNoResults": "কোনো ফলাফল নেই",
   "siteImportedFile": "আমদানি করা ফাইল",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "ড্রয়ার ডিজাইন",
   "appSettingsLibraryIconSize": "আইকনের আকার",
   "appSettingsLibraryIconSizeHint": "প্রতিটি সাইট ও ওয়েবস্পেস আইকন কত বড় আঁকা হবে। বড় আইকন এক সারিতে কম ধরে; ছোট আইকন বেশি ধরে।",
+  "appSettingsLibraryHomeSites": "মূল স্ক্রিনে সব সাইট",
+  "appSettingsLibraryHomeSitesHint": "অ্যাপের মূল স্ক্রিনে আপনার ওয়েবস্পেসের উপরে সব সাইট দেখায়, তাই যেকোনো সাইট এক ট্যাপেই খোলে। বন্ধ থাকলে মূল স্ক্রিনে শুধু ওয়েবস্পেস থাকে, আর কোনো ওয়েবস্পেসের সাইট সেটি খোলার পরে দেখা যায়।",
   "libraryRenameWebspace": "ওয়েবস্পেসের নাম বদলান",
   "siteRedirectHomeSuggestion": "এই সাইটটি {url}-এ পুনর্নির্দেশ করেছে। এটিকে এর হোমপেজ হিসেবে ব্যবহার করবেন? নতুন ডোমেনের লিঙ্কগুলিও এখানে খুলবে।",
   "@siteRedirectHomeSuggestion": {

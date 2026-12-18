@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site}ን መክፈት አልተቻለም: ኩኪዎቹን መመለስ አልተቻለም",
   "libraryWebspaces": "የድር ቦታዎች",
   "librarySites": "ድረ ገጾች",
+  "librarySitesShowMore": "ተጨማሪ አሳይ",
+  "librarySitesShowLess": "ያነሰ አሳይ",
   "librarySearchWebspaces": "የድር ቦታዎችን ፈልግ",
   "libraryNoResults": "ምንም ውጤት የለም",
   "siteImportedFile": "የገባ ፋይል",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "የመሳቢያ ንድፍ",
   "appSettingsLibraryIconSize": "የአዶ መጠን",
   "appSettingsLibraryIconSizeHint": "እያንዳንዱ የድር ጣቢያ እና የድር ቦታ አዶ ምን ያህል ትልቅ እንደሚሳል። ትላልቅ አዶዎች በአንድ ረድፍ ጥቂት ይገባሉ፤ ትናንሽ አዶዎች ብዙ ይገባሉ።",
+  "appSettingsLibraryHomeSites": "ሁሉም ድረ ገጾች በዋናው ማያ ገጽ ላይ",
+  "appSettingsLibraryHomeSitesHint": "ሁሉንም ድረ ገጾችዎን በመተግበሪያው ዋና ማያ ገጽ ላይ ከድር ቦታዎችዎ በላይ ያሳያል፣ ስለዚህ ማንኛውም ድረ ገጽ በአንድ መታ ማድረግ ይከፈታል። ሲጠፋ ዋናው ማያ ገጽ የድር ቦታዎችን ብቻ ያሳያል፣ የአንድ የድር ቦታ ድረ ገጾችም የሚታዩት ሲከፈት ነው።",
   "libraryRenameWebspace": "የድር ቦታውን እንደገና ሰይም",
   "siteRedirectHomeSuggestion": "ይህ ጣቢያ ወደ {url} አዘዋውሯል። ይህን እንደ መነሻ ገጹ ይጠቀሙ? ወደ አዲሱ ጎራ የሚወስዱ አገናኞችም እዚህ ይከፈታሉ።",
   "@siteRedirectHomeSuggestion": {

@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} ਖੋਲ੍ਹ ਨਹੀਂ ਸਕਿਆ: ਇਸ ਦੀਆਂ ਕੂਕੀਜ਼ ਮੁੜ-ਬਹਾਲ ਨਹੀਂ ਕੀਤੀਆਂ ਜਾ ਸਕੀਆਂ",
   "libraryWebspaces": "ਵੈੱਬਸਪੇਸ",
   "librarySites": "ਸਾਈਟਾਂ",
+  "librarySitesShowMore": "ਹੋਰ ਦਿਖਾਓ",
+  "librarySitesShowLess": "ਘੱਟ ਦਿਖਾਓ",
   "librarySearchWebspaces": "ਵੈੱਬਸਪੇਸ ਖੋਜੋ",
   "libraryNoResults": "ਕੋਈ ਨਤੀਜੇ ਨਹੀਂ",
   "siteImportedFile": "ਆਯਾਤ ਕੀਤੀ ਫ਼ਾਈਲ",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "ਦਰਾਜ਼ ਡਿਜ਼ਾਈਨ",
   "appSettingsLibraryIconSize": "ਆਈਕਨ ਦਾ ਆਕਾਰ",
   "appSettingsLibraryIconSizeHint": "ਹਰ ਸਾਈਟ ਅਤੇ ਵੈੱਬਸਪੇਸ ਆਈਕਨ ਕਿੰਨਾ ਵੱਡਾ ਬਣਾਇਆ ਜਾਂਦਾ ਹੈ। ਵੱਡੇ ਆਈਕਨ ਇੱਕ ਕਤਾਰ ਵਿੱਚ ਘੱਟ ਆਉਂਦੇ ਹਨ; ਛੋਟੇ ਵੱਧ ਆਉਂਦੇ ਹਨ।",
+  "appSettingsLibraryHomeSites": "ਮੁੱਖ ਸਕ੍ਰੀਨ 'ਤੇ ਸਾਰੀਆਂ ਸਾਈਟਾਂ",
+  "appSettingsLibraryHomeSitesHint": "ਐਪ ਦੀ ਮੁੱਖ ਸਕ੍ਰੀਨ 'ਤੇ ਤੁਹਾਡੇ ਵੈੱਬਸਪੇਸ ਦੇ ਉੱਪਰ ਤੁਹਾਡੀਆਂ ਸਾਰੀਆਂ ਸਾਈਟਾਂ ਦਿਖਾਉਂਦਾ ਹੈ, ਤਾਂ ਜੋ ਕੋਈ ਵੀ ਸਾਈਟ ਇੱਕ ਟੈਪ ਨਾਲ ਖੁੱਲ੍ਹ ਜਾਵੇ। ਬੰਦ ਹੋਣ 'ਤੇ ਮੁੱਖ ਸਕ੍ਰੀਨ ਸਿਰਫ਼ ਵੈੱਬਸਪੇਸ ਦਿਖਾਉਂਦੀ ਹੈ, ਅਤੇ ਕਿਸੇ ਵੈੱਬਸਪੇਸ ਦੀਆਂ ਸਾਈਟਾਂ ਉਸਨੂੰ ਖੋਲ੍ਹਣ 'ਤੇ ਦਿਖਦੀਆਂ ਹਨ।",
   "libraryRenameWebspace": "ਵੈੱਬਸਪੇਸ ਦਾ ਨਾਮ ਬਦਲੋ",
   "siteRedirectHomeSuggestion": "ਇਹ ਸਾਈਟ {url} ਉੱਤੇ ਰੀਡਾਇਰੈਕਟ ਹੋਈ ਹੈ। ਇਸ ਨੂੰ ਇਸ ਦਾ ਮੁੱਖ ਪੰਨਾ ਬਣਾਉਣਾ ਹੈ? ਨਵੇਂ ਡੋਮੇਨ ਦੇ ਲਿੰਕ ਵੀ ਇੱਥੇ ਖੁੱਲ੍ਹਣਗੇ।",
   "@siteRedirectHomeSuggestion": {

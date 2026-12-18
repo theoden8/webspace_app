@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} ખોલી શકાયું નહીં: તેની કૂકીઝ પુનઃસ્થાપિત કરી શકાઈ નહીં",
   "libraryWebspaces": "વેબસ્પેસ",
   "librarySites": "સાઇટ્સ",
+  "librarySitesShowMore": "વધુ બતાવો",
+  "librarySitesShowLess": "ઓછું બતાવો",
   "librarySearchWebspaces": "વેબસ્પેસ શોધો",
   "libraryNoResults": "કોઈ પરિણામ નથી",
   "siteImportedFile": "આયાત કરેલી ફાઇલ",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "ડ્રોઅર ડિઝાઇન",
   "appSettingsLibraryIconSize": "આઇકનનું કદ",
   "appSettingsLibraryIconSizeHint": "દરેક સાઇટ અને વેબસ્પેસ આઇકન કેટલું મોટું દોરાય છે. મોટા આઇકન એક હારમાં ઓછા સમાય છે; નાના વધુ સમાય છે.",
+  "appSettingsLibraryHomeSites": "મુખ્ય સ્ક્રીન પર બધી સાઇટ્સ",
+  "appSettingsLibraryHomeSitesHint": "ઍપની મુખ્ય સ્ક્રીન પર તમારા વેબસ્પેસની ઉપર તમારી બધી સાઇટ્સ બતાવે છે, જેથી કોઈપણ સાઇટ એક ટૅપથી ખૂલે. બંધ હોય ત્યારે મુખ્ય સ્ક્રીન ફક્ત વેબસ્પેસ બતાવે છે, અને વેબસ્પેસની સાઇટ્સ તેને ખોલ્યા પછી દેખાય છે.",
   "libraryRenameWebspace": "વેબસ્પેસનું નામ બદલો",
   "siteRedirectHomeSuggestion": "આ સાઇટે {url} પર રીડાયરેક્ટ કર્યું છે. આને તેના હોમપેજ તરીકે વાપરવું છે? નવા ડોમેનની લિંક્સ પણ અહીં ખુલશે.",
   "@siteRedirectHomeSuggestion": {

@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "{site} ni bilo mogoče odpreti: njegovih piškotkov ni bilo mogoče obnoviti",
   "libraryWebspaces": "Spletni prostori",
   "librarySites": "Spletišča",
+  "librarySitesShowMore": "Pokaži več",
+  "librarySitesShowLess": "Pokaži manj",
   "librarySearchWebspaces": "Poišči spletne prostore",
   "libraryNoResults": "Ni zadetkov",
   "siteImportedFile": "Uvožena datoteka",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "Videz s predalom",
   "appSettingsLibraryIconSize": "Velikost ikon",
   "appSettingsLibraryIconSizeHint": "Kako velike so narisane vse ikone spletnih mest in spletnih prostorov. Večjih ikon gre v vrsto manj, manjših več.",
+  "appSettingsLibraryHomeSites": "Vsa spletišča na glavnem zaslonu",
+  "appSettingsLibraryHomeSitesHint": "Prikaže vsa vaša spletišča na glavnem zaslonu aplikacije, nad spletnimi prostori, tako da se vsako spletišče odpre z enim dotikom. Ko je izklopljeno, glavni zaslon prikazuje le spletne prostore, spletišča spletnega prostora pa so vidna, ko ga odprete.",
   "libraryRenameWebspace": "Preimenuj spletni prostor",
   "siteRedirectHomeSuggestion": "To spletno mesto je preusmerilo na {url}. Uporabim ta naslov kot njegovo domačo stran? Tudi povezave na novo domeno se bodo odpirale tukaj.",
   "@siteRedirectHomeSuggestion": {

@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "Није могуће отворити {site}: његове колачиће није било могуће вратити",
   "libraryWebspaces": "Веб-простори",
   "librarySites": "Сајтови",
+  "librarySitesShowMore": "Прикажи више",
+  "librarySitesShowLess": "Прикажи мање",
   "librarySearchWebspaces": "Претражи веб-просторе",
   "libraryNoResults": "Нема резултата",
   "siteImportedFile": "Увезена датотека",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "Дизајн са фиоком",
   "appSettingsLibraryIconSize": "Величина икона",
   "appSettingsLibraryIconSizeHint": "Колико се велике цртају све иконе сајтова и веб простора. Веће иконе стају мање у ред, а мањих стаје више.",
+  "appSettingsLibraryHomeSites": "Сви сајтови на главном екрану",
+  "appSettingsLibraryHomeSitesHint": "Приказује све ваше сајтове на главном екрану апликације, изнад веб-простора, тако да се сваки сајт отвара једним додиром. Када је искључено, главни екран приказује само веб-просторе, а сајтови веб-простора виде се кад га отворите.",
   "libraryRenameWebspace": "Преименуј веб простор",
   "siteRedirectHomeSuggestion": "Овај сајт је преусмерио на {url}. Користити ову адресу као његову почетну страницу? Везе ка новом домену ће се такође отварати овде.",
   "@siteRedirectHomeSuggestion": {

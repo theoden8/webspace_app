@@ -1161,6 +1161,8 @@
   "siteCookiesNotRestored": "មិនអាចបើក {site} បានទេ: មិនអាចស្ដារ Cookies របស់វាបានទេ",
   "libraryWebspaces": "លំហបណ្ដាញ",
   "librarySites": "គេហទំព័រ",
+  "librarySitesShowMore": "បង្ហាញច្រើនទៀត",
+  "librarySitesShowLess": "បង្ហាញតិចជាងនេះ",
   "librarySearchWebspaces": "ស្វែងរកលំហបណ្ដាញ",
   "libraryNoResults": "គ្មានលទ្ធផល",
   "siteImportedFile": "ឯកសារដែលបាននាំចូល",
@@ -1196,6 +1198,8 @@
   "backupPrefDrawerDesign": "ការរចនាថតរុញ",
   "appSettingsLibraryIconSize": "ទំហំរូបតំណាង",
   "appSettingsLibraryIconSizeHint": "ទំហំដែលរូបតំណាងគេហទំព័រ និងលំហបណ្ដាញនីមួយៗត្រូវបានគូរ។ រូបតំណាងធំៗដាក់បានតិចក្នុងមួយជួរ ហើយរូបតូចៗដាក់បានច្រើន។",
+  "appSettingsLibraryHomeSites": "គេហទំព័រទាំងអស់នៅលើអេក្រង់មេ",
+  "appSettingsLibraryHomeSitesHint": "បង្ហាញគេហទំព័រទាំងអស់របស់អ្នកនៅលើអេក្រង់មេនៃកម្មវិធី ពីលើលំហបណ្ដាញរបស់អ្នក ដើម្បីឲ្យគេហទំព័រណាមួយបើកដោយការប៉ះតែម្ដង។ ពេលបិទ អេក្រង់មេបង្ហាញតែលំហបណ្ដាញ ហើយគេហទំព័រនៃលំហបណ្ដាញមួយបង្ហាញនៅពេលបើកវា។",
   "libraryRenameWebspace": "ប្ដូរឈ្មោះលំហបណ្ដាញ",
   "siteRedirectHomeSuggestion": "គេហទំព័រនេះបានបញ្ជូនបន្តទៅ {url}។ ប្រើអាសយដ្ឋាននេះជាទំព័រដើមរបស់វា? តំណទៅដែនថ្មីក៏នឹងបើកនៅទីនេះដែរ។",
   "@siteRedirectHomeSuggestion": {
