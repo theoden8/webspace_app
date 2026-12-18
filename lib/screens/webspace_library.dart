@@ -54,7 +54,11 @@ final class _FolderPage extends _SiteGridOf {
 }
 
 final class _AcrossWebspaces extends _SiteGridOf {
-  const _AcrossWebspaces();
+  const _AcrossWebspaces({required this.height});
+
+  /// How tall the home is, which Automatic packs the sites into
+  /// (WEBSPACE-022); they follow the home's layout, as its webspaces do.
+  final double height;
 }
 
 /// The user's sites as a phone's home screen: webspaces are its folders, and
@@ -1166,7 +1170,7 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
               order: order,
               shown: matchingSites,
               keys: found,
-              of: const _AcrossWebspaces(),
+              of: _AcrossWebspaces(height: constraints.maxHeight),
             ),
           ],
         ];
@@ -1253,14 +1257,11 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
     );
     final (reorders, placing) = switch (of) {
       _FolderPage(:final reorders, :final placing) => (reorders, placing),
-      // Sites across webspaces are a grid whatever the folders' layout.
-      _AcrossWebspaces() => (
+      _AcrossWebspaces(:final height) => (
         false,
-        LibraryPlacing.settled(
-          LibraryLayout.grid.place(
-            count: shown.length,
-            room: level.room(width: width, height: 0),
-          ),
+        _homeLayout.placing(
+          count: shown.length,
+          room: level.room(width: width, height: height),
         ),
       ),
     };
@@ -1344,7 +1345,23 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
             ? null
             : (from, {required to}) => onReorder(from, to: to),
         builder: (context, {required places}) => switch (of) {
-          _FolderPage() => SliverGrid.builder(
+          // Each line as tall as its own sites need, not as the tallest
+          // of them all: a site in two webspaces leaves the others' lines
+          // as they are. Rows, and a layout on its way to another, morph
+          // as a folder's do.
+          _AcrossWebspaces()
+              when !placing.moving && placing.to.form == LibraryForm.icons =>
+            SliverMainAxisGroup(
+              slivers: [
+                for (
+                  var first = 0;
+                  first < places.length;
+                  first += placing.to.columns
+                )
+                  line(places: places, first: first),
+              ],
+            ),
+          _FolderPage() || _AcrossWebspaces() => SliverGrid.builder(
             gridDelegate: level.morph(placing, width: width),
             itemCount: places.length,
             findChildIndexCallback: (key) {
@@ -1354,19 +1371,6 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
               return at < 0 ? null : at;
             },
             itemBuilder: (context, index) => tile(places: places, index: index),
-          ),
-          // Each line as tall as its own sites need, not as the tallest
-          // of them all: a site in two webspaces leaves the others' lines
-          // as they are.
-          _AcrossWebspaces() => SliverMainAxisGroup(
-            slivers: [
-              for (
-                var first = 0;
-                first < places.length;
-                first += placing.to.columns
-              )
-                line(places: places, first: first),
-            ],
           ),
         },
       ),

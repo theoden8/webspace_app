@@ -708,7 +708,9 @@ is in, and then the webspaces under a Webspaces heading, without All, whose
 sites the list above already shows; a site SHALL open with one tap, no
 folder opened on the way. The sites SHALL be listed the most recently used
 first, a site counting as used when it lands on screen; sites used at one
-moment keep their order. Each line of sites SHALL be only as tall as its
+moment keep their order. The sites SHALL take the layout the home's switch
+gives its webspaces: rows of icon and text under List. Each line of sites
+SHALL be only as tall as its
 own sites need, so one site's long name or second label leaves the other
 lines as they are. With All the only webspace, the home SHALL hold
 the sites alone. A search SHALL filter both lists, sites first. A webspace

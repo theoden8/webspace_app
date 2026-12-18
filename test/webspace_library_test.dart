@@ -2280,6 +2280,16 @@ void main() {
       ]);
     });
 
+    testWidgets('WEBSPACE-022 the sites follow the home layout into rows', (
+      tester,
+    ) async {
+      AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.list.name;
+      await _tall(tester);
+      await pumpLocalized(tester, home: const _LibraryHarness());
+      await tester.pumpAndSettle();
+      expect(_across(tester, of: homeSites), (count: 1, list: 1.0));
+    });
+
     testWidgets(
       'WEBSPACE-022 each line of sites is as tall as its own sites need',
       (tester) async {
