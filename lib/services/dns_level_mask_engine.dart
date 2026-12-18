@@ -7,7 +7,10 @@ const int kDnsLevelOff = 0;
 const int kDnsMaxLevel = 5;
 
 /// Bit a level occupies in a domain's membership mask.
-int dnsLevelBit(int level) => 1 << (level - 1);
+int dnsLevelBit(int level) {
+  assert(level >= 1, 'a blocklist level is 1 or more');
+  return 1 << (level - 1);
+}
 
 /// Blocked domains grouped by which severity levels name them.
 ///

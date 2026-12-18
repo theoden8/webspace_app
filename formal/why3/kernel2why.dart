@@ -1946,10 +1946,18 @@ class Translator {
     });
     final raises =
         code.contains('raise DartAssert') ? '  raises { DartAssert -> false }\n' : '';
-    return 'let $name ${params.isEmpty ? '()' : params.join(' ')} : $ret\n'
-        '$clauses${specFree ? entryAsserts(body) : ''}'
-        '${specFree && !p.isStatic ? classInvariant() : ''}${freeClauses(code)}$raises'
-        '= $code\n';
+    final assumed = specFree
+        ? '${entryAsserts(body)}${p.isStatic ? '' : classInvariant()}'
+        : '';
+    final args = params.isEmpty ? '()' : params.join(' ');
+    // Assumptions that contradict each other prove every goal: false must
+    // not follow from them.
+    final vacuity = assumed.isEmpty
+        ? ''
+        : 'let vacuity_$name $args : unit\n$assumed  ensures { false }\n= ()\n';
+    return 'let $name $args : $ret\n'
+        '$clauses$assumed${freeClauses(code)}$raises'
+        '= $code\n$vacuity';
   }
 
   String constructor(String clauses) {

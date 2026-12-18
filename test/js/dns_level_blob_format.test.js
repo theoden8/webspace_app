@@ -76,7 +76,7 @@ test('an unmarked blob is read as level 1 on both sides', () => {
 test('the level bit is the same function on both sides', () => {
   assert.match(
     read('lib/services/dns_level_mask_engine.dart'),
-    /int dnsLevelBit\(int level\) => 1 << \(level - 1\);/,
+    /int dnsLevelBit\(int level\) \{[^}]*return 1 << \(level - 1\);\n\}/,
     'Dart level bit must be 1 << (level - 1)',
   );
   assert.match(
