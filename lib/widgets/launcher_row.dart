@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:webspace/theme/design_tokens.dart';
+import 'package:webspace/l10n/gen/localizations.dart' show Joined;
 
 /// What a launcher tile shows as an icon in a grid: where its well sits in a
 /// tile of a given size, the caption under it and how tall that caption is,
@@ -151,7 +152,8 @@ TextSpan namedSpan(
   );
 }
 
-/// A row's text: [name], led by [icon] where it has one, over [detail], then
+/// A row's text: [name], led by [icon] where it has one, over [detail] and
+/// [also] beside it, each cut short only where the two do not fit, then
 /// [trailing] at the row's end.
 class LauncherRowText extends StatelessWidget {
   const LauncherRowText({
@@ -159,12 +161,14 @@ class LauncherRowText extends StatelessWidget {
     required this.name,
     this.icon,
     required this.detail,
+    this.also,
     required this.trailing,
   });
 
   final String name;
   final IconData? icon;
   final String detail;
+  final String? also;
   final List<Widget> trailing;
 
   @override
@@ -190,13 +194,22 @@ class LauncherRowText extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              Text(
-                detail,
+              DefaultTextStyle.merge(
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
+                child: switch (also) {
+                  null => Text(detail),
+                  final also => Row(
+                    children: [
+                      Flexible(child: Text(detail)),
+                      Text(Joined.list.separator),
+                      Flexible(child: Text(also)),
+                    ],
+                  ),
+                },
               ),
             ],
           ),

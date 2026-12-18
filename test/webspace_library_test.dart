@@ -2380,6 +2380,14 @@ void main() {
       await pumpLocalized(tester, home: const _LibraryHarness());
       await tester.pumpAndSettle();
       expect(_across(tester, of: homeSites), (count: 1, list: 1.0));
+      final labelled = tester.widget<SiteGridTile>(homeSites.first);
+      final names = labelled.webspaces.map((w) => w.name).join(' · ');
+      expect(names, isNotEmpty);
+      expect(
+        find.descendant(of: homeSites.first, matching: find.text(names)),
+        findsOneWidget,
+        reason: 'a row names its webspaces beside its address',
+      );
     });
 
     testWidgets(

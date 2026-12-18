@@ -350,6 +350,12 @@ class _SiteGridTileContent extends StatelessWidget {
         row: LauncherRowText(
           name: site.getDisplayName(),
           detail: addressOf(site.initUrl, loc: AppLocalizations.of(context)),
+          also: webspaces.isEmpty
+              ? null
+              : Localized.joined(
+                  webspaces.map((w) => Localized.verbatim(w.name)),
+                  by: Joined.list,
+                ),
           trailing: [
             SitePermissionBadges(model: site, iconSize: IconSizes.inline),
             if (showTabCount) ...[

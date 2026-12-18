@@ -716,7 +716,9 @@ fit, each SHALL take what it holds; where they do not, the home SHALL be
 shared in proportion to what each holds, the sites taking between a third and
 two thirds of it, and a part shorter than its share leaving the rest to the
 other. The line between them SHALL not be dragged. The sites SHALL take the layout the home's switch
-gives its webspaces: rows of icon and text under List. Each line of sites
+gives its webspaces: rows of icon and text under List, each
+row giving the site's address and the webspaces it is in, each cut short only
+where both do not fit. Each line of sites
 SHALL be only as tall as its
 own sites need, so one site's long name or second label leaves the other
 lines as they are. With All the only webspace, the home SHALL hold
