@@ -187,7 +187,7 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
     out.writeln(d);
   }
   if (cls != null && !cls.isEnum && cls.fields.any((f) => !f.isStatic)) {
-    out.writeln(tr.recordDecl(cls, mutable: true));
+    out.writeln(tr.recordDecl(cls, mutable: null));
   } else if (specFree && cls != null && !cls.isEnum) {
     out.writeln('type ${tr.recordName(cls)}');
   }

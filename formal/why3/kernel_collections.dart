@@ -43,19 +43,27 @@ extension Collections on Translator {
     }
 
     if (_isCore(owner, 'Map')) {
+      final keyType = (typeOf(e.receiver) as InterfaceType).typeArguments[0];
+      // A key where the map's key type is asked for: `Some` or an Object.
+      String key(Expression k) => exprAs(k, keyType);
       switch (name) {
         case '[]':
-          return '(map_get $self ${expr(args.single)})';
+          final get = '(map_get $self ${key(args.single)})';
+          final valueType = (typeOf(e.receiver) as InterfaceType).typeArguments[1];
+          // A nullable value's `V?` is `V`: absent and null are one null.
+          return nullableAt(valueType)
+              ? '(match $get with None -> None | Some v_ -> v_ end)'
+              : get;
         case '[]=':
           final mapType = typeOf(e.receiver) as InterfaceType;
-          return write('(map_set $self ${expr(args[0])} '
+          return write('(map_set $self ${key(args[0])} '
               '${exprAs(args[1], mapType.typeArguments[1])})');
         case 'containsKey':
-          return '(map_contains_key $self ${expr(args.single)})';
+          return '(map_contains_key $self ${key(args.single)})';
         case 'remove':
           final p = place(e.receiver);
           if (p == null) throw Unsupported('change to a collection not owned');
-          return '(let rm_k = ${expr(args.single)} in let rm_v = map_get $self rm_k in '
+          return '(let rm_k = ${key(args.single)} in let rm_v = map_get $self rm_k in '
               'begin $p <- map_remove $self rm_k; rm_v end)';
         case 'updateAll':
         case 'removeWhere':
