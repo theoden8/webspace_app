@@ -1,0 +1,197 @@
+// Calls of dart: libraries the translation knows by name: static
+// functions and factories, and the constructors of core values. Part of
+// that library, so its private names are shared.
+part of 'kernel2why.dart';
+
+extension Core on Translator {
+  /// A static call of a dart: library function or factory.
+  String coreStatic(StaticInvocation e, Procedure t) {
+    final lib = t.enclosingLibrary.importUri.toString();
+    final at = '$lib::${t.enclosingClass?.name ?? ''}.${t.name.text}';
+    final pos = e.arguments.positional;
+    switch (at) {
+      case 'dart:math::.min' || 'dart:math::.max'
+          when _isInt(e.arguments.types.single) ||
+              pos.every((a) => _isInt(typeOf(a))):
+        return '(${t.name.text == 'min' ? 'int_min' : 'int_max'} '
+            '${pos.map(expr).join(' ')})';
+      case 'dart:core::.EnumName|get#name':
+        return '(show ${expr(pos.single)})';
+      case 'dart:core::_Uri.' when specFree && pos.isEmpty:
+        return uriNew(t, e);
+      case 'dart:core::String.fromCharCodes' when pos.length == 1:
+        return '(if any bool then raise DartThrow else '
+            '(str_from_char_codes ${expr(pos.single)}))';
+      case 'dart:core::Object.hash':
+        return '(hash_of (${pos.map(expr).join(', ')}))';
+      case 'dart:core::Set.of'
+          when typeOf(pos.single) is InterfaceType &&
+              _isList((typeOf(pos.single) as InterfaceType).classNode):
+        return '(set_add_seq (set_empty ()) ${expr(pos.single)})';
+      case 'dart:core::Set.of':
+        return expr(pos.single);
+      case 'dart:typed_data::Uint8List.fromList':
+        return '(bytes_of ${expr(pos.single)})';
+      case 'dart:typed_data::Uint8List.sublistView':
+        final whole = expr(pos[0]);
+        final start = pos.length > 1 ? expr(pos[1]) : 'B.zeros';
+        if (pos.length > 2 && !_isInt(typeOf(pos[2]))) {
+          throw Unsupported('a view whose end may be null');
+        }
+        final end = pos.length > 2 ? expr(pos[2]) : '(list_length $whole)';
+        return '(list_sublist $whole $start $end)';
+    }
+    throw Unsupported('static call $at');
+  }
+
+  /// A constructor of a core value the translation models, or null.
+  String? coreNew(ConstructorInvocation e, Class cls) {
+    if (specFree && _isCore(cls, 'StringBuffer')) {
+      final pos = e.arguments.positional;
+      return pos.isEmpty ? stringLit('') : shown(pos.single);
+    }
+    if (specFree &&
+        _isCore(cls, 'DateTime') &&
+        e.target.name.text == 'now') {
+      return '(any datetime)';
+    }
+    if (specFree &&
+        _isCore(cls, 'DateTime') &&
+        const {'utc', 'fromMillisecondsSinceEpoch'}.contains(e.target.name.text) &&
+        e.arguments.named.isEmpty) {
+      if (term) throw Unsupported('new in a closure');
+      final pos = e.arguments.positional;
+      final name = 'dt_${ident(e.target.name.text).toLowerCase()}_${pos.length}';
+      foreignMethods[name] = 'val function $name'
+          '${[for (var i = 0; i < pos.length; i++) ' (a$i: B.t)'].join()} : datetime';
+      return '(if any bool then raise DartThrow else '
+          '($name${pos.map((a) => ' ${expr(a)}').join()}))';
+    }
+    if (specFree &&
+        _isCore(cls, 'DateTime') &&
+        e.target.name.text.isEmpty &&
+        e.arguments.named.isEmpty) {
+      // A local date from its parts, which it normalises; out of range,
+      // it throws.
+      if (term) throw Unsupported('new in a closure');
+      final pos = e.arguments.positional;
+      final name = 'dt_local_${pos.length}';
+      foreignMethods[name] = 'val function $name'
+          '${[for (var i = 0; i < pos.length; i++) ' (a$i: B.t)'].join()} : datetime';
+      return '(if any bool then raise DartThrow else '
+          '($name${pos.map((a) => ' ${expr(a)}').join()}))';
+    }
+    return null;
+  }
+
+  /// `x is T`.
+  String isTest(IsExpression e) {
+    final from = typeOf(e.operand);
+    final to = e.type;
+    if (isObject(from) && to.nullability == Nullability.nonNullable) {
+      final o = expr(e.operand);
+      if (isTop(to)) return nullableAt(from) ? '(not (is_none $o))' : 'true';
+      final tag = testTag(to);
+      return nullableAt(from)
+          ? '(match $o with None -> false | Some v_is -> is_$tag v_is end)'
+          : '(is_$tag $o)';
+    }
+    if (from is NullType) {
+      return to.nullability == Nullability.nullable || to is DynamicType
+          ? 'true'
+          : 'false';
+    }
+    if (isObject(from) && to.nullability == Nullability.nullable && !isTop(to)) {
+      // `x is T?`: absent, or a T.
+      final o = expr(e.operand);
+      final tag = testTag(to);
+      return nullableAt(from)
+          ? '(match $o with None -> true | Some v_is -> is_$tag v_is end)'
+          : '(is_$tag $o)';
+    }
+    if (to is RecordType &&
+        from is RecordType &&
+        from.nullability == Nullability.nullable &&
+        to.named.map((f) => f.name).join(',') ==
+            from.named.map((f) => f.name).join(',')) {
+      return '(not (is_none ${expr(e.operand)}))';
+    }
+    throw Unsupported('is test of $from as $to');
+  }
+
+  /// `x as T`, checked or the front end's own.
+  String cast(AsExpression e) {
+    final from = typeOf(e.operand);
+    final to = e.type;
+    if (isObject(from) &&
+        !isTop(to) &&
+        (!e.isUnchecked ||
+            (from is InterfaceType && isFamily(from.classNode)) ||
+            // A value held as an object, wanted as its own kind.
+            (specFree &&
+                !isObject(to) &&
+                _heldAsObject(e.operand)))) {
+      // Checked, or unchecked where the front end knows the type from a
+      // test before it (a pattern): the proof then shows it holds.
+      if (term) throw Unsupported('cast in a closure');
+      return downcast(expr(e.operand), from: from, to: to);
+    }
+    if (!e.isUnchecked) throw Unsupported('cast');
+    final operand = e.operand;
+    if (operand is VariableGet &&
+        operand.promotedType == null &&
+        operand.variable.type.nullability == Nullability.nullable &&
+        to.nullability == Nullability.nonNullable &&
+        to is! DynamicType) {
+      // The front end casts where it knows the value is not null: any
+      // value of the type stands in for the null it cannot be.
+      if (term) throw Unsupported('cast in a closure');
+      return '(match ${expr(e.operand)} with None -> any ${type(to)} | Some v_nn -> v_nn end)';
+    }
+    return expr(e.operand);
+  }
+
+  /// Whether [t] is `Object`, `Object?` or `dynamic` itself.
+  bool isTop(DartType t) =>
+      t is DynamicType || (t is InterfaceType && _isCore(t.classNode, 'Object'));
+
+  /// [s], a value of type [from], held as an object of type [to].
+  String upcast(String s, {required DartType from, required DartType to}) {
+    final tag = objTag(from);
+    if (nullableAt(from)) {
+      if (!nullableAt(to)) throw Unsupported('a nullable value as an Object');
+      return '(match $s with None -> None | Some v_up -> Some (obj_$tag v_up) end)';
+    }
+    return nullableAt(to) ? '(Some (obj_$tag $s))' : '(obj_$tag $s)';
+  }
+
+  /// [o], a value of type [from] held as an object, as one of [to].
+  String downcast(String o, {required DartType from, required DartType to}) {
+    if (term) throw Unsupported('cast in a closure');
+    final tag = testTag(to);
+    final toNull = to.nullability == Nullability.nullable;
+    if (!nullableAt(from)) {
+      return toNull ? '(Some (cast_$tag $o))' : '(cast_$tag $o)';
+    }
+    if (toNull) {
+      return '(match $o with None -> None | Some v_as -> Some (cast_$tag v_as) end)';
+    }
+    return '(cast_$tag (unwrap $o))';
+  }
+
+  /// Whether [e]'s value comes from a local held as an object, as a
+  /// pattern's variable does: its WhyML value is then a `dobject`.
+  bool _heldAsObject(Expression e) => switch (e) {
+        VariableGet(:final variable) ||
+        VariableSet(:final variable) =>
+          isObject(variable.type),
+        ConditionalExpression(:final then, :final otherwise) =>
+          _heldAsObject(then) && _heldAsObject(otherwise),
+        BlockExpression(:final value) => _heldAsObject(value),
+        Let(:final body) => _heldAsObject(body),
+        _ => false,
+      };
+
+  bool nullableAt(DartType t) =>
+      t is DynamicType || t.nullability == Nullability.nullable;
+}

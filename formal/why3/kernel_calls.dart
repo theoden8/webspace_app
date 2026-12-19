@@ -48,7 +48,10 @@ const _externs = {
   'int.toString': 'show',
   'Uri.isScheme': 'uri_is_scheme',
   'Uri.pathSegments': 'uri_path_segments',
+  'Uint8List.sublist': 'list_sublist',
   'DateTime.millisecondsSinceEpoch': 'dt_ms',
+  'DateTime.month': 'dt_month',
+  'DateTime.day': 'dt_day',
   'String.replaceFirst': 'str_replace_first',
   'String.hashCode': 'str_hash',
   'Uri.removeFragment': 'uri_remove_fragment',
@@ -91,7 +94,8 @@ const _throwingExterns = {
 extension Calls on Translator {
   String? extern(Class? owner, String member) {
     if (owner == null ||
-        owner.enclosingLibrary.importUri.toString() != 'dart:core') {
+        !const {'dart:core', 'dart:typed_data'}
+            .contains(owner.enclosingLibrary.importUri.toString())) {
       return null;
     }
     return _externs['${owner.name}.$member'];
@@ -265,6 +269,10 @@ extension Calls on Translator {
     returnType = savedReturn;
     loopDepth = savedDepth;
     inlining.remove(fn);
+    // A return from a loop inside it would leave the method it is inlined in.
+    if (body.contains('(return ')) {
+      throw Unsupported('return in a loop of a local function');
+    }
     final binds = [
       for (var i = 0; i < params.length; i++)
         'let ${varName(params[i])} = ${args[i]} in',
@@ -457,6 +465,53 @@ extension Calls on Translator {
   /// `uri.replace(...)` with the parts it names: a function of the Uri and
   /// those parts, one for each set of names, which may throw on a part
   /// that does not fit.
+  bool _isBuffer(DartType t) =>
+      t is InterfaceType && _isCore(t.classNode, 'StringBuffer');
+
+  /// [x] as the text a buffer's `write` adds: a string itself, anything
+  /// else its `toString`.
+  String shown(Expression x) {
+    final t = typeOf(x);
+    return t is InterfaceType &&
+            _isCore(t.classNode, 'String') &&
+            t.nullability == Nullability.nonNullable
+        ? expr(x)
+        : '(show ${expr(x)})';
+  }
+
+  /// The string a buffer holds, read where it is the receiver.
+  String bufferRead(Expression receiver) {
+    final was = bufferWritten;
+    bufferWritten = true;
+    try {
+      return expr(receiver);
+    } finally {
+      bufferWritten = was;
+    }
+  }
+
+  /// A call on a buffer, a local the method owns: its writes append to the
+  /// string it holds.
+  String bufferCall(InstanceInvocation e) {
+    if (term) throw Unsupported('a StringBuffer in a closure');
+    final pos = e.arguments.positional;
+    if (e.name.text == 'toString') return bufferRead(e.receiver);
+    final r = e.receiver;
+    final p = r is VariableGet && mutable.contains(r.variable)
+        ? varName(r.variable)
+        : null;
+    if (p == null) throw Unsupported('a StringBuffer not owned');
+    return switch (e.name.text) {
+      'write' => '($p <- str_concat $p ${shown(pos.single)})',
+      'writeln' => '($p <- str_concat (str_concat $p '
+          '${pos.isEmpty ? stringLit('') : shown(pos.single)}) ${stringLit('\n')})',
+      'writeCharCode' => '($p <- str_concat $p (if any bool then raise DartThrow else '
+          '(str_from_char_codes (S.cons ${expr(pos.single)} S.empty))))',
+      'clear' => '($p <- ${stringLit('')})',
+      final n => throw Unsupported('call StringBuffer.$n'),
+    };
+  }
+
   /// `Uri(...)` given named parts: an uninterpreted function of the parts
   /// given, which may throw.
   String uriNew(Procedure m, StaticInvocation e) {
