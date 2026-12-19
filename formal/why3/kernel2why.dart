@@ -841,9 +841,7 @@ class Translator {
               ((st.expression as InstanceInvocation).receiver as VariableGet)
                       .variable ==
                   v) {
-            if (term) throw Unsupported('sort in a closure');
-            return sorted(exprAs(init, v.type),
-                (st.expression as InstanceInvocation).arguments.positional.single);
+            return sortedCopy(exprAs(init, v.type), v.type, st.expression as InstanceInvocation);
           }
         }
         final reads = _Reads(v);
@@ -1192,6 +1190,9 @@ class Translator {
             e.receiver is InstanceInvocation &&
             (e.receiver as InstanceInvocation).name.text == 'putIfAbsent') {
           return putIfAbsentAdd(e);
+        }
+        if (owner != null && _isList(owner) && e.name.text == 'sort') {
+          if (sortCall(e) case final s?) return s;
         }
         if (owner != null && _isList(owner) && e.name.text == 'addAll') {
           final p = place(e.receiver);

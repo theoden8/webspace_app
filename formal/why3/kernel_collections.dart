@@ -300,10 +300,9 @@ extension Collections on Translator {
   /// A sort by a comparator with a body: the comparator run on every pair
   /// of elements, which holds each pair the sort compares, and the result a
   /// permutation of the list, its order unknown.
-  String sortedBy(String list, FunctionNode f) {
-    final elem = type(f.positionalParameters[0].type);
-    final body = closureBody(f);
-    final n = temps++;
+  /// A val that answers some reordering of a list of [elem]: a sort whose
+  /// order nothing here knows.
+  String permutation(String elem) {
     final name = 'list_permuted_${closureVals.length}';
     closureVals.add('val $name (s: S.seq $elem) : S.seq $elem\n'
         '  ensures { S.length result = S.length s }\n'
@@ -311,6 +310,38 @@ extension Collections on Translator {
         '    exists k. 0 <= k < S.length result /\\ S.get result k = S.get s j }\n'
         '  ensures { forall k. 0 <= k < S.length result ->\n'
         '    exists j. 0 <= j < S.length s /\\ S.get result k = S.get s j }\n');
+    return name;
+  }
+
+  /// `[...xs]..sort(compare)` as the sorted copy, [list] typed [lt].
+  String sortedCopy(String list, DartType lt, InstanceInvocation sort) {
+    if (term) throw Unsupported('sort in a closure');
+    final by = sort.arguments.positional;
+    if (by.isNotEmpty) return sorted(list, by.single);
+    if (!specFree || lt is! InterfaceType || lt.typeArguments.length != 1) {
+      throw Unsupported('a sort by natural order');
+    }
+    return '(${permutation(type(lt.typeArguments.single))} $list)';
+  }
+
+  /// `list.sort()` or `list.sort(compare)` on a list this code owns.
+  String? sortCall(InstanceInvocation e) {
+    final args = e.arguments.positional;
+    final p = place(e.receiver);
+    if (p == null || term || !specFree) return null;
+    final lt = typeOf(e.receiver);
+    if (lt is! InterfaceType || lt.typeArguments.length != 1) return null;
+    final now = args.isEmpty
+        ? '(${permutation(type(lt.typeArguments.single))} $p)'
+        : sorted(p, args.single);
+    return '($p <- $now)';
+  }
+
+  String sortedBy(String list, FunctionNode f) {
+    final elem = type(f.positionalParameters[0].type);
+    final body = closureBody(f);
+    final n = temps++;
+    final name = permutation(elem);
     return '(let ss_$n = $list in '
         'for si_$n = 0 to S.length ss_$n - 1 do for sj_$n = 0 to S.length ss_$n - 1 do '
         'let ${varName(f.positionalParameters[0])} = S.get ss_$n si_$n in '
