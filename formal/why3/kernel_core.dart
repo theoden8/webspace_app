@@ -164,6 +164,10 @@ extension Core on Translator {
           when '${target.enclosingLibrary.importUri}'.startsWith('package:crypto/') =>
         const {'sha1': 160, 'sha224': 224, 'sha256': 256, 'sha384': 384, 'sha512': 512, 'md5': 128}[
             target.name.text],
+      ('convert', ConstantExpression(constant: InstanceConstant(:final classNode)))
+          when '${classNode.enclosingLibrary.importUri}'.startsWith('package:crypto/') =>
+        const {'Sha1': 160, 'Sha224': 224, 'Sha256': 256, 'Sha384': 384, 'Sha512': 512, 'MD5': 128}[
+            classNode.name.replaceFirst('_', '')],
       ('process', ConstructorInvocation(:final target, :final arguments))
           when '${target.enclosingLibrary.importUri}'.startsWith('package:pointycastle/') =>
         switch ((target.enclosingClass.name, arguments.positional)) {
