@@ -141,6 +141,10 @@ module Core
 
   val list_length (s: S.seq 'a) : B.t
     ensures { B.t'int result = S.length s }
+  (* single throws a StateError unless there is exactly one element. *)
+  val list_single (s: S.seq 'a) : 'a
+    requires { S.length s = 1 }
+    ensures { result = S.get s 0 }
   val list_first (s: S.seq 'a) : 'a
     requires { S.length s > 0 }
     ensures { result = S.get s 0 }
@@ -283,6 +287,14 @@ module Core
               (B.sle B.zeros result /\
                B.t'int result + B.t'int (str_length t) <= B.t'int (str_length s)) }
   val function uri_has_authority (u: uri) : bool
+  val function uri_remove_fragment (u: uri) : uri
+  (* s[i]: the one-character string at i, a RangeError outside s. *)
+  val function str_at (s: dstring) (i: B.t) : dstring
+    requires { B.t'int i < B.t'int (str_length s) }
+  val function str_replace_first (s a b: dstring) : dstring
+  val function str_hash (s: dstring) : B.t
+  (* join: the elements' strings with the separator between them. *)
+  val function list_join (s: S.seq 'a) (sep: dstring) : dstring
 
   (* A list's contains: whether some element equals the value. *)
   val function seq_contains (s: S.seq 'a) (x: 'a) : bool
@@ -298,6 +310,8 @@ module Core
   (* A Duration is its microseconds, as Dart keeps it. *)
   val function dt_diff (a b: datetime) : B.t
   val function dt_add (a: datetime) (d: B.t) : datetime
+  val function dt_year (d: datetime) : B.t
+  val function dt_show (d: datetime) : dstring
   val function dt_subtract (a: datetime) (d: B.t) : datetime
   val function dt_compare (a b: datetime) : B.t
     ensures { (B.slt result B.zeros <-> dt_us a < dt_us b) /\
