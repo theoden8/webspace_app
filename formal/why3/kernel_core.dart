@@ -483,6 +483,7 @@ extension Core on Translator {
           ? '(match $o with None -> false | Some v_is -> is_$tag v_is end)'
           : '(is_$tag $o)';
     }
+    if (isTop(to) && to.nullability == Nullability.nullable) return 'true';
     if (from is NullType) {
       return to.nullability == Nullability.nullable || to is DynamicType
           ? 'true'

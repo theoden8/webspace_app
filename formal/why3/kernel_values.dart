@@ -223,4 +223,19 @@ extension Values on Translator {
       }
     }
   }
+
+  /// Whether [from] is a class of the app's, or a list of one, where
+  /// another class of the app's is asked.
+  bool _subclassAt(DartType from, DartType to) {
+    if (from is! InterfaceType || to is! InterfaceType) return false;
+    final f = from.classNode, t = to.classNode;
+    if (_isList(f) && _isList(t) && from.typeArguments.length == 1 &&
+        to.typeArguments.length == 1) {
+      return _subclassAt(from.typeArguments.single, to.typeArguments.single);
+    }
+    bool app(Class c) => !c.enclosingLibrary.importUri.isScheme('dart');
+    if (!app(f) || !app(t) || f == t) return false;
+    const non = Nullability.nonNullable;
+    return type(from.withDeclaredNullability(non)) != type(to.withDeclaredNullability(non));
+  }
 }
