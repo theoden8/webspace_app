@@ -4,7 +4,7 @@ part of 'kernel2why.dart';
 // translator takes, and every method it takes with no contract.
 
 String translate(Library lib, Class? cls, Map<String, String> spec,
-    {bool specFree = false}) {
+    {bool specFree = false, Set<String>? usedProposals}) {
   final tr = Translator(lib, cls, spec, specFree);
   final candidates = [
     ...lib.procedures,
@@ -255,6 +255,7 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
       out.writeln(body);
     }
     out.writeln('end');
+    usedProposals?.addAll(tr.usedProposals);
     return out.toString();
   }
   for (final g in groups) {
@@ -295,6 +296,7 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
       ..writeln(spec['epilogue'])
       ..writeln('end');
   }
+  usedProposals?.addAll(tr.usedProposals);
   return out.toString();
 }
 
@@ -361,19 +363,42 @@ void coverage(Component c, String prefix) {
 
 /// Every method under [prefix] that translates with its callees, proved
 /// with no contract: one file per class (`-` for top-level functions) in
-/// [outDir], and a manifest of the methods each holds.
-void safety(Component c, String prefix, String outDir) {
+/// [outDir], and a manifest of the methods each holds. [proposals] holds
+/// `<stem>.mlw` files whose `(*@ loop <method> <n> *)` sections add
+/// invariants to a method's loops; each must name a loop the translation
+/// reaches, or the run fails.
+void safety(Component c, String prefix, String outDir, {String? proposals}) {
   final manifest = StringBuffer();
+  final offered = <String, Map<String, String>>{};
+  if (proposals != null && Directory(proposals).existsSync()) {
+    for (final f in Directory(proposals).listSync().whereType<File>()) {
+      if (!f.path.endsWith('.mlw')) continue;
+      final stem = f.uri.pathSegments.last.replaceAll('.mlw', '');
+      final read = readSpec(f.path);
+      for (final key in read.keys) {
+        if (!RegExp(r'^loop \w+ \d+$').hasMatch(key)) {
+          throw StateError('$stem: a proposal is a loop invariant, not $key');
+        }
+      }
+      offered[stem] = {for (final e in read.entries) 'proposed ${e.key}': e.value};
+    }
+  }
+  final used = <String>{};
+  final reached = <String>{};
   for (final lib in c.libraries) {
     final uri = lib.importUri.toString();
     if (!uri.startsWith(prefix)) continue;
+    reached.add(lib.importUri.pathSegments.last.replaceAll('.dart', ''));
     for (final cls in <Class?>[null, ...lib.classes]) {
       final procs = cls == null ? lib.procedures : cls.procedures;
+      final stem = '${lib.importUri.pathSegments.last.replaceAll('.dart', '')}'
+          '__${cls?.name ?? '_'}';
+      final proposed = offered[stem] ?? const <String, String>{};
       final keys = <String>[];
       for (final p in procs) {
         if (_generated(p)) continue;
         try {
-          translate(lib, cls, {specKey(p): ''}, specFree: true);
+          translate(lib, cls, {specKey(p): '', ...proposed}, specFree: true);
           keys.add(specKey(p));
         } on Unsupported {
           continue;
@@ -382,17 +407,18 @@ void safety(Component c, String prefix, String outDir) {
         }
       }
       if (keys.isEmpty) continue;
-      final stem = '${lib.importUri.pathSegments.last.replaceAll('.dart', '')}'
-          '__${cls?.name ?? '_'}';
       // Each alone too, for a file the methods break together.
       Directory('$outDir/$stem').createSync(recursive: true);
       for (final k in keys) {
+        final seen = <String>{};
         File('$outDir/$stem/${k.split(' ').last}.mlw').writeAsStringSync(
-            translate(lib, cls, {k: ''}, specFree: true));
+            translate(lib, cls, {k: '', ...proposed},
+                specFree: true, usedProposals: seen));
+        used.addAll({for (final u in seen) '$stem $u'});
       }
       final String text;
       try {
-        text = translate(lib, cls, {for (final k in keys) k: ''},
+        text = translate(lib, cls, {for (final k in keys) k: '', ...proposed},
             specFree: true);
       } on Unsupported catch (u) {
         stderr.writeln('$uri ${cls?.name ?? '-'}: together: $u');
@@ -403,6 +429,23 @@ void safety(Component c, String prefix, String outDir) {
     }
   }
   File('$outDir/manifest.tsv').writeAsStringSync(manifest.toString());
+  final unused = [
+    for (final e in offered.entries)
+      if (reached.contains(e.key.split('__').first))
+        for (final k in e.value.keys)
+          if (!used.contains('${e.key} $k')) '${e.key}: ${k.substring(9)}'
+  ];
+  // A run over a whole directory reaches every library a proposal can name.
+  if (prefix.endsWith('/')) {
+    unused.addAll([
+      for (final stem in offered.keys)
+        if (!reached.contains(stem.split('__').first)) '$stem: no such library'
+    ]);
+  }
+  if (unused.isNotEmpty) {
+    throw StateError('proposed invariants no translation reaches: '
+        '${unused.join(', ')}');
+  }
 }
 
 void main(List<String> args) {
@@ -416,7 +459,8 @@ void main(List<String> args) {
     return;
   }
   if (args[0] == 'safety') {
-    safety(component, args[2], args[3]);
+    safety(component, args[2], args[3],
+        proposals: args.length > 4 ? args[4] : null);
     return;
   }
   final lib =

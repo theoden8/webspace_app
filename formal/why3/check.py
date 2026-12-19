@@ -777,18 +777,25 @@ SAFETY_GOAL = re.compile(
     r"(\w+?)(?:'vc)?\.\nProver result is: (\w+)")
 
 
-def safety(dart, config, dill, prefix, work):
+# Loop invariants a model proposed for methods the no-contract proof left
+# open, one <stem>.mlw per class: kept only while the prover accepts each
+# with its loop, and only where it closes the method it names.
+PROPOSALS = os.path.join(HERE, "invariants")
+
+
+def safety(dart, config, dill, prefix, work, proposals=PROPOSALS):
     """Every method of the libraries under [prefix] the translator takes,
     proved with no contract: only Dart's own obligations (no null unwrapped,
     no index out of range, no division by zero, every assert), each method in
     a file with what it calls, its leading asserts and its class's
-    constructor asserts its preconditions. {class/method: outcome}, an
-    outcome {"untyped": why} or {"goals": [[line, function, result]]}."""
+    constructor asserts its preconditions, and the loop invariants
+    [proposals] holds. {class/method: outcome}, an outcome {"untyped": why}
+    or {"goals": [[line, function, result]]}."""
     if os.path.isdir(work):
         shutil.rmtree(work)
     os.makedirs(work)
     r = run(dart + ["--packages=" + config, os.path.join(HERE, "kernel2why.dart"),
-                    "safety", dill, prefix, work])
+                    "safety", dill, prefix, work, proposals])
     if r.returncode:
         sys.exit("why3: safety translation failed:\n%s" % (r.stdout + r.stderr))
     files = sorted(os.path.join(d, f) for d, _, fs in os.walk(work) if d != work
@@ -927,8 +934,13 @@ def planted_safety(dart, config, app, root, outcomes, work):
                         os.path.join(one_work, "main.dart")])
         if r.returncode:
             return "FAIL safety.%s: does not compile:\n%s" % (name, r.stdout + r.stderr)
+        moved = os.path.join(one_work, "proposals")
+        os.makedirs(moved, exist_ok=True)
+        mine = os.path.join(PROPOSALS, "%s__%s.mlw" % (stem, cls))
+        if os.path.exists(mine):
+            shutil.copy(mine, os.path.join(moved, "engine__%s.mlw" % cls))
         planted = safety(dart, config, dill, "file://" + lib,
-                         os.path.join(one_work, "methods"))
+                         os.path.join(one_work, "methods"), moved)
         kind, said = verdict(planted.get("engine__%s/%s" % (cls, method),
                                          {"untyped": "not translated"}))
         if kind != want:
@@ -937,6 +949,83 @@ def planted_safety(dart, config, app, root, outcomes, work):
 
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         results = list(pool.map(one, SAFETY_MISTAKES.items()))
+    for line in results:
+        if line.startswith("FAIL"):
+            sys.exit(line)
+        print(line)
+    return len(results)
+
+
+def proposed(proposals=PROPOSALS):
+    """{stem/method: [loop n, ...]} for every method a proposal names."""
+    out = {}
+    for name in sorted(os.listdir(proposals)) if os.path.isdir(proposals) else []:
+        if not name.endswith(".mlw"):
+            continue
+        with open(os.path.join(proposals, name)) as f:
+            for m in re.finditer(r"^\(\*@\s*loop (\w+) (\d+)\s*\*\)", f.read(), re.M):
+                out.setdefault("%s/%s" % (name[:-len(".mlw")], m.group(1)),
+                               []).append(int(m.group(2)))
+    return out
+
+
+def proposals_close(outcomes):
+    """Every method a proposal names proves safe with it: a proposal that
+    the prover rejects, or that leaves its method open, is not kept."""
+    for method, loops in proposed().items():
+        kind, said = verdict(outcomes.get(method, {"untyped": "not translated"}))
+        if kind != "SAFE":
+            sys.exit("FAIL proposals: %s is %s with the invariants of loops %s: %s"
+                     % (method, kind, loops, said))
+    return len(proposed())
+
+
+# Mistakes planted in the proposals: an invariant that does not hold must
+# leave its method open, so a wrong proposal is never kept.
+# (why, stem, method, old, new)
+PROPOSAL_MISTAKES = {
+    "best_may_reach_k": (
+        "the least-used slot found so far may sit past the slots seen",
+        "container_color_engine__ContainerColorEngine", "assign",
+        "invariant { 0 <= B.t'int best < B.t'int k }",
+        "invariant { 0 <= B.t'int best <= B.t'int k }"),
+    "counts_one_longer": (
+        "an invariant false where the loop starts",
+        "container_color_engine__ContainerColorEngine", "assign",
+        "    invariant { 1 <= B.t'int k <= B.t'int paletteSize }\n"
+        "    invariant { 0 <= B.t'int best < B.t'int k }\n"
+        "    invariant { S.length counts = B.t'int paletteSize }",
+        "    invariant { 1 <= B.t'int k <= B.t'int paletteSize }\n"
+        "    invariant { 0 <= B.t'int best < B.t'int k }\n"
+        "    invariant { S.length counts = B.t'int paletteSize + 1 }"),
+}
+
+
+def planted_proposals(dart, config, dill, work):
+    """Each of PROPOSAL_MISTAKES: its method open with the mistake."""
+    def one(item):
+        name, (why, stem, method, old, new) = item
+        path = os.path.join(PROPOSALS, stem + ".mlw")
+        with open(path) as f:
+            original = f.read()
+        if original.count(old) != 1:
+            return "FAIL proposal.%s: its text is not in invariants/%s.mlw once" % (name, stem)
+        one_work = os.path.join(work, name)
+        moved = os.path.join(one_work, "proposals")
+        os.makedirs(moved, exist_ok=True)
+        with open(os.path.join(moved, stem + ".mlw"), "w") as f:
+            f.write(original.replace(old, new))
+        library = "package:webspace/services/%s.dart" % stem.split("__")[0]
+        planted = safety(dart, config, dill, library,
+                         os.path.join(one_work, "methods"), moved)
+        kind, said = verdict(planted.get("%s/%s" % (stem, method),
+                                         {"untyped": "not translated"}))
+        if kind != "OPEN":
+            return "FAIL proposal.%s (%s): %s is %s: %s" % (name, why, method, kind, said)
+        return "  OK   proposal.%s caught: %s open (%s)" % (name, method, said)
+
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(one, PROPOSAL_MISTAKES.items()))
     for line in results:
         if line.startswith("FAIL"):
             sys.exit(line)
@@ -1026,8 +1115,13 @@ def main():
     if vacuous:
         sys.exit("FAIL safety: assumptions that contradict each other in %s"
                  % ", ".join(vacuous))
+    closed = proposals_close(outcomes)
+    print("  proposed loop invariants close %d methods (%s)" % (
+        closed, os.path.relpath(PROPOSALS, a.root)))
     caught += planted_safety(dart, config, app, a.root, outcomes,
                              os.path.join(a.out, "safety", "planted"))
+    caught += planted_proposals(dart, config, dill,
+                                os.path.join(a.out, "safety", "proposals"))
     print("WHY3 proved=%d caught=%d translated=%d safe=%d" % (
         proved, caught, translated, safe))
 

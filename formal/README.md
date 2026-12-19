@@ -560,9 +560,16 @@ written as code over the methods). Nothing generated is committed; it is written
   Assumptions that contradict each other would make every goal prove, so each method with
   any also gets a goal that `false` follows from them, which must not prove: a method
   where it does is VACUOUS and fails the check (planted: `level_asserts_contradict`).
-  Today 257 of the 311 methods it takes prove safe, 62 of them with an obligation to
-  discharge (247 in all), and none is vacuous; 43 are open and 11 do not yet translate to
-  well-typed WhyML.
+  A loop the code gives no fact about leaves its method open; `invariants/` holds loop
+  invariants a model proposed for such methods, one `<stem>.mlw` per class in the spec's
+  `(*@ loop <function> <n> *)` form. The translator adds each to its loop, where the
+  prover holds it as any invariant (true on entry, kept by every iteration), so a wrong
+  one cannot make a method safe; the check fails on one that names no loop the code has,
+  and on one whose method does not then prove safe, so only proposals that close a method
+  are kept (planted: `best_may_reach_k`, `counts_one_longer`).
+  Today 262 of the 311 methods it takes prove safe, 67 of them with an obligation to
+  discharge (326 in all), 5 of them closed by proposed invariants, and none is vacuous;
+  38 are open and 11 do not yet translate to well-typed WhyML.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
   where their tool is missing outside CI, and a floor would then fail every such run. The
   check holds itself instead: every mistake listed must be caught, and the list only grows.
