@@ -42,7 +42,19 @@ String bv(int value) =>
 bool _isCore(Class c, String name) =>
     c.name == name && c.enclosingLibrary.importUri.toString() == 'dart:core';
 
-bool _isList(Class c) => _isCore(c, 'List') || _isCore(c, 'Iterable');
+/// A non-nullable `int`.
+bool _isInt(DartType t) =>
+    t is InterfaceType &&
+    t.nullability == Nullability.nonNullable &&
+    _isCore(t.classNode, 'int');
+
+bool _isList(Class c) =>
+    _isCore(c, 'List') || _isCore(c, 'Iterable') || _isBytes(c);
+
+/// A `Uint8List`: a fixed-length list of ints, each kept to its low byte.
+bool _isBytes(Class c) =>
+    c.name == 'Uint8List' &&
+    c.enclosingLibrary.importUri.toString() == 'dart:typed_data';
 
 /// `[]` as Kernel writes it for the VM: a growable list of length 0, a
 /// constant one, or an empty literal.

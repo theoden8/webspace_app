@@ -537,7 +537,7 @@ written as code over the methods). Nothing generated is committed; it is written
   `int` is a 64-bit vector, so overflow wraps as on the VM; maps, sets, lists (as
   sequences), nullable types (as `option`) and loops (with invariants from the spec) are
   taken. The check prints how many methods of the pure engines' classes the translator
-  takes (202 of 671 across 56 engines), and leaves `coverage.txt` naming what blocks the
+  takes (263 of 675 across 56 engines), and leaves `coverage.txt` naming what blocks the
   rest, by count.
 - **With no contract.** `kernel2why.dart safety` translates every method of the pure
   engines it takes, each in a file with what it calls, and the check proves them with no
@@ -560,8 +560,8 @@ written as code over the methods). Nothing generated is committed; it is written
   Assumptions that contradict each other would make every goal prove, so each method with
   any also gets a goal that `false` follows from them, which must not prove: a method
   where it does is VACUOUS and fails the check (planted: `level_asserts_contradict`).
-  Today 212 of the 248 methods it takes prove safe, 52 of them with an obligation to
-  discharge (208 in all), and none is vacuous; 28 are open and 8 do not yet translate to
+  Today 257 of the 311 methods it takes prove safe, 62 of them with an obligation to
+  discharge (247 in all), and none is vacuous; 43 are open and 11 do not yet translate to
   well-typed WhyML.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
   where their tool is missing outside CI, and a floor would then fail every such run. The

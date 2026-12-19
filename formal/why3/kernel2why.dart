@@ -89,6 +89,7 @@ import 'package:kernel/type_environment.dart';
 import 'package:kernel/visitor.dart';
 
 part 'kernel_queries.dart';
+part 'kernel_collections.dart';
 part 'kernel_translate.dart';
 
 class Translator {
@@ -321,6 +322,27 @@ class Translator {
   final Map<Field, String> enumFields = {};
   final List<String> enumFieldDefs = [];
 
+  /// Each type a value is seen at as an `Object`, by the tag its injection
+  /// into `dobject` is named by: `obj_<tag>`, `is_<tag>`, `as_<tag>`.
+  final Map<String, String> objTags = {};
+
+  /// `Object`, `Object?` or `dynamic`: a value whose type the code tests.
+  bool isObject(DartType t) =>
+      t is DynamicType || (t is InterfaceType && _isCore(t.classNode, 'Object'));
+
+  bool nullableAt(DartType t) =>
+      t is DynamicType || t.nullability == Nullability.nullable;
+
+  /// The tag of [t], a type that is not `Object`, made non-nullable.
+  String objTag(DartType t) {
+    final w = type(t.withDeclaredNullability(Nullability.nonNullable));
+    final tag = w
+        .replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    objTags[tag] = w;
+    return tag;
+  }
+
   String enumField(Class cls, Field f) {
     final known = enumFields[f];
     if (known != null) return known;
@@ -424,6 +446,7 @@ class Translator {
 
   String type(DartType t) {
     if (t is VoidType) return 'unit';
+    if (t is DynamicType) return '(option dobject)';
     if (t is TypeParameterType && t.parameter.declaration is Class) {
       // A class's type parameter: one abstract type for every one, nothing
       // known of its values, so a member read through an instance whose
@@ -457,6 +480,7 @@ class Translator {
         return '(option ${type(t.withDeclaredNullability(Nullability.nonNullable))})';
       }
       final c = t.classNode;
+      if (_isCore(c, 'Object')) return 'dobject';
       if (_isCore(c, 'int')) return 'B.t';
       if (_isCore(c, 'bool')) return 'bool';
       if (_isCore(c, 'String')) return 'dstring';
@@ -471,6 +495,7 @@ class Translator {
       if (_isCore(c, 'MapEntry')) {
         return '(${type(t.typeArguments[0])}, ${type(t.typeArguments[1])})';
       }
+      if (_isBytes(c)) return '(S.seq B.t)';
       if (_isList(c)) return '(S.seq ${type(t.typeArguments[0])})';
       if (c.isEnum) return enums[c] = ident(c.name);
       if (isDataClass(c)) {
@@ -508,6 +533,24 @@ class Translator {
   /// nullable place is `Some`.
   String exprAs(Expression e, DartType to) {
     if (e is NullLiteral) return 'None';
+    final from = typeOf(e);
+    if (to is InterfaceType &&
+        _isList(to.classNode) &&
+        !_isBytes(to.classNode) &&
+        isSet(from) &&
+        from.nullability == Nullability.nonNullable) {
+      // A set where an iterable is asked for: its elements in some order.
+      return '(set_to_list ${expr(e)})';
+    }
+    if (isObject(to) && !isObject(from) && from is! NeverType && from is! NullType) {
+      final tag = objTag(from);
+      final s = expr(e);
+      if (nullableAt(from)) {
+        if (!nullableAt(to)) throw Unsupported('a nullable value as an Object');
+        return '(match $s with None -> None | Some v_up -> Some (obj_$tag v_up) end)';
+      }
+      return nullableAt(to) ? '(Some (obj_$tag $s))' : '(obj_$tag $s)';
+    }
     final s = expr(e);
     if (to is! DynamicType &&
         to is! VoidType &&
@@ -555,8 +598,33 @@ class Translator {
       if (c is MapConstant && c.entries.isEmpty) return '(map_empty ())';
       if (c is SetConstant && c.entries.isEmpty) return '(set_empty ())';
     }
-    if (c is ListConstant && c.entries.isEmpty) return 'S.empty';
+    if (c is ListConstant) {
+      return c.entries.reversed.fold(
+          'S.empty', (s, x) => '(S.cons ${constantAs(x, c.typeArgument)} $s)');
+    }
+    if (!term && c is SetConstant) {
+      final items = c.entries.reversed.fold(
+          'S.empty', (s, x) => '(S.cons ${constantAs(x, c.typeArgument)} $s)');
+      return '(set_add_seq (set_empty ()) $items)';
+    }
+    if (c is RecordConstant) {
+      if (c.positional.isNotEmpty) throw Unsupported('positional record');
+      final r = recordType(c.recordType);
+      final parts = [
+        for (final f in c.recordType.named)
+          '${r}_${ident(f.name)} = ${constantAs(c.named[f.name]!, f.type)}',
+      ];
+      return '{ ${parts.join('; ')} }';
+    }
     throw Unsupported('constant ${c.runtimeType}');
+  }
+
+  /// [c] where a value of type [to] is expected: a non-null value in a
+  /// nullable place is `Some`.
+  String constantAs(Constant c, DartType to) {
+    final s = constant(c);
+    if (c is NullConstant || to.nullability != Nullability.nullable) return s;
+    return '(Some $s)';
   }
 
   static const _intOps = {
@@ -626,266 +694,6 @@ class Translator {
     return null;
   }
 
-  /// The collection [receiver] as the value an operation reads.
-  String collection(Expression receiver) {
-    if (receiver is InstanceGet &&
-        receiver.interfaceTarget is Field &&
-        receiver.receiver is ThisExpression) {
-      return 'self.${fieldName(receiver.interfaceTarget as Field)}';
-    }
-    return expr(receiver);
-  }
-
-  /// `contains(x)` of a set of non-null values: a null [x] is in none.
-  String nullableMember(Expression arg, String Function(String) member) {
-    if (typeOf(arg).nullability != Nullability.nullable) return member(expr(arg));
-    return '(match ${expr(arg)} with None -> false | Some v_ -> ${member('v_')} end)';
-  }
-
-  String collectionCall(InstanceInvocation e, Class owner) {
-    final name = e.name.text;
-    final args = e.arguments.positional;
-    final self = collection(e.receiver);
-    if (term) {
-      // A read in a closure's term: the map itself.
-      if (_isCore(owner, 'Set') && name == 'contains') {
-        return nullableMember(args.single, (v) => '$self[$v]');
-      }
-      if (_isCore(owner, 'Map') && name == 'containsKey') {
-        return '($self[${expr(args.single)}] <> None)';
-      }
-      if (_isCore(owner, 'Map') && name == '[]') {
-        return '$self[${expr(args.single)}]';
-      }
-      throw Unsupported('collection call in a closure');
-    }
-    String write(String value) {
-      final p = place(e.receiver);
-      if (p == null) throw Unsupported('change to a collection not owned');
-      return '($p <- $value)';
-    }
-
-    if (_isCore(owner, 'Map')) {
-      switch (name) {
-        case '[]':
-          return '(map_get $self ${expr(args.single)})';
-        case '[]=':
-          final mapType = typeOf(e.receiver) as InterfaceType;
-          return write('(map_set $self ${expr(args[0])} '
-              '${exprAs(args[1], mapType.typeArguments[1])})');
-        case 'containsKey':
-          return '(map_contains_key $self ${expr(args.single)})';
-        case 'updateAll':
-        case 'removeWhere':
-          return write(closureCall(name, self, e));
-      }
-    }
-    if (_isCore(owner, 'Set')) {
-      switch (name) {
-        case 'contains':
-          return nullableMember(args.single, (v) => '(set_contains $self $v)');
-        case 'containsAll':
-          final arg = args.single;
-          if (arg is ConstantExpression && arg.constant is ListConstant) {
-            final items = (arg.constant as ListConstant).entries;
-            return '(${items.map((c) => '(set_contains $self ${constant(c)})').join(' && ')})';
-          }
-          throw Unsupported('containsAll of a non-constant');
-        case 'addAll':
-          final p = place(e.receiver);
-          if (p == null) throw Unsupported('change to a collection not owned');
-          return '($p <- set_add_seq $self ${expr(args.single)})';
-        case 'add':
-        case 'remove':
-          final p = place(e.receiver);
-          if (p == null) throw Unsupported('change to a collection not owned');
-          return '(let (r_, s_) = set_$name $self ${expr(args.single)} in '
-              'begin $p <- s_; r_ end)';
-      }
-    }
-    throw Unsupported('call ${owner.name}.$name');
-  }
-
-  /// A Map operation taking a closure: a val whose contract states the
-  /// closure's body, made for this call.
-  String closureCall(String op, String self, InstanceInvocation e) {
-    final fn = e.arguments.positional.single;
-    if (fn is! FunctionExpression) throw Unsupported('$op of a non-literal');
-    final f = fn.function;
-    final body = f.body;
-    if (body is! ReturnStatement || body.expression == null) {
-      throw Unsupported('$op of a block-bodied closure');
-    }
-    final caps = _Captures();
-    for (final p in f.positionalParameters) {
-      caps.declared.add(p);
-    }
-    body.accept(caps);
-    final r = e.receiver;
-    final mapType = type(switch (r) {
-      InstanceGet(interfaceTarget: Field(:final type)) => type,
-      VariableGet(:final variable) => variable.type,
-      _ => throw Unsupported('$op on ${r.runtimeType}'),
-    });
-    final k = varName(f.positionalParameters[0]);
-    final v = varName(f.positionalParameters[1]);
-    final wasTerm = term;
-    term = true;
-    final t = expr(body.expression!);
-    term = wasTerm;
-    final params = [
-      '(m: $mapType)',
-      if (caps.self) '(self: ${recordName(target!)})',
-      for (final c in caps.captured)
-        if (c != f.positionalParameters[0] && c != f.positionalParameters[1])
-          '(${varName(c)}: ${type(c.type)})',
-    ];
-    final name = 'map_${ident(op)}_${closureVals.length}';
-    final kind = op == 'updateAll' ? 'Some ($t)' : 'if $t then None else Some $v';
-    closureVals.add('val $name ${params.join(' ')} : $mapType\n'
-        '  ensures { forall $k. result[$k] = match m[$k] with\n'
-        '    | None -> None\n'
-        '    | Some $v -> $kind\n'
-        '  end }\n');
-    final args = [
-      self,
-      if (caps.self) 'self',
-      for (final c in caps.captured)
-        if (c != f.positionalParameters[0] && c != f.positionalParameters[1])
-          varName(c),
-    ];
-    return '($name ${args.join(' ')})';
-  }
-
-  /// The parameters and arguments a closure val takes for what [f] reads
-  /// from outside it, besides [own].
-  (List<String>, List<String>) captures(
-      FunctionNode f, List<VariableDeclaration> own) {
-    final caps = _Captures();
-    caps.declared.addAll(own);
-    f.body!.accept(caps);
-    final outside = caps.captured.where((c) => !own.contains(c)).toList();
-    return (
-      [
-        if (caps.self) '(self: ${recordName(target!)})',
-        for (final c in outside) '(${varName(c)}: ${type(c.type)})',
-      ],
-      [if (caps.self) 'self', for (final c in outside) varName(c)],
-    );
-  }
-
-  /// A one-parameter arrow closure as a term over its parameter.
-  (String, String) predicate(Expression fn, String op) {
-    if (fn is! FunctionExpression) throw Unsupported('$op of a non-literal');
-    final f = fn.function;
-    final body = f.body;
-    if (body is! ReturnStatement || body.expression == null) {
-      throw Unsupported('$op of a block-bodied closure');
-    }
-    final wasTerm = term;
-    term = true;
-    final t = expr(body.expression!);
-    term = wasTerm;
-    return (varName(f.positionalParameters.single), t);
-  }
-
-  /// `set.where(p).toSet()`: the members the closure keeps.
-  String setWhere(Expression set, Expression fn) {
-    if (fn is! FunctionExpression) throw Unsupported('where on a tear-off');
-    final f = fn.function;
-    final (x, p) = predicate(fn, 'where');
-    final elem = type(f.positionalParameters.single.type);
-    final (params, args) = captures(f, f.positionalParameters);
-    final name = 'set_where_${closureVals.length}';
-    closureVals.add('val $name (m: map $elem bool) ${params.join(' ')} : map $elem bool\n'
-        '  ensures { forall $x. result[$x] <-> m[$x] /\\ $p }\n');
-    return '($name ${[collection(set), ...args].join(' ')})';
-  }
-
-  /// `l.sort(compare)`: the same elements, each pair in the order the
-  /// comparator allows, as List.sort leaves a list for a comparator that
-  /// is a total preorder (DateTime.compareTo is, by dart.mlw's axioms).
-  String sorted(String list, Expression fn) {
-    if (fn is! FunctionExpression) throw Unsupported('sort by a tear-off');
-    final f = fn.function;
-    final body = f.body;
-    if (body is! ReturnStatement || body.expression == null) {
-      throw Unsupported('sort by a block-bodied comparator');
-    }
-    final wasTerm = term;
-    term = true;
-    final c = expr(body.expression!);
-    term = wasTerm;
-    final a = varName(f.positionalParameters[0]);
-    final b = varName(f.positionalParameters[1]);
-    final elem = type(f.positionalParameters[0].type);
-    final (params, args) = captures(f, f.positionalParameters);
-    final name = 'list_sort_${closureVals.length}';
-    closureVals.add('val $name (s: S.seq $elem) ${params.join(' ')} : S.seq $elem\n'
-        '  ensures { S.length result = S.length s }\n'
-        '  ensures { exists f: int -> int.\n'
-        '    (forall k. 0 <= k < S.length s -> 0 <= f k < S.length s /\\\n'
-        '       S.get result k = S.get s (f k)) /\\\n'
-        '    (forall k k\'. 0 <= k < k\' < S.length s -> f k <> f k\') /\\\n'
-        '    (forall j. 0 <= j < S.length s -> exists k. 0 <= k < S.length s /\\ f k = j) }\n'
-        '  ensures { forall j. 0 <= j < S.length s ->\n'
-        '    exists k. 0 <= k < S.length result /\\ S.get result k = S.get s j }\n'
-        '  ensures { forall i j. 0 <= i < j < S.length result ->\n'
-        '    let $a = S.get result i in let $b = S.get result j in B.sle $c B.zeros }\n');
-    return '($name ${[list, ...args].join(' ')})';
-  }
-
-  /// `any` and `where(...).firstOrNull` over a list: a val whose contract
-  /// states the closure's body, made for this call.
-  String listClosureCall(String op, Expression list, Expression fn) {
-    if (term) throw Unsupported('list call in a closure');
-    if (fn is! FunctionExpression) throw Unsupported('list call on a tear-off');
-    final f = fn.function;
-    final (x, p) = predicate(fn, op);
-    final elem = type(f.positionalParameters.single.type);
-    final (params, args) = captures(f, f.positionalParameters);
-    final name = 'list_${ident(op)}_${closureVals.length}';
-    final at = (String i) => 'let $x = S.get s $i in $p';
-    final String result, post;
-    if (op == 'any') {
-      result = 'bool';
-      post = 'result <-> exists i. 0 <= i < S.length s /\\ (${at('i')})';
-    } else if (op == 'map') {
-      final fe = fn.function.returnType;
-      result = '(S.seq ${type(fe)})';
-      post = 'S.length result = S.length s /\\\n'
-          '    forall i. 0 <= i < S.length s -> S.get result i = (${at('i')})';
-    } else if (op == 'where') {
-      // The elements the closure keeps, in their order: each the element at
-      // an index f picks, f rising, every kept index picked.
-      result = '(S.seq $elem)';
-      post = 'exists f: int -> int.\n'
-          '    (forall k. 0 <= k < S.length result -> 0 <= f k < S.length s /\\\n'
-          '       S.get result k = S.get s (f k) /\\ (let $x = S.get result k in $p)) /\\\n'
-          '    (forall k k\'. 0 <= k < k\' < S.length result -> f k < f k\') /\\\n'
-          '    (forall j. 0 <= j < S.length s -> (${at('j')}) ->\n'
-          '       exists k. 0 <= k < S.length result /\\ f k = j)';
-    } else if (op == 'indexWhere') {
-      result = 'B.t';
-      post = '(result = (0xffffffffffffffff:B.t) /\\\n'
-          '     forall i. 0 <= i < S.length s -> not (${at('i')})) \\/\n'
-          '    (0 <= B.t\'int result < S.length s /\\\n'
-          '     (let i = B.t\'int result in ${at('i')}) /\\\n'
-          '     forall j. 0 <= j < B.t\'int result -> not (${at('j')}))';
-    } else {
-      result = '(option $elem)';
-      post = 'match result with\n'
-          '    | None -> forall i. 0 <= i < S.length s -> not (${at('i')})\n'
-          '    | Some r -> exists i. 0 <= i < S.length s /\\ S.get s i = r /\\\n'
-          '        (let $x = r in $p) /\\\n'
-          '        forall j. 0 <= j < i -> not (${at('j')})\n'
-          '  end';
-    }
-    closureVals.add('val $name (s: (S.seq $elem)) ${params.join(' ')} : $result\n'
-        '  ensures { $post }\n');
-    return '($name ${[expr(list), ...args].join(' ')})';
-  }
-
   String expr(Expression e) {
     switch (e) {
       case NullLiteral():
@@ -902,6 +710,13 @@ class Translator {
         type(e.variable.type);
         final n = varName(e.variable);
         final promoted = e.promotedType;
+        if (promoted != null && isObject(e.variable.type) && !isObject(promoted)) {
+          if (promoted.nullability == Nullability.nullable) {
+            throw Unsupported('an Object promoted to a nullable type');
+          }
+          final inner = nullableAt(e.variable.type) ? '(unwrap $n)' : n;
+          return '(as_${objTag(promoted)} $inner)';
+        }
         if (promoted != null &&
             e.variable.type.nullability == Nullability.nullable &&
             promoted.nullability == Nullability.nonNullable) {
@@ -1114,6 +929,11 @@ class Translator {
             if (term) throw Unsupported('shift in a closure');
             return '(shl ${expr(e.receiver)} ${expr(args.single)})';
           }
+          if ((op == '>>' || op == '>>>') && args.length == 1) {
+            if (term) throw Unsupported('shift in a closure');
+            return '(${op == '>>' ? 'shr' : 'ushr'} ${expr(e.receiver)} '
+                '${expr(args.single)})';
+          }
           if (op == '~' && args.isEmpty) {
             return '(B.bw_not ${expr(e.receiver)})';
           }
@@ -1193,7 +1013,8 @@ class Translator {
           final args = e.arguments.positional;
           return switch (e.name.text) {
             'insert' => '($p <- list_insert $p ${expr(args[0])} ${expr(args[1])})',
-            '[]=' => '($p <- list_set $p ${expr(args[0])} ${expr(args[1])})',
+            '[]=' => '($p <- list_set $p ${expr(args[0])} '
+                '${exprAs(args[1], (typeOf(e.receiver) as InterfaceType).typeArguments.single)})',
             _ => '(let (r_, s_) = list_remove_last $p in begin $p <- s_; r_ end)',
           };
         }
@@ -1293,6 +1114,35 @@ class Translator {
             t.name.text == 'of') {
           return expr(e.arguments.positional.single);
         }
+        final lib = t.enclosingLibrary.importUri.toString();
+        final at = '$lib::${t.enclosingClass?.name ?? ''}.${t.name.text}';
+        final pos = e.arguments.positional;
+        switch (at) {
+          case 'dart:math::.min' || 'dart:math::.max'
+              when _isInt(e.arguments.types.single):
+            return '(${t.name.text == 'min' ? 'int_min' : 'int_max'} '
+                '${pos.map(expr).join(' ')})';
+          case 'dart:core::.EnumName|get#name':
+            return '(show ${expr(pos.single)})';
+          case 'dart:core::Object.hash':
+            return '(hash_of (${pos.map(expr).join(', ')}))';
+          case 'dart:core::Set.of'
+              when typeOf(pos.single) is InterfaceType &&
+                  _isList((typeOf(pos.single) as InterfaceType).classNode):
+            return '(set_add_seq (set_empty ()) ${expr(pos.single)})';
+          case 'dart:core::Set.of':
+            return expr(pos.single);
+          case 'dart:typed_data::Uint8List.fromList':
+            return '(bytes_of ${expr(pos.single)})';
+          case 'dart:typed_data::Uint8List.sublistView':
+            final whole = expr(pos[0]);
+            final start = pos.length > 1 ? expr(pos[1]) : 'B.zeros';
+            if (pos.length > 2 && !_isInt(typeOf(pos[2]))) {
+              throw Unsupported('a view whose end may be null');
+            }
+            final end = pos.length > 2 ? expr(pos[2]) : '(list_length $whole)';
+            return '(list_sublist $whole $start $end)';
+        }
         throw Unsupported('static call ${t.name.text}');
       case ConstructorInvocation():
         final cls = e.target.enclosingClass;
@@ -1379,6 +1229,14 @@ class Translator {
       case IsExpression():
         final from = typeOf(e.operand);
         final to = e.type;
+        if (isObject(from) && to.nullability == Nullability.nonNullable) {
+          final o = expr(e.operand);
+          if (isObject(to)) return nullableAt(from) ? '(not (is_none $o))' : 'true';
+          final tag = objTag(to);
+          return nullableAt(from)
+              ? '(match $o with None -> false | Some v_is -> is_$tag v_is end)'
+              : '(is_$tag $o)';
+        }
         if (to is RecordType &&
             from is RecordType &&
             from.nullability == Nullability.nullable &&
@@ -1388,6 +1246,21 @@ class Translator {
         }
         throw Unsupported('is test');
       case AsExpression():
+        final from = typeOf(e.operand);
+        final to = e.type;
+        if (!e.isUnchecked && isObject(from) && !isObject(to) && to is! DynamicType) {
+          if (term) throw Unsupported('cast in a closure');
+          final o = expr(e.operand);
+          final tag = objTag(to);
+          final toNull = to.nullability == Nullability.nullable;
+          if (!nullableAt(from)) {
+            return toNull ? '(Some (cast_$tag $o))' : '(cast_$tag $o)';
+          }
+          if (toNull) {
+            return '(match $o with None -> None | Some v_as -> Some (cast_$tag v_as) end)';
+          }
+          return '(cast_$tag (unwrap $o))';
+        }
         if (!e.isUnchecked) throw Unsupported('cast');
         return expr(e.operand);
       case FunctionInvocation():
@@ -1424,6 +1297,9 @@ class Translator {
     'Uri.hasPort': 'uri_has_port',
     'Uri.port': 'uri_port',
     'String.toLowerCase': 'str_lower',
+    'String.toUpperCase': 'str_upper',
+    'String.indexOf': 'str_index_of',
+    'Uri.toString': 'uri_show',
     'String.length': 'str_length',
     'String.isEmpty': 'str_is_empty',
     'String.endsWith': 'str_ends_with',

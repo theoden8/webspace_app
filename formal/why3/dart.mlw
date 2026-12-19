@@ -28,6 +28,22 @@ module Core
     requires { B.sle B.zeros b }
     ensures { result = B.lsl_bv a b }
 
+  (* a >> b and a >>> b throw on a negative count, as a << b does; a count
+     of 64 or more fills with the sign, or with 0. *)
+  val shr (a b: B.t) : B.t
+    requires { B.sle B.zeros b }
+    ensures { result = B.asr_bv a b }
+
+  val ushr (a b: B.t) : B.t
+    requires { B.sle B.zeros b }
+    ensures { result = B.lsr_bv a b }
+
+  let function int_min (a b: B.t) : B.t = if B.sle a b then a else b
+  let function int_max (a b: B.t) : B.t = if B.sle a b then b else a
+
+  (* Object.hash: some int, the same for the same values. *)
+  val function hash_of (x: 'a) : B.t
+
   (* Axioms and lemmas of Why3's bv library (to_uint_bounds, ...),
      restated: its SMT driver drops them for the solver's own bv2int, which
      Z3 4.8.12 does not reason with, so neither an index that steps by one
@@ -79,6 +95,10 @@ module Core
 
   (* String: opaque, known only by equality. *)
   type dstring
+
+  (* A value seen as an Object: what each type the code tests for it is,
+     a translation declares by that type's tag. *)
+  type dobject
   val eq_str (a b: dstring) : bool ensures { result <-> a = b }
 
   (* Map<K, V>: what each key is bound to, None for an absent key. mcard
@@ -93,6 +113,9 @@ module Core
   val map_set (m: map 'k (option 'v)) (k: 'k) (v: 'v) : map 'k (option 'v)
     ensures { result = m[k <- Some v] }
     ensures { mcard result = if m[k] = None then mcard m + 1 else mcard m }
+  val map_remove (m: map 'k (option 'v)) (k: 'k) : map 'k (option 'v)
+    ensures { result = m[k <- None] }
+    ensures { mcard result = if m[k] = None then mcard m else mcard m - 1 }
   val map_length (m: map 'k (option 'v)) : B.t
     ensures { B.t'int result = mcard m }
   (* Map.entries: every key with what the map binds it to, in an order the
@@ -169,6 +192,17 @@ module Core
     ensures { result = if B.t'int n <= S.length s
                        then S.([..]) s (B.t'int n) (S.length s) else S.empty }
 
+  (* sublist and Uint8List.sublistView throw unless 0 <= a <= b <= length. *)
+  val list_sublist (s: S.seq 'a) (a b: B.t) : S.seq 'a
+    requires { B.sle B.zeros a /\ B.sle a b /\ B.t'int b <= S.length s }
+    ensures { result = S.([..]) s (B.t'int a) (B.t'int b) }
+
+  (* Uint8List.fromList: each element kept to its low byte. *)
+  val bytes_of (s: S.seq B.t) : S.seq B.t
+    ensures { S.length result = S.length s }
+    ensures { forall i. 0 <= i < S.length s ->
+                S.get result i = B.bw_and (S.get s i) (B.of_int 255) }
+
   (* An object's field the library assigns: a map from object to value,
      read and written through these, as Why3 keeps map.Map's operations
      logical. *)
@@ -220,6 +254,7 @@ module Core
   (* String operations, each a function of its operands; substring needs
      its bounds within the string, or Dart throws a RangeError. *)
   val function str_lower (s: dstring) : dstring
+  val function str_upper (s: dstring) : dstring
   val function str_length (s: dstring) : B.t
     ensures { B.sle B.zeros result }
   val function str_is_empty (s: dstring) : bool
@@ -241,6 +276,12 @@ module Core
   (* A value interpolated into a string, through its toString. *)
   val function show (x: 'a) : dstring
   val function uri_fragment (u: uri) : dstring
+  val function uri_show (u: uri) : dstring
+  (* indexOf: -1, or where t starts within s. *)
+  val function str_index_of (s t: dstring) : B.t
+    ensures { result = B.ones \/
+              (B.sle B.zeros result /\
+               B.t'int result + B.t'int (str_length t) <= B.t'int (str_length s)) }
   val function uri_has_authority (u: uri) : bool
 
   (* A list's contains: whether some element equals the value. *)
