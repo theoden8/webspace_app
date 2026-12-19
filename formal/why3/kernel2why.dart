@@ -578,19 +578,38 @@ class Translator {
       return '(${t.positional.map(declared).join(', ')})';
     }
     final names = t.named.map((f) => f.name).toList();
-    final name = 'r_${names.map(ident).join('_')}';
-    final fields = records.putIfAbsent(name, () => {});
-    for (final f in t.named) {
-      final key = '${name}_${ident(f.name)}';
-      final ft = f.type;
-      if (ft is InterfaceType && _isCore(ft.classNode, 'Object')) continue;
-      fields[key] = declared(ft);
+    final base = 'r_${names.map(ident).join('_')}';
+    final shape = <String, String>{
+      for (final f in t.named)
+        if (!(f.type is InterfaceType &&
+            _isCore((f.type as InterfaceType).classNode, 'Object')))
+          ident(f.name): declared(f.type),
+    };
+    // Records of one set of names whose fields differ in type (a field
+    // nullable in one) are WhyML types of their own: the first met keeps
+    // the plain name.
+    for (var k = 0;; k++) {
+      final name = k == 0 ? base : '${base}_$k';
+      final known = records[name];
+      final mine = {
+        for (final f in shape.entries) '${name}_${f.key}': f.value,
+      };
+      if (known == null) {
+        records[name] = mine;
+        return name;
+      }
+      if (mine.entries.every((f) => (known[f.key] ?? f.value) == f.value)) {
+        // A field one of them leaves untyped (an Object) takes the other's.
+        known.addAll(mine);
+        return name;
+      }
     }
-    return name;
   }
 
   String type(DartType t) {
     if (t is VoidType) return 'unit';
+    // Null's one value is None.
+    if (t is NullType) return '(option unit)';
     if (t is DynamicType) return '(option dobject)';
     if (t is TypeParameterType) {
       // A class's type parameter: one abstract type for every one, nothing
@@ -737,6 +756,34 @@ class Translator {
       // over a nullable `T` would hold a null that is not None.
       throw Unsupported('a type variable made nullable');
     }
+    if (e is! RecordLiteral &&
+        from is RecordType &&
+        to is RecordType &&
+        from.nullability == Nullability.nonNullable &&
+        to.nullability == Nullability.nonNullable &&
+        from.positional.isEmpty &&
+        to.positional.isEmpty &&
+        recordType(from) != recordType(to)) {
+      // A record of a narrower shape where a wider one is asked for: made
+      // again, field by field.
+      final a = recordType(from), b = recordType(to);
+      final v = 'rc_${temps++}';
+      final parts = [
+        for (final f in to.named)
+          '${b}_${ident(f.name)} = ${_widened('$v.${a}_${ident(f.name)}', from.named.firstWhere((g) => g.name == f.name).type, f.type)}',
+      ];
+      return '(let $v = ${expr(e)} in { ${parts.join('; ')} })';
+    }
+    if (e is RecordLiteral &&
+        to is RecordType &&
+        to.nullability == Nullability.nonNullable &&
+        to.positional.length == e.positional.length &&
+        to.named.map((f) => f.name).join(',') ==
+            e.recordType.named.map((f) => f.name).join(',')) {
+      // A record made where a wider one is asked for is made as that one:
+      // the two share a WhyML type, named by their fields.
+      return recordLiteral(e, to);
+    }
     if (_subclassAt(from, to)) {
       // A subclass, or a list of one, is another WhyML type.
       throw Unsupported('a value of a subtype');
@@ -749,6 +796,37 @@ class Translator {
       return '(Some $s)';
     }
     return s;
+  }
+
+  /// [v], of type [from], as a value of [to]: wrapped where only [to] is
+  /// nullable.
+  String _widened(String v, DartType from, DartType to) {
+    if (from is NullType && to.nullability == Nullability.nullable) return 'None';
+    if (declared(from) == declared(to)) return v;
+    if (from.nullability == Nullability.nonNullable &&
+        to.nullability == Nullability.nullable &&
+        declared(from.withDeclaredNullability(Nullability.nullable)) ==
+            declared(to)) {
+      return '(Some $v)';
+    }
+    throw Unsupported('a record field of another type');
+  }
+
+  /// The record [e] made as a value of the record type [as].
+  String recordLiteral(RecordLiteral e, RecordType as) {
+    final r = recordType(as);
+    if (e.positional.isNotEmpty) {
+      return '(${[
+        for (var i = 0; i < e.positional.length; i++)
+          exprAs(e.positional[i], as.positional[i]),
+      ].join(', ')})';
+    }
+    final parts = [
+      for (final n in e.named)
+        '${r}_${ident(n.name)} = '
+            '${exprAs(n.value, as.named.firstWhere((f) => f.name == n.name).type)}',
+    ];
+    return '{ ${parts.join('; ')} }';
   }
 
   // ---------------------------------------------------------------- exprs
@@ -779,7 +857,15 @@ class Translator {
       case BoolLiteral():
         return '${e.value}';
       case ConstantExpression():
-        return constant(e.constant);
+        final c = e.constant;
+        if (c is RecordConstant &&
+            e.type is RecordType &&
+            e.type.nullability == Nullability.nonNullable) {
+          // Its fields at the type it is declared as: a null field's own
+          // type is Null, which no value has.
+          return recordConstant(c, e.type as RecordType);
+        }
+        return constant(c);
       case VariableGet():
         type(e.variable.type);
         final n = varName(e.variable);
@@ -1188,6 +1274,13 @@ class Translator {
           usedProcs.add(t);
           return call(t, e.arguments, self: true);
         }
+        if (owner != null &&
+            _isCore(owner, 'Uri') &&
+            e.name.text == 'replace' &&
+            t is Procedure) {
+          if (term) throw Unsupported('method call in a closure');
+          return uriReplace(t, e);
+        }
         if (specFree && owner != null && t is Procedure && readOnly(owner, t)) {
           if (term) throw Unsupported('method call in a closure');
           return foreignCall(owner, t, e);
@@ -1195,7 +1288,17 @@ class Translator {
         throw Unsupported('call ${owner?.name}.${e.name.text}');
       case StaticInvocation():
         final t = e.target;
-        if (term) throw Unsupported('call in a closure');
+        if (term) {
+          // In a closure's term only a dart.mlw function of its arguments.
+          final sext = extern(t.enclosingClass, t.name.text);
+          if (sext == null ||
+              !_logicExterns.contains(sext) ||
+              _throwingExterns.contains(sext) ||
+              e.arguments.named.isNotEmpty) {
+            throw Unsupported('call in a closure');
+          }
+          return '($sext ${e.arguments.positional.map(expr).join(' ')})';
+        }
         final w = e.arguments.positional.firstOrNull;
         if (t.name.text.endsWith('|get#firstOrNull') &&
             w is InstanceInvocation &&
@@ -1357,18 +1460,7 @@ class Translator {
         return '(${binds.join(' ')} if ${checks.join(' && ')} then $record '
             'else raise DartAssert)';
       case RecordLiteral():
-        final r = recordType(e.recordType);
-        if (e.positional.isNotEmpty) {
-          return '(${[
-            for (var i = 0; i < e.positional.length; i++)
-              exprAs(e.positional[i], e.recordType.positional[i]),
-          ].join(', ')})';
-        }
-        final parts = [
-          for (final n in e.named)
-            '${r}_${ident(n.name)} = ${exprAs(n.value, e.recordType.named.firstWhere((f) => f.name == n.name).type)}',
-        ];
-        return '{ ${parts.join('; ')} }';
+        return recordLiteral(e, e.recordType);
       case RecordIndexGet():
         final n = e.receiverType.positional.length;
         final names = [for (var i = 0; i < n; i++) i == e.index ? 'x_at' : '_'];

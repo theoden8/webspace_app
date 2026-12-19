@@ -94,6 +94,8 @@ extension Collections on Translator {
           final p = place(e.receiver);
           if (p == null) throw Unsupported('change to a collection not owned');
           return '($p <- set_add_seq $self ${expr(args.single)})';
+        case 'clear':
+          return write('(set_empty ())');
         case 'difference' || 'intersection' || 'union'
             when isSet(typeOf(args.single)):
           final op = switch (name) {
@@ -186,14 +188,35 @@ extension Collections on Translator {
     if (fn is! FunctionExpression) throw Unsupported('$op of a non-literal');
     final f = fn.function;
     final body = f.body;
-    if (body is! ReturnStatement || body.expression == null) {
-      throw Unsupported('$op of a block-bodied closure');
-    }
+    if (body == null) throw Unsupported('$op of a closure with no body');
     final wasTerm = term;
     term = true;
-    final t = expr(body.expression!);
-    term = wasTerm;
-    return (varName(f.positionalParameters.single), t);
+    try {
+      return (varName(f.positionalParameters.single), termOf([body], op));
+    } finally {
+      term = wasTerm;
+    }
+  }
+
+  /// A closure's body as a term: its final locals bound by `let`, its ifs
+  /// that return a branch, and the value it returns.
+  String termOf(List<Statement> ss, String op) {
+    if (ss.isEmpty) throw Unsupported('$op of a closure that may not return');
+    final s = ss.first, rest = ss.sublist(1);
+    switch (s) {
+      case Block():
+        return termOf([...s.statements, ...rest], op);
+      case ReturnStatement(:final expression?):
+        return expr(expression);
+      case VariableDeclaration(:final initializer?) when s.isFinal:
+        return '(let ${varName(s)} = ${exprAs(initializer, s.type)} in ${termOf(rest, op)})';
+      case IfStatement():
+        final otherwise = s.otherwise;
+        return '(if ${expr(s.condition)} then ${termOf([s.then, ...rest], op)} '
+            'else ${termOf([if (otherwise != null) otherwise, ...rest], op)})';
+      default:
+        throw Unsupported('$op of a block-bodied closure');
+    }
   }
 
   /// `set.where(p).toSet()`: the members the closure keeps.
