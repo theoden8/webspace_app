@@ -329,3 +329,31 @@ String specKey(Procedure p) {
       ? 'method get_${ident(p.name.text)}'
       : 'method ${ident(p.name.text)}';
 }
+
+/// Whether code sets a field or a static, or calls a method that changes a
+/// collection in place.
+class _Changes extends RecursiveVisitor {
+  bool changes = false;
+
+  static const _mutators = {
+    'add', 'addAll', 'remove', 'removeAt', 'removeLast', 'removeRange',
+    'removeWhere', 'retainWhere', 'insert', 'insertAll', 'clear', '[]=',
+    'putIfAbsent', 'update', 'updateAll', 'sort', 'shuffle', 'fillRange',
+    'setAll', 'setRange', 'replaceRange', 'addEntries',
+  };
+
+  @override
+  void visitInstanceSet(InstanceSet node) => changes = true;
+
+  @override
+  void visitStaticSet(StaticSet node) => changes = true;
+
+  @override
+  void visitInstanceInvocation(InstanceInvocation node) {
+    if (_mutators.contains(node.name.text)) changes = true;
+    super.visitInstanceInvocation(node);
+  }
+
+  @override
+  void visitDynamicInvocation(DynamicInvocation node) => changes = true;
+}

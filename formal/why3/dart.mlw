@@ -40,6 +40,8 @@ module Core
 
   let function int_min (a b: B.t) : B.t = if B.sle a b then a else b
   let function int_max (a b: B.t) : B.t = if B.sle a b then b else a
+  (* abs: the least int is its own negation, as Dart's 64-bit int wraps. *)
+  let function int_abs (a: B.t) : B.t = if B.slt a B.zeros then B.neg a else a
 
   (* Object.hash: some int, the same for the same values. *)
   val function hash_of (x: 'a) : B.t
@@ -242,6 +244,13 @@ module Core
   val set_to_list (s: map 'a bool) : S.seq 'a
     ensures { forall i j. 0 <= i < j < S.length result -> S.get result i <> S.get result j }
     ensures { forall x. s[x] <-> exists i. 0 <= i < S.length result /\ S.get result i = x }
+  (* difference, intersection, union: by membership. *)
+  val set_minus (a b: map 'a bool) : map 'a bool
+    ensures { forall x. result[x] <-> a[x] /\ not b[x] }
+  val set_inter (a b: map 'a bool) : map 'a bool
+    ensures { forall x. result[x] <-> a[x] /\ b[x] }
+  val set_union (a b: map 'a bool) : map 'a bool
+    ensures { forall x. result[x] <-> a[x] \/ b[x] }
   val set_add_seq (s: map 'a bool) (l: S.seq 'a) : map 'a bool
     ensures { forall x. result[x] <-> s[x] \/ exists i. 0 <= i < S.length l /\ S.get l i = x }
 
@@ -286,6 +295,16 @@ module Core
     ensures { result = B.ones \/
               (B.sle B.zeros result /\
                B.t'int result + B.t'int (str_length t) <= B.t'int (str_length s)) }
+  (* lastIndexOf: -1, or where t last starts within s. *)
+  val function str_last_index_of (s t: dstring) : B.t
+    ensures { result = B.ones \/
+              (B.sle B.zeros result /\
+               B.t'int result + B.t'int (str_length t) <= B.t'int (str_length s)) }
+  (* codeUnits: one UTF-16 unit per index the string has. *)
+  val function str_code_units (s: dstring) : S.seq B.t
+    ensures { S.length result = B.t'int (str_length s) }
+    ensures { forall i. 0 <= i < S.length result -> 0 <= B.t'int (S.get result i) <= 65535 }
+  val function uri_is_scheme (u: uri) (s: dstring) : bool
   val function uri_has_authority (u: uri) : bool
   val function uri_remove_fragment (u: uri) : uri
   (* Parsing: parse throws a FormatException where tryParse gives null. *)
