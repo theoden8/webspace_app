@@ -330,6 +330,26 @@ String specKey(Procedure p) {
       : 'method ${ident(p.name.text)}';
 }
 
+/// The fields code reads of its own object, and whether it uses that
+/// object any other way (calls a method of it, passes it on).
+class _SelfReads extends RecursiveVisitor {
+  final fields = <Field>{};
+  bool other = false;
+
+  @override
+  void visitInstanceGet(InstanceGet node) {
+    final t = node.interfaceTarget;
+    if (node.receiver is ThisExpression && t is Field) {
+      fields.add(t);
+      return;
+    }
+    super.visitInstanceGet(node);
+  }
+
+  @override
+  void visitThisExpression(ThisExpression node) => other = true;
+}
+
 /// Whether code sets a field or a static, or calls a method that changes a
 /// collection in place.
 class _Changes extends RecursiveVisitor {
