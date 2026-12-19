@@ -62,6 +62,11 @@ bool _isByteBuffer(Class c) =>
         c.name == 'BytesBuilder' && c.enclosingLibrary.importUri.toString() == 'dart:_internal' ||
         c.name == 'Digest' && '${c.enclosingLibrary.importUri}'.startsWith('package:crypto/'));
 
+/// package:crypto's `Hmac`, a value of its hash and key.
+bool _isHmac(Class c) => c.name == 'Hmac' && '${c.enclosingLibrary.importUri}'.startsWith('package:crypto/');
+
+const _hashBits = {'sha1': 160, 'sha224': 224, 'sha256': 256, 'sha384': 384, 'sha512': 512, 'md5': 128};
+
 /// `[]` as Kernel writes it for the VM: a growable list of length 0, a
 /// constant one, or an empty literal.
 bool _isEmptyList(Expression? e) => switch (e) {

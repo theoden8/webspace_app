@@ -608,6 +608,7 @@ class Translator {
         return '(${type(t.typeArguments[0])}, ${type(t.typeArguments[1])})';
       }
       if (_isBytes(c) || _isByteBuffer(c)) return '(S.seq B.t)';
+      if (_isHmac(c)) return 'hmac';
       if (_isList(c)) return '(S.seq ${type(t.typeArguments[0])})';
       if (c.isEnum) return enums[c] = ident(c.name);
       if (isFamily(c)) return 'dobject';
@@ -1457,6 +1458,7 @@ class Translator {
         }
         return coreStatic(e, t);
       case ConstructorInvocation():
+        if (hmacNew(e) case final d?) return d;
         final cls = e.target.enclosingClass;
         if (e.arguments.positional.isEmpty &&
             e.arguments.named.isEmpty &&
@@ -1627,7 +1629,7 @@ class Translator {
         return '(raise Break_$returnBreaks)';
       case ReturnStatement():
         final v = s.expression;
-        final value = v == null ? '()' : exprAs(v, returnType!);
+        final value = v == null ? '()' : returnedValue(v);
         return loopDepth > 0 ? '(return $value)' : value;
       case LabeledStatement() when !_breaksTo(s):
         // A label nothing breaks to, as the front end puts on a switch.
