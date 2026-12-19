@@ -322,6 +322,20 @@ extension Collections on Translator {
   /// states the closure's body, made for this call.
   /// A tear-off of a function of one argument as the closure that calls it
   /// on a list's element: `list.map(f)` as `list.map((x) => f(x))`.
+  /// A receiver read again for each element reads what the tear-off read
+  /// once: a variable, this, a constant, or a final field or record field
+  /// of one.
+  static bool _stable(Expression r) => switch (r) {
+        VariableGet() || ThisExpression() || StaticGet() || ConstantExpression() => true,
+        InstanceGet(:final receiver, :final interfaceTarget) =>
+          interfaceTarget is Field &&
+              interfaceTarget.isFinal &&
+              interfaceTarget.enclosingClass?.isEnum != true &&
+              _stable(receiver),
+        RecordNameGet(:final receiver) || RecordIndexGet(:final receiver) => _stable(receiver),
+        _ => false,
+      };
+
   FunctionExpression? asLambda(Expression fn, Expression list) {
     final lt = typeOf(list);
     if (lt is! InterfaceType || lt.typeArguments.length != 1) return null;
@@ -333,10 +347,7 @@ extension Collections on Translator {
         p = target;
         body = (v) => StaticInvocation(p, Arguments([VariableGet(v)]));
       case InstanceTearOff(:final receiver, :final name, :final interfaceTarget)
-          when receiver is VariableGet ||
-              receiver is ThisExpression ||
-              receiver is StaticGet ||
-              receiver is ConstantExpression:
+          when _stable(receiver):
         p = interfaceTarget;
         body = (v) => InstanceInvocation(InstanceAccessKind.Instance, receiver,
             name, Arguments([VariableGet(v)]),
@@ -420,7 +431,8 @@ extension Collections on Translator {
     }
     closureVals.add('val $name (s: (S.seq $elem)) ${params.join(' ')} : $result\n'
         '  ensures { $post }\n');
-    return '($name ${[expr(list), ...args].join(' ')})';
+    final from = isSet(listType) ? '(set_to_list ${collection(list)})' : expr(list);
+    return '($name ${[from, ...args].join(' ')})';
   }
 
   /// `fold` over a list: a loop that runs the closure's body on the value so
