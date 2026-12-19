@@ -1314,8 +1314,9 @@ class Translator {
           final toSet = e.name.text == 'toSet';
           if (r is InstanceInvocation && r.name.text == 'where') {
             final from = isSet(typeOf(r.receiver));
-            if (from && toSet) {
-              return setWhere(r.receiver, r.arguments.positional.single);
+            if (from) {
+              final kept = setWhere(r.receiver, r.arguments.positional.single);
+              return toSet ? kept : '(set_to_list $kept)';
             }
             if (!from && !toSet) {
               return listClosureCall(
