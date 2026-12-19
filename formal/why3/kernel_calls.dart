@@ -1,0 +1,348 @@
+// The translator's calls: dart:core members dart.mlw declares, the
+// engine's own methods and constructors, and the closures they take; part
+// of that library, so its private names are shared.
+part of 'kernel2why.dart';
+
+/// dart:core members dart.mlw declares, by class and member.
+const _externs = {
+  'Uri.tryParse': 'uri_try_parse',
+  'Uri.scheme': 'uri_scheme',
+  'Uri.host': 'uri_host',
+  'Uri.path': 'uri_path',
+  'Uri.query': 'uri_query',
+  'Uri.hasPort': 'uri_has_port',
+  'Uri.port': 'uri_port',
+  'String.toLowerCase': 'str_lower',
+  'String.toUpperCase': 'str_upper',
+  'String.indexOf': 'str_index_of',
+  'Uri.toString': 'uri_show',
+  'String.length': 'str_length',
+  'String.isEmpty': 'str_is_empty',
+  'String.endsWith': 'str_ends_with',
+  'String.substring': 'str_substring',
+  'String.trim': 'str_trim',
+  'String.contains': 'str_contains',
+  'String.startsWith': 'str_starts_with',
+  'String.isNotEmpty': 'str_is_not_empty',
+  'String.compareTo': 'str_compare',
+  'String.split': 'str_split',
+  'String.replaceAll': 'str_replace_all',
+  'String.+': 'str_concat',
+  'Uri.fragment': 'uri_fragment',
+  'Uri.hasAuthority': 'uri_has_authority',
+  'Iterable.contains': 'seq_contains',
+  'List.contains': 'seq_contains',
+  'DateTime.isAfter': 'dt_is_after',
+  'DateTime.compareTo': 'dt_compare',
+  'DateTime.isBefore': 'dt_is_before',
+  'DateTime.difference': 'dt_diff',
+  'DateTime.add': 'dt_add',
+  'DateTime.subtract': 'dt_subtract',
+  'num.clamp': 'int_clamp',
+  'String.[]': 'str_at',
+  'String.replaceFirst': 'str_replace_first',
+  'String.hashCode': 'str_hash',
+  'Uri.removeFragment': 'uri_remove_fragment',
+  'Iterable.join': 'list_join',
+  'Iterable.single': 'list_single',
+  'List.sublist': 'list_sublist',
+  'DateTime.year': 'dt_year',
+  'DateTime.toIso8601String': 'dt_show',
+  'Object.toString': 'show',
+  'Uri.queryParameters': 'uri_query_parameters',
+  'Uri.decodeComponent': 'uri_decode_component',
+  'Uri.encodeComponent': 'uri_encode_component',
+  'Uri.encodeQueryComponent': 'uri_encode_component',
+  'Uri.parseIPv6Address': 'uri_parse_ipv6',
+  'int.tryParse': 'int_try_parse',
+  'int.parse': 'int_parse',
+  'Uri.parse': 'uri_parse',
+  'Uri.https': 'uri_https',
+  'DateTime.tryParse': 'dt_try_parse',
+  'RegExp.': 'regexp_of',
+  'RegExp.hasMatch': 'regexp_has_match',
+};
+
+/// The externs that throw a FormatException on text they cannot read.
+const _throwingExterns = {
+  'int_parse',
+  'uri_parse',
+  'uri_decode_component',
+  'uri_parse_ipv6',
+};
+
+extension Calls on Translator {
+  String? extern(Class? owner, String member) {
+    if (owner == null ||
+        owner.enclosingLibrary.importUri.toString() != 'dart:core') {
+      return null;
+    }
+    return _externs['${owner.name}.$member'];
+  }
+
+  bool isSet(DartType t) =>
+      t is InterfaceType && _isCollection(t.classNode, 'Set');
+
+  /// The arguments of a call to [fn]: positional, then named in declaration
+  /// order, a missing one taking its default value.
+  List<String> arguments(FunctionNode fn, Arguments a) {
+    final given = {for (final n in a.named) n.name: n.value};
+    return [
+      for (var i = 0; i < a.positional.length; i++)
+        exprAs(a.positional[i], fn.positionalParameters[i].type),
+      for (final p in fn.namedParameters)
+        given[p.name] == null && p.initializer == null
+            ? (p.type.nullability == Nullability.nullable
+                ? 'None'
+                : throw Unsupported('missing named argument'))
+            : exprAs(given[p.name] ?? p.initializer!, p.type),
+    ];
+  }
+
+  String newName(Constructor c) {
+    final cls = recordName(c.enclosingClass);
+    return c.name.text.isEmpty ? 'new_$cls' : 'new_${cls}_${ident(c.name.text)}';
+  }
+
+  /// A view class's constructor, a val [constructorVal] declares.
+  String newCall(Constructor c, Arguments a) {
+    final args = arguments(c.function, a);
+    return '(${newName(c)}${args.isEmpty ? ' ()' : ' ${args.join(' ')}'})';
+  }
+
+  /// The val for a view class's constructor: a fresh object, each member
+  /// its initializer sets from a parameter equal to it, every other object
+  /// unchanged, and what the spec's `(*@ new Class[.name] *)` adds.
+  String constructorVal(Constructor c) {
+    final cls = c.enclosingClass;
+    final fn = c.function;
+    enter(c);
+    final params = [
+      for (final v in [...fn.positionalParameters, ...fn.namedParameters])
+        '(${varName(v)}: ${type(v.type)})',
+    ];
+    final alloc = 'alloc_${recordName(cls)}';
+    final fromParam = fieldsFrom(c, {
+      for (final v in [...fn.positionalParameters, ...fn.namedParameters])
+        v: varName(v),
+    });
+    final heapFields = heap[cls] ?? const {};
+    final clauses = StringBuffer()
+      ..writeln('  writes { ${[alloc, ...heapFields.keys].join(', ')} }')
+      ..writeln('  ensures { not (old $alloc)[result] /\\ '
+          '$alloc = (old $alloc)[result <- true] }');
+    for (final f in heapFields.keys) {
+      final p = fromParam[f];
+      clauses.writeln(p != null
+          ? '  ensures { $f = (old $f)[result <- $p] }'
+          : '  ensures { forall o. o <> result -> $f[o] = (old $f)[o] }');
+    }
+    for (final f in views[cls]!.keys) {
+      final p = fromParam[f];
+      if (p != null) clauses.writeln('  ensures { $f result = $p }');
+    }
+    final key = c.name.text.isEmpty ? cls.name : '${cls.name}.${c.name.text}';
+    clauses.write(spec['new $key'] ?? '');
+    return 'val ${newName(c)} ${params.isEmpty ? '()' : params.join(' ')} '
+        ': ${recordName(cls)}\n$clauses';
+  }
+
+  /// The term each field of [c]'s class is set to, given the term [given]
+  /// holds for each parameter of [c]: a field its initializer sets from a
+  /// parameter, and through a redirect, each field the target sets from a
+  /// parameter the redirect passes a parameter, null or a parameter's
+  /// default to. A field set otherwise is left out, as unknown.
+  Map<String, String> fieldsFrom(
+      Constructor c, Map<VariableDeclaration, String> given) {
+    final cls = c.enclosingClass;
+    final out = <String, String>{};
+    for (final i in c.initializers) {
+      if (i is FieldInitializer) {
+        final v = i.value;
+        final term = v is VariableGet ? given[v.variable] : null;
+        if (term != null) out[memberName(cls, i.field.name.text)] = term;
+      } else if (i is RedirectingInitializer) {
+        final target = i.target;
+        final tf = target.function;
+        final args = i.arguments;
+        final passed = <VariableDeclaration, String>{};
+        bool isNull(Expression? e) =>
+            e is NullLiteral ||
+            (e is ConstantExpression && e.constant is NullConstant);
+        String? termOf(Expression? e, VariableDeclaration p) {
+          if (e == null) {
+            final d = p.initializer;
+            if (d == null || isNull(d)) {
+              return p.type.isPotentiallyNullable ? 'None' : null;
+            }
+            return null;
+          }
+          if (isNull(e)) return 'None';
+          if (e is VariableGet) {
+            final t = given[e.variable];
+            if (t == null) return null;
+            return p.type.isPotentiallyNullable &&
+                    !e.variable.type.isPotentiallyNullable
+                ? '(Some $t)'
+                : t;
+          }
+          return null;
+        }
+        for (var k = 0; k < tf.positionalParameters.length; k++) {
+          final p = tf.positionalParameters[k];
+          final t = termOf(k < args.positional.length ? args.positional[k] : null, p);
+          if (t != null) passed[p] = t;
+        }
+        for (final p in tf.namedParameters) {
+          final named = args.named.where((n) => n.name == p.name);
+          final t = termOf(named.isEmpty ? null : named.first.value, p);
+          if (t != null) passed[p] = t;
+        }
+        out.addAll(fieldsFrom(target, passed));
+      }
+    }
+    return out;
+  }
+
+  /// A local function that calls itself, as a `let rec` over the state of
+  /// the method it is declared in.
+  String localRec(VariableDeclaration fn, FunctionNode f) {
+    final params = [
+      for (final v in [...f.positionalParameters, ...f.namedParameters])
+        '(${varName(v)}: ${type(v.type)})',
+    ];
+    final savedReturn = returnType, savedDepth = loopDepth;
+    returnType = f.returnType;
+    loopDepth = 0;
+    final ret = type(f.returnType);
+    final body = seq([f.body!], end: () {
+      if (ret == 'unit') return '()';
+      throw Unsupported('falls off the end of a non-void method');
+    });
+    returnType = savedReturn;
+    loopDepth = savedDepth;
+    final name = varName(fn);
+    final clauses = spec['local $method $name'] ?? '';
+    final raises =
+        body.contains('raise DartAssert') ? '  raises { DartAssert -> false }\n' : '';
+    return 'let rec $name ${params.isEmpty ? '()' : params.join(' ')} : $ret\n'
+        '$clauses${freeClauses(body)}$raises= $body';
+  }
+
+  /// A call of a local function: its body, with each parameter bound to
+  /// its argument, where the call stands.
+  String inline(VariableDeclaration fn, Arguments a) {
+    if (term) throw Unsupported('local function in a closure');
+    final f = localFunctions[fn];
+    if (f == null) throw Unsupported('call of an unknown local function');
+    if (!inlining.add(fn)) throw Unsupported('recursion');
+    final args = arguments(f, a);
+    final params = [...f.positionalParameters, ...f.namedParameters];
+    final savedReturn = returnType, savedDepth = loopDepth;
+    returnType = f.returnType;
+    loopDepth = 0;
+    final body = seq([f.body!], end: () {
+      if (type(f.returnType) == 'unit') return '()';
+      throw Unsupported('falls off the end of a non-void method');
+    });
+    returnType = savedReturn;
+    loopDepth = savedDepth;
+    inlining.remove(fn);
+    final binds = [
+      for (var i = 0; i < params.length; i++)
+        'let ${varName(params[i])} = ${args[i]} in',
+    ];
+    return '(${binds.join(' ')} $body)';
+  }
+
+  /// A function literal passed on, whose body is one expression: a pure
+  /// function of its parameters and what it captures, which a closure that
+  /// changes a variable cannot be.
+  String lambda(FunctionExpression fe) {
+    final f = fe.function;
+    final body = f.body;
+    if (f.namedParameters.isNotEmpty || body is! ReturnStatement ||
+        body.expression == null) {
+      throw Unsupported('a closure not returned');
+    }
+    final caps = _Captures()..declared.addAll(f.positionalParameters);
+    body.accept(caps);
+    for (final c in caps.captured) {
+      if (mutable.contains(c)) throw Unsupported('a closure over a changed variable');
+    }
+    final wasTerm = term;
+    term = true;
+    final t = expr(body.expression!);
+    term = wasTerm;
+    final params = [
+      for (final p in f.positionalParameters) '(${varName(p)}: ${type(p.type)})',
+    ];
+    return '(pure { fun ${params.isEmpty ? '(_: unit)' : params.join(' ')} -> $t })';
+  }
+
+  /// A function literal the method returns, as the record of what it
+  /// captures; [applies] gets the function that runs it.
+  String closureValue(FunctionExpression fe) {
+    if (term) throw Unsupported('closure in a closure');
+    final t = closureType;
+    if (t == null) throw Unsupported('a closure not returned');
+    final f = fe.function;
+    final (_, args) = captures(f, [...f.positionalParameters]);
+    final caps = _Captures()..declared.addAll(f.positionalParameters);
+    f.body!.accept(caps);
+    if (caps.self) throw Unsupported('a closure reading this');
+    final fields = [for (final c in caps.captured) '${method}_${varName(c)}'];
+    final types = [for (final c in caps.captured) declared(c.type)];
+    final savedReturn = returnType;
+    returnType = f.returnType;
+    final unpack = [
+      for (var i = 0; i < caps.captured.length; i++)
+        'let ${args[i]} = c.${fields[i]} in',
+    ];
+    final body = seq([f.body!], end: () => '()');
+    returnType = savedReturn;
+    final params = [
+      for (final p in f.positionalParameters) '(${varName(p)}: ${type(p.type)})',
+    ];
+    closureTypes.add('type $t = { ${[
+      for (var i = 0; i < fields.length; i++) '${fields[i]} : ${types[i]}',
+    ].join('; ')} }\n');
+    applies.add('let apply_$method (c: $t) ${params.join(' ')} : ${type(f.returnType)}\n'
+        '${spec['closure $method'] ?? ''}'
+        '= ${unpack.join(' ')} $body\n');
+    return '{ ${[
+      for (var i = 0; i < fields.length; i++) '${fields[i]} = ${args[i]}',
+    ].join('; ')} }';
+  }
+
+  String call(Procedure t, Arguments a, {required bool self}) {
+    final given = {for (final n in a.named) n.name: n.value};
+    final args = [
+      if (self) 'self',
+      for (var i = 0; i < a.positional.length; i++)
+        exprAs(a.positional[i], t.function.positionalParameters[i].type),
+      // Named arguments in declaration order; a missing one takes its
+      // default value.
+      for (final p in t.function.namedParameters)
+        exprAs(
+            given[p.name] ??
+                p.initializer ??
+                (throw Unsupported('missing named argument')),
+            p.type),
+    ];
+    return '(${procName(t)}${args.isEmpty ? ' ()' : ' ${args.join(' ')}'})';
+  }
+
+  /// A procedure's WhyML name: its own for the target's and the library's
+  /// functions, else led by its class or library, as another library's.
+  String procName(Procedure t) {
+    final base = t.isGetter ? 'get_${ident(t.name.text)}' : ident(t.name.text);
+    if (t.enclosingLibrary == library &&
+        (t.enclosingClass == null || t.enclosingClass == target)) {
+      return base;
+    }
+    final owner = t.enclosingClass?.name ??
+        t.enclosingLibrary.importUri.pathSegments.last.replaceAll('.dart', '');
+    return 'x_${ident(owner)}_$base';
+  }
+}

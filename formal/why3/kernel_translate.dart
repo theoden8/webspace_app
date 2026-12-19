@@ -159,8 +159,9 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
     out.writeln(t);
   }
   for (final v in tr.views.entries) {
+    final self = tr.isFamily(v.key) ? 'dobject' : tr.recordName(v.key);
     for (final m in v.value.entries) {
-      out.writeln('val function ${m.key} (o: ${tr.recordName(v.key)}) : ${m.value}');
+      out.writeln('val function ${m.key} (o: $self) : ${m.value}');
     }
     for (final m in (tr.heap[v.key] ?? const <String, String>{}).entries) {
       out.writeln('val ref ${m.key} : map ${tr.recordName(v.key)} ${m.value}');
@@ -194,6 +195,19 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
       ..writeln('axiom as_obj_$tag: forall x: $w. as_$tag (obj_$tag x) = x')
       ..writeln('let cast_$tag (o: dobject) : $w requires { is_$tag o } '
           'ensures { result = as_$tag o } = as_$tag o');
+  }
+  // A family's test holds of every value made as one of its subtypes.
+  for (final MapEntry(key: tag, value: family) in tr.families.entries) {
+    out
+      ..writeln('val predicate is_$tag (o: dobject)')
+      ..writeln('let cast_$tag (o: dobject) : dobject requires { is_$tag o } '
+          'ensures { result = o } = o');
+    for (final MapEntry(key: sub, value: cls) in tr.objClasses.entries) {
+      if (_extends(cls, family)) {
+        out.writeln('axiom is_${tag}_$sub: forall x: ${tr.objTags[sub]}. '
+            'is_$tag (obj_$sub x)');
+      }
+    }
   }
   final consts = [
     ...lib.fields,
@@ -300,6 +314,12 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
   return out.toString();
 }
 
+/// Whether [c] is [of] or extends, implements or mixes it in.
+bool _extends(Class c, Class of) =>
+    c == of ||
+    [c.supertype, c.mixedInType, ...c.implementedTypes]
+        .any((s) => s != null && _extends(s.classNode, of));
+
 void coverage(Component c, String prefix) {
   final reasons = <String, int>{};
   final types = <String, int>{};
@@ -369,6 +389,8 @@ void coverage(Component c, String prefix) {
 /// reaches, or the run fails.
 void safety(Component c, String prefix, String outDir, {String? proposals}) {
   final manifest = StringBuffer();
+  // Each method left out, with what stops it.
+  final blocked = StringBuffer();
   final offered = <String, Map<String, String>>{};
   if (proposals != null && Directory(proposals).existsSync()) {
     for (final f in Directory(proposals).listSync().whereType<File>()) {
@@ -400,9 +422,11 @@ void safety(Component c, String prefix, String outDir, {String? proposals}) {
         try {
           translate(lib, cls, {specKey(p): '', ...proposed}, specFree: true);
           keys.add(specKey(p));
-        } on Unsupported {
+        } on Unsupported catch (u) {
+          blocked.writeln('$stem/${specKey(p).split(' ').last}\t${u.reason}');
           continue;
-        } on StateError {
+        } on StateError catch (e) {
+          blocked.writeln('$stem/${specKey(p).split(' ').last}\t${e.message}');
           continue;
         }
       }
@@ -429,6 +453,7 @@ void safety(Component c, String prefix, String outDir, {String? proposals}) {
     }
   }
   File('$outDir/manifest.tsv').writeAsStringSync(manifest.toString());
+  File('$outDir/blocked.tsv').writeAsStringSync(blocked.toString());
   final unused = [
     for (final e in offered.entries)
       if (reached.contains(e.key.split('__').first))
