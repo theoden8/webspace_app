@@ -437,6 +437,36 @@ module Core
   val function dt_to_local (d: datetime) : datetime
     ensures { dt_us result = dt_us d }
   val function dt_us_since_epoch (d: datetime) : B.t
+  (* A double: an IEEE 754 value, nothing known of it beyond what the code
+     tests. Arithmetic never throws; rounding to an int throws an
+     UnsupportedError for NaN and the infinities, which the translation
+     raises where it calls these. *)
+  type ddouble
+  val function dbl_lit (s: dstring) : ddouble
+  val function dbl_of_int (n: B.t) : ddouble
+  val function dbl_add (a b: ddouble) : ddouble
+  val function dbl_sub (a b: ddouble) : ddouble
+  val function dbl_mul (a b: ddouble) : ddouble
+  val function dbl_div (a b: ddouble) : ddouble
+  val function dbl_mod (a b: ddouble) : ddouble
+  val function dbl_neg (a: ddouble) : ddouble
+  val function dbl_abs (a: ddouble) : ddouble
+  val function dbl_lt (a b: ddouble) : bool
+  val function dbl_le (a b: ddouble) : bool
+  val function dbl_gt (a b: ddouble) : bool
+  val function dbl_ge (a b: ddouble) : bool
+  val function dbl_is_nan (a: ddouble) : bool
+  val function dbl_is_infinite (a: ddouble) : bool
+  val function dbl_is_negative (a: ddouble) : bool
+  val function dbl_round (a: ddouble) : B.t
+  val function dbl_floor (a: ddouble) : B.t
+  val function dbl_ceil (a: ddouble) : B.t
+  val function dbl_truncate (a: ddouble) : B.t
+  val function dbl_compare (a b: ddouble) : B.t
+  val function dbl_show (a: ddouble) : dstring
+  (* toStringAsFixed, a RangeError outside 0..20 digits. *)
+  val function dbl_show_fixed (a: ddouble) (n: B.t) : dstring
+    requires { B.sle B.zeros n /\ B.t'int n <= 20 }
   (* LineSplitter.split: the lines of a text. *)
   val function str_lines (s: dstring) : S.seq dstring
   (* Uri.https with query parameters. *)
