@@ -594,8 +594,21 @@ written as code over the methods). Nothing generated is committed; it is written
   run: what that code can reach (this object's fields, the program's static collections,
   other objects' fields) holds any value after it, as does what the await answers, and an
   alias of a field does not stand for it across one (planted: `state_kept_across_await`).
+  `unawaited(f)` is the same point, since the rest of `f` runs later, and so is a call of
+  a function value, which is code the method cannot see; a collection given to one is
+  refused (planted: `state_kept_across_callback`). What another object answers is read as
+  fixed only where it cannot move: a field that is final, not late and no collection, or a
+  getter over such fields reading no static that moves, the clock or a handle; anything
+  else is a map from object to value, given any value at each of those points (planted:
+  `view_kept_across_await`). A read-only method of another object is a function of its
+  object and arguments on the same terms: every argument frozen (an enum, a value of the
+  SDK's, or an object of the app whose fields are frozen and below which every class in
+  the program is), and no read of what moves. That rule has probe coverage only, as no
+  translated method yet calls such a method across a point where code runs.
   A class may hold a stream, a timer, a file or a native handle as a value nothing looks
-  into; only the code that calls into one fails to translate.
+  into; only the code that calls into one fails to translate, but for a few reads and acts
+  that run none of the program's code (`Timer.isActive`, `Timer.cancel`,
+  `StreamController.isClosed`, `Completer.isCompleted`, a stopwatch's), each any value.
   Today 262 of the 311 methods it takes prove safe, 67 of them with an obligation to
   discharge (326 in all), 5 of them closed by proposed invariants, and none is vacuous;
   38 are open and 11 do not yet translate to well-typed WhyML.
