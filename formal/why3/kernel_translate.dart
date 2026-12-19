@@ -180,7 +180,7 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
   for (final n in news) {
     out.writeln(n);
   }
-  for (final n in tr.labels.values) {
+  for (var n = 0; n < tr.labelsMade; n++) {
     out.writeln('exception Break_$n');
   }
   for (final d in tr.enumFieldDefs) {
