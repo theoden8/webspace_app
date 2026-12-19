@@ -993,7 +993,11 @@ class Translator {
         }
         if ((t.name.text == 'isEmpty' || t.name.text == 'isNotEmpty') &&
             isSet(typeOf(e.receiver))) {
-          final empty = '(set_is_empty ${collection(e.receiver)})';
+          final self = collection(e.receiver);
+          // In a term, the formula set_is_empty states.
+          final empty = term
+              ? '(forall x_. not $self[x_])'
+              : '(set_is_empty $self)';
           return t.name.text == 'isEmpty' ? empty : '(not $empty)';
         }
         if (owner != null && _isCore(owner, 'MapEntry')) {
@@ -1029,17 +1033,29 @@ class Translator {
           if (_isCore(owner, 'Map') || _isCore(owner, 'Set')) {
             final kind = _isCore(owner, 'Map') ? 'map' : 'set';
             final self = collection(e.receiver);
+            // In a term, the formula the is_empty functions state.
+            final empty = term
+                ? (kind == 'map'
+                    ? '(forall k_. $self[k_] = None)'
+                    : '(forall x_. not $self[x_])')
+                : '(${kind}_is_empty $self)';
             switch (t.name.text) {
               case 'isEmpty':
-                return '(${kind}_is_empty $self)';
+                return empty;
               case 'isNotEmpty':
-                return '(not (${kind}_is_empty $self))';
+                return '(not $empty)';
               case 'length' when kind == 'map':
                 if (term) throw Unsupported('map length in a closure');
                 return '(map_length $self)';
               case 'entries' when kind == 'map':
                 if (term) throw Unsupported('map entries in a closure');
                 return '(map_entries $self)';
+              case 'keys' when kind == 'map':
+                if (term) throw Unsupported('map keys in a closure');
+                return '(map_keys $self)';
+              case 'values' when kind == 'map':
+                if (term) throw Unsupported('map values in a closure');
+                return '(map_values $self)';
             }
           }
           if (_isList(owner)) {
@@ -1309,6 +1325,19 @@ class Translator {
             _isList(w.interfaceTarget.enclosingClass!)) {
           return listClosureCall(
               'first_where', w.receiver, w.arguments.positional.single);
+        }
+        final wt = w == null ? null : typeOf(w);
+        if (wt is InterfaceType && _isList(wt.classNode) && !isSet(wt)) {
+          switch (t.name.text) {
+            case 'IterableExtensions|get#firstOrNull':
+              return '(let l_ = ${expr(w!)} in if S.length l_ = 0 then None '
+                  'else Some (S.get l_ 0))';
+            case 'IterableExtensions|get#lastOrNull':
+              return '(let l_ = ${expr(w!)} in if S.length l_ = 0 then None '
+                  'else Some (S.get l_ (S.length l_ - 1)))';
+            case 'NullableIterableExtensions|get#nonNulls':
+              return '(list_non_nulls ${expr(w!)})';
+          }
         }
         if (t.enclosingLibrary == library &&
                 (t.enclosingClass == null || t.enclosingClass == target) ||

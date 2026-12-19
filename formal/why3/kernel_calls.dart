@@ -11,6 +11,7 @@ const _externs = {
   'Uri.path': 'uri_path',
   'Uri.query': 'uri_query',
   'Uri.hasPort': 'uri_has_port',
+  'Uri.hasQuery': 'uri_has_query',
   'Uri.port': 'uri_port',
   'String.toLowerCase': 'str_lower',
   'String.toUpperCase': 'str_upper',
