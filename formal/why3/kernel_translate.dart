@@ -171,6 +171,9 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
           'map ${tr.recordName(v.key)} bool');
     }
   }
+  for (final f in tr.foreignMethods.values) {
+    out.writeln(f);
+  }
   for (final t in tr.fieldless) {
     out.writeln('val constant k_$t : $t');
   }

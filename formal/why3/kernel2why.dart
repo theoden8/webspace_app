@@ -112,6 +112,10 @@ class Translator {
 
   /// The view types a constant of a class with no fields was named at.
   final Set<String> fieldless = {};
+
+  /// Methods of the app's other classes the code calls, as the function
+  /// each is declared as.
+  final Map<String, String> foreignMethods = {};
   final Map<Class, Map<String, String>> heap = {};
 
   /// The members the library assigns.
@@ -1183,6 +1187,10 @@ class Translator {
           if (term) throw Unsupported('method call in a closure');
           usedProcs.add(t);
           return call(t, e.arguments, self: true);
+        }
+        if (specFree && owner != null && t is Procedure && readOnly(owner, t)) {
+          if (term) throw Unsupported('method call in a closure');
+          return foreignCall(owner, t, e);
         }
         throw Unsupported('call ${owner?.name}.${e.name.text}');
       case StaticInvocation():
