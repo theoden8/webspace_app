@@ -495,6 +495,11 @@ written as code over the methods). Nothing generated is committed; it is written
   - that a `try` may leave by any of its `catch` clauses, or rethrow, wherever its body
     could throw: a clause is a choice the proof makes for every case, never a reading of
     what was thrown, and one that reads the exception does not translate.
+  - that a method of another of the app's classes, called where the class's fields are
+    all final values and the method sets no field and changes no collection, returns the
+    same result for the same object and arguments, or throws: its body is proved in its
+    own module, not at the call (`readOnly` in `kernel_calls.dart`); `Uri.replace` is
+    taken the same way, a function of the Uri and the parts it names.
 - **Z3's options.** Z3 4.8 leaves a ground goal over maps, options and bit-vectors
   unsolved once any quantified axiom sits beside it, and closes it with relevancy off.
   The check writes that Z3 as a Why3 prover alternative of its own (`why3.conf` under
