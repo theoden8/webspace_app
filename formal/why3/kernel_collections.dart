@@ -601,4 +601,32 @@ extension Collections on Translator {
     return '(let $s = $from in let ref $r = $init in\n'
         '  for $i = 0 to S.length $s - 1 do $step done; $r)';
   }
+
+  /// With no contract, a counting loop's counter stays at or above where it
+  /// started: a loop variable set from a literal at least 0 that only the
+  /// update's `+ 1` changes.
+  String counterInvariant(ForStatement s) {
+    final out = StringBuffer();
+    for (final v in s.variables) {
+      final init = v.initializer;
+      if (init is! IntLiteral || init.value < 0) continue;
+      final writes = _SetsOf(v);
+      s.body.accept(writes);
+      if (writes.count != 0 || s.updates.length != 1) continue;
+      final u = s.updates.single;
+      if (u is VariableSet &&
+          u.variable == v &&
+          u.value is InstanceInvocation &&
+          (u.value as InstanceInvocation).name.text == '+' &&
+          (u.value as InstanceInvocation).receiver is VariableGet &&
+          ((u.value as InstanceInvocation).receiver as VariableGet).variable == v &&
+          (u.value as InstanceInvocation).arguments.positional.single is IntLiteral &&
+          ((u.value as InstanceInvocation).arguments.positional.single as IntLiteral)
+                  .value ==
+              1) {
+        out.writeln('    invariant { B.sle ${bv(init.value)} ${varName(v)} }');
+      }
+    }
+    return out.toString();
+  }
 }

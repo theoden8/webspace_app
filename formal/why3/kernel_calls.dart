@@ -73,6 +73,21 @@ const _externs = {
   'DateTime.tryParse': 'dt_try_parse',
   'RegExp.': 'regexp_of',
   'RegExp.hasMatch': 'regexp_has_match',
+  'RegExp.firstMatch': 're_first_match',
+  'RegExp.allMatches': 're_all_matches',
+  'Match.group': 'match_group',
+  'Match.[]': 'match_group',
+  'Match.groupCount': 'match_group_count',
+  'Match.start': 'match_start',
+  'Match.end': 'match_end',
+  'String.runes': 'str_runes',
+  'String.padLeft': 'str_pad_left',
+  'String.padRight': 'str_pad_right',
+  'int.toRadixString': 'int_to_radix_string',
+  'List.indexOf': 'seq_index_of',
+  'DateTime.toUtc': 'dt_to_utc',
+  'DateTime.toLocal': 'dt_to_local',
+  'DateTime.microsecondsSinceEpoch': 'dt_us_since_epoch',
 };
 
 /// The externs dart.mlw declares as functions, which a term may apply.

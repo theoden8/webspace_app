@@ -247,34 +247,6 @@ class Translator {
     return out.toString();
   }
 
-  /// With no contract, a counting loop's counter stays at or above where it
-  /// started: a loop variable set from a literal at least 0 that only the
-  /// update's `+ 1` changes.
-  String counterInvariant(ForStatement s) {
-    final out = StringBuffer();
-    for (final v in s.variables) {
-      final init = v.initializer;
-      if (init is! IntLiteral || init.value < 0) continue;
-      final writes = _SetsOf(v);
-      s.body.accept(writes);
-      if (writes.count != 0 || s.updates.length != 1) continue;
-      final u = s.updates.single;
-      if (u is VariableSet &&
-          u.variable == v &&
-          u.value is InstanceInvocation &&
-          (u.value as InstanceInvocation).name.text == '+' &&
-          (u.value as InstanceInvocation).receiver is VariableGet &&
-          ((u.value as InstanceInvocation).receiver as VariableGet).variable == v &&
-          (u.value as InstanceInvocation).arguments.positional.single is IntLiteral &&
-          ((u.value as InstanceInvocation).arguments.positional.single as IntLiteral)
-                  .value ==
-              1) {
-        out.writeln('    invariant { B.sle ${bv(init.value)} ${varName(v)} }');
-      }
-    }
-    return out.toString();
-  }
-
   /// With no contract, each list local the loop changes only by setting
   /// its elements keeps its length through the loop.
   String lengthsKept(Statement loop, int n) {
@@ -617,6 +589,8 @@ class Translator {
       if (_isCore(c, 'String')) return 'dstring';
       if (_isCore(c, 'Uri')) return 'uri';
       if (_isCore(c, 'RegExp')) return 'regexp';
+      if (_isCore(c, 'Match') || _isCore(c, 'RegExpMatch')) return 'rmatch';
+      if (_isCore(c, 'Runes')) return '(S.seq B.t)';
       if (_isCore(c, 'DateTime')) return 'datetime';
       // A buffer is the string it has built, read only where it is written.
       if (_isCore(c, 'StringBuffer') && specFree) return 'dstring';
@@ -684,6 +658,11 @@ class Translator {
   String exprAs(Expression e, DartType to) {
     if (e is NullLiteral) return 'None';
     final from = typeOf(e);
+    if (to is TypeParameterType &&
+        to.parameter.declaration is Class &&
+        type(from) != type(to)) {
+      throw Unsupported('a value given for a type parameter');
+    }
     if (to is InterfaceType &&
         _isList(to.classNode) &&
         !_isBytes(to.classNode) &&
@@ -998,7 +977,10 @@ class Translator {
           if (isCollection(t.type) && !t.isFinal) {
             throw Unsupported('a collection field read whole');
           }
-          type(t.type);
+          if (type(t.type) != type(typeOf(e))) {
+            // A field of a type parameter read at another type.
+            throw Unsupported('a type parameter read as its argument');
+          }
           return '${expr(e.receiver)}.${fieldName(t)}';
         }
         if (owner != null && t is Procedure && t.isGetter) {
@@ -1148,12 +1130,15 @@ class Translator {
             return '(${ext}_re ${expr(e.receiver)} ${pos.map(expr).join(' ')})';
           }
           final given = e.arguments.positional.length;
-          if (ext == 'str_index_of' && given == 2) {
-            return '(str_index_of_from ${expr(e.receiver)} '
-                '${e.arguments.positional.map(expr).join(' ')})';
+          if ((ext == 'str_index_of' || ext == 'str_contains') && given == 2) {
+            return '(${ext == 'str_contains' ? 'str_contains_from' : 'str_index_of_from'} '
+                '${expr(e.receiver)} ${e.arguments.positional.map(expr).join(' ')})';
           }
           // These take an optional start the extern does not.
-          const fromStart = {'str_last_index_of', 'str_starts_with', 'str_replace_first', 'str_contains'};
+          const fromStart = {
+            'str_last_index_of', 'str_starts_with', 'str_replace_first',
+            'seq_index_of', 're_all_matches', 're_first_match',
+          };
           final t = e.interfaceTarget;
           if (fromStart.contains(ext) &&
               t is Procedure &&
@@ -1171,6 +1156,10 @@ class Translator {
               '(list_length $self)',
             if (ext == 'list_join' && e.arguments.positional.isEmpty)
               stringLit(''),
+            // padLeft(n) and padRight(n) pad with spaces.
+            if ((ext == 'str_pad_left' || ext == 'str_pad_right') &&
+                e.arguments.positional.length == 1)
+              stringLit(' '),
           ];
           return '($ext ${args.join(' ')})';
         }
@@ -1228,6 +1217,9 @@ class Translator {
                 e.name.text == 'every' || e.name.text == 'where') && !term) {
           return listClosureCall(e.name.text, e.receiver,
               e.arguments.positional.first);
+        }
+        if (specFree && !term && owner != null && _isList(owner)) {
+          if (listChange(e) case final c?) return c;
         }
         if (owner != null &&
             _isList(owner) &&
