@@ -79,17 +79,31 @@ bool _isCollection(Class c, String name) =>
 /// The locals a body changes: assigned, or the receiver of an operation that
 /// changes a collection. Each is a `let ref`.
 class _Mutated extends RecursiveVisitor {
+  _Mutated({this.inPlaceOnly = false});
+
+  /// Only the locals changed in place, not those assigned.
+  final bool inPlaceOnly;
   final Set<VariableDeclaration> vars = {};
 
   @override
   void visitVariableSet(VariableSet node) {
-    vars.add(node.variable);
+    if (!inPlaceOnly) vars.add(node.variable);
     node.visitChildren(this);
   }
 
   @override
   void visitInstanceInvocation(InstanceInvocation node) {
-    final r = node.receiver;
+    var r = node.receiver;
+    // An element of a list or map changed in place changes what holds it.
+    while (_mutators.contains(node.name.text)) {
+      if (r is InstanceInvocation && r.name.text == '[]') {
+        r = r.receiver;
+      } else if (r is NullCheck) {
+        r = r.operand;
+      } else {
+        break;
+      }
+    }
     if (r is VariableGet && _mutators.contains(node.name.text)) {
       vars.add(r.variable);
     }
