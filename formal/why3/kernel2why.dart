@@ -639,21 +639,6 @@ class Translator {
     return e.getStaticType(c);
   }
 
-  /// Whether [from] is a class of the app's, or a list of one, where
-  /// another class of the app's is asked.
-  bool _subclassAt(DartType from, DartType to) {
-    if (from is! InterfaceType || to is! InterfaceType) return false;
-    final f = from.classNode, t = to.classNode;
-    if (_isList(f) && _isList(t) && from.typeArguments.length == 1 &&
-        to.typeArguments.length == 1) {
-      return _subclassAt(from.typeArguments.single, to.typeArguments.single);
-    }
-    bool app(Class c) => !c.enclosingLibrary.importUri.isScheme('dart');
-    if (!app(f) || !app(t) || f == t) return false;
-    const non = Nullability.nonNullable;
-    return type(from.withDeclaredNullability(non)) != type(to.withDeclaredNullability(non));
-  }
-
   /// [e] where a value of type [to] is expected: a non-null value in a
   /// nullable place is `Some`.
   String exprAs(Expression e, DartType to) {
@@ -932,6 +917,9 @@ class Translator {
           final rt = typeOf(e.receiver);
           final rc = rt is InterfaceType ? rt.classNode : owner;
           if (rc != owner && !isView(rc)) throw Unsupported('an inherited member');
+          if (rc.typeParameters.isNotEmpty && type(t.getterType) != type(typeOf(e))) {
+            throw Unsupported('a type parameter read as its argument');
+          }
           return readMember(rc, t, expr(e.receiver));
         }
         final ext = extern(owner, t.name.text);
@@ -1163,9 +1151,15 @@ class Translator {
             throw Unsupported('an optional argument of ${e.name.text} passed');
           }
           final self = expr(e.receiver);
+          final lt = typeOf(e.receiver);
+          // A list's element asked for, as `contains` and `indexOf` take it.
+          final elem = const {'seq_contains', 'seq_index_of'}.contains(ext) &&
+                  lt is InterfaceType && lt.typeArguments.length == 1
+              ? lt.typeArguments.single
+              : null;
           final args = [
             self,
-            for (final a in e.arguments.positional) expr(a),
+            for (final a in e.arguments.positional) elem != null ? exprAs(a, elem) : expr(a),
             // substring(start) and sublist(start) run to the end.
             if (ext == 'str_substring' && e.arguments.positional.length == 1)
               '(str_length $self)',
