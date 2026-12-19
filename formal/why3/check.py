@@ -904,6 +904,16 @@ SAFETY_MISTAKES = {
         "web_extension_package_engine.dart", "_", "withoutBom",
         "    bytes.length >= 3 &&\n        bytes[0] == 0xef &&",
         "    bytes.length >= 2 &&\n        bytes[0] == 0xef &&"),
+    "suppression_expiry_unwrapped": (
+        "a suppression's expiry unwrapped where the map may hold none",
+        "external_url_engine.dart", "ExternalUrlSuppressor", "checkExpiry",
+        "    if (expiry == null) return false;\n    if (DateTime.now().isAfter(expiry)) {",
+        "    if (DateTime.now().isAfter(expiry!)) {"),
+    "daily_bucket_unwrapped": (
+        "a day's bucket unwrapped in a generated list where the day may have none",
+        "block_stats_engine.dart", "BlockStatsEngine", "dailyTotals",
+        "      final bucket = _days[key];\n      if (bucket == null) return 0;\n",
+        "      final bucket = _days[key]!;\n"),
     "intent_fallback_read_when_absent": (
         "an intent's fallback read once nothing says it was given",
         "external_url_engine.dart", "ExternalUrlParser", "intentToWebUrl",
