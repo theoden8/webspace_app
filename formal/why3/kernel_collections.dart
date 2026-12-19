@@ -60,6 +60,23 @@ extension Collections on Translator {
         case 'updateAll':
         case 'removeWhere':
           return write(closureCall(name, self, e));
+        case 'clear':
+          return write('(map_empty ())');
+        case 'putIfAbsent':
+          // The value the closure returns, made only where the key is new.
+          final fill = args[1];
+          final body = fill is FunctionExpression ? fill.function.body : null;
+          if (body is! ReturnStatement || body.expression == null) {
+            throw Unsupported('putIfAbsent of a closure with a body');
+          }
+          final p = place(e.receiver);
+          if (p == null) throw Unsupported('change to a collection not owned');
+          final mapType = typeOf(e.receiver) as InterfaceType;
+          final k = 'pk_${temps++}';
+          return '(let $k = ${expr(args[0])} in match map_get $self $k with '
+              'Some v_ -> v_ | None -> let v_ = '
+              '${exprAs(body.expression!, mapType.typeArguments[1])} in '
+              'begin $p <- map_set $p $k v_; v_ end end)';
       }
     }
     if (_isCore(owner, 'Set')) {
@@ -77,6 +94,14 @@ extension Collections on Translator {
           final p = place(e.receiver);
           if (p == null) throw Unsupported('change to a collection not owned');
           return '($p <- set_add_seq $self ${expr(args.single)})';
+        case 'difference' || 'intersection' || 'union'
+            when isSet(typeOf(args.single)):
+          final op = switch (name) {
+            'difference' => 'set_minus',
+            'intersection' => 'set_inter',
+            _ => 'set_union',
+          };
+          return '($op $self ${collection(args.single)})';
         case 'add':
         case 'remove':
           final p = place(e.receiver);

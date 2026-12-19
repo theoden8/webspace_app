@@ -41,6 +41,11 @@ const _externs = {
   'num.clamp': 'int_clamp',
   'String.[]': 'str_at',
   'String.codeUnitAt': 'str_code_unit_at',
+  'String.codeUnits': 'str_code_units',
+  'String.lastIndexOf': 'str_last_index_of',
+  'int.abs': 'int_abs',
+  'int.toString': 'show',
+  'Uri.isScheme': 'uri_is_scheme',
   'String.replaceFirst': 'str_replace_first',
   'String.hashCode': 'str_hash',
   'Uri.removeFragment': 'uri_remove_fragment',
@@ -345,5 +350,80 @@ extension Calls on Translator {
     final owner = t.enclosingClass?.name ??
         t.enclosingLibrary.importUri.pathSegments.last.replaceAll('.dart', '');
     return 'x_${ident(owner)}_$base';
+  }
+
+  /// Whether [m] of [c], one of the app's other classes, is a function of
+  /// its object and arguments: [c]'s fields are all final values (no
+  /// collection, no object of a class that is not one), nothing overrides
+  /// [m], [m] asks nothing of its caller by a leading assert, and it sets
+  /// no field and changes no collection.
+  bool readOnly(Class c, Procedure m) {
+    if (c == target ||
+        c.enclosingLibrary.importUri.isScheme('dart') ||
+        m.isStatic || m.isGetter || m.isSetter || m.isAbstract ||
+        m.isExternal ||
+        m.function.asyncMarker != AsyncMarker.Sync ||
+        m.function.typeParameters.isNotEmpty ||
+        isFamily(c) ||
+        _subtyped(c)) {
+      return false;
+    }
+    for (Class? k = c; k != null && !k.enclosingLibrary.importUri.isScheme('dart');
+        k = k.superclass) {
+      for (final f in k.fields.where((f) => !f.isStatic)) {
+        if (!f.isFinal || isCollection(f.type)) return false;
+        final t = f.type;
+        // An object it holds is a value too, or what it reads could move.
+        if (t is InterfaceType &&
+            !t.classNode.enclosingLibrary.importUri.isScheme('dart') &&
+            !t.classNode.isEnum &&
+            !isDataClass(t.classNode)) {
+          return false;
+        }
+      }
+    }
+    final body = m.function.body;
+    if (body == null) return false;
+    // A leading assert is its caller's to meet, which a call here would not.
+    if ((body is Block ? body.statements.firstOrNull : body) is AssertStatement) {
+      return false;
+    }
+    final w = _Changes();
+    body.accept(w);
+    return !w.changes;
+  }
+
+  /// A call of a read-only method of another class: an uninterpreted
+  /// function of the object and the arguments, which may throw.
+  String foreignCall(Class c, Procedure m, InstanceInvocation e) {
+    final self = type(InterfaceType(c, Nullability.nonNullable));
+    final name = 'm_${memberName(c, m.name.text)}';
+    final fn = m.function;
+    final params = [
+      for (final p in fn.positionalParameters) type(p.type),
+      for (final p in fn.namedParameters.toList()
+        ..sort((a, b) => a.name!.compareTo(b.name!)))
+        type(p.type),
+    ];
+    foreignMethods[name] = 'val function $name (o: $self)'
+        '${[for (var i = 0; i < params.length; i++) ' (a$i: ${params[i]})'].join()}'
+        ' : ${type(fn.returnType)}';
+    final given = {for (final n in e.arguments.named) n.name: n.value};
+    final args = [
+      for (var i = 0; i < e.arguments.positional.length; i++)
+        exprAs(e.arguments.positional[i], fn.positionalParameters[i].type),
+      for (final p in fn.namedParameters.toList()
+        ..sort((a, b) => a.name!.compareTo(b.name!)))
+        exprAs(
+            given[p.name] ??
+                p.initializer ??
+                (throw Unsupported('missing named argument')),
+            p.type),
+    ];
+    if (e.arguments.positional.length != fn.positionalParameters.length) {
+      throw Unsupported('an optional positional argument left out');
+    }
+    return '(if any bool then raise DartThrow else '
+        '($name ${expr(e.receiver)}${args.map((a) => ' $a').join()}))';
   }
 }
