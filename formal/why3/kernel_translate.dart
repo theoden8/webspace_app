@@ -230,6 +230,9 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
     }
   }
   out.writeln();
+  for (final x in tr.returnExceptions) {
+    out.writeln(x);
+  }
   for (final v in tr.closureVals) {
     out.writeln(v);
   }

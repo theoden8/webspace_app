@@ -235,9 +235,11 @@ extension Calls on Translator {
     final savedReturn = returnType,
         savedDepth = loopDepth,
         savedBreaks = returnBreaks,
-        savedYielded = yielded;
+        savedYielded = yielded,
+        savedRaise = returnRaise;
     returnBreaks = null;
     yielded = null;
+    returnRaise = null;
     returnType = f.returnType;
     loopDepth = 0;
     final ret = type(f.returnType);
@@ -249,6 +251,7 @@ extension Calls on Translator {
     loopDepth = savedDepth;
     returnBreaks = savedBreaks;
     yielded = savedYielded;
+    returnRaise = savedRaise;
     final name = varName(fn);
     final clauses = spec['local $method $name'] ?? '';
     final raises =
@@ -264,34 +267,95 @@ extension Calls on Translator {
     final f = localFunctions[fn];
     if (f == null) throw Unsupported('call of an unknown local function');
     if (!inlining.add(fn)) throw Unsupported('recursion');
-    final args = arguments(f, a);
     final params = [...f.positionalParameters, ...f.namedParameters];
+    // A closure given for a parameter is inlined where the body calls it.
+    final given = {for (final n in a.named) n.name: n.value};
+    final passed = <VariableDeclaration>[];
+    if (specFree) {
+      for (var i = 0; i < params.length; i++) {
+        final arg = i < f.positionalParameters.length
+            ? (i < a.positional.length ? a.positional[i] : null)
+            : given[params[i].name];
+        if (arg is FunctionExpression) {
+          passedClosures[params[i]] = arg;
+          passed.add(params[i]);
+        }
+      }
+    }
+    final args = passed.isEmpty
+        ? arguments(f, a)
+        : [
+            for (var i = 0; i < params.length; i++)
+              if (passed.contains(params[i]))
+                ''
+              else if (i < f.positionalParameters.length)
+                exprAs(a.positional[i], params[i].type)
+              else if (given[params[i].name] case final v?)
+                exprAs(v, params[i].type)
+              else if (params[i].initializer case final d?)
+                exprAs(d, params[i].type)
+              else if (params[i].type.nullability == Nullability.nullable)
+                'None'
+              else
+                throw Unsupported('missing named argument'),
+          ];
     final savedReturn = returnType,
         savedDepth = loopDepth,
         savedBreaks = returnBreaks,
-        savedYielded = yielded;
+        savedYielded = yielded,
+        savedRaise = returnRaise;
     returnBreaks = null;
     yielded = null;
     returnType = f.returnType;
     loopDepth = 0;
-    final body = seq([f.body!], end: () {
-      if (type(f.returnType) == 'unit') return '()';
-      return fallOff(type(f.returnType));
-    });
-    returnType = savedReturn;
-    loopDepth = savedDepth;
-    returnBreaks = savedBreaks;
-    yielded = savedYielded;
-    inlining.remove(fn);
+    final loopReturn = _ReturnInLoop();
+    f.body!.accept(loopReturn);
+    final raise = returnRaise =
+        specFree && loopReturn.found ? 'Ret_${returnExceptions.length}' : null;
+    if (raise != null) returnExceptions.add('exception $raise ${type(f.returnType)}');
+    final String inner;
+    try {
+      inner = seq([f.body!], end: () {
+        if (type(f.returnType) == 'unit') return '()';
+        return fallOff(type(f.returnType));
+      });
+    } finally {
+      returnType = savedReturn;
+      loopDepth = savedDepth;
+      returnBreaks = savedBreaks;
+      yielded = savedYielded;
+      returnRaise = savedRaise;
+      inlining.remove(fn);
+      passed.forEach(passedClosures.remove);
+    }
+    final body = raise == null || !inner.contains('raise ($raise ')
+        ? inner
+        : '(try $inner with $raise rv_ -> rv_ end)';
     // A return from a loop inside it would leave the method it is inlined in.
     if (body.contains('(return ')) {
       throw Unsupported('return in a loop of a local function');
     }
     final binds = [
       for (var i = 0; i < params.length; i++)
-        'let ${varName(params[i])} = ${args[i]} in',
+        if (!passed.contains(params[i])) 'let ${varName(params[i])} = ${args[i]} in',
     ];
     return '(${binds.join(' ')} $body)';
+  }
+
+  /// A call of a closure a local function was given: its body, with each
+  /// parameter bound to its argument, where the call stands.
+  String callClosure(FunctionExpression fe, Arguments a) {
+    if (term) throw Unsupported('call in a closure');
+    final f = fe.function;
+    if (f.namedParameters.isNotEmpty || a.named.isNotEmpty) {
+      throw Unsupported('a passed closure with named parameters');
+    }
+    final binds = [
+      for (var i = 0; i < f.positionalParameters.length; i++)
+        'let ${varName(f.positionalParameters[i])} = '
+            '${exprAs(a.positional[i], f.positionalParameters[i].type)} in',
+    ];
+    return '(${binds.join(' ')} ${closureBody(f)})';
   }
 
   /// A function literal passed on, whose body is one expression: a pure
@@ -306,8 +370,15 @@ extension Calls on Translator {
     }
     final caps = _Captures()..declared.addAll(f.positionalParameters);
     body.accept(caps);
+    // A final variable the front end assigns once, as a pattern's, holds
+    // its one value wherever a closure can read it: read as that value.
+    final fixed = <VariableDeclaration>[];
     for (final c in caps.captured) {
-      if (mutable.contains(c)) throw Unsupported('a closure over a changed variable');
+      if (!mutable.contains(c)) continue;
+      if (!specFree || term || !c.isFinal || c.isLate) {
+        throw Unsupported('a closure over a changed variable');
+      }
+      fixed.add(c);
     }
     final wasTerm = term;
     term = true;
@@ -316,7 +387,9 @@ extension Calls on Translator {
     final params = [
       for (final p in f.positionalParameters) '(${varName(p)}: ${type(p.type)})',
     ];
-    return '(pure { fun ${params.isEmpty ? '(_: unit)' : params.join(' ')} -> $t })';
+    final fun = '(pure { fun ${params.isEmpty ? '(_: unit)' : params.join(' ')} -> $t })';
+    if (fixed.isEmpty) return fun;
+    return '(${fixed.map((c) => 'let ${varName(c)} = ${varName(c)} in').join(' ')} $fun)';
   }
 
   /// A function literal the method returns, as the record of what it

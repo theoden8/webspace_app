@@ -136,6 +136,10 @@ class Translator {
   /// Local functions, inlined at each call.
   final Map<VariableDeclaration, FunctionNode> localFunctions = {};
 
+  /// The closures passed to a local function inlined where it is called,
+  /// each by the parameter that names it there.
+  final Map<VariableDeclaration, FunctionExpression> passedClosures = {};
+
   /// Local functions that call themselves: a `let rec` each, contracted by
   /// the spec's `(*@ local <method> <name> *)`.
   final Set<VariableDeclaration> recursive = {};
@@ -167,6 +171,11 @@ class Translator {
   /// The label a void return breaks to inside a forEach body, which ends
   /// that element's turn.
   int? returnBreaks;
+
+  /// The exception a return raises inside an inlined local function that
+  /// returns from a loop, and the declarations of each made.
+  String? returnRaise;
+  final List<String> returnExceptions = [];
 
   /// A sync* body's list of what it has yielded so far.
   String? yielded;
@@ -770,6 +779,9 @@ class Translator {
         }
         return constant(c);
       case VariableGet():
+        if (passedClosures.containsKey(e.variable)) {
+          throw Unsupported('a passed closure passed on');
+        }
         type(e.variable.type);
         if (_isBuffer(e.variable.type) && !bufferWritten) {
           throw Unsupported('a StringBuffer passed on');
@@ -1520,6 +1532,10 @@ class Translator {
         return isTest(e);
       case AsExpression():
         return cast(e);
+      case FunctionInvocation()
+          when e.receiver is VariableGet &&
+              passedClosures.containsKey((e.receiver as VariableGet).variable):
+        return callClosure(passedClosures[(e.receiver as VariableGet).variable]!, e.arguments);
       case FunctionInvocation():
         if (e.functionType?.returnType is VoidType) {
           // A callback's effects reach state the method cannot see.
@@ -1602,6 +1618,9 @@ class Translator {
         return '(return $yielded)';
       case YieldStatement() when yielded != null:
         return '(let _ = ${yieldTo(s)} in ${seq(rest, end: end)})';
+      case ReturnStatement() when returnRaise != null:
+        final v = s.expression;
+        return '(raise ($returnRaise ${v == null ? '()' : exprAs(v, returnType!)}))';
       case ReturnStatement() when returnBreaks != null && s.expression == null:
         return '(raise Break_$returnBreaks)';
       case ReturnStatement():
@@ -1689,7 +1708,13 @@ class Translator {
         // inlined its return would leave the method.
         final loopReturn = _ReturnInLoop();
         s.function.body?.accept(loopReturn);
-        if (!self.found && !(specFree && loopReturn.found)) return seq(rest, end: end);
+        final takesClosure = [
+          ...s.function.positionalParameters,
+          ...s.function.namedParameters,
+        ].any((p) => p.type is FunctionType);
+        if (!self.found && !(specFree && loopReturn.found && !takesClosure)) {
+          return seq(rest, end: end);
+        }
         recursive.add(s.variable);
         return '(${localRec(s.variable, s.function)} in\n  ${seq(rest, end: end)})';
       case WhileStatement():
