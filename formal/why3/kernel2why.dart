@@ -89,6 +89,7 @@ import 'package:kernel/type_environment.dart';
 import 'package:kernel/visitor.dart';
 
 part 'kernel_queries.dart';
+part 'kernel_alias.dart';
 part 'kernel_calls.dart';
 part 'kernel_collections.dart';
 part 'kernel_values.dart';
@@ -833,6 +834,7 @@ class Translator {
         e.body.accept(reads);
         if (!reads.found) return '(let _ = ${expr(init)} in ${expr(e.body)})';
         type(v.type);
+        if (sameAs(v) != null) return expr(e.body);
         final ref = mutable.contains(v) ? 'ref ' : '';
         return '(let $ref${varName(v)} = ${exprAs(init, v.type)} in ${expr(e.body)})';
       case BlockExpression():
@@ -1755,6 +1757,7 @@ class Translator {
           return forIn(init.receiver, rest.first as ForStatement,
               after: () => seq(rest.sublist(1), end: end));
         }
+        if (sameAs(s) != null) return seq(rest, end: end);
         final ty = type(s.type);
         final ref = mutable.contains(s) ? 'ref ' : '';
         if (init == null && s.type.nullability == Nullability.nullable) {
@@ -1873,7 +1876,7 @@ class Translator {
     if (p.isSetter) throw Unsupported('setter');
     final body = fn.body;
     if (body == null) throw Unsupported('no body');
-    final m = _Mutated();
+    final m = _Mutated(names: specFree ? library : null);
     body.accept(m);
     mutable = m.vars;
     enter(p);
@@ -1892,9 +1895,10 @@ class Translator {
       }
       closureType = 'clo_$method';
     }
+    if ((specFree ? _AliasHazard.of(p, typeOf) : null) case final f?) throw Unsupported(f);
     // A parameter assigned is a local copy; one changed in place would be
     // the caller's too, which a value cannot show.
-    final inPlace = _Mutated(inPlaceOnly: true);
+    final inPlace = _Mutated(inPlaceOnly: true, names: specFree ? library : null);
     body.accept(inPlace);
     final rebound = <VariableDeclaration>[];
     for (final v in [...fn.positionalParameters, ...fn.namedParameters]) {

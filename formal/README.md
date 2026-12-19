@@ -579,6 +579,13 @@ written as code over the methods). Nothing generated is committed; it is written
   one cannot make a method safe; the check fails on one that names no loop the code has,
   and on one whose method does not then prove safe, so only proposals that close a method
   are kept (planted: `best_may_reach_k`, `counts_one_longer`).
+  A collection is a value in WhyML, so a change made in place through one name of it is
+  not seen through another. A cascade (`xs..add(1)`) and a final local that only names
+  another local or a field of its class never assigned anew are read and written in that
+  place; any other second name of a collection that changes in place while the name is
+  in scope, a collection walked while the walk changes it, or one handed to another
+  object or a callee and changed after, refuses the method (`kernel_alias.dart`) rather
+  than prove it from a copy (planted: `alias_emptied_before_read`, safe from a copy).
   Today 262 of the 311 methods it takes prove safe, 67 of them with an obligation to
   discharge (326 in all), 5 of them closed by proposed invariants, and none is vacuous;
   38 are open and 11 do not yet translate to well-typed WhyML.

@@ -868,7 +868,9 @@ def safety_report(outcomes, path):
 
 # Mistakes planted in the code the no-contract proof must catch: each
 # method proved safe as written, and open with the mistake, which compiles,
-# or vacuous where the mistake is an assumption that contradicts another.
+# or vacuous where the mistake is an assumption that contradicts another,
+# or refused where the translation could not show it (two names of one
+# collection while it changes in place).
 # (why, library under lib/services, class or "_", method, old, new[, kind])
 SAFETY_MISTAKES = {
     "bytes_unequal_lengths": (
@@ -924,6 +926,15 @@ SAFETY_MISTAKES = {
         "dns_level_mask_engine.dart", "DnsLevelSetsBuilder", "startLevel",
         "    if (level < 1 || level > kDnsMaxLevel) {",
         "    if (level < 0 || level > kDnsMaxLevel) {"),
+    "alias_emptied_before_read": (
+        "a list emptied through one name and read through another, which a "
+        "copy per name proves safe",
+        "passkey_engine.dart", "PasskeyEngine", "equalBytes",
+        "    if (a.length != b.length) return false;\n    var diff = 0;",
+        "    if (a.length != b.length) return false;\n    final kept = [...a];\n"
+        "    var view = kept;\n    kept.clear();\n"
+        "    var diff = b.isEmpty ? 0 : view.first;",
+        "REFUSED"),
 }
 
 
@@ -961,8 +972,13 @@ def planted_safety(dart, config, app, root, outcomes, work):
             shutil.copy(mine, os.path.join(moved, "engine__%s.mlw" % cls))
         planted = safety(dart, config, dill, "file://" + lib,
                          os.path.join(one_work, "methods"), moved)
-        kind, said = verdict(planted.get("engine__%s/%s" % (cls, method),
-                                         {"untyped": "not translated"}))
+        key = "engine__%s/%s" % (cls, method)
+        kind, said = verdict(planted.get(key, {"untyped": "not translated"}))
+        if key not in planted:
+            with open(os.path.join(one_work, "methods", "blocked.tsv")) as f:
+                why = dict(l.rstrip("\n").split("\t", 1) for l in f if "\t" in l)
+            if key in why:
+                kind, said = "REFUSED", why[key]
         if kind != want:
             return "FAIL safety.%s (%s): %s is %s: %s" % (name, why, method, kind, said)
         return "  OK   safety.%s caught: %s %s (%s)" % (name, method, kind.lower(), said)
