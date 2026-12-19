@@ -904,6 +904,11 @@ SAFETY_MISTAKES = {
         "web_extension_package_engine.dart", "_", "withoutBom",
         "    bytes.length >= 3 &&\n        bytes[0] == 0xef &&",
         "    bytes.length >= 2 &&\n        bytes[0] == 0xef &&"),
+    "intent_fallback_read_when_absent": (
+        "an intent's fallback read once nothing says it was given",
+        "external_url_engine.dart", "ExternalUrlParser", "intentToWebUrl",
+        "    if (fallback != null && fallback.isNotEmpty) {\n      final parsed = Uri.tryParse(fallback);",
+        "    if (fallback?.isNotEmpty ?? true) {\n      final parsed = Uri.tryParse(fallback!);"),
     "level_guard_lets_zero": (
         "a level started without the guard that keeps it at 1 or more",
         "dns_level_mask_engine.dart", "DnsLevelSetsBuilder", "startLevel",
