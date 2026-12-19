@@ -136,9 +136,11 @@ extension Core on Translator {
     return true;
   }
 
+  /// A `double`, or a `num`, which is held as one: an int it holds is
+  /// read through `dbl_of_int`, so what is known of it is less, never more.
   bool isDouble(DartType t) =>
       t is InterfaceType &&
-      _isCore(t.classNode, 'double') &&
+      (_isCore(t.classNode, 'double') || _isCore(t.classNode, 'num')) &&
       t.nullability == Nullability.nonNullable;
 
   /// A double's getters that read its kind.
@@ -146,6 +148,7 @@ extension Core on Translator {
         'isNaN' => '(dbl_is_nan $r)',
         'isInfinite' => '(dbl_is_infinite $r)',
         'isNegative' => '(dbl_is_negative $r)',
+        'isFinite' => '(not (dbl_is_nan $r || dbl_is_infinite $r))',
         _ => null,
       };
 
@@ -175,6 +178,14 @@ extension Core on Translator {
     if (bits == null || e.arguments.positional.length != 1) return null;
     return '(digest $bits ${expr(e.arguments.positional.single)})';
   }
+
+  /// A `num` that is an int: `min` or `max` of ints, which the
+  /// translation holds as one.
+  bool _numIsInt(Expression a) =>
+      a is StaticInvocation &&
+      '${a.target.enclosingLibrary.importUri}' == 'dart:math' &&
+      (a.target.name.text == 'min' || a.target.name.text == 'max') &&
+      a.arguments.positional.every((x) => _isInt(typeOf(x)));
 
   /// A call on dart:convert's `utf8` or `base64`, or null. A decode of
   /// malformed input throws.
@@ -234,13 +245,15 @@ extension Core on Translator {
       if (op == '/' && args.length == 1 && _isInt(typeOf(args.single))) {
         return '(dbl_div (dbl_of_int ${expr(e.receiver)}) (dbl_of_int ${expr(args.single)}))';
       }
-      if (args.length != 1 || !isDouble(typeOf(args.single))) return null;
+      if (args.length != 1 || !isDouble(typeOf(args.single)) || _numIsInt(args.single)) {
+        return null;
+      }
     } else if (!isDouble(from)) {
       return null;
     }
     String dbl(Expression x) {
       final t = typeOf(x);
-      if (_isInt(t)) return '(dbl_of_int ${expr(x)})';
+      if (_isInt(t) || _numIsInt(x)) return '(dbl_of_int ${expr(x)})';
       if (isDouble(t)) return expr(x);
       throw Unsupported('a double with a num');
     }
@@ -301,8 +314,12 @@ extension Core on Translator {
       case 'dart:math::.min' || 'dart:math::.max'
           when _isInt(e.arguments.types.single) ||
               pos.every((a) => _isInt(typeOf(a))):
-        return '(${t.name.text == 'min' ? 'int_min' : 'int_max'} '
-            '${pos.map(expr).join(' ')})';
+        // Held as an int even where asked for as a num (`_numIsInt`).
+        return '(int_${t.name.text} ${pos.map(expr).join(' ')})';
+      case 'dart:math::.min' || 'dart:math::.max'
+          when pos.every((a) => isDouble(typeOf(a)) || _isInt(typeOf(a))):
+        String d(Expression a) => _isInt(typeOf(a)) || _numIsInt(a) ? '(dbl_of_int ${expr(a)})' : expr(a);
+        return '(dbl_${t.name.text} ${pos.map(d).join(' ')})';
       case 'dart:core::.EnumName|get#name':
         return '(show ${expr(pos.single)})';
       case 'dart:core::RegExp.escape' when pos.length == 1:
@@ -355,6 +372,11 @@ extension Core on Translator {
       case 'dart:core::String.fromCharCodes' when pos.length == 1:
         return '(if any bool then raise DartThrow else '
             '(str_from_char_codes ${expr(pos.single)}))';
+      case 'dart:collection::.NullableIterableExtensions|get#nonNulls' when pos.length == 1:
+        return '(list_non_nulls ${expr(pos.single)})';
+      case 'dart:math::.pow' when pos.length == 2:
+        String d(Expression a) => _isInt(typeOf(a)) ? '(dbl_of_int ${expr(a)})' : expr(a);
+        return '(dbl_pow ${d(pos[0])} ${d(pos[1])})';
       case 'dart:collection::.IterableExtensions|get#indexed'
           when specFree && !term && pos.length == 1:
         // Each element with its index, as a pair.
