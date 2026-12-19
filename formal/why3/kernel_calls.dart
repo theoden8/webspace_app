@@ -509,10 +509,18 @@ extension Calls on Translator {
             !isDataClass(t.classNode)) {
           return false;
         }
+        if (!frozenType(t, field: true)) return false;
       }
     }
     // A leading assert is its caller's to meet, which a call here would not.
     if ((body is Block ? body.statements.firstOrNull : body) is AssertStatement) {
+      return false;
+    }
+    // What it answers is a function of its object and arguments only where
+    // neither they nor what it reads elsewhere can move.
+    if (!m.function.positionalParameters.every((p) => frozenType(p.type, field: false)) ||
+        !m.function.namedParameters.every((p) => frozenType(p.type, field: false)) ||
+        readsGlobals(m)) {
       return false;
     }
     final w = _Changes();

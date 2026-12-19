@@ -402,6 +402,8 @@ class _Order extends RecursiveVisitor {
   void visitStaticInvocation(StaticInvocation node) {
     if (!_sdk(node.target)) _call(node.target);
     super.visitStaticInvocation(node);
+    // What the future does after its first await runs later, as any code.
+    if (_isUnawaited(node.target)) _change(_awaited);
   }
 
   @override

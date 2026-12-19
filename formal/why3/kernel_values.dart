@@ -36,7 +36,181 @@ bool _opaque(Class c) {
       const {'Type', 'StackTrace', 'Expando', 'WeakReference', 'Stopwatch'}.contains(c.name);
 }
 
+final _frozen = Expando<bool>();
+final _subclasses = Expando<Map<Class, List<Class>>>();
+
+/// The classes that extend, implement or mix in [c] directly.
+List<Class> _below(Class c) {
+  final component = c.enclosingLibrary.enclosingComponent;
+  if (component == null) return const [];
+  final all = _subclasses[component] ??= () {
+    final m = <Class, List<Class>>{};
+    for (final l in component.libraries) {
+      for (final k in l.classes) {
+        for (final s in [k.supertype, k.mixedInType, ...k.implementedTypes]) {
+          if (s != null) (m[s.classNode] ??= []).add(k);
+        }
+      }
+    }
+    return m;
+  }();
+  return all[c] ?? const [];
+}
+final _globalReads = Expando<bool>();
+
+bool _fieldMoves(Field f) =>
+    !f.isFinal || f.isLate || _changeable(f.type);
+
+class _GlobalReads extends RecursiveVisitor {
+  _GlobalReads(this.tr);
+  final Translator tr;
+  bool found = false;
+
+  void _member(Member t) {
+    if (!found && tr.readsGlobals(t)) found = true;
+  }
+
+  @override
+  void visitStaticGet(StaticGet node) {
+    final t = node.target;
+    if (t is Field) {
+      if (!t.isConst && (_fieldMoves(t) || !tr.frozenType(t.type, field: true))) found = true;
+    } else {
+      _member(t);
+    }
+  }
+
+  @override
+  void visitStaticInvocation(StaticInvocation node) {
+    _member(node.target);
+    super.visitStaticInvocation(node);
+  }
+
+  @override
+  void visitInstanceInvocation(InstanceInvocation node) {
+    if (!_sdk(node.interfaceTarget)) _member(node.interfaceTarget);
+    super.visitInstanceInvocation(node);
+  }
+
+  @override
+  void visitInstanceGet(InstanceGet node) {
+    if (!_sdk(node.interfaceTarget) && node.interfaceTarget is Procedure) _member(node.interfaceTarget);
+    super.visitInstanceGet(node);
+  }
+
+  @override
+  void visitConstructorInvocation(ConstructorInvocation node) {
+    if (!_sdk(node.target)) _member(node.target);
+    super.visitConstructorInvocation(node);
+  }
+}
+
+bool _isUnawaited(Member t) =>
+    t.name.text == 'unawaited' && t.enclosingLibrary.importUri == Uri.parse('dart:async');
+
+/// Members of [_opaque] classes that read the handle and run no code of the
+/// program: a getter or call that answers, or a call that answers nothing.
+const _opaqueReads = {
+  'Timer': {'isActive', 'tick'},
+  'StreamController': {'isClosed', 'hasListener', 'isPaused'},
+  'StreamSubscription': {'isPaused'},
+  'Completer': {'isCompleted'},
+  'Stopwatch': {'elapsedMilliseconds', 'elapsedMicroseconds', 'elapsedTicks', 'isRunning'},
+};
+const _opaqueActs = {
+  'Timer': {'cancel'},
+  'Stopwatch': {'start', 'stop', 'reset'},
+};
+
 extension Values on Translator {
+  /// A read of an opaque handle answers any value of its type; an act on
+  /// one answers nothing. Both evaluate the receiver first.
+  String? opaqueMember(Class owner, Member t, Expression receiver, {required DartType answer}) {
+    if (!specFree || !_opaque(owner)) return null;
+    final name = t.name.text;
+    final reads = _opaqueReads[owner.name]?.contains(name) ?? false;
+    final acts = _opaqueActs[owner.name]?.contains(name) ?? false;
+    if (!reads && !acts) return null;
+    final r = expr(receiver);
+    if (acts) return '(let _ = $r in ())';
+    return '(let _ = $r in any ${type(answer)})';
+  }
+
+  /// Whether what [m] of view class [c] answers can change while the code
+  /// holds the object, by code it does not see: across an await or a call
+  /// out. Such a member is a heap map, which an await gives any value. A
+  /// computed getter's map would not follow the code's own writes of the
+  /// fields it reads, so that read is refused.
+  bool movesUnseen(Class c, Member m) {
+    if (!specFree) return false;
+    if (m is Field) return _fieldMoves(m);
+    final fields = [
+      for (Class? k = c; k != null && !k.enclosingLibrary.importUri.isScheme('dart'); k = k.superclass)
+        ...k.fields.where((f) => !f.isStatic),
+    ];
+    if (!fields.any((f) => _fieldMoves(f) || !frozenType(f.type, field: true)) &&
+        !readsGlobals(m)) {
+      return false;
+    }
+    if (fields.any(written.contains)) throw Unsupported('a computed getter of an object the code changes');
+    return true;
+  }
+
+  /// Whether a value of [t] stays the same while it is held: a value of the
+  /// SDK's, an enum, or an object of the app's whose fields are all final
+  /// and frozen and which no class extends. As a field a collection is not
+  /// frozen, since its owner can change it in place; as an argument it is
+  /// its value at the call.
+  bool frozenType(DartType t, {required bool field}) => switch (t) {
+        NeverType() || NullType() || VoidType() => true,
+        RecordType(:final positional, :final named) => [...positional, ...named.map((n) => n.type)]
+            .every((x) => frozenType(x, field: field)),
+        InterfaceType(classNode: final c, :final typeArguments)
+            when c.enclosingLibrary.importUri.isScheme('dart') =>
+          !_opaque(c) &&
+              (!field || !_changeableClass(c)) &&
+              typeArguments.every((x) => frozenType(x, field: false)),
+        InterfaceType(classNode: final c) => frozenClass(c),
+        _ => false,
+      };
+
+  bool frozenClass(Class c) {
+    if (c.isEnum) return true;
+    if (_frozen[c] case final known?) return known;
+    _frozen[c] = true;
+    // The program is whole, so the classes below are all known.
+    var ok = _below(c).every(frozenClass);
+    for (Class? k = c; ok && k != null && !k.enclosingLibrary.importUri.isScheme('dart'); k = k.superclass) {
+      ok = k.fields.every((f) => f.isStatic || !_fieldMoves(f) && frozenType(f.type, field: true));
+    }
+    return _frozen[c] = ok;
+  }
+
+  /// Whether [m]'s code reads state that can change while its receiver and
+  /// arguments stay the same: a static that is not a frozen constant, the
+  /// clock, the SDK's handles, or a member of the app that does. A member
+  /// with no body is unknown code, so it does; a cycle does not.
+  bool readsGlobals(Member m) {
+    if (_globalReads[m] case final known?) return known;
+    if (m.enclosingLibrary.importUri.isScheme('dart')) {
+      final c = m.enclosingClass;
+      return _globalReads[m] = c != null && _opaque(c) || m.name.text == 'now' && c?.name == 'DateTime';
+    }
+    _globalReads[m] = false;
+    final body = m is Procedure ? m.function.body : m is Constructor ? m.function.body : null;
+    if (m is Procedure && body == null) return _globalReads[m] = true;
+    final v = _GlobalReads(this);
+    if (m is Constructor) m.initializers.forEach((i) => i.accept(v));
+    body?.accept(v);
+    if (m is Field) m.initializer?.accept(v);
+    return _globalReads[m] = v.found;
+  }
+
+  /// `unawaited(f)`: f runs to its first await now, and the rest at any
+  /// later time, so after it anything an await may change has changed.
+  String unawaitedCall(Expression future) =>
+      '(let _ = ${expr(future)} in let _ = $havocMark in ())';
+
   /// [c]'s record; with [mutable] null, a field is mutable where the code
   /// may change it (not final, late, or a collection changed in place).
   String recordDecl(Class c, {required bool? mutable}) {
