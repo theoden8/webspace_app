@@ -1273,14 +1273,14 @@ class Translator {
           if (term) throw Unsupported('change to a collection in a closure');
           final x = e.arguments.positional.single;
           final rt = typeOf(e.receiver);
-          if (rt is InterfaceType &&
-              rt.typeArguments.length == 1 &&
-              _subclassAt(typeOf(x), rt.typeArguments.single)) {
+          final elem = rt is InterfaceType && rt.typeArguments.length == 1 ? rt.typeArguments.single : null;
+          if (elem != null && _subclassAt(typeOf(x), elem) && !isObject(elem)) {
             throw Unsupported('a value of a subtype');
           }
+          // An element of a family's list is held as an object.
+          final v = elem != null && isObject(elem) ? exprAs(x, elem) : expr(x);
           final p = place(e.receiver);
-          if (p != null) return '($p <- S.snoc $p ${expr(x)})';
-          final v = expr(x);
+          if (p != null) return '($p <- S.snoc $p $v)';
           final set = specFree
               ? assignTo(e.receiver, (cur) => '(S.snoc $cur $v)')
               : null;
@@ -1438,6 +1438,7 @@ class Translator {
           final fromSet = isSet(typeOf(x));
           if (toSet && !fromSet) return '(set_add_seq (set_empty ()) ${expr(x)})';
           if (!toSet && fromSet && _isList(copied)) return '(set_to_list ${expr(x)})';
+          if (_isList(copied) && !toSet) return listAs(x, e.arguments.types.single);
           return expr(x);
         }
         return coreStatic(e, t);

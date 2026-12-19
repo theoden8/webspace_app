@@ -570,6 +570,21 @@ extension Core on Translator {
     return nullableAt(to) ? '(Some (obj_$tag $s))' : '(obj_$tag $s)';
   }
 
+  /// [x], a list, as a list of [elem]: each element held as an object
+  /// where [elem] is one and [x]'s elements are not.
+  String listAs(Expression x, DartType elem) {
+    final from = typeOf(x);
+    final fe = from is InterfaceType && from.typeArguments.length == 1 ? from.typeArguments.single : null;
+    if (fe == null || !_subclassAt(from, InterfaceType((from as InterfaceType).classNode, Nullability.nonNullable, [elem]))) {
+      return expr(x);
+    }
+    if (term || !isObject(elem) || isObject(fe)) throw Unsupported('a value of a subtype');
+    final n = temps++;
+    return '(let lu_$n = ${expr(x)} in let ref lr_$n = (S.empty : S.seq ${type(elem)}) in '
+        'for li_$n = 0 to S.length lu_$n - 1 do '
+        'lr_$n <- S.snoc lr_$n ${upcast('(S.get lu_$n li_$n)', from: fe, to: elem)} done; lr_$n)';
+  }
+
   /// [o], a value of type [from] held as an object, as one of [to].
   String downcast(String o, {required DartType from, required DartType to}) {
     if (term) throw Unsupported('cast in a closure');
