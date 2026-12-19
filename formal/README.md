@@ -488,6 +488,13 @@ written as code over the methods). Nothing generated is committed; it is written
   - every call that leaves Dart (a platform channel, `dart:ffi`, an `external`): a method
     that makes one does not translate, and the host that calls the engine is outside the
     proof.
+  - that a function value returns the same result for the same arguments: a callback a
+    method takes, or a closure it builds, is a WhyML function, so a callback that reads
+    or writes state the proof cannot see is outside it (one returning `void` does not
+    translate);
+  - that a `try` may leave by any of its `catch` clauses, or rethrow, wherever its body
+    could throw: a clause is a choice the proof makes for every case, never a reading of
+    what was thrown, and one that reads the exception does not translate.
 - **Z3's options.** Z3 4.8 leaves a ground goal over maps, options and bit-vectors
   unsolved once any quantified axiom sits beside it, and closes it with relevancy off.
   The check writes that Z3 as a Why3 prover alternative of its own (`why3.conf` under

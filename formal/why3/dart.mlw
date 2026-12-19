@@ -288,6 +288,22 @@ module Core
                B.t'int result + B.t'int (str_length t) <= B.t'int (str_length s)) }
   val function uri_has_authority (u: uri) : bool
   val function uri_remove_fragment (u: uri) : uri
+  (* Parsing: parse throws a FormatException where tryParse gives null. *)
+  val function uri_parse (s: dstring) : uri
+  val function uri_query_parameters (u: uri) : map dstring (option dstring)
+  (* decodeComponent throws an ArgumentError on a malformed escape. *)
+  val function uri_decode_component (s: dstring) : dstring
+  val function uri_encode_component (s: dstring) : dstring
+  (* parseIPv6Address: the 16 bytes, or a FormatException. *)
+  val function uri_parse_ipv6 (s: dstring) : S.seq B.t
+    ensures { S.length result = 16 }
+  val function uri_https (host path: dstring) : uri
+  val function int_try_parse (s: dstring) : option B.t
+  val function int_parse (s: dstring) : B.t
+  (* A RegExp: what the code asks of it, a function of its pattern. *)
+  type regexp
+  val function regexp_of (p: dstring) : regexp
+  val function regexp_has_match (r: regexp) (s: dstring) : bool
   (* s[i]: the one-character string at i, a RangeError outside s. *)
   val function str_at (s: dstring) (i: B.t) : dstring
     requires { B.t'int i < B.t'int (str_length s) }
@@ -310,6 +326,7 @@ module Core
   (* A Duration is its microseconds, as Dart keeps it. *)
   val function dt_diff (a b: datetime) : B.t
   val function dt_add (a: datetime) (d: B.t) : datetime
+  val function dt_try_parse (s: dstring) : option datetime
   val function dt_year (d: datetime) : B.t
   val function dt_show (d: datetime) : dstring
   val function dt_subtract (a: datetime) (d: B.t) : datetime
