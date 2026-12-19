@@ -943,6 +943,23 @@ SAFETY_MISTAKES = {
         "    final loaded = await loader();\n"
         "    assert(!_bridgesHydrated, 'nothing hydrated while the loader ran');\n"
         "    if (loaded == null) return;"),
+    "view_kept_across_await": (
+        "another object's state read as fixed across an await, which other "
+        "code may change while it waits",
+        "tor_engine.dart", "TorEngine", "hydrateBridges",
+        "    final loaded = await loader();\n    if (loaded == null) return;",
+        "    final held = _pins.isHeld;\n"
+        "    final loaded = await loader();\n"
+        "    assert(_pins.isHeld == held, 'the exit pins held as before the loader ran');\n"
+        "    if (loaded == null) return;"),
+    "state_kept_across_callback": (
+        "a field assumed unchanged across a call of a function value, whose "
+        "code may set it",
+        "tor_engine.dart", "TorEngine", "nudgeBridges",
+        "    unawaited(nudge(up.host, port: up.port));\n  }",
+        "    final pending = nudge(up.host, port: up.port);\n"
+        "    assert(_bridgesInForce != null, 'the bridges still in force once the nudge is sent');\n"
+        "    unawaited(pending);\n  }"),
 }
 
 

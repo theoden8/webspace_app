@@ -425,6 +425,13 @@ class _Order extends RecursiveVisitor {
     _change(_awaited);
   }
 
+  @override
+  void visitFunctionInvocation(FunctionInvocation node) {
+    super.visitFunctionInvocation(node);
+    // A function value is code the method cannot see.
+    _change(_awaited);
+  }
+
   final List<(int, VariableDeclaration)> reads = [];
   final Set<VariableDeclaration> readInClosures = {};
 

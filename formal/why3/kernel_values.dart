@@ -152,7 +152,11 @@ extension Values on Translator {
         !readsGlobals(m)) {
       return false;
     }
-    if (fields.any(written.contains)) throw Unsupported('a computed getter of an object the code changes');
+    final reads = _SelfReads();
+    if (m is Procedure) m.function.body?.accept(reads);
+    if (fields.any((f) => written.contains(f) && (reads.other || reads.fields.contains(f)))) {
+      throw Unsupported('a computed getter of an object the code changes');
+    }
     return true;
   }
 
@@ -163,6 +167,7 @@ extension Values on Translator {
   /// its value at the call.
   bool frozenType(DartType t, {required bool field}) => switch (t) {
         NeverType() || NullType() || VoidType() => true,
+        ExtensionType() => frozenType(t.extensionTypeErasure, field: field),
         RecordType(:final positional, :final named) => [...positional, ...named.map((n) => n.type)]
             .every((x) => frozenType(x, field: field)),
         InterfaceType(classNode: final c, :final typeArguments)
@@ -206,6 +211,29 @@ extension Values on Translator {
     return _globalReads[m] = v.found;
   }
 
+  /// A call of a function value. With a contract, a function of its
+  /// arguments. With none, it is code the method cannot see running now:
+  /// what an await may change has changed, and it answers any value or
+  /// throws. A collection given to it could be changed in place, which a
+  /// value cannot show, so that is refused.
+  String callbackCall(FunctionInvocation e) {
+    final named = [...e.arguments.named]..sort((a, b) => a.name.compareTo(b.name));
+    final given = [...e.arguments.positional, for (final n in named) n.value];
+    if (!specFree) {
+      if (e.functionType?.returnType is VoidType) throw Unsupported('a call of a callback');
+      final args = given.map(expr);
+      return '(${expr(e.receiver)} ${args.isEmpty ? '()' : args.join(' ')})';
+    }
+    if (term) throw Unsupported('a call of a callback in a closure');
+    if (given.any((a) => _changeable(typeOf(a)))) {
+      throw Unsupported('a collection given to a callback');
+    }
+    final t = type(typeOf(e));
+    final evals = [expr(e.receiver), ...given.map(expr)].map((x) => 'let _ = $x in ').join();
+    return '($evals let _ = $havocMark in if any bool then raise DartThrow else '
+        '${t == 'unit' ? '()' : 'any $t'})';
+  }
+
   /// `unawaited(f)`: f runs to its first await now, and the rest at any
   /// later time, so after it anything an await may change has changed.
   String unawaitedCall(Expression future) =>
@@ -243,7 +271,7 @@ extension Values on Translator {
           '(${m.key}.${c[1]}_v <- any ${c[2]})',
       for (final h in heap.entries)
         for (final f in h.value.entries)
-          '(${f.key} <- any (map ${recordName(h.key)} ${f.value}))',
+          '(${f.key} <- any (map ${isFamily(h.key) ? 'dobject' : recordName(h.key)} ${f.value}))',
     ];
     return writes.isEmpty ? '()' : '(${writes.join('; ')})';
   }

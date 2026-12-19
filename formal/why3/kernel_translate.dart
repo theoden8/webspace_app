@@ -167,7 +167,7 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
       out.writeln('val function ${m.key} (o: $self) : ${m.value}');
     }
     for (final m in (tr.heap[v.key] ?? const <String, String>{}).entries) {
-      out.writeln('val ref ${m.key} : map ${tr.recordName(v.key)} ${m.value}');
+      out.writeln('val ref ${m.key} : map $self ${m.value}');
     }
     if (tr.constructed.any((c) => c.enclosingClass == v.key)) {
       out.writeln('val ref alloc_${tr.recordName(v.key)} : '

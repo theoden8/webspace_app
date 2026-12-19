@@ -509,7 +509,7 @@ class Translator {
     final name = memberName(c, m.name.text);
     final t = type(m is Field ? m.type : (m as Procedure).function.returnType);
     final onHeap = written.contains(m) || movesUnseen(c, m);
-    if (onHeap && isFamily(c)) throw Unsupported('a family member on the heap');
+    if (written.contains(m) && isFamily(c)) throw Unsupported('a family member on the heap');
     (onHeap ? heap : views).putIfAbsent(c, () => {})[name] = t;
     views.putIfAbsent(c, () => {});
     return (name: name, onHeap: onHeap);
@@ -1546,16 +1546,7 @@ class Translator {
               passedClosures.containsKey((e.receiver as VariableGet).variable):
         return callClosure(passedClosures[(e.receiver as VariableGet).variable]!, e.arguments);
       case FunctionInvocation():
-        if (e.functionType?.returnType is VoidType) {
-          // A callback's effects reach state the method cannot see.
-          throw Unsupported('a call of a callback');
-        }
-        final named = [...e.arguments.named]..sort((a, b) => a.name.compareTo(b.name));
-        final args = [
-          ...e.arguments.positional.map(expr),
-          for (final n in named) expr(n.value),
-        ];
-        return '(${expr(e.receiver)} ${args.isEmpty ? '()' : args.join(' ')})';
+        return callbackCall(e);
       case LocalFunctionInvocation():
         if (recursive.contains(e.variable)) {
           if (term) throw Unsupported('local function in a closure');
