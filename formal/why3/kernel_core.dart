@@ -152,6 +152,79 @@ extension Core on Translator {
   /// A call on a double, or an int's that makes one: arithmetic and
   /// comparison never throw, a rounding to an int throws on NaN and the
   /// infinities.
+  /// A hash of package:crypto's (`sha256.convert`) or pointycastle's
+  /// (`SHA3Digest(256).process`), as the digest of its size, or null.
+  String? digestCall(InstanceInvocation e) {
+    final r = e.receiver;
+    final bits = switch ((e.name.text, r)) {
+      ('convert', StaticGet(:final target))
+          when '${target.enclosingLibrary.importUri}'.startsWith('package:crypto/') =>
+        const {'sha1': 160, 'sha224': 224, 'sha256': 256, 'sha384': 384, 'sha512': 512, 'md5': 128}[
+            target.name.text],
+      ('process', ConstructorInvocation(:final target, :final arguments))
+          when '${target.enclosingLibrary.importUri}'.startsWith('package:pointycastle/') =>
+        switch ((target.enclosingClass.name, arguments.positional)) {
+          ('SHA3Digest', [IntLiteral(:final value)]) when const {224, 256, 384, 512}.contains(value) =>
+            value,
+          ('SHA256Digest', []) => 256,
+          ('SHA512Digest', []) => 512,
+          _ => null,
+        },
+      _ => null,
+    };
+    if (bits == null || e.arguments.positional.length != 1) return null;
+    return '(digest $bits ${expr(e.arguments.positional.single)})';
+  }
+
+  /// A call on dart:convert's `utf8` or `base64`, or null. A decode of
+  /// malformed input throws.
+  String? codecCall(InstanceInvocation e, Class owner) {
+    if (digestCall(e) case final d?) return d;
+    if (typeOf(e.receiver) case InterfaceType(classNode: final c)) owner = c;
+    if (owner.enclosingLibrary.importUri.toString() != 'dart:convert' ||
+        e.arguments.positional.length != 1 ||
+        e.arguments.named.isNotEmpty) {
+      return null;
+    }
+    final codec = switch (owner.name) {
+      'Utf8Codec' || 'Utf8Encoder' || 'Utf8Decoder' => 'utf8',
+      'Base64Codec' || 'Base64Encoder' || 'Base64Decoder' => 'base64',
+      _ => null,
+    };
+    if (codec == null) return null;
+    final x = expr(e.arguments.positional.single);
+    final decodes = e.name.text == 'decode' || owner.name.endsWith('Decoder');
+    if (!decodes) return '(${codec}_encode $x)';
+    if (term) throw Unsupported('a decode in a closure');
+    return '(let dc_ = $x in if any bool then raise DartThrow else ${codec}_decode dc_)';
+  }
+
+  /// A call on a `ByteData` view or a `BytesBuilder`, or null.
+  String? bytesCall(InstanceInvocation e) {
+    final op = e.name.text;
+    final args = e.arguments.positional;
+    final self = expr(e.receiver);
+    final width = {'Uint8': 1, 'Int8': 1, 'Uint16': 2, 'Int16': 2, 'Uint32': 4, 'Int32': 4,
+        'Uint64': 8, 'Int64': 8};
+    if (op.startsWith('get') ? width[op.substring(3)] : null case final n?) {
+      return '(byte_data_int $self ${expr(args.first)} $n ${op.startsWith('getU')})';
+    }
+    String change(String to) {
+      final p = place(e.receiver);
+      if (p == null || term) throw Unsupported('change to a collection not owned');
+      return to.replaceAll(r'$p', p);
+    }
+    return switch (op) {
+      'addByte' => change('(\$p <- S.snoc \$p (B.bw_and ${expr(args.single)} (B.of_int 255)))'),
+      'add' => change('(\$p <- S.(++) \$p (bytes_of ${expr(args.single)}))'),
+      'clear' => change('(\$p <- (S.empty : S.seq B.t))'),
+      'takeBytes' => change('(let tb_ = \$p in begin \$p <- (S.empty : S.seq B.t); tb_ end)'),
+      'toBytes' => self,
+      'toString' => '(hex_of $self)',
+      _ => null,
+    };
+  }
+
   String? doubleCall(InstanceInvocation e) {
     final op = e.name.text;
     final args = e.arguments.positional;
@@ -317,7 +390,10 @@ extension Core on Translator {
         return expr(pos.single);
       case 'dart:typed_data::Uint8List.fromList':
         return '(bytes_of ${expr(pos.single)})';
-      case 'dart:typed_data::Uint8List.sublistView':
+      case 'dart:_internal::BytesBuilder.':
+        return '(S.empty : S.seq B.t)';
+      case 'dart:typed_data::Uint8List.sublistView' ||
+          'dart:typed_data::ByteData.sublistView':
         final whole = expr(pos[0]);
         final start = pos.length > 1 ? expr(pos[1]) : 'B.zeros';
         if (pos.length > 2 && !_isInt(typeOf(pos[2]))) {
