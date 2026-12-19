@@ -262,6 +262,22 @@ class Translator {
     return out.toString();
   }
 
+  /// Loop [n]'s facts with no contract: what the translator keeps on its
+  /// own ([kept]), and what a proposal adds (`proposed loop <method> <n>`),
+  /// which the prover holds to the loop as it does any invariant. Where a
+  /// spec gives the loop's invariant, a proposal does not apply.
+  String loopFacts(int n, String kept) {
+    if (spec['loop $method $n'] != null) return '';
+    final key = 'proposed loop $method $n';
+    final proposed = spec[key];
+    if (proposed == null) return kept;
+    usedProposals.add(key);
+    return kept + proposed;
+  }
+
+  /// The proposed invariants a translation read.
+  final usedProposals = <String>{};
+
   /// The clauses a function with no contract takes: it may diverge, and
   /// an explicit throw is the code's to make.
   String freeClauses(String code) => specFree
@@ -1669,25 +1685,21 @@ class Translator {
         return '(${localRec(s.variable, s.function)} in\n  ${seq(rest, end: end)})';
       case WhileStatement():
         final n = ++loops;
-        final kept = spec['loop $method $n'] == null && specFree
-            ? lengthsKept(s, n)
-            : '';
-        final invariant = spec['loop $method $n'] ?? kept;
+        final kept = loopFacts(n, specFree ? lengthsKept(s, n) : '');
+        final invariant = (spec['loop $method $n'] ?? '') + kept;
         loopDepth++;
         final c = expr(s.condition);
         final body = stepped(n, seq([s.body], end: () => '()'));
         loopDepth--;
-        return '(${kept.isEmpty ? '' : 'label Loop$n in '}'
+        return '(${kept.isEmpty && !specFree ? '' : 'label Loop$n in '}'
             'while $c do\n$invariant    $body\n  done;\n'
             '  ${seq(rest, end: end)})';
       case ForStatement():
         // `for (init; c; update) body`, the iterator form a for-in lowers
         // to taken above where its declaration is seen.
         final n = ++loops;
-        final kept = spec['loop $method $n'] == null && specFree
-            ? lengthsKept(s, n)
-            : '';
-        final invariant = spec['loop $method $n'] ??
+        final kept = loopFacts(n, specFree ? lengthsKept(s, n) : '');
+        final invariant = (spec['loop $method $n'] ?? '') +
             (specFree ? counterInvariant(s) + kept : '');
         final c = s.condition;
         loopDepth++;
@@ -1695,7 +1707,7 @@ class Translator {
         final body = stepped(n, seq([s.body], end: () => '()'));
         final updates = [for (final u in s.updates) 'let _ = ${expr(u)} in'];
         loopDepth--;
-        final loop = '(${kept.isEmpty ? '' : 'label Loop$n in '}'
+        final loop = '(${kept.isEmpty && !specFree ? '' : 'label Loop$n in '}'
             'while $cond do\n$invariant    (let _ = $body in '
             '${updates.join(' ')} ())\n  done;\n  ${seq(rest, end: end)})';
         return seq(s.variables, end: () => loop);
@@ -1747,10 +1759,8 @@ class Translator {
       throw Unsupported('a for loop not over a list');
     }
     final n = ++loops;
-    final kept = spec['loop $method $n'] == null && specFree
-        ? lengthsKept(loop, n)
-        : '';
-    final invariant = spec['loop $method $n'] ?? kept;
+    final kept = loopFacts(n, specFree ? lengthsKept(loop, n) : '');
+    final invariant = (spec['loop $method $n'] ?? '') + kept;
     final x = varName(first);
     final s = isSet(typeOf(list))
         ? '(set_to_list ${collection(list)})'
@@ -1759,7 +1769,7 @@ class Translator {
     final code = stepped(n, seq(ss.sublist(1), end: () => '()'));
     loopDepth--;
     return '(let s_$n = $s in\n'
-        '  (${kept.isEmpty ? '' : 'label Loop$n in '}'
+        '  (${kept.isEmpty && !specFree ? '' : 'label Loop$n in '}'
         'for i_$n = 0 to S.length s_$n - 1 do\n'
         '$invariant'
         '    let $x = S.get s_$n i_$n in $code\n'

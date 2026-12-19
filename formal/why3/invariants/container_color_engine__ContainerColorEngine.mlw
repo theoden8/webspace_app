@@ -1,0 +1,8 @@
+(*@ loop assign 1 *)
+    invariant { S.length counts = B.t'int paletteSize }
+(*@ loop assign 2 *)
+    invariant { S.length counts = B.t'int paletteSize }
+(*@ loop assign 3 *)
+    invariant { 1 <= B.t'int k <= B.t'int paletteSize }
+    invariant { 0 <= B.t'int best < B.t'int k }
+    invariant { S.length counts = B.t'int paletteSize }
