@@ -134,7 +134,9 @@ class SidebarSquares extends StatelessWidget {
           .any((m) => identical(m, into)),
       onAcceptWithDetails: (d) =>
           moves.run(d.data.site, tabId: d.data.tabId, into: into),
+      // Passthrough: a square keeps its slot's width rather than its name's.
       builder: (context, candidates, _) => Stack(
+        fit: StackFit.passthrough,
         children: [
           child,
           if (candidates.isNotEmpty)

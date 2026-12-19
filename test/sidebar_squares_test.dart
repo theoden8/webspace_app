@@ -43,6 +43,47 @@ void main() {
     expect(tester.getCenter(find.text('A')).dx, closeTo(middle, 0.5));
   });
 
+  testWidgets('TAB-034 every square in the grid is one size, whatever its '
+      'name, where tabs can be dragged between sites', (tester) async {
+    final names = ['Perplexity', 'Claude', 'Google Gemini', 'X'];
+    await tester.pumpWidget(localizedApp(Scaffold(
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 300,
+          height: 400,
+          child: SidebarSquares(
+            sites: [
+              for (final name in names)
+                WebViewModel(
+                    initUrl: 'https://${name.toLowerCase()}.test', name: name),
+            ],
+            current: null,
+            open: const OpenSites(),
+            onSquare: (_) {},
+            onToggleOpen: (_) {},
+            actions: (
+              open: (_, {required tabId}) {},
+              close: (_, {required tabId}) {},
+              add: (_) {},
+            ),
+            onMenu: (_, {required site, required position}) {},
+            move: (
+              sites: (_, {required tabId}) => const [],
+              run: (_, {required tabId, required into}) {},
+            ),
+          ),
+        ),
+      ),
+    )));
+    Size square(String name) => tester.getSize(find
+        .ancestor(of: find.text(name), matching: find.byType(Material))
+        .first);
+    for (final name in names) {
+      expect(square(name), square(names.first), reason: name);
+    }
+  });
+
   testWidgets('a screen reader opens a square, hears which is on screen and '
       'asks its menu, which a long press does otherwise', (tester) async {
     final semantics = tester.ensureSemantics();
