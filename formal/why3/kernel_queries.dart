@@ -393,3 +393,94 @@ class _Changes extends RecursiveVisitor {
   @override
   void visitDynamicInvocation(DynamicInvocation node) => changes = true;
 }
+
+/// Whether a function's body returns from inside one of its loops.
+class _ReturnInLoop extends RecursiveVisitor {
+  bool found = false;
+  int _depth = 0;
+
+  void _loop(TreeNode node) {
+    _depth++;
+    node.visitChildren(this);
+    _depth--;
+  }
+
+  @override
+  void visitForStatement(ForStatement node) => _loop(node);
+
+  @override
+  void visitForInStatement(ForInStatement node) => _loop(node);
+
+  @override
+  void visitWhileStatement(WhileStatement node) => _loop(node);
+
+  @override
+  void visitDoStatement(DoStatement node) => _loop(node);
+
+  @override
+  void visitFunctionNode(FunctionNode node) {
+    // A closure's returns are its own.
+    final saved = _depth;
+    _depth = 0;
+    node.visitChildren(this);
+    _depth = saved;
+  }
+
+  @override
+  void visitReturnStatement(ReturnStatement node) {
+    if (_depth > 0) found = true;
+    node.visitChildren(this);
+  }
+}
+
+/// Whether a static collection is only read: every use of it is the
+/// receiver of a getter or of a call that changes nothing, or a loop's
+/// source, so no code can change it in place or hand it on.
+class _OnlyRead extends RecursiveVisitor {
+  _OnlyRead(this.field);
+  final Field field;
+  bool changed = false;
+  final Set<StaticGet> _reads = {};
+
+  static Expression _root(Expression e) => switch (e) {
+        NullCheck(:final operand) || AsExpression(:final operand) => _root(operand),
+        _ => e,
+      };
+
+  void _read(Expression e) {
+    final r = _root(e);
+    if (r is StaticGet && r.target == field) _reads.add(r);
+  }
+
+  @override
+  void visitInstanceGet(InstanceGet node) {
+    _read(node.receiver);
+    super.visitInstanceGet(node);
+  }
+
+  @override
+  void visitInstanceInvocation(InstanceInvocation node) {
+    // A cast is a view that writes through.
+    if (!_Changes._mutators.contains(node.name.text) && node.name.text != 'cast') {
+      _read(node.receiver);
+    }
+    super.visitInstanceInvocation(node);
+  }
+
+  @override
+  void visitForInStatement(ForInStatement node) {
+    _read(node.iterable);
+    super.visitForInStatement(node);
+  }
+
+  @override
+  void visitStaticSet(StaticSet node) {
+    if (node.target == field) changed = true;
+    super.visitStaticSet(node);
+  }
+
+  @override
+  void visitStaticGet(StaticGet node) {
+    if (node.target == field && !_reads.contains(node)) changed = true;
+  }
+}
