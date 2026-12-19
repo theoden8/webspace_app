@@ -69,6 +69,14 @@ const _externs = {
   'RegExp.hasMatch': 'regexp_has_match',
 };
 
+/// The externs dart.mlw declares as functions, which a term may apply.
+final Set<String> _logicExterns = {
+  for (final m in RegExp(r'^\s*(?:val |let )?function (\w+)', multiLine: true)
+      .allMatches(File.fromUri(Platform.script.resolve('dart.mlw'))
+          .readAsStringSync()))
+    m.group(1)!,
+};
+
 /// The externs that throw a FormatException on text they cannot read.
 const _throwingExterns = {
   'int_parse',
@@ -423,6 +431,26 @@ extension Calls on Translator {
     if (e.arguments.positional.length != fn.positionalParameters.length) {
       throw Unsupported('an optional positional argument left out');
     }
+    return '(if any bool then raise DartThrow else '
+        '($name ${expr(e.receiver)}${args.map((a) => ' $a').join()}))';
+  }
+
+  /// `uri.replace(...)` with the parts it names: a function of the Uri and
+  /// those parts, one for each set of names, which may throw on a part
+  /// that does not fit.
+  String uriReplace(Procedure m, InstanceInvocation e) {
+    final given = [...e.arguments.named]..sort((a, b) => a.name.compareTo(b.name));
+    final name = 'uri_replace_${given.map((n) => ident(n.name)).join('_')}';
+    final params = [
+      for (final n in given)
+        m.function.namedParameters.firstWhere((p) => p.name == n.name).type,
+    ];
+    foreignMethods[name] = 'val function $name (u: uri)'
+        '${[for (var i = 0; i < params.length; i++) ' (a$i: ${type(params[i])})'].join()}'
+        ' : uri';
+    final args = [
+      for (var i = 0; i < given.length; i++) exprAs(given[i].value, params[i]),
+    ];
     return '(if any bool then raise DartThrow else '
         '($name ${expr(e.receiver)}${args.map((a) => ' $a').join()}))';
   }
