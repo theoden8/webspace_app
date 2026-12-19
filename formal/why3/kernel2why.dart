@@ -716,6 +716,9 @@ class Translator {
     if (isObject(to) && !isObject(from) && from is! NeverType && from is! NullType) {
       return upcast(expr(e), from: from, to: to);
     }
+    if (isObject(to) && isObject(from) && nullableAt(to) && !nullableAt(from)) {
+      return '(Some ${expr(e)})';
+    }
     if (specFree &&
         isObject(from) &&
         !isObject(to) &&
@@ -775,22 +778,6 @@ class Translator {
   }
 
   // ---------------------------------------------------------------- exprs
-
-  /// Where a collection operation on [receiver] writes its result back: a
-  /// field of the class or a local `let ref`, else null.
-  String? place(Expression receiver) {
-    if (receiver is InstanceGet &&
-        receiver.receiver is ThisExpression &&
-        receiver.interfaceTarget is Field &&
-        receiver.interfaceTarget.enclosingClass == target) {
-      return 'self.${fieldName(receiver.interfaceTarget as Field)}';
-    }
-    if (receiver is VariableGet && mutable.contains(receiver.variable)) {
-      return varName(receiver.variable);
-    }
-    if (receiver is StaticGet) return staticCell(receiver.target);
-    return null;
-  }
 
   String expr(Expression e) {
     switch (e) {
@@ -1649,11 +1636,16 @@ class Translator {
         // A label nothing breaks to, as the front end puts on a switch.
         return seq([s.body, ...rest], end: end);
       case LabeledStatement():
-        if (loopDepth == 0 && _returns(s.body)) {
+        // A return inside leaves the block too, as a loop's does.
+        final escapes = loopDepth == 0 && _returns(s.body);
+        if (escapes && !specFree) {
           throw Unsupported('return out of a block broken out of');
         }
         final n = labels[s] = labelsMade++;
-        return '(let _ = try ${seq([s.body], end: () => '()')} '
+        if (escapes) loopDepth++;
+        final inner = seq([s.body], end: () => '()');
+        if (escapes) loopDepth--;
+        return '(let _ = try $inner '
             'with Break_$n -> () end in ${seq(rest, end: end)})';
       case BreakStatement():
         final n = labels[s.target];
@@ -1916,7 +1908,7 @@ class Translator {
     final name = procName(p);
     final body0 = seq([body], end: () {
       if (ret == 'unit') return '()';
-      throw Unsupported('falls off the end of a non-void method');
+      return fallOff(ret);
     });
     final code = rebound.isEmpty
         ? body0
