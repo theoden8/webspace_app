@@ -82,21 +82,24 @@ extension Values on Translator {
           'S.empty', (s, x) => '(S.cons ${constantAs(x, c.typeArgument)} $s)');
       return '(set_add_seq (set_empty ()) $items)';
     }
-    if (c is RecordConstant) {
-      final r = recordType(c.recordType);
-      if (c.positional.isNotEmpty) {
-        return '(${[
-          for (var i = 0; i < c.positional.length; i++)
-            constantAs(c.positional[i], c.recordType.positional[i]),
-        ].join(', ')})';
-      }
-      final parts = [
-        for (final f in c.recordType.named)
-          '${r}_${ident(f.name)} = ${constantAs(c.named[f.name]!, f.type)}',
-      ];
-      return '{ ${parts.join('; ')} }';
-    }
+    if (c is RecordConstant) return recordConstant(c, c.recordType);
     throw Unsupported('constant ${c.runtimeType}');
+  }
+
+  /// The record constant [c] as a value of the record type [as].
+  String recordConstant(RecordConstant c, RecordType as) {
+    final r = recordType(as);
+    if (c.positional.isNotEmpty) {
+      return '(${[
+        for (var i = 0; i < c.positional.length; i++)
+          constantAs(c.positional[i], as.positional[i]),
+      ].join(', ')})';
+    }
+    final parts = [
+      for (final f in as.named)
+        '${r}_${ident(f.name)} = ${constantAs(c.named[f.name]!, f.type)}',
+    ];
+    return '{ ${parts.join('; ')} }';
   }
 
   /// [c] where a value of type [to] is expected: a non-null value in a
