@@ -195,6 +195,18 @@ extension Core on Translator {
   /// malformed input throws.
   String? codecCall(InstanceInvocation e, Class owner) {
     if (digestCall(e) case final d?) return d;
+    if (_isCore(owner, 'Pattern') && e.name.text == 'allMatches' && e.arguments.positional.length == 1) {
+      // A pattern's matches, by what the pattern is.
+      final r = typeOf(e.receiver);
+      final s = expr(e.arguments.positional.single);
+      if (r is InterfaceType && _isCore(r.classNode, 'String')) {
+        return '(str_all_matches ${expr(e.receiver)} $s)';
+      }
+      if (r is InterfaceType && _isCore(r.classNode, 'RegExp')) {
+        return '(re_all_matches ${expr(e.receiver)} $s)';
+      }
+      return null;
+    }
     if (typeOf(e.receiver) case InterfaceType(classNode: final c)) owner = c;
     if (owner.enclosingLibrary.importUri.toString() != 'dart:convert' ||
         e.arguments.positional.length != 1 ||
@@ -345,6 +357,10 @@ extension Core on Translator {
             '(str_from_char_codes (S.singleton ${expr(pos.single)})))';
       case 'dart:convert::LineSplitter.split' when pos.length == 1:
         return '(str_lines ${expr(pos.single)})';
+      case 'dart:convert::.jsonEncode' when specFree && !term && pos.length == 1:
+        // Throws on a value JSON cannot hold.
+        return '(let _ = ${expr(pos.single)} in '
+            'if any bool then raise DartThrow else any dstring)';
       case 'dart:convert::.jsonDecode' when specFree && pos.length == 1:
         return '(let _ = ${expr(pos.single)} in '
             'if any bool then raise DartThrow else any (option dobject))';
@@ -391,7 +407,8 @@ extension Core on Translator {
         return '(let ls_$n = $from in let ref lr_$n = (S.empty : S.seq (B.t, ${type(lt.typeArguments.single)})) in '
             'for li_$n = 0 to S.length ls_$n - 1 do '
             'lr_$n <- S.snoc lr_$n (B.of_int li_$n, S.get ls_$n li_$n) done; lr_$n)';
-      case 'dart:core::_GrowableList.generate' || 'dart:core::List.generate'
+      case 'dart:core::_GrowableList.generate' || 'dart:core::List.generate' ||
+          'dart:core::Iterable.generate'
           when specFree && !term && pos.length == 2 && pos[1] is FunctionExpression &&
               e.arguments.named.isEmpty:
         // n elements, each the closure's value at its index; a negative n

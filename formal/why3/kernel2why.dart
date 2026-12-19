@@ -1126,7 +1126,10 @@ class Translator {
               return '(regexp_has_match ${expr(pos.single)} ${expr(e.receiver)})';
             }
             // A RegExp that throws is made where it is built, not here.
-            const re = {'str_split', 'str_replace_all', 'str_replace_first', 'str_starts_with'};
+            const re = {
+              'str_split', 'str_replace_all', 'str_replace_first', 'str_starts_with',
+              'str_contains', 'str_index_of', 'str_last_index_of',
+            };
             final t = e.interfaceTarget;
             if (!re.contains(ext) ||
                 (t is Procedure && pos.length > t.function.requiredParameterCount)) {

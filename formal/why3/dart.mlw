@@ -371,6 +371,11 @@ module Core
   val function str_replace_all_re (s: dstring) (r: regexp) (b: dstring) : dstring
   val function str_replace_first_re (s: dstring) (r: regexp) (b: dstring) : dstring
   val function str_starts_with_re (s: dstring) (r: regexp) : bool
+  val function str_contains_re (s: dstring) (r: regexp) : bool
+  val function str_index_of_re (s: dstring) (r: regexp) : B.t
+    ensures { result = B.ones \/ (B.sle B.zeros result /\ B.sle result (str_length s)) }
+  val function str_last_index_of_re (s: dstring) (r: regexp) : B.t
+    ensures { result = B.ones \/ (B.sle B.zeros result /\ B.sle result (str_length s)) }
   (* s[i]: the one-character string at i, a RangeError outside s. *)
   val function str_at (s: dstring) (i: B.t) : dstring
     requires { B.t'int i < B.t'int (str_length s) }
@@ -417,6 +422,8 @@ module Core
   type rmatch
   val function re_first_match (r: regexp) (s: dstring) : option rmatch
   val function re_all_matches (r: regexp) (s: dstring) : S.seq rmatch
+  (* A string's matches in another, as a pattern: each a match of it. *)
+  val function str_all_matches (p: dstring) (s: dstring) : S.seq rmatch
   val function match_group_count (m: rmatch) : B.t
     ensures { B.sle B.zeros result }
   val function match_group (m: rmatch) (i: B.t) : option dstring
