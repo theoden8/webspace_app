@@ -194,4 +194,95 @@ extension Core on Translator {
 
   bool nullableAt(DartType t) =>
       t is DynamicType || t.nullability == Nullability.nullable;
+
+  /// What [r] reads, set to [f] of its value: a place, or an element of a
+  /// list or a map held in one, each index worked out once.
+  String? assignTo(Expression r, String Function(String cur) f) {
+    final p = place(r);
+    if (p != null) return '$p <- ${f(p)}';
+    if (r is InstanceInvocation &&
+        r.name.text == '[]' &&
+        r.arguments.positional.length == 1) {
+      final owner = r.interfaceTarget.enclosingClass;
+      if (owner != null && _isList(owner) && !isSet(typeOf(r.receiver))) {
+        final k = 'k_${temps++}';
+        final inner = assignTo(r.receiver,
+            (b) => '(list_set $b $k ${f('(list_get $b $k)')})');
+        return inner == null
+            ? null
+            : 'let $k = ${expr(r.arguments.positional.single)} in $inner';
+      }
+    }
+    if (r is NullCheck) {
+      final m = r.operand;
+      if (m is InstanceInvocation &&
+          m.name.text == '[]' &&
+          m.arguments.positional.length == 1) {
+        final owner = m.interfaceTarget.enclosingClass;
+        final mt = typeOf(m.receiver);
+        if (owner != null &&
+            _isCore(owner, 'Map') &&
+            mt is InterfaceType &&
+            mt.typeArguments[1].nullability == Nullability.nonNullable) {
+          final k = 'k_${temps++}';
+          final inner = assignTo(m.receiver,
+              (b) => '(map_set $b $k ${f('(unwrap (map_get $b $k))')})');
+          return inner == null
+              ? null
+              : 'let $k = ${exprAs(m.arguments.positional.single, mt.typeArguments[0])} in $inner';
+        }
+      }
+    }
+    return null;
+  }
+
+  String enumField(Class cls, Field f) {
+    final known = enumFields[f];
+    if (known != null) return known;
+    final name = enumFields[f] = 'ef_${ident(cls.name)}_${ident(f.name.text)}';
+    final self = type(InterfaceType(cls, Nullability.nonNullable));
+    final ret = type(f.type);
+    final arms = <String>[];
+    for (final el in cls.fields.where((x) => x.isEnumElement)) {
+      final init = el.initializer;
+      if (init is! ConstantExpression || init.constant is! InstanceConstant) {
+        throw Unsupported('enum element without a constant');
+      }
+      final v = (init.constant as InstanceConstant).fieldValues[f.fieldReference];
+      if (v == null) throw Unsupported('enum element without ${f.name.text}');
+      final value = constant(v);
+      final wrapped = f.type.nullability == Nullability.nullable && v is! NullConstant
+          ? '(Some $value)'
+          : value;
+      arms.add('  | ${enumCtor(cls, el.name.text)} -> $wrapped');
+    }
+    enumFieldDefs.add('let function $name (o: $self) : $ret =\n  match o with\n'
+        '${arms.join('\n')}\n  end');
+    return name;
+  }
+
+  /// An enum value's index, its place among the elements.
+  String enumIndex(Class cls) {
+    final name = 'ei_${ident(cls.name)}';
+    if (enumIndexes.add(name)) {
+      final self = type(InterfaceType(cls, Nullability.nonNullable));
+      final els = cls.fields.where((x) => x.isEnumElement).toList();
+      enumFieldDefs.add('let function $name (o: $self) : B.t =\n  match o with\n'
+          '${[for (var i = 0; i < els.length; i++) '  | ${enumCtor(cls, els[i].name.text)} -> ${bv(i)}'].join('\n')}\n  end');
+    }
+    return name;
+  }
+
+
+  /// The tag of [t], a type that is not `Object`, made non-nullable.
+  String objTag(DartType t) {
+    final w = type(t.withDeclaredNullability(Nullability.nonNullable));
+    final tag = w
+        .replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    objTags[tag] = w;
+    final n = t.withDeclaredNullability(Nullability.nonNullable);
+    if (n is InterfaceType) objClasses[tag] = n.classNode;
+    return tag;
+  }
 }
