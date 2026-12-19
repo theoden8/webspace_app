@@ -444,6 +444,14 @@ extension Calls on Translator {
 
   String call(Procedure t, Arguments a, {required bool self}) {
     final given = {for (final n in a.named) n.name: n.value};
+    // A function parameter is called as a function of its arguments, which a
+    // closure written here is, as translated; a function value from
+    // elsewhere is code not seen.
+    if (specFree &&
+        [...a.positional, ...given.values].any((x) =>
+            x is! FunctionExpression && x is! StaticTearOff && typeOf(x) is FunctionType)) {
+      throw Unsupported('a function value passed on');
+    }
     final args = [
       if (self) 'self',
       for (var i = 0; i < a.positional.length; i++)
