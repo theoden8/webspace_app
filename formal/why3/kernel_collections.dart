@@ -653,4 +653,22 @@ extension Collections on Translator {
     }
     return out.toString();
   }
+
+  /// `m.putIfAbsent(k, () => []).add(x)`: x appended to k's list.
+  String putIfAbsentAdd(InstanceInvocation e) {
+    final put = e.receiver as InstanceInvocation;
+    final p = place(put.receiver);
+    final fill = put.arguments.positional[1];
+    if (p == null || term) {
+      throw Unsupported('change to a collection not owned');
+    }
+    if (fill is! FunctionExpression ||
+        !_isEmptyList((fill.function.body as ReturnStatement?)?.expression)) {
+      throw Unsupported('putIfAbsent of a non-empty list');
+    }
+    final k = expr(put.arguments.positional[0]);
+    return '($p <- map_set $p $k (S.snoc (match map_get $p $k with '
+        'None -> S.empty | Some l_ -> l_ end) '
+        '${expr(e.arguments.positional.single)}))';
+  }
 }

@@ -56,6 +56,12 @@ bool _isBytes(Class c) =>
     c.name == 'Uint8List' &&
     c.enclosingLibrary.importUri.toString() == 'dart:typed_data';
 
+/// A `ByteData` view or a `BytesBuilder`: bytes, as a `Uint8List` is.
+bool _isByteBuffer(Class c) =>
+    (c.name == 'ByteData' && c.enclosingLibrary.importUri.toString() == 'dart:typed_data' ||
+        c.name == 'BytesBuilder' && c.enclosingLibrary.importUri.toString() == 'dart:_internal' ||
+        c.name == 'Digest' && '${c.enclosingLibrary.importUri}'.startsWith('package:crypto/'));
+
 /// `[]` as Kernel writes it for the VM: a growable list of length 0, a
 /// constant one, or an empty literal.
 bool _isEmptyList(Expression? e) => switch (e) {
@@ -119,6 +125,8 @@ class _Mutated extends RecursiveVisitor {
 const _mutators = {
   '[]=', 'add', 'addAll', 'remove', 'removeLast', 'insert', 'updateAll',
   'removeWhere', 'retainWhere', 'clear', 'update', 'putIfAbsent',
+  // A BytesBuilder's.
+  'addByte', 'takeBytes',
   // A StringBuffer's.
   'write', 'writeln', 'writeCharCode',
 };
@@ -375,7 +383,7 @@ class _Changes extends RecursiveVisitor {
     'add', 'addAll', 'remove', 'removeAt', 'removeLast', 'removeRange',
     'removeWhere', 'retainWhere', 'insert', 'insertAll', 'clear', '[]=',
     'putIfAbsent', 'update', 'updateAll', 'sort', 'shuffle', 'fillRange',
-    'setAll', 'setRange', 'replaceRange', 'addEntries',
+    'setAll', 'setRange', 'replaceRange', 'addEntries', 'addByte', 'takeBytes',
   };
 
   @override

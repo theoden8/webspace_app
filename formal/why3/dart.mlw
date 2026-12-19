@@ -220,6 +220,27 @@ module Core
     ensures { forall i. 0 <= i < S.length s ->
                 S.get result i = B.bw_and (S.get s i) (B.of_int 255) }
 
+  (* utf8 and base64 as unknown functions; the bytes they make are bytes. *)
+  predicate all_bytes (s: S.seq B.t) =
+    forall i. 0 <= i < S.length s -> B.sle B.zeros (S.get s i) /\ B.slt (S.get s i) (B.of_int 256)
+  val function utf8_encode (s: dstring) : S.seq B.t
+  axiom utf8_encode_bytes: forall s [utf8_encode s]. all_bytes (utf8_encode s)
+  val function utf8_decode (b: S.seq B.t) : dstring
+  val function base64_encode (b: S.seq B.t) : dstring
+  val function base64_decode (s: dstring) : S.seq B.t
+  axiom base64_decode_bytes: forall s [base64_decode s]. all_bytes (base64_decode s)
+
+  (* A cryptographic hash of the given bits: that many bits, as bytes. *)
+  val function digest (bits: int) (b: S.seq B.t) : S.seq B.t
+  axiom digest_bytes: forall n b [digest n b].
+    all_bytes (digest n b) /\ 8 * S.length (digest n b) = n
+  val function hex_of (b: S.seq B.t) : dstring
+
+  (* ByteData's read of an n-byte integer at an offset. *)
+  val byte_data_int (s: S.seq B.t) (o: B.t) (n: int) (unsigned: bool) : B.t
+    requires { B.sle B.zeros o /\ B.t'int o + n <= S.length s }
+    ensures { unsigned /\ n <= 4 -> B.sle B.zeros result }
+
   (* An object's field the library assigns: a map from object to value,
      read and written through these, as Why3 keeps map.Map's operations
      logical. *)

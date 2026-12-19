@@ -604,7 +604,7 @@ class Translator {
       if (_isCore(c, 'MapEntry')) {
         return '(${type(t.typeArguments[0])}, ${type(t.typeArguments[1])})';
       }
-      if (_isBytes(c)) return '(S.seq B.t)';
+      if (_isBytes(c) || _isByteBuffer(c)) return '(S.seq B.t)';
       if (_isList(c)) return '(S.seq ${type(t.typeArguments[0])})';
       if (c.isEnum) return enums[c] = ident(c.name);
       if (isFamily(c)) return 'dobject';
@@ -966,6 +966,7 @@ class Translator {
         if (owner != null && isDouble(typeOf(e.receiver))) {
           if (doubleGet(t.name.text, expr(e.receiver)) case final d?) return d;
         }
+        if (owner != null && _isByteBuffer(owner) && t.name.text == 'bytes') return expr(e.receiver);
         if (owner != null && _isCore(owner, 'Duration')) {
           final unit = _durationUnits[t.name.text];
           final r = expr(e.receiver);
@@ -1071,6 +1072,12 @@ class Translator {
         final owner = t.enclosingClass;
         if (owner != null && _isCore(owner, 'StringBuffer') && specFree) {
           return bufferCall(e);
+        }
+        if (owner != null && _isByteBuffer(owner)) {
+          if (bytesCall(e) case final d?) return d;
+        }
+        if (owner != null) {
+          if (codecCall(e, owner) case final d?) return d;
         }
         if (owner != null && (_isCore(owner, 'num') || _isCore(owner, 'double') || _isCore(owner, 'int'))) {
           if (doubleCall(e) case final d?) return d;
@@ -1181,21 +1188,7 @@ class Translator {
             e.name.text == 'add' &&
             e.receiver is InstanceInvocation &&
             (e.receiver as InstanceInvocation).name.text == 'putIfAbsent') {
-          // m.putIfAbsent(k, () => []).add(x): x appended to k's list.
-          final put = e.receiver as InstanceInvocation;
-          final p = place(put.receiver);
-          final fill = put.arguments.positional[1];
-          if (p == null || term) {
-            throw Unsupported('change to a collection not owned');
-          }
-          if (fill is! FunctionExpression ||
-              !_isEmptyList((fill.function.body as ReturnStatement?)?.expression)) {
-            throw Unsupported('putIfAbsent of a non-empty list');
-          }
-          final k = expr(put.arguments.positional[0]);
-          return '($p <- map_set $p $k (S.snoc (match map_get $p $k with '
-              'None -> S.empty | Some l_ -> l_ end) '
-              '${expr(e.arguments.positional.single)}))';
+          return putIfAbsentAdd(e);
         }
         if (owner != null && _isList(owner) && e.name.text == 'addAll') {
           final p = place(e.receiver);
