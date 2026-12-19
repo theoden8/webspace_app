@@ -108,6 +108,9 @@ class Translator {
   /// (name to type), and each field the library assigns a map from object
   /// to value, the heap ([heap], name to type).
   final Map<Class, Map<String, String>> views = {};
+
+  /// The view types a constant of a class with no fields was named at.
+  final Set<String> fieldless = {};
   final Map<Class, Map<String, String>> heap = {};
 
   /// The members the library assigns.
@@ -292,7 +295,12 @@ class Translator {
     return _env ??= TypeEnvironment(core, ClassHierarchy(c, core));
   }
 
-  void enter(Member m) => ctx = StaticTypeContext(m, env);
+  void enter(Member m) {
+    ctx = StaticTypeContext(m, env);
+    _member = m;
+  }
+
+  Member? _member;
 
   String recordName(Class c) => ident(c.name);
 
@@ -334,9 +342,21 @@ class Translator {
           return 'tmp_${temps++}';
         }
         var n = ident(dart);
-        if (fieldNames.values.contains(n)) n = '${n}_';
+        if (fieldNames.values.contains(n) || _procNames.contains(n)) n = '${n}_';
         return n;
       });
+
+  /// The procedures the member being translated calls, by the names they
+  /// take here, which its locals must not shadow.
+  Set<String> get _procNames => _member == null
+      ? const {}
+      : _calledBy.putIfAbsent(_member!, () {
+        final called = _Calls();
+        _member!.accept(called);
+        return {for (final p in called.procedures) procName(p)};
+      });
+
+  final Map<Member, Set<String>> _calledBy = {};
 
   /// A class whose fields are all final and set straight from parameters of
   /// its one generative constructor becomes an immutable record.
@@ -390,7 +410,11 @@ class Translator {
       c.isAbstract &&
       !c.isEnum &&
       !c.enclosingLibrary.importUri.isScheme('dart') &&
-      _subtyped(c);
+      (_subtyped(c) ||
+          // An abstract class below a family stands for whatever implements
+          // it, so its values are the family's.
+          [c.supertype, c.mixedInType, ...c.implementedTypes].any(
+              (s) => s != null && isFamily(s.classNode)));
 
   bool _subtyped(Class c) {
     final component = c.enclosingLibrary.enclosingComponent;
@@ -746,12 +770,23 @@ class Translator {
         if (us is IntConstant) return bv(us.value);
         throw Unsupported('constant Duration');
       }
+      if (!isDataClass(cls) &&
+          c.fieldValues.isEmpty &&
+          !isFamily(cls) &&
+          cls != target) {
+        // A constant of a class with no fields: one value of its view type,
+        // the same wherever it is named.
+        final t = type(InterfaceType(cls, Nullability.nonNullable));
+        if (!views.containsKey(cls)) throw Unsupported('constant ${cls.name}');
+        fieldless.add(t);
+        return 'k_$t';
+      }
       if (!isDataClass(cls)) throw Unsupported('constant ${cls.name}');
       if (c.fieldValues.isEmpty) throw Unsupported('constant ${cls.name}');
       type(InterfaceType(cls, Nullability.nonNullable));
       final parts = <String>[];
       c.fieldValues.forEach((ref, v) {
-        parts.add('${fieldName(ref.asField)} = ${constant(v)}');
+        parts.add('${fieldName(ref.asField)} = ${constantAs(v, ref.asField.type)}');
       });
       return '{ ${parts.join('; ')} }';
     }
@@ -791,8 +826,17 @@ class Translator {
   /// [c] where a value of type [to] is expected: a non-null value in a
   /// nullable place is `Some`.
   String constantAs(Constant c, DartType to) {
-    final s = constant(c);
-    if (c is NullConstant || to.nullability != Nullability.nullable) return s;
+    var s = constant(c);
+    if (c is NullConstant) return s;
+    if (c is InstanceConstant &&
+        !c.classNode.isEnum &&
+        isObject(to) &&
+        !isFamily(c.classNode)) {
+      // A constant of one of the app's classes where its family or Object
+      // is asked for.
+      s = '(obj_${objTag(InterfaceType(c.classNode, Nullability.nonNullable))} $s)';
+    }
+    if (to.nullability != Nullability.nullable) return s;
     return '(Some $s)';
   }
 
@@ -1200,13 +1244,13 @@ class Translator {
         if (owner != null &&
             _isList(owner) &&
             (e.name.text == 'indexWhere' || e.name.text == 'map' ||
-                e.name.text == 'every') && !term) {
+                e.name.text == 'every' || e.name.text == 'where') && !term) {
           return listClosureCall(e.name.text, e.receiver,
               e.arguments.positional.first);
         }
         if (owner != null &&
             _isList(owner) &&
-            const {'insert', 'removeLast', '[]='}.contains(e.name.text)) {
+            const {'insert', 'removeLast', '[]=', 'clear'}.contains(e.name.text)) {
           final p = place(e.receiver);
           if (p == null || term) {
             throw Unsupported('change to a collection not owned');
@@ -1214,6 +1258,7 @@ class Translator {
           final args = e.arguments.positional;
           return switch (e.name.text) {
             'insert' => '($p <- list_insert $p ${expr(args[0])} ${expr(args[1])})',
+            'clear' => '($p <- S.empty)',
             '[]=' => '($p <- list_set $p ${expr(args[0])} '
                 '${exprAs(args[1], (typeOf(e.receiver) as InterfaceType).typeArguments.single)})',
             _ => '(let (r_, s_) = list_remove_last $p in begin $p <- s_; r_ end)',
@@ -1271,6 +1316,9 @@ class Translator {
             return '(set_to_list ${collection(r)})';
           } else if (!isSet(typeOf(r)) && toSet) {
             return '(set_add_seq (set_empty ()) ${expr(r)})';
+          } else if (!isSet(typeOf(r)) && !toSet) {
+            // A list is a value here, so its copy is itself.
+            return expr(r);
           }
           throw Unsupported('${e.name.text} of ${r.runtimeType}');
         }
@@ -1332,9 +1380,15 @@ class Translator {
               '${exprAs(e.arguments.positional[1], e.arguments.types.single)})';
         }
         if (t.enclosingClass != null &&
-            _isCore(t.enclosingClass!, 'List') &&
-            t.name.text == 'of') {
-          return expr(e.arguments.positional.single);
+            (_isCore(t.enclosingClass!, 'List') ||
+                _isCore(t.enclosingClass!, 'Map')) &&
+            const {'of', 'from', 'unmodifiable'}.contains(t.name.text) &&
+            e.arguments.named.isEmpty) {
+          // A copy of a value is itself; a set's elements in some order.
+          final x = e.arguments.positional.single;
+          return _isList(t.enclosingClass!) && isSet(typeOf(x))
+              ? '(set_to_list ${expr(x)})'
+              : expr(x);
         }
         final lib = t.enclosingLibrary.importUri.toString();
         final at = '$lib::${t.enclosingClass?.name ?? ''}.${t.name.text}';
@@ -1479,7 +1533,12 @@ class Translator {
       case AsExpression():
         final from = typeOf(e.operand);
         final to = e.type;
-        if (!e.isUnchecked && isObject(from) && !isTop(to)) {
+        if (isObject(from) &&
+            !isTop(to) &&
+            (!e.isUnchecked ||
+                (from is InterfaceType && isFamily(from.classNode)))) {
+          // Checked, or unchecked where the front end knows the type from a
+          // test before it (a pattern): the proof then shows it holds.
           if (term) throw Unsupported('cast in a closure');
           final o = expr(e.operand);
           final tag = testTag(to);
@@ -1553,6 +1612,9 @@ class Translator {
         // A switch over an enum, each case its own arm with what follows
         // the switch, as an if's branches are.
         final on = typeOf(s.expression);
+        if (on is InterfaceType && _isCore(on.classNode, 'String')) {
+          return stringSwitch(s, on, rest, end);
+        }
         if (on is! InterfaceType || !on.classNode.isEnum) {
           throw Unsupported('switch on ${on}');
         }
@@ -1724,6 +1786,32 @@ class Translator {
   /// `for` over the indices, with the invariant the spec gives it as
   /// `(*@ loop <method> <n> *)`, n counting the method's loops from 1. The
   /// spec reads the index as `i_<n>` and the list as `s_<n>`.
+  /// A switch over a String: its cases tested in order, each by equality
+  /// with its constants, the default (or what follows the switch) last.
+  String stringSwitch(SwitchStatement s, InterfaceType on,
+      List<Statement> rest, String Function() end) {
+    final v = 'sw_${temps++}';
+    final nullable = on.nullability == Nullability.nullable;
+    String test(Expression x) {
+      if (x is! ConstantExpression) throw Unsupported('case ${x.runtimeType}');
+      final c = x.constant;
+      if (c is NullConstant) return '(is_none $v)';
+      if (c is! StringConstant) throw Unsupported('case ${c.runtimeType}');
+      return nullable
+          ? '(match $v with None -> false | Some s_ -> eq_str s_ ${constant(c)} end)'
+          : '(eq_str $v ${constant(c)})';
+    }
+    final defaults = s.cases.where((c) => c.isDefault).toList();
+    var out = defaults.isEmpty
+        ? seq(rest, end: end)
+        : seq([defaults.single.body, ...rest], end: end);
+    for (final c in s.cases.reversed.where((c) => !c.isDefault)) {
+      out = '(if ${c.expressions.map(test).join(' || ')} '
+          'then ${seq([c.body, ...rest], end: end)} else $out)';
+    }
+    return '(let $v = ${expr(s.expression)} in $out)';
+  }
+
   String forIn(Expression list, ForStatement loop,
       {required String Function() after}) {
     final body = loop.body;
@@ -1852,5 +1940,23 @@ class Translator {
     final fields = c.fields.where((f) => !f.isStatic).map(
         (f) => '${mutable ? 'mutable ' : ''}${fieldName(f)} : ${type(f.type)};');
     return 'type ${recordName(c)} = {\n  ${fields.join('\n  ')}\n}\n';
+  }
+}
+
+/// The procedures a member calls.
+class _Calls extends RecursiveVisitor {
+  final procedures = <Procedure>{};
+
+  @override
+  void visitStaticInvocation(StaticInvocation node) {
+    procedures.add(node.target);
+    super.visitStaticInvocation(node);
+  }
+
+  @override
+  void visitInstanceInvocation(InstanceInvocation node) {
+    final t = node.interfaceTarget;
+    if (t is Procedure) procedures.add(t);
+    super.visitInstanceInvocation(node);
   }
 }
