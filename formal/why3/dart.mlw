@@ -312,6 +312,11 @@ module Core
   (* join: the elements' strings with the separator between them. *)
   val function list_join (s: S.seq 'a) (sep: dstring) : dstring
 
+  (* `codeUnitAt`: the UTF-16 unit at an index the string has. *)
+  val function str_code_unit_at (s: dstring) (i: B.t) : B.t
+    requires { B.sle B.zeros i /\ B.t'int i < B.t'int (str_length s) }
+    ensures { 0 <= B.t'int result <= 65535 }
+
   (* A list's contains: whether some element equals the value. *)
   val function seq_contains (s: S.seq 'a) (x: 'a) : bool
     ensures { result <-> exists i. 0 <= i < S.length s /\ S.get s i = x }

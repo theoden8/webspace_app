@@ -40,6 +40,7 @@ const _externs = {
   'DateTime.subtract': 'dt_subtract',
   'num.clamp': 'int_clamp',
   'String.[]': 'str_at',
+  'String.codeUnitAt': 'str_code_unit_at',
   'String.replaceFirst': 'str_replace_first',
   'String.hashCode': 'str_hash',
   'Uri.removeFragment': 'uri_remove_fragment',
