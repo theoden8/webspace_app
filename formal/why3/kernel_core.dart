@@ -233,11 +233,18 @@ extension Core on Translator {
     final codec = switch (owner.name) {
       'Utf8Codec' || 'Utf8Encoder' || 'Utf8Decoder' => 'utf8',
       'Base64Codec' || 'Base64Encoder' || 'Base64Decoder' => 'base64',
+      // ASCII is UTF-8 where it does not throw, on a character or byte past
+      // 127.
+      'AsciiCodec' || 'AsciiEncoder' || 'AsciiDecoder' => 'ascii',
       _ => null,
     };
     if (codec == null) return null;
     final x = expr(e.arguments.positional.single);
     final decodes = e.name.text == 'decode' || owner.name.endsWith('Decoder');
+    if (codec == 'ascii') {
+      if (term) throw Unsupported('an ASCII codec in a closure');
+      return '(let dc_ = $x in if any bool then raise DartThrow else utf8_${decodes ? 'de' : 'en'}code dc_)';
+    }
     if (!decodes) return '(${codec}_encode $x)';
     if (term) throw Unsupported('a decode in a closure');
     return '(let dc_ = $x in if any bool then raise DartThrow else ${codec}_decode dc_)';
@@ -344,6 +351,10 @@ extension Core on Translator {
     final at = '$lib::${t.enclosingClass?.name ?? ''}.${t.name.text}';
     final pos = e.arguments.positional;
     switch (at) {
+      case 'dart:async::Timer.' || 'dart:async::Timer.periodic' || 'dart:async::Future.delayed' ||
+              'dart:async::Future.value' || 'dart:async::Future.microtask'
+          when specFree && !term:
+        return later([...pos, for (final n in e.arguments.named) n.value], answer: typeOf(e));
       case 'dart:math::.min' || 'dart:math::.max'
           when _isInt(e.arguments.types.single) ||
               pos.every((a) => _isInt(typeOf(a))):
