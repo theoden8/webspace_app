@@ -474,9 +474,11 @@ extension Collections on Translator {
     final savedReturn = returnType,
         savedDepth = loopDepth,
         savedBreaks = returnBreaks,
-        savedYielded = yielded;
+        savedYielded = yielded,
+        savedRaise = returnRaise;
     returnBreaks = null;
     yielded = null;
+    returnRaise = null;
     returnType = f.returnType;
     loopDepth = 0;
     final String body;
@@ -490,7 +492,7 @@ extension Collections on Translator {
       loopDepth = savedDepth;
       returnBreaks = savedBreaks;
       yielded = savedYielded;
-    yielded = savedYielded;
+      returnRaise = savedRaise;
     }
     if (body.contains('(return ')) throw Unsupported('return in a loop of a closure');
     return body;
