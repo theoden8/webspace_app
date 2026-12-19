@@ -225,6 +225,12 @@ extension Collections on Translator {
     final f = fn.function;
     final (x, p) = predicate(fn, op);
     final elem = type(f.positionalParameters.single.type);
+    final listType = typeOf(list);
+    if (listType is InterfaceType &&
+        listType.typeArguments.length == 1 &&
+        type(listType.typeArguments.single) != elem) {
+      throw Unsupported('a closure over a supertype of the elements');
+    }
     final (params, args) = captures(f, f.positionalParameters);
     final name = 'list_${ident(op)}_${closureVals.length}';
     final at = (String i) => 'let $x = S.get s $i in $p';
@@ -232,6 +238,9 @@ extension Collections on Translator {
     if (op == 'any') {
       result = 'bool';
       post = 'result <-> exists i. 0 <= i < S.length s /\\ (${at('i')})';
+    } else if (op == 'every') {
+      result = 'bool';
+      post = 'result <-> forall i. 0 <= i < S.length s -> (${at('i')})';
     } else if (op == 'map') {
       final fe = fn.function.returnType;
       result = '(S.seq ${type(fe)})';
