@@ -23,7 +23,65 @@ const _intCalls = {
   '<': 'int_lt', '<=': 'int_le', '>': 'int_gt', '>=': 'int_ge',
 };
 
+/// Where an await's writes go in a body still being translated.
+const havocMark = '(havoc_await_ ())';
+
+/// The SDK's classes outside what the translation models that a class may
+/// hold: streams, timers, isolates, files, native handles, types.
+bool _opaque(Class c) {
+  final lib = c.enclosingLibrary.importUri;
+  if (!lib.isScheme('dart')) return false;
+  if (const {'async', 'ffi', 'io', 'isolate', '_http'}.contains(lib.path)) return true;
+  return lib.path == 'core' &&
+      const {'Type', 'StackTrace', 'Expando', 'WeakReference', 'Stopwatch'}.contains(c.name);
+}
+
 extension Values on Translator {
+  /// [c]'s record; with [mutable] null, a field is mutable where the code
+  /// may change it (not final, late, or a collection changed in place).
+  String recordDecl(Class c, {required bool? mutable}) {
+    final fields = c.fields.where((f) => !f.isStatic).map((f) =>
+        '${mutable ?? (!f.isFinal || f.isLate || isCollection(f.type)) ? 'mutable ' : ''}'
+        '${fieldName(f)} : ${type(f.type)};');
+    return 'type ${recordName(c)} = {\n  ${fields.join('\n  ')}\n}\n';
+  }
+
+  /// `await e`: e runs, then any other code may run before it answers, so
+  /// what that code can reach (this object's fields, the program's static
+  /// collections, other objects' fields) holds any value after, as does
+  /// the answer. [havocMark] stands for those writes until the method's
+  /// body is whole and they are known.
+  String awaited(Expression e, Expression operand) {
+    final t = type(typeOf(e));
+    return '(let _ = ${expr(operand)} in let _ = $havocMark in '
+        '${t == 'unit' ? '()' : 'any $t'})';
+  }
+
+  /// The writes [havocMark] stands for in [p]'s body.
+  String awaitHavoc(Procedure p) {
+    final writes = [
+      if (!p.isStatic)
+        for (final f in target!.fields)
+          if (!f.isStatic && (!f.isFinal || f.isLate || isCollection(f.type)))
+            '(self.${fieldName(f)} <- any ${type(f.type)})',
+      for (final m in foreignMethods.entries)
+        if (RegExp(r'mutable (\w+)_v : (.*) }').firstMatch(m.value) case final c?)
+          '(${m.key}.${c[1]}_v <- any ${c[2]})',
+      for (final h in heap.entries)
+        for (final f in h.value.entries)
+          '(${f.key} <- any (map ${recordName(h.key)} ${f.value}))',
+    ];
+    return writes.isEmpty ? '()' : '(${writes.join('; ')})';
+  }
+
+  /// An SDK class a value is held as and never looked into: an abstract
+  /// type, so only the code that reads into one fails to translate.
+  String opaqueType(Class c) {
+    final n = 'opaque_${ident(c.name)}';
+    opaques.add(n);
+    return n;
+  }
+
   String constant(Constant c) {
     if (c is NullConstant) return 'None';
     if (c is IntConstant) return bv(c.value);

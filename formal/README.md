@@ -590,6 +590,12 @@ written as code over the methods). Nothing generated is committed; it is written
   copy (planted: `alias_emptied_before_read`, safe from a copy). A collection kept by an
   object and changed by that object's method is refused too, though the translator does
   not yet call another object's methods, so no planted mistake reaches that rule.
+  An async method is taken as its body with each `await` a point where any other code may
+  run: what that code can reach (this object's fields, the program's static collections,
+  other objects' fields) holds any value after it, as does what the await answers, and an
+  alias of a field does not stand for it across one (planted: `state_kept_across_await`).
+  A class may hold a stream, a timer, a file or a native handle as a value nothing looks
+  into; only the code that calls into one fails to translate.
   Today 262 of the 311 methods it takes prove safe, 67 of them with an obligation to
   discharge (326 in all), 5 of them closed by proposed invariants, and none is vacuous;
   38 are open and 11 do not yet translate to well-typed WhyML.

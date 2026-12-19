@@ -18,18 +18,28 @@ Expression? _sameAs(VariableDeclaration v, Library lib, Class? cls) {
   switch (init) {
     case VariableGet(:final variable):
       root = variable;
-    case StaticGet(:final target) when target is Field:
+    case StaticGet(:final target) when target is Field && !_inAsync(v):
       if (!target.isFinal && !target.name.isPrivate) return null;
       root = target;
     case InstanceGet(receiver: ThisExpression(), :final interfaceTarget)
         when interfaceTarget is Field &&
-            interfaceTarget.enclosingClass == cls:
+            interfaceTarget.enclosingClass == cls &&
+            !_inAsync(v):
       if (!interfaceTarget.isFinal && !interfaceTarget.name.isPrivate) return null;
       root = interfaceTarget;
     default:
       return null;
   }
   return _assignedIn(lib).contains(root) ? null : init;
+}
+
+/// Whether [v] is a local of an async body, where a field may name another
+/// collection after an await than before.
+bool _inAsync(VariableDeclaration v) {
+  for (TreeNode? n = v.parent; n != null; n = n.parent) {
+    if (n is FunctionNode) return n.asyncMarker != AsyncMarker.Sync;
+  }
+  return false;
 }
 
 /// What any code of a library assigns anew: its locals and fields.
@@ -154,6 +164,9 @@ bool _isEmptyCollection(Expression? e) =>
 /// What a change in place through [e] reaches.
 Set<Object> _changedRoots(Expression e) =>
     {?_changedRoot(e), ..._rootsOf(e, const <VariableDeclaration, Set<Object>>{})};
+
+/// What an await may change: anything.
+const Object _awaited = #awaited;
 
 /// The calls that change their receiver in place.
 const _inPlace = {
@@ -401,6 +414,13 @@ class _Order extends RecursiveVisitor {
   void visitConstructorInvocation(ConstructorInvocation node) {
     if (!_sdk(node.target)) _call(node.target);
     super.visitConstructorInvocation(node);
+  }
+
+  @override
+  void visitAwaitExpression(AwaitExpression node) {
+    super.visitAwaitExpression(node);
+    // Any code may run before an await answers.
+    _change(_awaited);
   }
 
   final List<(int, VariableDeclaration)> reads = [];
@@ -666,7 +686,8 @@ class _AliasHazard extends RecursiveVisitor {
   bool _changedAfter(VariableDeclaration v, TreeNode at) {
     if (changed.contains(v)) return true;
     final roots = aliases[v] ?? const {};
-    bool hits(Object r) => r == v || roots.contains(r) || (aliases[r]?.any(roots.contains) ?? false);
+    bool hits(Object r) =>
+        r == _awaited || r == v || roots.contains(r) || (aliases[r]?.any(roots.contains) ?? false);
     if (order.inClosures.any(hits)) return true;
     final scope = v.parent;
     final from = order.at[at];
@@ -742,7 +763,7 @@ class _AliasHazard extends RecursiveVisitor {
     // What reaches the kept collection: its own names, or the holder's
     // field it is now in.
     bool hits(Object r) =>
-        r is Field || roots.contains(r) || (aliases[r]?.any(roots.contains) ?? false);
+        r == _awaited || r is Field || roots.contains(r) || (aliases[r]?.any(roots.contains) ?? false);
     final from = _inLoop(at, null) ? -1 : after;
     final changes = order.inClosures.any(hits) ||
         order.changes.any((c) => c.$1 >= from && hits(c.$2)) ||
