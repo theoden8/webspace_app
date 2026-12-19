@@ -899,6 +899,11 @@ SAFETY_MISTAKES = {
         "  assert(level >= 1, 'a blocklist level is 1 or more');\n"
         "  assert(level < 1, 'a level below 1');\n",
         "VACUOUS"),
+    "bom_read_past_short_list": (
+        "a byte order mark read from a list too short to hold one",
+        "web_extension_package_engine.dart", "_", "withoutBom",
+        "    bytes.length >= 3 &&\n        bytes[0] == 0xef &&",
+        "    bytes.length >= 2 &&\n        bytes[0] == 0xef &&"),
     "level_guard_lets_zero": (
         "a level started without the guard that keeps it at 1 or more",
         "dns_level_mask_engine.dart", "DnsLevelSetsBuilder", "startLevel",
