@@ -585,7 +585,7 @@ class Translator {
       final c = t.classNode;
       if (_isCore(c, 'Object')) return 'dobject';
       if (_isCore(c, 'int')) return 'B.t';
-      if (_isCore(c, 'double')) return 'ddouble';
+      if (_isCore(c, 'double') || _isCore(c, 'num')) return 'ddouble';
       if (_isCore(c, 'bool')) return 'bool';
       if (_isCore(c, 'String')) return 'dstring';
       if (_isCore(c, 'Uri')) return 'uri';
@@ -671,6 +671,9 @@ class Translator {
         from.nullability == Nullability.nonNullable) {
       // A set where an iterable is asked for: its elements in some order.
       return '(set_to_list ${expr(e)})';
+    }
+    if ((_isInt(from) || _numIsInt(e)) && to is InterfaceType && _isCore(to.classNode, 'num')) {
+      return to.nullability == Nullability.nullable ? '(Some (dbl_of_int ${expr(e)}))' : '(dbl_of_int ${expr(e)})';
     }
     if (isObject(to) && !isObject(from) && from is! NeverType && from is! NullType) {
       return upcast(expr(e), from: from, to: to);
@@ -1820,7 +1823,12 @@ class Translator {
     final lt = typeOf(list);
     final s = isSet(lt)
         ? '(set_to_list ${collection(list)})'
-        : expr(list);
+        : lt is InterfaceType && !lt.classNode.enclosingLibrary.importUri.isScheme('dart')
+            ? specFree
+                // A class's own iterable: elements nothing is known of.
+                ? '(let _ = ${expr(list)} in any (S.seq ${type(first.type)}))'
+                : throw Unsupported('a for loop over a class')
+            : expr(list);
     // An element of a list of values, its variable held as an object.
     final elem = lt is InterfaceType && lt.typeArguments.length == 1
         ? lt.typeArguments.single

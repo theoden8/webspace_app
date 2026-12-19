@@ -471,6 +471,9 @@ module Core
   val function dbl_div (a b: ddouble) : ddouble
   val function dbl_mod (a b: ddouble) : ddouble
   val function dbl_neg (a: ddouble) : ddouble
+  val function dbl_pow (a b: ddouble) : ddouble
+  val function dbl_min (a b: ddouble) : ddouble
+  val function dbl_max (a b: ddouble) : ddouble
   val function dbl_abs (a: ddouble) : ddouble
   val function dbl_lt (a b: ddouble) : bool
   val function dbl_le (a b: ddouble) : bool
