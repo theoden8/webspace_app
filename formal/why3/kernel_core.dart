@@ -35,6 +35,30 @@ extension Core on Translator {
     return '($yielded <- S.(++) $yielded $from)';
   }
 
+  /// remove and removeRange of a list the method holds.
+  String? listChange(InstanceInvocation e) {
+    final args = e.arguments.positional;
+    final String Function(String) change;
+    switch (e.name.text) {
+      case 'remove' when args.length == 1:
+        final x = exprAs(args.single,
+            (typeOf(e.receiver) as InterfaceType).typeArguments.single);
+        final n = temps++;
+        final set = assignTo(e.receiver,
+            (cur) => '(let (r_, s_) = list_remove $cur $x in begin rr_$n <- r_; s_ end)');
+        if (set == null) throw Unsupported('change to a collection not owned');
+        return '(let ref rr_$n = false in begin $set; rr_$n end)';
+      case 'removeRange' when args.length == 2:
+        final a = expr(args[0]), b = expr(args[1]);
+        change = (cur) => '(list_remove_range $cur $a $b)';
+      default:
+        return null;
+    }
+    final set = assignTo(e.receiver, change);
+    if (set == null) throw Unsupported('change to a collection not owned');
+    return '($set)';
+  }
+
   /// A static getter, read as an unknown value it may throw instead of.
   String staticGetter(Procedure t) {
     final name = ident(
@@ -109,6 +133,24 @@ extension Core on Translator {
             '${pos.map(expr).join(' ')})';
       case 'dart:core::.EnumName|get#name':
         return '(show ${expr(pos.single)})';
+      case 'dart:core::RegExp.escape' when pos.length == 1:
+        return '(regexp_escape ${expr(pos.single)})';
+      case 'dart:core::.identical' when specFree && pos.length == 2:
+        return '(let _ = ${expr(pos[0])} in let _ = ${expr(pos[1])} in any bool)';
+      case 'dart:core::int.tryParse' when pos.length == 1 &&
+          e.arguments.named.length == 1 &&
+          e.arguments.named.single.name == 'radix':
+        return '(int_try_parse_radix ${expr(pos.single)} '
+            '${expr(e.arguments.named.single.value)})';
+      case 'dart:core::_Uri.https'
+          when pos.length == 3 &&
+              e.arguments.named.isEmpty &&
+              switch (typeOf(pos[2])) {
+                InterfaceType(typeArguments: [_, final v]) =>
+                  v is InterfaceType && _isCore(v.classNode, 'String'),
+                _ => false,
+              }:
+        return '(uri_https_query ${pos.map(expr).join(' ')})';
       case 'dart:core::_Uri.' when specFree && pos.isEmpty:
         return uriNew(t, e);
       case 'dart:core::String.fromCharCodes' when pos.length == 1:

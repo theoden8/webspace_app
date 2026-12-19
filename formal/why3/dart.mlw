@@ -389,4 +389,55 @@ module Core
   val function dt_compare (a b: datetime) : B.t
     ensures { (B.slt result B.zeros <-> dt_us a < dt_us b) /\
               (result = B.zeros <-> dt_us a = dt_us b) }
+
+  (* RegExp.escape: a pattern that matches the text alone. *)
+  val function regexp_escape (s: dstring) : dstring
+  (* A match: group(i) for i up to its groupCount, a RangeError past it. *)
+  type rmatch
+  val function re_first_match (r: regexp) (s: dstring) : option rmatch
+  val function re_all_matches (r: regexp) (s: dstring) : S.seq rmatch
+  val function match_group_count (m: rmatch) : B.t
+    ensures { B.sle B.zeros result }
+  val function match_group (m: rmatch) (i: B.t) : option dstring
+    requires { B.sle B.zeros i /\ B.sle i (match_group_count m) }
+  val function match_start (m: rmatch) : B.t
+    ensures { B.sle B.zeros result }
+  val function match_end (m: rmatch) : B.t
+    ensures { B.sle (match_start m) result }
+  (* runes: the code points, no more of them than the string's units. *)
+  val function str_runes (s: dstring) : S.seq B.t
+    ensures { S.length result <= B.t'int (str_length s) }
+    ensures { forall i. 0 <= i < S.length result ->
+                0 <= B.t'int (S.get result i) <= 0x10FFFF }
+  (* padLeft and padRight: the padding repeated before or after. *)
+  val function str_pad_left (s: dstring) (n: B.t) (p: dstring) : dstring
+  val function str_pad_right (s: dstring) (n: B.t) (p: dstring) : dstring
+  (* contains from a start, a RangeError outside the string. *)
+  val function str_contains_from (s p: dstring) (start: B.t) : bool
+    requires { B.sle B.zeros start /\ B.t'int start <= B.t'int (str_length s) }
+  (* int.tryParse and toRadixString in a radix, a RangeError outside 2..36. *)
+  val function int_try_parse_radix (s: dstring) (r: B.t) : option B.t
+    requires { 2 <= B.t'int r <= 36 }
+  val function int_to_radix_string (n: B.t) (r: B.t) : dstring
+    requires { 2 <= B.t'int r <= 36 }
+  (* A list's indexOf: an index of the value, or -1. *)
+  val function seq_index_of (s: S.seq 'a) (x: 'a) : B.t
+    ensures { result = (0xffffffffffffffff:B.t) \/
+              (B.t'int result < S.length s /\ S.get s (B.t'int result) = x) }
+  (* remove: whether the value was there, and the list less its first. *)
+  val function list_remove (s: S.seq 'a) (x: 'a) : (bool, S.seq 'a)
+    ensures { let (r, t) = result in
+              (r -> S.length t = S.length s - 1) /\ (not r -> t = s) }
+  (* removeRange, a RangeError unless start <= end <= length. *)
+  val function list_remove_range (s: S.seq 'a) (a b: B.t) : S.seq 'a
+    requires { B.sle B.zeros a /\ B.sle a b /\ B.t'int b <= S.length s }
+    ensures { S.length result = S.length s - (B.t'int b - B.t'int a) }
+  val function dt_to_utc (d: datetime) : datetime
+    ensures { dt_us result = dt_us d }
+  val function dt_to_local (d: datetime) : datetime
+    ensures { dt_us result = dt_us d }
+  val function dt_us_since_epoch (d: datetime) : B.t
+  (* Uri.https with query parameters. *)
+  val function uri_https_query (host path: dstring)
+    (q: map dstring (option dstring)) : uri
 end
