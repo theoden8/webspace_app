@@ -48,12 +48,20 @@ extension Collections on Translator {
       String key(Expression k) => exprAs(k, keyType);
       switch (name) {
         case '[]':
-          final get = '(map_get $self ${key(args.single)})';
           final valueType = (typeOf(e.receiver) as InterfaceType).typeArguments[1];
           // A nullable value's `V?` is `V`: absent and null are one null.
-          return nullableAt(valueType)
-              ? '(match $get with None -> None | Some v_ -> v_ end)'
-              : get;
+          String lookup(String k) {
+            final get = '(map_get $self $k)';
+            return nullableAt(valueType)
+                ? '(match $get with None -> None | Some v_ -> v_ end)'
+                : get;
+          }
+          final at = args.single;
+          if (!term && nullableAt(typeOf(at)) && !nullableAt(keyType)) {
+            // A null key, which no key of the map is, finds nothing.
+            return '(match ${expr(at)} with None -> None | Some k_ -> ${lookup('k_')} end)';
+          }
+          return lookup(key(at));
         case '[]=':
           final mapType = typeOf(e.receiver) as InterfaceType;
           return write('(map_set $self ${key(args[0])} '
@@ -117,9 +125,17 @@ extension Collections on Translator {
         case 'add':
         case 'remove':
           final p = place(e.receiver);
-          if (p == null) throw Unsupported('change to a collection not owned');
-          return '(let (r_, s_) = set_$name $self ${expr(args.single)} in '
-              'begin $p <- s_; r_ end)';
+          if (p != null) {
+            return '(let (r_, s_) = set_$name $self ${expr(args.single)} in '
+                'begin $p <- s_; r_ end)';
+          }
+          final x = expr(args.single);
+          final set = specFree
+              ? assignTo(e.receiver,
+                  (cur) => '(let (r_, s_) = set_$name $cur $x in begin sr_ <- r_; s_ end)')
+              : null;
+          if (set == null) throw Unsupported('change to a collection not owned');
+          return '(let ref sr_ = false in begin $set; sr_ end)';
       }
     }
     throw Unsupported('call ${owner.name}.$name');

@@ -502,6 +502,20 @@ class Translator {
     return name;
   }
 
+  /// An enum value's index, its place among the elements.
+  String enumIndex(Class cls) {
+    final name = 'ei_${ident(cls.name)}';
+    if (enumIndexes.add(name)) {
+      final self = type(InterfaceType(cls, Nullability.nonNullable));
+      final els = cls.fields.where((x) => x.isEnumElement).toList();
+      enumFieldDefs.add('let function $name (o: $self) : B.t =\n  match o with\n'
+          '${[for (var i = 0; i < els.length; i++) '  | ${enumCtor(cls, els[i].name.text)} -> ${bv(i)}'].join('\n')}\n  end');
+    }
+    return name;
+  }
+
+  final Set<String> enumIndexes = {};
+
   String enumCtor(Class cls, String element) =>
       '${cls.name.replaceFirst(RegExp(r'^_+'), 'P')}_$element';
 
@@ -843,6 +857,47 @@ class Translator {
 
   /// Where a collection operation on [receiver] writes its result back: a
   /// field of the class or a local `let ref`, else null.
+  /// What [r] reads, set to [f] of its value: a place, or an element of a
+  /// list or a map held in one, each index worked out once.
+  String? assignTo(Expression r, String Function(String cur) f) {
+    final p = place(r);
+    if (p != null) return '$p <- ${f(p)}';
+    if (r is InstanceInvocation &&
+        r.name.text == '[]' &&
+        r.arguments.positional.length == 1) {
+      final owner = r.interfaceTarget.enclosingClass;
+      if (owner != null && _isList(owner) && !isSet(typeOf(r.receiver))) {
+        final k = 'k_${temps++}';
+        final inner = assignTo(r.receiver,
+            (b) => '(list_set $b $k ${f('(list_get $b $k)')})');
+        return inner == null
+            ? null
+            : 'let $k = ${expr(r.arguments.positional.single)} in $inner';
+      }
+    }
+    if (r is NullCheck) {
+      final m = r.operand;
+      if (m is InstanceInvocation &&
+          m.name.text == '[]' &&
+          m.arguments.positional.length == 1) {
+        final owner = m.interfaceTarget.enclosingClass;
+        final mt = typeOf(m.receiver);
+        if (owner != null &&
+            _isCore(owner, 'Map') &&
+            mt is InterfaceType &&
+            mt.typeArguments[1].nullability == Nullability.nonNullable) {
+          final k = 'k_${temps++}';
+          final inner = assignTo(m.receiver,
+              (b) => '(map_set $b $k ${f('(unwrap (map_get $b $k))')})');
+          return inner == null
+              ? null
+              : 'let $k = ${exprAs(m.arguments.positional.single, mt.typeArguments[0])} in $inner';
+        }
+      }
+    }
+    return null;
+  }
+
   String? place(Expression receiver) {
     if (receiver is InstanceGet &&
         receiver.receiver is ThisExpression &&
@@ -1004,6 +1059,14 @@ class Translator {
       case InstanceGet():
         final t = e.interfaceTarget;
         final owner = t.enclosingClass;
+        final rt = typeOf(e.receiver);
+        if (owner != null &&
+            owner.name == '_Enum' &&
+            t.name.text == 'index' &&
+            rt is InterfaceType &&
+            rt.classNode.isEnum) {
+          return '(${enumIndex(rt.classNode)} ${expr(e.receiver)})';
+        }
         if (owner != null && _isCore(owner, 'StringBuffer') && specFree) {
           final b = bufferRead(e.receiver);
           return switch (t.name.text) {
@@ -1112,6 +1175,11 @@ class Translator {
               case 'last':
                 if (term) throw Unsupported('list last in a closure');
                 return '(list_last $self)';
+              case 'reversed' when specFree && !term:
+                final n = temps++;
+                return '(let ls_$n = $self in let ref lr_$n = S.empty in '
+                    'for li_$n = 0 to S.length ls_$n - 1 do '
+                    'lr_$n <- S.cons (S.get ls_$n li_$n) lr_$n done; lr_$n)';
             }
           }
           if (owner == target && e.receiver is ThisExpression) {
@@ -1330,10 +1398,7 @@ class Translator {
               e.arguments.positional[1] as FunctionExpression, e.arguments.types.single);
         }
         if (owner != null && _isList(owner) && e.name.text == 'add') {
-          final p = place(e.receiver);
-          if (p == null || term) {
-            throw Unsupported('change to a collection not owned');
-          }
+          if (term) throw Unsupported('change to a collection in a closure');
           final x = e.arguments.positional.single;
           final rt = typeOf(e.receiver);
           if (rt is InterfaceType &&
@@ -1341,7 +1406,14 @@ class Translator {
               _subclassAt(typeOf(x), rt.typeArguments.single)) {
             throw Unsupported('a value of a subtype');
           }
-          return '($p <- S.snoc $p ${expr(x)})';
+          final p = place(e.receiver);
+          if (p != null) return '($p <- S.snoc $p ${expr(x)})';
+          final v = expr(x);
+          final set = specFree
+              ? assignTo(e.receiver, (cur) => '(S.snoc $cur $v)')
+              : null;
+          if (set == null) throw Unsupported('change to a collection not owned');
+          return '($set)';
         }
         if (owner != null && _isList(owner) && e.name.text == 'every' && term) {
           final (x, p) = predicate(e.arguments.positional.single, 'every');
@@ -1911,8 +1983,17 @@ class Translator {
       }
       closureType = 'clo_$method';
     }
+    // A parameter assigned is a local copy; one changed in place would be
+    // the caller's too, which a value cannot show.
+    final inPlace = _Mutated(inPlaceOnly: true);
+    body.accept(inPlace);
+    final rebound = <VariableDeclaration>[];
     for (final v in [...fn.positionalParameters, ...fn.namedParameters]) {
-      if (mutable.contains(v)) throw Unsupported('a parameter changed');
+      if (!mutable.contains(v)) continue;
+      if (!specFree || inPlace.vars.contains(v)) {
+        throw Unsupported('a parameter changed');
+      }
+      rebound.add(v);
     }
     final ret = type(fn.returnType);
     final params = [
@@ -1921,10 +2002,13 @@ class Translator {
         '(${varName(v)}: ${type(v.type)})',
     ];
     final name = procName(p);
-    final code = seq([body], end: () {
+    final body0 = seq([body], end: () {
       if (ret == 'unit') return '()';
       throw Unsupported('falls off the end of a non-void method');
     });
+    final code = rebound.isEmpty
+        ? body0
+        : '(${rebound.map((v) => 'let ref ${varName(v)} = ${varName(v)} in').join(' ')} $body0)';
     final raises =
         code.contains('raise DartAssert') ? '  raises { DartAssert -> false }\n' : '';
     final assumed = specFree
