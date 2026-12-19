@@ -35,11 +35,42 @@ extension Core on Translator {
     return '($yielded <- S.(++) $yielded $from)';
   }
 
-  /// remove and removeRange of a list the method holds.
+  /// remove and removeRange of a list the method holds, and the iterable
+  /// calls run as loops: expand, takeWhile, skipWhile, firstWhere and a
+  /// cast that changes nothing.
   String? listChange(InstanceInvocation e) {
     final args = e.arguments.positional;
     final String Function(String) change;
+    FunctionExpression closure(Expression fn) =>
+        fn is FunctionExpression
+            ? fn
+            : asLambda(fn, e.receiver) ??
+                (throw Unsupported('list call on a tear-off ${fn.runtimeType}'));
     switch (e.name.text) {
+      case 'cast' when args.isEmpty && type(typeOf(e)) == type(typeOf(e.receiver)):
+        return expr(e.receiver);
+      case 'expand' when args.length == 1:
+        final fn = closure(args.single);
+        if (!type(fn.function.returnType).startsWith('(S.seq')) {
+          throw Unsupported('expand into another kind of iterable');
+        }
+        return loopCall('expand', e.receiver, fn);
+      case 'takeWhile' when args.length == 1:
+        return loopCall('take_while', e.receiver, closure(args.single));
+      case 'skipWhile' when args.length == 1:
+        return loopCall('skip_while', e.receiver, closure(args.single));
+      case 'firstWhere' when args.length == 1 && e.arguments.named.length <= 1:
+        final orElse = e.arguments.named.firstOrNull;
+        final String none;
+        if (orElse == null) {
+          none = '(raise DartThrow)';
+        } else if (orElse.name == 'orElse' && orElse.value is FunctionExpression) {
+          none = closureBody((orElse.value as FunctionExpression).function);
+        } else {
+          throw Unsupported('firstWhere with another argument');
+        }
+        return '(match ${loopCall('first_where', e.receiver, closure(args.single))} '
+            'with Some v_fw -> v_fw | None -> $none end)';
       case 'remove' when args.length == 1:
         final x = exprAs(args.single,
             (typeOf(e.receiver) as InterfaceType).typeArguments.single);
