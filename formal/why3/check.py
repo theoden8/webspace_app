@@ -935,6 +935,14 @@ SAFETY_MISTAKES = {
         "    var view = kept;\n    kept.clear();\n"
         "    var diff = b.isEmpty ? 0 : view.first;",
         "REFUSED"),
+    "state_kept_across_await": (
+        "a field assumed unchanged across an await, which other code may set "
+        "while it waits",
+        "tor_engine.dart", "TorEngine", "hydrateBridges",
+        "    final loaded = await loader();\n    if (loaded == null) return;",
+        "    final loaded = await loader();\n"
+        "    assert(!_bridgesHydrated, 'nothing hydrated while the loader ran');\n"
+        "    if (loaded == null) return;"),
 }
 
 

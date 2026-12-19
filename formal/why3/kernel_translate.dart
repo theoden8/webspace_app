@@ -122,6 +122,9 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
   }
   // Objects first, then the values that hold them, then what objects hold.
   if (tr.typeParams.isNotEmpty) out.writeln('type tparam');
+  for (final o in tr.opaques) {
+    out.writeln('type $o');
+  }
   for (final v in tr.views.keys) {
     out.writeln('type ${tr.recordName(v)}');
   }

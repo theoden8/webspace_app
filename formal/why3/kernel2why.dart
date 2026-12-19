@@ -115,6 +115,9 @@ class Translator {
   /// The view types a constant of a class with no fields was named at.
   final Set<String> fieldless = {};
 
+  /// The SDK's types a value is only held as, never looked into.
+  final Set<String> opaques = {};
+
   /// Methods of the app's other classes the code calls, as the function
   /// each is declared as.
   final Map<String, String> foreignMethods = {};
@@ -621,6 +624,7 @@ class Translator {
         views.putIfAbsent(c, () => {});
         return recordName(c);
       }
+      if (specFree && _opaque(c)) return opaqueType(c);
       throw Unsupported('type ${c.name}');
     }
     throw Unsupported('type ${t.runtimeType}');
@@ -733,6 +737,8 @@ class Translator {
         return 'None';
       case ThisExpression():
         return 'self';
+      case AwaitExpression(:final operand) when specFree:
+        return awaited(e, operand);
       case IntLiteral():
         return bv(e.value);
       case DoubleLiteral():
@@ -1871,7 +1877,8 @@ class Translator {
   String procedure(Procedure p, String clauses) {
     final fn = p.function;
     final gen = specFree && fn.asyncMarker == AsyncMarker.SyncStar;
-    if (fn.asyncMarker != AsyncMarker.Sync && !gen) {
+    final async = specFree && fn.asyncMarker == AsyncMarker.Async;
+    if (fn.asyncMarker != AsyncMarker.Sync && !gen && !async) {
       throw Unsupported('async (${fn.asyncMarker.name})');
     }
     if (p.isSetter) throw Unsupported('setter');
@@ -1881,7 +1888,7 @@ class Translator {
     body.accept(m);
     mutable = m.vars;
     enter(p);
-    returnType = fn.returnType;
+    returnType = async ? fn.emittedValueType : fn.returnType;
     method = specKey(p).split(' ').last;
     loops = 0;
     asserts = 0;
@@ -1909,7 +1916,7 @@ class Translator {
       }
       rebound.add(v);
     }
-    final ret = type(fn.returnType);
+    final ret = type(returnType!);
     final params = [
       if (!p.isStatic) '(self: ${recordName(target!)})',
       for (final v in [...fn.positionalParameters, ...fn.namedParameters])
@@ -1924,9 +1931,10 @@ class Translator {
             return fallOff(ret);
           });
     yielded = null;
+    final body1 = async ? body0.replaceAll(havocMark, awaitHavoc(p)) : body0;
     final code = rebound.isEmpty
-        ? body0
-        : '(${rebound.map((v) => 'let ref ${varName(v)} = ${varName(v)} in').join(' ')} $body0)';
+        ? body1
+        : '(${rebound.map((v) => 'let ref ${varName(v)} = ${varName(v)} in').join(' ')} $body1)';
     final raises =
         code.contains('raise DartAssert') ? '  raises { DartAssert -> false }\n' : '';
     final assumed = specFree
@@ -1969,14 +1977,6 @@ class Translator {
         '= { ${parts.join('; ')} }\n';
   }
 
-  /// [c]'s record; with [mutable] null, a field is mutable where the code
-  /// may change it (not final, late, or a collection changed in place).
-  String recordDecl(Class c, {required bool? mutable}) {
-    final fields = c.fields.where((f) => !f.isStatic).map((f) =>
-        '${mutable ?? (!f.isFinal || f.isLate || isCollection(f.type)) ? 'mutable ' : ''}'
-        '${fieldName(f)} : ${type(f.type)};');
-    return 'type ${recordName(c)} = {\n  ${fields.join('\n  ')}\n}\n';
-  }
 }
 
 /// The procedures a member calls.
