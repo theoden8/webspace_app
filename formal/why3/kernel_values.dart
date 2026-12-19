@@ -284,14 +284,17 @@ extension Values on Translator {
     }
     if (t is! Procedure || t.isSetter) return null;
     if (_asksOfCaller(t)) throw Unsupported('a call out to a member that asks of its caller');
-    return unseenCall([e.receiver, ...given], answer: typeOf(e));
+    // A collection given to the app's member is one the alias check holds
+    // as kept: never read again by its own name once code not seen ran,
+    // and a field's is given any value with this object's other fields.
+    return unseenCall([e.receiver, ...given], answer: typeOf(e), kept: true);
   }
 
   /// Code not seen run with [given] evaluated first: what an await may
   /// change has changed, and it answers any value or throws. A collection
   /// given to it could be changed in place, which a value cannot show.
-  String unseenCall(List<Expression> given, {required DartType answer}) {
-    if (given.skip(1).any((a) => _changeable(typeOf(a)))) {
+  String unseenCall(List<Expression> given, {required DartType answer, bool kept = false}) {
+    if (!kept && given.skip(1).any((a) => _changeable(typeOf(a)))) {
       throw Unsupported('a collection given to code not seen');
     }
     final t = type(answer);
@@ -323,6 +326,22 @@ extension Values on Translator {
       if (type(t.typeArguments[i]) != type(args[i])) return false;
     }
     return true;
+  }
+
+  /// What a return gives back: in an async body, a future returned is
+  /// awaited first.
+  String returnedValue(Expression v) {
+    final t = typeOf(v);
+    final r = returnType!;
+    if (specFree &&
+        t is InterfaceType &&
+        const {'Future', 'FutureOr'}.contains(t.classNode.name) &&
+        t.classNode.enclosingLibrary.importUri == Uri.parse('dart:async') &&
+        !(r is InterfaceType && r.classNode == t.classNode)) {
+      final w = type(r);
+      return '(let _ = ${expr(v)} in let _ = $havocMark in ${w == 'unit' ? '()' : 'any $w'})';
+    }
+    return exprAs(v, r);
   }
 
   /// A constant at the type it is read as: an object of a class below a

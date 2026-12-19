@@ -508,7 +508,9 @@ extension Calls on Translator {
         k = k.superclass) {
       for (final f in k.fields.where((f) =>
           !f.isStatic && (reads.other || reads.fields.contains(f)))) {
-        if (!f.isFinal || isCollection(f.type)) return false;
+        // A value class's object is its record, a collection in it a value.
+        final value = isDataClass(c);
+        if (!f.isFinal || isCollection(f.type) && !value) return false;
         final t = f.type;
         // An object it holds is a value too, or what it reads could move.
         if (t is InterfaceType &&
@@ -517,7 +519,7 @@ extension Calls on Translator {
             !isDataClass(t.classNode)) {
           return false;
         }
-        if (!frozenType(t, field: true)) return false;
+        if (!frozenType(t, field: !value)) return false;
       }
     }
     // A leading assert is its caller's to meet, which a call here would not.

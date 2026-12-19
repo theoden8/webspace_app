@@ -159,6 +159,9 @@ extension Core on Translator {
   /// (`SHA3Digest(256).process`), as the digest of its size, or null.
   String? digestCall(InstanceInvocation e) {
     final r = e.receiver;
+    if (typeOf(r) case InterfaceType(classNode: final c) when e.name.text == 'convert' && _isHmac(c)) {
+      return '(hmac_mac ${expr(r)} ${expr(e.arguments.positional.single)})';
+    }
     final bits = switch ((e.name.text, r)) {
       ('convert', StaticGet(:final target))
           when '${target.enclosingLibrary.importUri}'.startsWith('package:crypto/') =>
@@ -181,6 +184,20 @@ extension Core on Translator {
     };
     if (bits == null || e.arguments.positional.length != 1) return null;
     return '(digest $bits ${expr(e.arguments.positional.single)})';
+  }
+
+  /// `Hmac(hash, key)` of package:crypto, a hash it knows the size of.
+  String? hmacNew(ConstructorInvocation e) {
+    if (!_isHmac(e.target.enclosingClass)) return null;
+    final [h, key] = e.arguments.positional;
+    final bits = switch (h) {
+      StaticGet(:final target) => _hashBits[target.name.text],
+      ConstantExpression(constant: InstanceConstant(:final classNode)) =>
+        _hashBits[classNode.name.replaceFirst('_', '').toLowerCase()],
+      _ => null,
+    };
+    if (bits == null) throw Unsupported('an HMAC of an unknown hash');
+    return '{ hmac_bits = $bits; hmac_key = ${expr(key)} }';
   }
 
   /// A `num` that is an int: `min` or `max` of ints, which the

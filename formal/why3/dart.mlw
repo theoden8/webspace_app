@@ -236,6 +236,13 @@ module Core
     all_bytes (digest n b) /\ 8 * S.length (digest n b) = n
   val function hex_of (b: S.seq B.t) : dstring
 
+  (* An HMAC of package:crypto's: a hash of that many bits under a key,
+     whose code is as many bits, as bytes. *)
+  type hmac = { hmac_bits: int; hmac_key: S.seq B.t }
+  val function hmac_mac (h: hmac) (m: S.seq B.t) : S.seq B.t
+  axiom hmac_bytes: forall h m [hmac_mac h m].
+    all_bytes (hmac_mac h m) /\ 8 * S.length (hmac_mac h m) = h.hmac_bits
+
   (* ByteData's read of an n-byte integer at an offset. *)
   val byte_data_int (s: S.seq B.t) (o: B.t) (n: int) (unsigned: bool) : B.t
     requires { B.sle B.zeros o /\ B.t'int o + n <= S.length s }
