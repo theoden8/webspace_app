@@ -128,6 +128,17 @@ module Core
                 let (k, v) = S.get result i in m[k] = Some v }
     ensures { forall k v. m[k] = Some v ->
                 exists i. 0 <= i < S.length result /\ S.get result i = (k, v) }
+  (* Map.keys and Map.values: what entries would give, one part each. *)
+  val map_keys (m: map 'k (option 'v)) : S.seq 'k
+    ensures { forall i. 0 <= i < S.length result -> m[S.get result i] <> None }
+    ensures { forall k. m[k] <> None ->
+                exists i. 0 <= i < S.length result /\ S.get result i = k }
+  val map_values (m: map 'k (option 'v)) : S.seq 'v
+    ensures { forall i. 0 <= i < S.length result ->
+                exists k. m[k] = Some (S.get result i) }
+  (* nonNulls: the elements that are not null, in their order. *)
+  val function list_non_nulls (s: S.seq (option 'a)) : S.seq 'a
+    ensures { S.length result <= S.length s }
   val map_contains_key (m: map 'k (option 'v)) (k: 'k) : bool
     ensures { result <-> m[k] <> None }
   val map_is_empty (m: map 'k (option 'v)) : bool
@@ -262,6 +273,7 @@ module Core
   val function uri_path (u: uri) : dstring
   val function uri_query (u: uri) : dstring
   val function uri_has_port (u: uri) : bool
+  val function uri_has_query (u: uri) : bool
   val function uri_port (u: uri) : B.t
 
   (* String operations, each a function of its operands; substring needs
