@@ -1393,9 +1393,10 @@ class Translator {
         }
         final sext = extern(t.enclosingClass, t.name.text);
         if (sext != null) {
-          if (e.arguments.named.isNotEmpty) throw Unsupported('static call ${t.name.text} with named arguments');
-          if (sext == 'uri_https' && e.arguments.positional.length != 2) {
-            throw Unsupported('Uri.https with a query');
+          // Named arguments or a query: the cases coreStatic knows.
+          if (e.arguments.named.isNotEmpty ||
+              (sext == 'uri_https' && e.arguments.positional.length != 2)) {
+            return coreStatic(e, t);
           }
           final call = '($sext ${e.arguments.positional.map(expr).join(' ')})';
           return _throwingExterns.contains(sext)
