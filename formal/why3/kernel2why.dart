@@ -457,7 +457,6 @@ class Translator {
     return objTag(t);
   }
 
-
   final Set<String> enumIndexes = {};
 
   String enumCtor(Class cls, String element) =>
@@ -509,7 +508,7 @@ class Translator {
     }
     final name = memberName(c, m.name.text);
     final t = type(m is Field ? m.type : (m as Procedure).function.returnType);
-    final onHeap = written.contains(m);
+    final onHeap = written.contains(m) || movesUnseen(c, m);
     if (onHeap && isFamily(c)) throw Unsupported('a family member on the heap');
     (onHeap ? heap : views).putIfAbsent(c, () => {})[name] = t;
     views.putIfAbsent(c, () => {});
@@ -647,7 +646,7 @@ class Translator {
   /// [e] where a value of type [to] is expected: a non-null value in a
   /// nullable place is `Some`.
   String exprAs(Expression e, DartType to) {
-    if (e is NullLiteral) return 'None';
+    if (e is NullLiteral) return to is VoidType ? '()' : 'None';
     final from = typeOf(e);
     if (to is TypeParameterType &&
         to.parameter.declaration is Class &&
@@ -814,7 +813,7 @@ class Translator {
       case EqualsNull():
         return '(is_none ${expr(e.expression)})';
       case NullCheck():
-        return '(unwrap ${expr(e.operand)})';
+        return nullableAt(typeOf(e.operand)) ? '(unwrap ${expr(e.operand)})' : expr(e.operand);
       case Let():
         final v = e.variable;
         final init = v.initializer;
@@ -1044,6 +1043,7 @@ class Translator {
             return '(get_${ident(t.name.text)} self)';
           }
         }
+        if ((owner != null && !term ? opaqueMember(owner, t, e.receiver, answer: typeOf(e)) : null) case final d?) return d;
         if (specFree && owner != null && t is Procedure && t.isGetter &&
             readOnly(owner, t)) {
           if (term) throw Unsupported('get in a closure');
@@ -1353,6 +1353,7 @@ class Translator {
           if (term) throw Unsupported('method call in a closure');
           return uriReplace(t, e);
         }
+        if ((owner != null && !term && e.arguments.positional.isEmpty && e.arguments.named.isEmpty ? opaqueMember(owner, t, e.receiver, answer: typeOf(e)) : null) case final d?) return d;
         if (specFree && owner != null && t is Procedure && readOnly(owner, t)) {
           if (term) throw Unsupported('method call in a closure');
           return foreignCall(owner, t, e);
@@ -1372,6 +1373,7 @@ class Translator {
           return '($sext ${e.arguments.positional.map(expr).join(' ')})';
         }
         final w = e.arguments.positional.firstOrNull;
+        if (specFree && _isUnawaited(t) && w != null) return unawaitedCall(w);
         if (t.name.text.endsWith('|get#firstOrNull') &&
             w is InstanceInvocation &&
             w.name.text == 'where' &&
@@ -1931,7 +1933,7 @@ class Translator {
             return fallOff(ret);
           });
     yielded = null;
-    final body1 = async ? body0.replaceAll(havocMark, awaitHavoc(p)) : body0;
+    final body1 = body0.contains(havocMark) ? body0.replaceAll(havocMark, awaitHavoc(p)) : body0;
     final code = rebound.isEmpty
         ? body1
         : '(${rebound.map((v) => 'let ref ${varName(v)} = ${varName(v)} in').join(' ')} $body1)';
