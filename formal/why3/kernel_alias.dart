@@ -78,6 +78,83 @@ extension SameAs on Translator {
   }
 }
 
+/// `(m[k] ??= <empty>).add(x)`: the map whose entry for the key the add
+/// makes or grows, and the key, or null.
+({Expression map, Expression key})? _entryAdd(InstanceInvocation e) {
+  if (e.name.text != 'add' || e.receiver is! Let) return null;
+  final named = <VariableDeclaration, Expression>{};
+  Expression resolve(Expression x) => switch (x) {
+        VariableGet(:final variable) when named.containsKey(variable) =>
+          resolve(named[variable]!),
+        _ => x,
+      };
+  bool same(Expression a, Expression b) => switch ((resolve(a), resolve(b))) {
+        (VariableGet(variable: final x), VariableGet(variable: final y)) => x == y,
+        (InstanceGet(receiver: ThisExpression(), interfaceTarget: final x),
+            InstanceGet(receiver: ThisExpression(), interfaceTarget: final y)) =>
+          x == y,
+        (StaticGet(target: final x), StaticGet(target: final y)) => x == y,
+        (IntLiteral(value: final x), IntLiteral(value: final y)) => x == y,
+        (StringLiteral(value: final x), StringLiteral(value: final y)) => x == y,
+        _ => false,
+      };
+  var r = e.receiver;
+  while (r is Let) {
+    final v = r.variable;
+    final init = v.initializer;
+    if (init is InstanceInvocation &&
+        init.name.text == '[]' &&
+        r.body is ConditionalExpression) {
+      final c = r.body as ConditionalExpression;
+      if (c.condition case EqualsNull(expression: VariableGet(variable: final t))
+          when t == v &&
+              c.otherwise is VariableGet &&
+              (c.otherwise as VariableGet).variable == v) {
+        if (c.then case Let(variable: final made, body: Let(variable: final put, body: VariableGet(variable: final back)))
+            when back == made &&
+                _isEmptyCollection(made.initializer) &&
+                put.initializer is InstanceInvocation) {
+          final set = put.initializer as InstanceInvocation;
+          final given = set.arguments.positional.lastOrNull;
+          if (set.name.text == '[]=' &&
+              same(set.receiver, init.receiver) &&
+              same(set.arguments.positional[0], init.arguments.positional[0]) &&
+              given is VariableGet &&
+              given.variable == made) {
+            return (map: resolve(init.receiver), key: resolve(init.arguments.positional[0]));
+          }
+        }
+      }
+      return null;
+    }
+    if (init == null) return null;
+    named[v] = init;
+    r = r.body;
+  }
+  return null;
+}
+
+/// An empty list or set literal, as Kernel writes one.
+bool _isEmptyCollection(Expression? e) =>
+    _isEmptyList(e) ||
+    (e is SetLiteral && e.expressions.isEmpty) ||
+    switch (e) {
+      BlockExpression(
+        body: Block(statements: [VariableDeclaration(initializer: ConstructorInvocation(:final target, :final arguments)) && final v]),
+        value: VariableGet(:final variable)
+      ) =>
+        variable == v &&
+            arguments.positional.isEmpty &&
+            arguments.named.isEmpty &&
+            const {'_Set', 'LinkedHashSet', '_GrowableList'}
+                .contains(target.enclosingClass.name),
+      _ => false,
+    };
+
+/// What a change in place through [e] reaches.
+Set<Object> _changedRoots(Expression e) =>
+    {?_changedRoot(e), ..._rootsOf(e, const <VariableDeclaration, Set<Object>>{})};
+
 /// The calls that change their receiver in place.
 const _inPlace = {
   ..._Changes._mutators,
@@ -121,6 +198,13 @@ Set<Object> _rootsOf(Expression e, Map<VariableDeclaration, Set<Object>> aliases
       return _sdk(interfaceTarget) && _changeableClass(interfaceTarget.enclosingClass)
           ? _rootsOf(receiver, aliases)
           : {};
+    case InvocationExpression(:final arguments)
+        when _keepsGivenTo(e) != null:
+      return {
+        for (final a in [...arguments.positional, for (final n in arguments.named) n.value])
+          ..._rootsOf(a, aliases),
+        if (e case InstanceInvocation(:final receiver)) ..._rootsOf(receiver, aliases),
+      };
     case InstanceInvocation(:final name, :final interfaceTarget, :final receiver):
       if (_fresh.contains(name.text) ||
           !_sdk(interfaceTarget) ||
@@ -130,6 +214,16 @@ Set<Object> _rootsOf(Expression e, Map<VariableDeclaration, Set<Object>> aliases
       return _rootsOf(receiver, aliases);
     case NullCheck(:final operand) || AsExpression(:final operand):
       return _rootsOf(operand, aliases);
+    // A collection holding another is a way to reach it.
+    case ListLiteral(:final expressions) || SetLiteral(:final expressions):
+      return {for (final x in expressions) ..._rootsOf(x, aliases)};
+    case MapLiteral(:final entries):
+      return {for (final x in entries) ..._rootsOf(x.value, aliases)};
+    case RecordLiteral(:final positional, :final named):
+      return {
+        for (final x in positional) ..._rootsOf(x, aliases),
+        for (final x in named) ..._rootsOf(x.value, aliases),
+      };
     case ConditionalExpression(:final then, :final otherwise):
       return {..._rootsOf(then, aliases), ..._rootsOf(otherwise, aliases)};
     case Let(:final variable, :final body):
@@ -152,6 +246,23 @@ Set<Object> _through(Set<Object> roots, Iterable<VariableDeclaration> locals,
     }
   }
   return out;
+}
+
+/// The app's member [e] calls, where it may keep what it is given ([_keepsGiven]);
+/// what it answers may then be what it was given.
+TypeEnvironment? _aliasEnv;
+
+Member? _keepsGivenTo(Expression e) {
+  final env = _aliasEnv;
+  if (env == null) return null;
+  final target = switch (e) {
+    StaticInvocation(:final target) => target,
+    ConstructorInvocation(:final target) => target,
+    InstanceInvocation(:final interfaceTarget) => interfaceTarget,
+    _ => null,
+  };
+  if (target == null || _sdk(target) || !_keepsGiven(target, env)) return null;
+  return target;
 }
 
 /// The variable or field a change in place through [e] reaches: the
@@ -178,7 +289,7 @@ class _InPlaceChanges extends RecursiveVisitor {
   @override
   void visitInstanceInvocation(InstanceInvocation node) {
     if (_inPlace.contains(node.name.text) && _sdk(node.interfaceTarget)) {
-      if (_changedRoot(node.receiver) case final r?) roots.add(r);
+      roots.addAll(_changedRoots(node.receiver));
     }
     if (!_sdk(node.interfaceTarget)) calls.add(node.interfaceTarget);
     super.visitInstanceInvocation(node);
@@ -268,7 +379,7 @@ class _Order extends RecursiveVisitor {
   @override
   void visitInstanceInvocation(InstanceInvocation node) {
     if (_inPlace.contains(node.name.text) && _sdk(node.interfaceTarget)) {
-      if (_changedRoot(node.receiver) case final r?) _change(r);
+      _changedRoots(node.receiver).forEach(_change);
     }
     if (!_sdk(node.interfaceTarget)) _call(node.interfaceTarget);
     super.visitInstanceInvocation(node);
@@ -292,6 +403,116 @@ class _Order extends RecursiveVisitor {
     super.visitConstructorInvocation(node);
   }
 
+  final List<(int, VariableDeclaration)> reads = [];
+  final Set<VariableDeclaration> readInClosures = {};
+
+  @override
+  void visitVariableGet(VariableGet node) {
+    _closures > 0 ? readInClosures.add(node.variable) : reads.add((_n, node.variable));
+    super.visitVariableGet(node);
+  }
+
+  @override
+  void visitFunctionExpression(FunctionExpression node) {
+    // A closure an eager SDK call runs before it returns is code in place.
+    final inline = switch (node.parent?.parent) {
+      InstanceInvocation(:final name, :final interfaceTarget) =>
+        _sdk(interfaceTarget) && _eager.contains(name.text),
+      _ => false,
+    };
+    if (!inline) _closures++;
+    super.visitFunctionExpression(node);
+    if (!inline) _closures--;
+  }
+
+  @override
+  void visitFunctionDeclaration(FunctionDeclaration node) {
+    _closures++;
+    super.visitFunctionDeclaration(node);
+    _closures--;
+  }
+}
+
+/// The SDK calls that run a closure they are given before they return,
+/// and keep none of it.
+const _eager = {
+  'forEach', 'any', 'every', 'fold', 'reduce', 'firstWhere', 'lastWhere',
+  'singleWhere', 'indexWhere', 'lastIndexWhere', 'removeWhere', 'retainWhere',
+  'putIfAbsent', 'update', 'updateAll', 'sort',
+};
+
+/// The SDK calls that keep what they are given in their receiver.
+const _stores = {'[]=', 'add', 'insert', 'addAll', 'putIfAbsent', 'update', 'addEntries'};
+
+/// Whether an SDK store [name] keeps [a] itself: `addAll` keeps only the
+/// elements, which can be changed in place only where they are
+/// collections.
+bool _keepsItself(String name, Expression a, DartType t) {
+  if (name != 'addAll' && name != 'addEntries') return true;
+  return t is InterfaceType &&
+      t.typeArguments.any(_changeable);
+}
+
+final _keeps = Expando<bool>();
+
+/// Whether [callee] may keep a collection it is given beyond the call: it
+/// stores one of its parameters, or a local naming one, in a field, a
+/// collection, a record or what it returns, hands it to a callee that keeps
+/// it, or reads it in a closure. A member with no body, or one reached
+/// again while it is asked, keeps it.
+bool _keepsGiven(Member callee, TypeEnvironment env) {
+  if (_sdk(callee)) return false;
+  final known = _keeps[callee];
+  if (known != null) return known;
+  _keeps[callee] = true;
+  final f = callee.function;
+  if (f == null || (f.body == null && callee is! Constructor)) return true;
+  final k = _Keeps({...f.positionalParameters, ...f.namedParameters},
+      StaticTypeContext(callee, env), env);
+  callee.accept(k);
+  return _keeps[callee] = k.keeps;
+}
+
+/// See [_keepsGiven].
+class _Keeps extends RecursiveVisitor {
+  _Keeps(this.names, this.ctx, this.env);
+
+  final Set<VariableDeclaration> names;
+  final StaticTypeContext ctx;
+  final TypeEnvironment env;
+  bool keeps = false;
+  int _closures = 0;
+
+  bool _names(Expression e) =>
+      _changeable(e.getStaticType(ctx)) &&
+      _rootsOf(e, const <VariableDeclaration, Set<Object>>{}).any(names.contains);
+
+  void _kept(Expression? e) {
+    if (e != null && _names(e)) keeps = true;
+  }
+
+  void _args(Arguments a, Member target) {
+    if (!_keepsGiven(target, env)) return;
+    [...a.positional, for (final n in a.named) n.value].forEach(_kept);
+  }
+
+  @override
+  void visitVariableDeclaration(VariableDeclaration node) {
+    if (node.initializer case final e? when _names(e)) names.add(node);
+    super.visitVariableDeclaration(node);
+  }
+
+  @override
+  void visitVariableSet(VariableSet node) {
+    if (_names(node.value)) names.add(node.variable);
+    super.visitVariableSet(node);
+  }
+
+  @override
+  void visitVariableGet(VariableGet node) {
+    if (_closures > 0 && names.contains(node.variable)) keeps = true;
+  }
+
   @override
   void visitFunctionExpression(FunctionExpression node) {
     _closures++;
@@ -305,24 +526,130 @@ class _Order extends RecursiveVisitor {
     super.visitFunctionDeclaration(node);
     _closures--;
   }
+
+  @override
+  void visitReturnStatement(ReturnStatement node) {
+    _kept(node.expression);
+    super.visitReturnStatement(node);
+  }
+
+  @override
+  void visitYieldStatement(YieldStatement node) {
+    _kept(node.expression);
+    super.visitYieldStatement(node);
+  }
+
+  @override
+  void visitInstanceSet(InstanceSet node) {
+    _kept(node.value);
+    super.visitInstanceSet(node);
+  }
+
+  @override
+  void visitStaticSet(StaticSet node) {
+    _kept(node.value);
+    super.visitStaticSet(node);
+  }
+
+  @override
+  void visitFieldInitializer(FieldInitializer node) {
+    _kept(node.value);
+    super.visitFieldInitializer(node);
+  }
+
+  @override
+  void visitSuperInitializer(SuperInitializer node) {
+    _args(node.arguments, node.target);
+    super.visitSuperInitializer(node);
+  }
+
+  @override
+  void visitRedirectingInitializer(RedirectingInitializer node) {
+    _args(node.arguments, node.target);
+    super.visitRedirectingInitializer(node);
+  }
+
+  @override
+  void visitInstanceInvocation(InstanceInvocation node) {
+    if (!_sdk(node.interfaceTarget)) {
+      _args(node.arguments, node.interfaceTarget);
+    } else if (_stores.contains(node.name.text)) {
+      for (final a in node.arguments.positional) {
+        if (_keepsItself(node.name.text, a, a.getStaticType(ctx))) _kept(a);
+      }
+    }
+    super.visitInstanceInvocation(node);
+  }
+
+  @override
+  void visitStaticInvocation(StaticInvocation node) {
+    _args(node.arguments, node.target);
+    super.visitStaticInvocation(node);
+  }
+
+  @override
+  void visitConstructorInvocation(ConstructorInvocation node) {
+    if (_sdk(node.target) && node.target.enclosingClass.name.startsWith('Unmodifiable')) {
+      node.arguments.positional.forEach(_kept);
+    } else {
+      _args(node.arguments, node.target);
+    }
+    super.visitConstructorInvocation(node);
+  }
+
+  @override
+  void visitListLiteral(ListLiteral node) {
+    node.expressions.forEach(_kept);
+    super.visitListLiteral(node);
+  }
+
+  @override
+  void visitSetLiteral(SetLiteral node) {
+    node.expressions.forEach(_kept);
+    super.visitSetLiteral(node);
+  }
+
+  @override
+  void visitMapLiteral(MapLiteral node) {
+    for (final e in node.entries) {
+      _kept(e.value);
+    }
+    super.visitMapLiteral(node);
+  }
+
+  @override
+  void visitRecordLiteral(RecordLiteral node) {
+    node.positional.forEach(_kept);
+    for (final e in node.named) {
+      _kept(e.value);
+    }
+    super.visitRecordLiteral(node);
+  }
 }
 
 /// The first alias of [m]'s that the translation would not show, or null.
 class _AliasHazard extends RecursiveVisitor {
-  _AliasHazard(this.member, this.typeOf)
-      : changed = _reachedChanges(member),
+  _AliasHazard(this.member, this.env)
+      : _ctx = StaticTypeContext(member, env),
+        changed = _reachedChanges(member),
         library = _changedInLibrary(member.enclosingLibrary);
 
   /// Why [m]'s code cannot be translated as values, or null.
-  static String? of(Member m, DartType Function(Expression) typeOf) {
-    final h = _AliasHazard(m, typeOf);
+  static String? of(Member m, TypeEnvironment env) {
+    _aliasEnv = env;
+    final h = _AliasHazard(m, env);
     final f = m.function;
     if (f == null) return null;
-    f.accept(h.order);
-    f.accept(h);
+    m.accept(h.order);
+    m.accept(h);
     for (final (v, at) in h.bound) {
       if (h._changedAfter(v, at)) {
         return 'a collection named twice while it changes in place';
+      }
+    }
+    for (final (roots, at) in h.kept) {
+      if (h._readAfter(roots, at)) {
+        return 'a collection kept by another and read again';
       }
     }
     return h.found;
@@ -355,7 +682,9 @@ class _AliasHazard extends RecursiveVisitor {
   }
 
   final Member member;
-  final DartType Function(Expression) typeOf;
+  final TypeEnvironment env;
+  final StaticTypeContext _ctx;
+  DartType typeOf(Expression e) => e.getStaticType(_ctx);
   final Set<Object> changed;
   final Set<Object> library;
   final Map<VariableDeclaration, Set<Object>> aliases = {};
@@ -386,25 +715,78 @@ class _AliasHazard extends RecursiveVisitor {
     super.visitVariableSet(node);
   }
 
-  void _stored(Member target, Expression value, DartType t) {
-    final roots = _named(value, t);
+  /// What this method's code hands to a place that keeps it beyond the
+  /// call (a field, a collection, a record, a callee that keeps what it is
+  /// given), and where: each a local or parameter read nowhere after.
+  final List<(Set<Object>, TreeNode)> kept = [];
+
+  void _keep(Expression e, TreeNode at, {Library? keeper}) {
+    final roots = _named(e, typeOf(e));
     if (roots.isEmpty) return;
-    if (library.contains(target) || roots.any(changed.contains)) {
-      found ??= 'a collection stored where it changes in place';
+    // A field's collection shared with another holder: a copy shows it
+    // while neither changes it in place.
+    final keeperChanges = keeper != null && _changedInLibrary(keeper).any((r) => r is Field);
+    if (roots.any((r) => r is Field && (library.contains(r) || keeperChanges))) {
+      found ??= 'a collection of a field kept by another';
+      return;
     }
+    kept.add((roots, at));
+  }
+
+  /// Whether a collection [kept] at [at] may change in place after it,
+  /// anywhere, while it is read again by the name it was kept from: after
+  /// [at] in its scope, in a loop around [at], or in a closure.
+  bool _readAfter(Set<Object> roots, TreeNode at) {
+    final after = order.end[at];
+    if (after == null) return true;
+    // What reaches the kept collection: its own names, or the holder's
+    // field it is now in.
+    bool hits(Object r) =>
+        r is Field || roots.contains(r) || (aliases[r]?.any(roots.contains) ?? false);
+    final from = _inLoop(at, null) ? -1 : after;
+    final changes = order.inClosures.any(hits) ||
+        order.changes.any((c) => c.$1 >= from && hits(c.$2)) ||
+        order.calls.any((c) => c.$1 >= from && _reachedChanges(c.$2).any(hits));
+    if (!changes) return false;
+    for (final r in roots) {
+      if (r is! VariableDeclaration) continue;
+      final scope = r.parent;
+      final to = scope == null ? null : order.end[scope];
+      if (to == null || order.readInClosures.contains(r)) return true;
+      for (final (o, v) in order.reads) {
+        if (v == r && o >= after && o < to) return true;
+      }
+      if (_inLoop(at, scope)) return true;
+    }
+    return false;
+  }
+
+  /// Whether a loop between [at] and [scope] runs [at] again.
+  bool _inLoop(TreeNode at, TreeNode? scope) {
+    for (TreeNode? n = at.parent; n != null && n != scope; n = n.parent) {
+      if (n is ForStatement || n is ForInStatement || n is WhileStatement || n is DoStatement) {
+        return true;
+      }
+    }
+    return false;
   }
 
   @override
   void visitInstanceSet(InstanceSet node) {
-    _stored(node.interfaceTarget, node.value, node.interfaceTarget.setterType);
+    _keep(node.value, node);
     super.visitInstanceSet(node);
   }
 
   @override
   void visitStaticSet(StaticSet node) {
-    final t = node.target;
-    if (t is Field) _stored(t, node.value, t.type);
+    _keep(node.value, node);
     super.visitStaticSet(node);
+  }
+
+  @override
+  void visitFieldInitializer(FieldInitializer node) {
+    _keep(node.value, node);
+    super.visitFieldInitializer(node);
   }
 
   @override
@@ -416,39 +798,44 @@ class _AliasHazard extends RecursiveVisitor {
         found ??= 'a collection returned that changes in place';
       }
     }
-    final was = returning;
-    returning = true;
     super.visitReturnStatement(node);
-    returning = was;
   }
 
-  /// Whether the code visited is what a method returns, after which none
-  /// of its locals is read again.
-  bool returning = false;
-
-  void _given(Arguments args, Member callee) {
-    // A local handed over as the method returns, to a callee that changes
-    // none of its parameters in place, is never seen through two names.
+  void _given(Arguments args, Member callee, TreeNode at) {
+    final f = callee.function;
+    final params = f == null ? const <VariableDeclaration>{} : {...f.positionalParameters, ...f.namedParameters};
     final given = [...args.positional, for (final n in args.named) n.value];
-    if ((returning ? callee.function : null) case final f?) {
-      final params = {...f.positionalParameters, ...f.namedParameters};
-      final seen = <Object>{};
-      final once = given.every((a) => _rootsOf(a, aliases).every(seen.add));
-      if (once && !_reachedChanges(callee).any(params.contains)) return;
+    if (_reachedChanges(callee).any(params.contains) &&
+        given.any((a) => _named(a, typeOf(a)).isNotEmpty)) {
+      found ??= 'a collection given to a callee that changes it in place';
     }
-    for (final a in given) {
-      if (_named(a, typeOf(a)).any(changed.contains)) {
-        found ??= 'a collection given away while it changes in place';
+    if (_keepsGiven(callee, env)) {
+      for (final a in given) {
+        _keep(a, at, keeper: callee.enclosingLibrary);
       }
     }
   }
 
   @override
   void visitInstanceInvocation(InstanceInvocation node) {
-    if (!_sdk(node.interfaceTarget) ||
-        const {'[]=', 'add', 'insert', 'addAll', 'putIfAbsent', 'update'}
-            .contains(node.name.text)) {
-      _given(node.arguments, node.interfaceTarget);
+    // An entry made and added to is translated as a change of the map.
+    if (_entryAdd(node) case final entry?) {
+      _keep(node.arguments.positional.single, node);
+      entry.key.accept(this);
+      node.arguments.accept(this);
+      return;
+    }
+    if (!_sdk(node.interfaceTarget)) {
+      _given(node.arguments, node.interfaceTarget, node);
+    } else if (_stores.contains(node.name.text)) {
+      for (final a in node.arguments.positional) {
+        if (!_keepsItself(node.name.text, a, typeOf(a))) continue;
+        _keep(a, node);
+        // The receiver now reaches what it holds.
+        if (_changedRoot(node.receiver) case final VariableDeclaration holder) {
+          aliases[holder] = {...?aliases[holder], ..._named(a, typeOf(a))};
+        }
+      }
     }
     // A loop's iterator moved on while its collection changes in place.
     if (node.name.text == 'forEach' && _sdk(node.interfaceTarget)) {
@@ -463,24 +850,59 @@ class _AliasHazard extends RecursiveVisitor {
 
   @override
   void visitStaticInvocation(StaticInvocation node) {
-    if (!_sdk(node.target)) _given(node.arguments, node.target);
+    if (!_sdk(node.target)) _given(node.arguments, node.target, node);
     super.visitStaticInvocation(node);
   }
 
   @override
   void visitConstructorInvocation(ConstructorInvocation node) {
-    if (!_sdk(node.target)) _given(node.arguments, node.target);
+    if (!_sdk(node.target)) {
+      _given(node.arguments, node.target, node);
+    } else if (node.target.enclosingClass.name.startsWith('Unmodifiable')) {
+      node.arguments.positional.forEach((a) => _keep(a, node));
+    }
     super.visitConstructorInvocation(node);
   }
 
   @override
+  void visitSuperInitializer(SuperInitializer node) {
+    _given(node.arguments, node.target, node);
+    super.visitSuperInitializer(node);
+  }
+
+  @override
+  void visitRedirectingInitializer(RedirectingInitializer node) {
+    _given(node.arguments, node.target, node);
+    super.visitRedirectingInitializer(node);
+  }
+
+  @override
   void visitListLiteral(ListLiteral node) {
-    for (final e in node.expressions) {
-      if (_named(e, typeOf(e)).any(changed.contains)) {
-        found ??= 'a collection held in another while it changes in place';
-      }
-    }
+    node.expressions.forEach((e) => _keep(e, node));
     super.visitListLiteral(node);
+  }
+
+  @override
+  void visitSetLiteral(SetLiteral node) {
+    node.expressions.forEach((e) => _keep(e, node));
+    super.visitSetLiteral(node);
+  }
+
+  @override
+  void visitMapLiteral(MapLiteral node) {
+    for (final e in node.entries) {
+      _keep(e.value, node);
+    }
+    super.visitMapLiteral(node);
+  }
+
+  @override
+  void visitRecordLiteral(RecordLiteral node) {
+    node.positional.forEach((e) => _keep(e, node));
+    for (final e in node.named) {
+      _keep(e.value, node);
+    }
+    super.visitRecordLiteral(node);
   }
 
   @override

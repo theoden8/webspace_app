@@ -1179,6 +1179,7 @@ class Translator {
           ];
           return '($ext ${args.join(' ')})';
         }
+        if (entryAdd(e) case final s?) return s;
         if (owner != null &&
             (_isCore(owner, 'Map') || _isCore(owner, 'Set'))) {
           return collectionCall(e, owner);
@@ -1895,7 +1896,7 @@ class Translator {
       }
       closureType = 'clo_$method';
     }
-    if ((specFree ? _AliasHazard.of(p, typeOf) : null) case final f?) throw Unsupported(f);
+    if ((specFree ? _AliasHazard.of(p, env) : null) case final f?) throw Unsupported(f);
     // A parameter assigned is a local copy; one changed in place would be
     // the caller's too, which a value cannot show.
     final inPlace = _Mutated(inPlaceOnly: true, names: specFree ? library : null);
