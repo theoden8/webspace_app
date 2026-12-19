@@ -582,10 +582,14 @@ written as code over the methods). Nothing generated is committed; it is written
   A collection is a value in WhyML, so a change made in place through one name of it is
   not seen through another. A cascade (`xs..add(1)`) and a final local that only names
   another local or a field of its class never assigned anew are read and written in that
-  place; any other second name of a collection that changes in place while the name is
-  in scope, a collection walked while the walk changes it, or one handed to another
-  object or a callee and changed after, refuses the method (`kernel_alias.dart`) rather
-  than prove it from a copy (planted: `alias_emptied_before_read`, safe from a copy).
+  place, as is an entry made and added to (`(m[k] ??= []).add(x)`); any other second name
+  of a collection that changes in place while the name is in scope, a collection walked
+  while the walk changes it, or one kept by another (a field, a collection, a record, a
+  callee that keeps what it is given) and read again by its own name once anything may
+  have changed it, refuses the method (`kernel_alias.dart`) rather than prove it from a
+  copy (planted: `alias_emptied_before_read`, safe from a copy). A collection kept by an
+  object and changed by that object's method is refused too, though the translator does
+  not yet call another object's methods, so no planted mistake reaches that rule.
   Today 262 of the 311 methods it takes prove safe, 67 of them with an obligation to
   discharge (326 in all), 5 of them closed by proposed invariants, and none is vacuous;
   38 are open and 11 do not yet translate to well-typed WhyML.

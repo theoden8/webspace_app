@@ -685,6 +685,24 @@ extension Collections on Translator {
     return out.toString();
   }
 
+  /// `(m[k] ??= []).add(x)`, or with a set: x added to k's entry, made
+  /// empty where there is none.
+  String? entryAdd(InstanceInvocation e) {
+    final entry = _entryAdd(e);
+    if (entry == null) return null;
+    final p = place(entry.map);
+    if (p == null || term) throw Unsupported('change to a collection not owned');
+    final k = 'key_${temps++}';
+    final x = expr(e.arguments.positional.single);
+    final isSet = _isCollection(e.interfaceTarget.enclosingClass!, 'Set');
+    final held = '(match map_get $p $k with None -> '
+        '${isSet ? 'set_empty ()' : 'S.empty'} | Some l_ -> l_ end)';
+    final add = isSet
+        ? '(let (r_, s_) = set_add $held $x in begin $p <- map_set $p $k s_; r_ end)'
+        : '($p <- map_set $p $k (S.snoc $held $x))';
+    return '(let $k = ${expr(entry.key)} in $add)';
+  }
+
   /// `m.putIfAbsent(k, () => []).add(x)`: x appended to k's list.
   String putIfAbsentAdd(InstanceInvocation e) {
     final put = e.receiver as InstanceInvocation;
