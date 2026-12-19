@@ -365,8 +365,11 @@ class Translator {
 
   /// A class whose fields are all final and set straight from parameters of
   /// its one generative constructor becomes an immutable record.
-  bool isDataClass(Class c) {
-    if (c == target) return false;
+  bool isDataClass(Class c) => c != target && _dataShaped(c);
+
+  /// Whether [c]'s one constructor sets each of its final fields from a
+  /// parameter, so a value of it is its record of them.
+  bool _dataShaped(Class c) {
     // Its record holds its own fields, so none may come from a superclass.
     for (var s = c.superclass; s != null; s = s.superclass) {
       if (s.fields.any((f) => !f.isStatic)) return false;
@@ -1418,7 +1421,8 @@ class Translator {
           ];
           return parts.isEmpty ? 'B.zeros' : parts.reduce((a, b) => '(B.add $a $b)');
         }
-        if (!isDataClass(cls)) {
+        if (!isDataClass(cls) &&
+            !(cls == target && cls.typeParameters.isEmpty && _dataShaped(cls))) {
           throw Unsupported('new ${cls.name}');
         }
         type(InterfaceType(cls, Nullability.nonNullable));
@@ -1893,9 +1897,12 @@ class Translator {
         '= { ${parts.join('; ')} }\n';
   }
 
-  String recordDecl(Class c, {required bool mutable}) {
-    final fields = c.fields.where((f) => !f.isStatic).map(
-        (f) => '${mutable ? 'mutable ' : ''}${fieldName(f)} : ${type(f.type)};');
+  /// [c]'s record; with [mutable] null, a field is mutable where the code
+  /// may change it (not final, late, or a collection changed in place).
+  String recordDecl(Class c, {required bool? mutable}) {
+    final fields = c.fields.where((f) => !f.isStatic).map((f) =>
+        '${mutable ?? (!f.isFinal || f.isLate || isCollection(f.type)) ? 'mutable ' : ''}'
+        '${fieldName(f)} : ${type(f.type)};');
     return 'type ${recordName(c)} = {\n  ${fields.join('\n  ')}\n}\n';
   }
 }
