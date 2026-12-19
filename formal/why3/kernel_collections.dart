@@ -607,6 +607,18 @@ extension Collections on Translator {
           '(None : option $elem)',
           'match $r with None -> if $at then $r <- Some (S.get $s $i) | Some _ -> () end'
         ),
+      'expand' => (
+          '(S.empty : ${type(f.returnType)})',
+          '$r <- S.(++) $r $at'
+        ),
+      'take_while' => (
+          '(S.empty : S.seq $elem)',
+          'if S.length $r = $i then if $at then $r <- S.snoc $r (S.get $s $i)'
+        ),
+      'skip_while' => (
+          '(S.empty : S.seq $elem)',
+          'if S.length $r > 0 || not $at then $r <- S.snoc $r (S.get $s $i)'
+        ),
       _ => throw Unsupported('$op over a closure that is no term'),
     };
     final from = isSet(listType) ? '(set_to_list ${collection(list)})' : expr(list);
