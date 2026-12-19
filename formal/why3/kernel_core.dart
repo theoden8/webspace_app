@@ -20,6 +20,21 @@ extension Core on Translator {
     return null;
   }
 
+  /// A yield of a sync* body: its value, or each of an iterable's, added to
+  /// what the body has yielded.
+  String yieldTo(YieldStatement s) {
+    final elem = (returnType as InterfaceType).typeArguments.single;
+    if (!s.isYieldStar) return '($yielded <- S.snoc $yielded ${exprAs(s.expression, elem)})';
+    final it = typeOf(s.expression);
+    if (it is! InterfaceType ||
+        it.typeArguments.length != 1 ||
+        type(it.typeArguments.single) != type(elem)) {
+      throw Unsupported('yield* of another element type');
+    }
+    final from = isSet(it) ? '(set_to_list ${collection(s.expression)})' : expr(s.expression);
+    return '($yielded <- S.(++) $yielded $from)';
+  }
+
   /// A static getter, read as an unknown value it may throw instead of.
   String staticGetter(Procedure t) {
     final name = ident(

@@ -164,6 +164,13 @@ class Translator {
   bool bufferWritten = false;
   int loopDepth = 0;
 
+  /// The label a void return breaks to inside a forEach body, which ends
+  /// that element's turn.
+  int? returnBreaks;
+
+  /// A sync* body's list of what it has yielded so far.
+  String? yielded;
+
   /// Each local's name, fixed at its declaration.
   final Map<VariableDeclaration, String> names = {};
   Set<VariableDeclaration> mutable = {};
@@ -537,43 +544,6 @@ class Translator {
     final w = type(t);
     if (w.contains("'t_")) throw Unsupported('a generic type in a declaration');
     return w;
-  }
-
-  String recordType(RecordType t) {
-    if (t.positional.isNotEmpty) {
-      // A record of positional fields alone is a tuple.
-      if (t.named.isNotEmpty || t.positional.length < 2) {
-        throw Unsupported('positional record');
-      }
-      return '(${t.positional.map(declared).join(', ')})';
-    }
-    final names = t.named.map((f) => f.name).toList();
-    final base = 'r_${names.map(ident).join('_')}';
-    final shape = <String, String>{
-      for (final f in t.named)
-        if (!(f.type is InterfaceType &&
-            _isCore((f.type as InterfaceType).classNode, 'Object')))
-          ident(f.name): declared(f.type),
-    };
-    // Records of one set of names whose fields differ in type (a field
-    // nullable in one) are WhyML types of their own: the first met keeps
-    // the plain name.
-    for (var k = 0;; k++) {
-      final name = k == 0 ? base : '${base}_$k';
-      final known = records[name];
-      final mine = {
-        for (final f in shape.entries) '${name}_${f.key}': f.value,
-      };
-      if (known == null) {
-        records[name] = mine;
-        return name;
-      }
-      if (mine.entries.every((f) => (known[f.key] ?? f.value) == f.value)) {
-        // A field one of them leaves untyped (an Object) takes the other's.
-        known.addAll(mine);
-        return name;
-      }
-    }
   }
 
   String type(DartType t) {
@@ -1171,7 +1141,7 @@ class Translator {
                 '${e.arguments.positional.map(expr).join(' ')})';
           }
           // These take an optional start the extern does not.
-          const fromStart = {'str_last_index_of', 'str_starts_with', 'str_replace_first'};
+          const fromStart = {'str_last_index_of', 'str_starts_with', 'str_replace_first', 'str_contains'};
           final t = e.interfaceTarget;
           if (fromStart.contains(ext) &&
               t is Procedure &&
@@ -1628,6 +1598,12 @@ class Translator {
           arms.add('| _ -> ${seq(rest, end: end)}');
         }
         return '(match ${expr(s.expression)} with ${arms.join(' ')} end)';
+      case ReturnStatement() when yielded != null && s.expression == null:
+        return '(return $yielded)';
+      case YieldStatement() when yielded != null:
+        return '(let _ = ${yieldTo(s)} in ${seq(rest, end: end)})';
+      case ReturnStatement() when returnBreaks != null && s.expression == null:
+        return '(raise Break_$returnBreaks)';
       case ReturnStatement():
         final v = s.expression;
         final value = v == null ? '()' : exprAs(v, returnType!);
@@ -1862,7 +1838,8 @@ class Translator {
   /// One WhyML function for [p], or throws [Unsupported].
   String procedure(Procedure p, String clauses) {
     final fn = p.function;
-    if (fn.asyncMarker != AsyncMarker.Sync) {
+    final gen = specFree && fn.asyncMarker == AsyncMarker.SyncStar;
+    if (fn.asyncMarker != AsyncMarker.Sync && !gen) {
       throw Unsupported('async (${fn.asyncMarker.name})');
     }
     if (p.isSetter) throw Unsupported('setter');
@@ -1906,10 +1883,14 @@ class Translator {
         '(${varName(v)}: ${type(v.type)})',
     ];
     final name = procName(p);
-    final body0 = seq([body], end: () {
-      if (ret == 'unit') return '()';
-      return fallOff(ret);
-    });
+    yielded = gen ? 'yl_' : null;
+    final body0 = gen
+        ? '(let ref yl_ = (S.empty : $ret) in let _ = ${seq([body], end: () => '()')} in yl_)'
+        : seq([body], end: () {
+            if (ret == 'unit') return '()';
+            return fallOff(ret);
+          });
+    yielded = null;
     final code = rebound.isEmpty
         ? body0
         : '(${rebound.map((v) => 'let ref ${varName(v)} = ${varName(v)} in').join(' ')} $body0)';

@@ -42,6 +42,9 @@ extension Collections on Translator {
       return '($p <- $value)';
     }
 
+    if (name == 'forEach' && specFree && args.single is FunctionExpression) {
+      return forEachLoop(e, owner, self);
+    }
     if (_isCore(owner, 'Map')) {
       final keyType = (typeOf(e.receiver) as InterfaceType).typeArguments[0];
       // A key where the map's key type is asked for: `Some` or an Object.
@@ -78,6 +81,8 @@ extension Collections on Translator {
           return write(closureCall(name, self, e));
         case 'clear':
           return write('(map_empty ())');
+        case 'update' when specFree && args[1] is FunctionExpression:
+          return mapUpdate(e, self);
         case 'putIfAbsent':
           // The value the closure returns, made only where the key is new.
           final fill = args[1];
@@ -266,6 +271,7 @@ extension Collections on Translator {
     final f = fn.function;
     final body = f.body;
     if (body is! ReturnStatement || body.expression == null) {
+      if (specFree && !term) return sortedBy(list, f);
       throw Unsupported('sort by a block-bodied comparator');
     }
     final wasTerm = term;
@@ -289,6 +295,27 @@ extension Collections on Translator {
         '  ensures { forall i j. 0 <= i < j < S.length result ->\n'
         '    let $a = S.get result i in let $b = S.get result j in B.sle $c B.zeros }\n');
     return '($name ${[list, ...args].join(' ')})';
+  }
+
+  /// A sort by a comparator with a body: the comparator run on every pair
+  /// of elements, which holds each pair the sort compares, and the result a
+  /// permutation of the list, its order unknown.
+  String sortedBy(String list, FunctionNode f) {
+    final elem = type(f.positionalParameters[0].type);
+    final body = closureBody(f);
+    final n = temps++;
+    final name = 'list_permuted_${closureVals.length}';
+    closureVals.add('val $name (s: S.seq $elem) : S.seq $elem\n'
+        '  ensures { S.length result = S.length s }\n'
+        '  ensures { forall j. 0 <= j < S.length s ->\n'
+        '    exists k. 0 <= k < S.length result /\\ S.get result k = S.get s j }\n'
+        '  ensures { forall k. 0 <= k < S.length result ->\n'
+        '    exists j. 0 <= j < S.length s /\\ S.get result k = S.get s j }\n');
+    return '(let ss_$n = $list in '
+        'for si_$n = 0 to S.length ss_$n - 1 do for sj_$n = 0 to S.length ss_$n - 1 do '
+        'let ${varName(f.positionalParameters[0])} = S.get ss_$n si_$n in '
+        'let ${varName(f.positionalParameters[1])} = S.get ss_$n sj_$n in '
+        'let _ = $body in () done done; $name ss_$n)';
   }
 
   /// `any` and `where(...).firstOrNull` over a list: a val whose contract
@@ -444,7 +471,12 @@ extension Collections on Translator {
 
   /// A closure's body as program code, its return the value it gives.
   String closureBody(FunctionNode f) {
-    final savedReturn = returnType, savedDepth = loopDepth;
+    final savedReturn = returnType,
+        savedDepth = loopDepth,
+        savedBreaks = returnBreaks,
+        savedYielded = yielded;
+    returnBreaks = null;
+    yielded = null;
     returnType = f.returnType;
     loopDepth = 0;
     final String body;
@@ -456,6 +488,9 @@ extension Collections on Translator {
     } finally {
       returnType = savedReturn;
       loopDepth = savedDepth;
+      returnBreaks = savedBreaks;
+      yielded = savedYielded;
+    yielded = savedYielded;
     }
     if (body.contains('(return ')) throw Unsupported('return in a loop of a closure');
     return body;
@@ -464,6 +499,63 @@ extension Collections on Translator {
   /// A list call whose closure is no term: a loop that runs the closure's
   /// body on each element, so its obligations are checked where it runs.
   /// Nothing is said of the result past its type.
+  /// A collection's forEach: its body run on each element, or each key and
+  /// value of a map, in a loop.
+  String forEachLoop(InstanceInvocation e, Class owner, String self) {
+    final f = (e.arguments.positional.single as FunctionExpression).function;
+    final params = f.positionalParameters;
+    final n = temps++;
+    final String from;
+    final String bind;
+    if (_isCore(owner, 'Map') && params.length == 2) {
+      from = '(map_entries $self)';
+      bind = 'let (${varName(params[0])}, ${varName(params[1])}) = S.get fs_$n fi_$n in';
+    } else if (params.length == 1) {
+      from = isSet(typeOf(e.receiver)) ? '(set_to_list $self)' : self;
+      bind = 'let ${varName(params[0])} = S.get fs_$n fi_$n in';
+    } else {
+      throw Unsupported('forEach of another shape');
+    }
+    final saved = returnBreaks;
+    final b = returnBreaks = labelsMade++;
+    loopDepth++;
+    final body = seq([f.body!], end: () => '()');
+    loopDepth--;
+    returnBreaks = saved;
+    return '(let fs_$n = $from in for fi_$n = 0 to S.length fs_$n - 1 do '
+        '$bind try begin $body end with Break_$b -> () end done)';
+  }
+
+  /// A map's update: the closure's value of the one held, else ifAbsent's,
+  /// else a throw.
+  String mapUpdate(InstanceInvocation e, String self) {
+    final args = e.arguments.positional;
+    String term(Expression fn, int arity) {
+      final f = (fn as FunctionExpression).function;
+      final body = f.body;
+      if (f.positionalParameters.length != arity ||
+          body is! ReturnStatement ||
+          body.expression == null) {
+        throw Unsupported('update of a closure with a body');
+      }
+      return exprAs(body.expression!, (typeOf(e.receiver) as InterfaceType).typeArguments[1]);
+    }
+    final p = place(e.receiver);
+    if (p == null) throw Unsupported('change to a collection not owned');
+    final mapType = typeOf(e.receiver) as InterfaceType;
+    final f = (args[1] as FunctionExpression).function;
+    final absent = e.arguments.named.where((a) => a.name == 'ifAbsent').firstOrNull;
+    if (e.arguments.named.length != (absent == null ? 0 : 1)) {
+      throw Unsupported('update with other arguments');
+    }
+    final n = temps++;
+    return '(let uk_$n = ${exprAs(args[0], mapType.typeArguments[0])} in '
+        'let uv_$n = match map_get $self uk_$n with '
+        'Some v_ -> (let ${varName(f.positionalParameters.single)} = v_ in ${term(args[1], 1)}) '
+        '| None -> ${absent == null ? '(raise DartThrow)' : term(absent.value, 0)} end in '
+        'begin $p <- map_set $p uk_$n uv_$n; uv_$n end)';
+  }
+
   String loopCall(String op, Expression list, FunctionExpression fn) {
     final f = fn.function;
     final v = f.positionalParameters.single;
