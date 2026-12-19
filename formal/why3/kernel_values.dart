@@ -108,6 +108,52 @@ class _GlobalReads extends RecursiveVisitor {
 bool _isUnawaited(Member t) =>
     t.name.text == 'unawaited' && t.enclosingLibrary.importUri == Uri.parse('dart:async');
 
+/// Members of [_opaque] classes that may run the program's code before
+/// they answer: a listener a sync controller calls.
+const _opaqueRuns = {
+  'StreamController': {'add', 'addError', 'close'},
+  'StreamSink': {'add', 'addError', 'close'},
+  'EventSink': {'add', 'addError', 'close'},
+};
+
+/// A future's members that wrap it in another, running what they are given
+/// only once it completes, after the method's own code.
+const _futureWraps = {'timeout', 'then', 'catchError', 'whenComplete'};
+
+/// Whether [m], or a member that overrides it, asks of its caller by a
+/// leading assert, which a call of code not seen would not prove.
+bool _asksOfCaller(Member m) => [m, if (m.enclosingClass case final c?) ..._overrides(c, m.name)].any((x) {
+      final body = x.function?.body;
+      return (body is Block ? body.statements.firstOrNull : body) is AssertStatement;
+    });
+
+class _ParamCalls extends RecursiveVisitor {
+  _ParamCalls(this.params);
+  final Set<VariableDeclaration> params;
+  bool found = false;
+  @override
+  void visitFunctionInvocation(FunctionInvocation node) {
+    if (node.receiver case VariableGet(:final variable) when params.contains(variable)) found = true;
+    super.visitFunctionInvocation(node);
+  }
+}
+
+class _WritesOuter extends RecursiveVisitor {
+  final Set<VariableDeclaration> own = {};
+  bool found = false;
+  @override
+  void visitVariableDeclaration(VariableDeclaration node) {
+    own.add(node);
+    super.visitVariableDeclaration(node);
+  }
+
+  @override
+  void visitVariableSet(VariableSet node) {
+    if (!own.contains(node.variable)) found = true;
+    super.visitVariableSet(node);
+  }
+}
+
 /// Members of [_opaque] classes that read the handle and run no code of the
 /// program: a getter or call that answers, or a call that answers nothing.
 const _opaqueReads = {
@@ -211,6 +257,84 @@ extension Values on Translator {
     return _globalReads[m] = v.found;
   }
 
+  /// A call no translated code stands for, with no contract: a member of
+  /// another of the app's objects that is not read-only, one of a handle that
+  /// may run a listener, or a future's wrapper. The first two are code the
+  /// method cannot see, as [callbackCall] is; a wrapper answers a future
+  /// and runs what it is given later. A closure given to any of them that
+  /// sets a variable outside it is refused, since nothing would show it.
+  String? callOut(InstanceInvocation e, Class owner, Member t) {
+    final given = [...e.arguments.positional, for (final n in e.arguments.named) n.value];
+    for (final a in given.whereType<FunctionExpression>()) {
+      final w = _WritesOuter();
+      a.accept(w);
+      if (w.found) throw Unsupported('a closure that sets a variable given to code not seen');
+    }
+    final values = given.where((a) => a is! FunctionExpression && typeOf(a) is! FunctionType);
+    final name = t.name.text;
+    if (_sdk(t)) {
+      if (owner.name == 'Future' && _futureWraps.contains(name)) {
+        final evals = [e.receiver, ...values].map((x) => 'let _ = ${expr(x)} in ').join();
+        return '($evals any ${type(typeOf(e))})';
+      }
+      if (_opaque(owner) && (_opaqueRuns[owner.name]?.contains(name) ?? false)) {
+        return unseenCall([e.receiver, ...given], answer: typeOf(e));
+      }
+      return null;
+    }
+    if (t is! Procedure || t.isSetter) return null;
+    if (_asksOfCaller(t)) throw Unsupported('a call out to a member that asks of its caller');
+    return unseenCall([e.receiver, ...given], answer: typeOf(e));
+  }
+
+  /// Code not seen run with [given] evaluated first: what an await may
+  /// change has changed, and it answers any value or throws. A collection
+  /// given to it could be changed in place, which a value cannot show.
+  String unseenCall(List<Expression> given, {required DartType answer}) {
+    if (given.skip(1).any((a) => _changeable(typeOf(a)))) {
+      throw Unsupported('a collection given to code not seen');
+    }
+    final t = type(answer);
+    final evals = given
+        .where((a) => a is! FunctionExpression)
+        .map((x) => 'let _ = ${expr(x)} in ')
+        .join();
+    return '($evals let _ = $havocMark in if any bool then raise DartThrow else '
+        '${t == 'unit' ? '()' : 'any $t'})';
+  }
+
+  /// [p]'s body with the writes [havocMark] stands for. A function parameter
+  /// is called as a function of its arguments; where code not seen runs
+  /// before, what a closure given for it reads may have moved, so that is
+  /// refused.
+  String withHavoc(Procedure p, String body) {
+    if (!body.contains(havocMark)) return body;
+    final params = {...p.function.positionalParameters, ...p.function.namedParameters};
+    final calls = _ParamCalls(params);
+    p.function.body?.accept(calls);
+    if (calls.found) throw Unsupported('a function parameter called where code not seen runs');
+    return body.replaceAll(havocMark, awaitHavoc(p));
+  }
+
+  /// Whether a collection of type [t] holds what a copy taking [args] does.
+  bool sameArgs(DartType t, List<DartType> args) {
+    if (t is! InterfaceType || t.typeArguments.length != args.length) return false;
+    for (var i = 0; i < args.length; i++) {
+      if (type(t.typeArguments[i]) != type(args[i])) return false;
+    }
+    return true;
+  }
+
+  /// A constant at the type it is read as: an object of a class below a
+  /// family's root, read as the root, is the root's value.
+  String typedConstant(Constant c, DartType at) {
+    if (c is InstanceConstant) {
+      final own = InterfaceType(c.classNode, Nullability.nonNullable);
+      if (isObject(at) && !isObject(own)) return upcast(constant(c), from: own, to: at);
+    }
+    return constant(c);
+  }
+
   /// A call of a function value. With a contract, a function of its
   /// arguments. With none, it is code the method cannot see running now:
   /// what an await may change has changed, and it answers any value or
@@ -225,13 +349,24 @@ extension Values on Translator {
       return '(${expr(e.receiver)} ${args.isEmpty ? '()' : args.join(' ')})';
     }
     if (term) throw Unsupported('a call of a callback in a closure');
-    if (given.any((a) => _changeable(typeOf(a)))) {
-      throw Unsupported('a collection given to a callback');
+    final r = e.receiver;
+    if (r is VariableGet && r.variable.parent is FunctionNode) {
+      final args = given.map(expr);
+      return '(${expr(r)} ${args.isEmpty ? '()' : args.join(' ')})';
     }
-    final t = type(typeOf(e));
-    final evals = [expr(e.receiver), ...given.map(expr)].map((x) => 'let _ = $x in ').join();
-    return '($evals let _ = $havocMark in if any bool then raise DartThrow else '
-        '${t == 'unit' ? '()' : 'any $t'})';
+    return unseenCall([e.receiver, ...given], answer: typeOf(e));
+  }
+
+  /// What a catch clause reads of what was thrown: with no contract, any
+  /// value of the type it catches, and any stack trace; with one, refused.
+  String caught(Catch c, Iterable<VariableDeclaration> read) {
+    final binds = StringBuffer();
+    for (final (v, t) in [(c.exception, c.guard), (c.stackTrace, null)]) {
+      if (v == null || !read.contains(v)) continue;
+      if (!specFree) throw Unsupported('a catch that reads what was thrown');
+      binds.write('let ${varName(v)} = any ${type(t ?? v.type)} in ');
+    }
+    return binds.toString();
   }
 
   /// `unawaited(f)`: f runs to its first await now, and the rest at any

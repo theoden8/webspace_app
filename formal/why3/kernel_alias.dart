@@ -311,6 +311,7 @@ class _InPlaceChanges extends RecursiveVisitor {
   @override
   void visitStaticInvocation(StaticInvocation node) {
     if (!_sdk(node.target)) calls.add(node.target);
+    if (_isUnawaited(node.target)) roots.add(_awaited);
     super.visitStaticInvocation(node);
   }
 
@@ -324,6 +325,14 @@ class _InPlaceChanges extends RecursiveVisitor {
   void visitConstructorInvocation(ConstructorInvocation node) {
     if (!_sdk(node.target)) calls.add(node.target);
     super.visitConstructorInvocation(node);
+  }
+
+  // A function value's code is not seen, nor is the rest of a future left
+  // unawaited: either may change anything.
+  @override
+  void visitFunctionInvocation(FunctionInvocation node) {
+    roots.add(_awaited);
+    super.visitFunctionInvocation(node);
   }
 }
 
@@ -347,12 +356,39 @@ Set<Object> _reachedChanges(Member m) {
   while (todo.isNotEmpty) {
     final next = todo.removeLast();
     if (!seen.add(next)) continue;
+    // A call runs whichever class's member the object has, and a method with
+    // no body is code not seen: the app's own interfaces are implemented by
+    // code outside what is compiled here, while a package's classes below
+    // it are all compiled. A getter is taken to change nothing, as the
+    // translation reads one.
+    if (next is Procedure && !next.isGetter && next.function.body == null && !_sdk(next) &&
+        (_appOwn(next) || next.enclosingClass == null || _overrides(next.enclosingClass!, next.name).isEmpty)) {
+      out.add(_awaited);
+    }
+    if (next.enclosingClass case final c? when next.isInstanceMember && !_sdk(next)) {
+      todo.addAll(_overrides(c, next.name));
+    }
     final c = _changesOf(next);
     out.addAll(c.roots);
     todo.addAll(c.calls);
   }
   return out;
 }
+
+/// Whether [m] is the app's own, or code not in a package; a package's
+/// classes are compiled whole, the app's interfaces are not.
+bool _appOwn(Member m) {
+  final u = m.enclosingLibrary.importUri;
+  return !u.isScheme('package') || u.pathSegments.first == 'webspace';
+}
+
+/// The members named [name] of the classes below [c], at any depth.
+List<Member> _overrides(Class c, Name name) => [
+      for (final k in _below(c)) ...[
+        ...k.members.where((m) => m.isInstanceMember && m.name == name),
+        ..._overrides(k, name),
+      ],
+    ];
 
 /// What any member of [lib] changes in place.
 Set<Object> _changedInLibrary(Library lib) => _libraryChanges[lib] ??= {

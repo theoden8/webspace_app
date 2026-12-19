@@ -753,7 +753,7 @@ class Translator {
           // type is Null, which no value has.
           return recordConstant(c, e.type as RecordType);
         }
-        return constant(c);
+        return typedConstant(c, e.type);
       case VariableGet():
         if (passedClosures.containsKey(e.variable)) {
           throw Unsupported('a passed closure passed on');
@@ -1358,6 +1358,7 @@ class Translator {
           if (term) throw Unsupported('method call in a closure');
           return foreignCall(owner, t, e);
         }
+        if ((specFree && !term && owner != null ? callOut(e, owner, t) : null) case final d?) return d;
         throw Unsupported('call ${owner?.name}.${e.name.text}');
       case StaticInvocation():
         final t = e.target;
@@ -1451,6 +1452,7 @@ class Translator {
           if (toSet && !fromSet) return '(set_add_seq (set_empty ()) ${expr(x)})';
           if (!toSet && fromSet && _isList(copied)) return '(set_to_list ${expr(x)})';
           if (_isList(copied) && !toSet) return listAs(x, e.arguments.types.single);
+          if (!sameArgs(typeOf(x), e.arguments.types)) throw Unsupported('a collection copied at another type');
           return expr(x);
         }
         return coreStatic(e, t);
@@ -1668,12 +1670,9 @@ class Translator {
         for (final c in s.catches) {
           final reads = _Captures()..declared.addAll([]);
           c.body.accept(reads);
-          if ((c.exception != null && reads.captured.contains(c.exception)) ||
-              (c.stackTrace != null && reads.captured.contains(c.stackTrace))) {
-            throw Unsupported('a catch that reads what was thrown');
-          }
+          final binds = caught(c, reads.captured);
           if (c.guard is DynamicType || isTop(c.guard)) catchesAll = true;
-          handlers.add(rest.isEmpty ? seq([c.body], end: end) : seq([c.body], end: () => '()'));
+          handlers.add('($binds${rest.isEmpty ? seq([c.body], end: end) : seq([c.body], end: () => '()')})');
         }
         if (!catchesAll) handlers.add('(raise DartThrow)');
         final chosen = handlers.reversed.reduce((a, h) => '(if any bool then $h else $a)');
@@ -1924,7 +1923,7 @@ class Translator {
             return fallOff(ret);
           });
     yielded = null;
-    final body1 = body0.contains(havocMark) ? body0.replaceAll(havocMark, awaitHavoc(p)) : body0;
+    final body1 = withHavoc(p, body0);
     final code = rebound.isEmpty
         ? body1
         : '(${rebound.map((v) => 'let ref ${varName(v)} = ${varName(v)} in').join(' ')} $body1)';
