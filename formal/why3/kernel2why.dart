@@ -774,37 +774,6 @@ class Translator {
     return s;
   }
 
-  /// [v], of type [from], as a value of [to]: wrapped where only [to] is
-  /// nullable.
-  String _widened(String v, DartType from, DartType to) {
-    if (from is NullType && to.nullability == Nullability.nullable) return 'None';
-    if (declared(from) == declared(to)) return v;
-    if (from.nullability == Nullability.nonNullable &&
-        to.nullability == Nullability.nullable &&
-        declared(from.withDeclaredNullability(Nullability.nullable)) ==
-            declared(to)) {
-      return '(Some $v)';
-    }
-    throw Unsupported('a record field of another type');
-  }
-
-  /// The record [e] made as a value of the record type [as].
-  String recordLiteral(RecordLiteral e, RecordType as) {
-    final r = recordType(as);
-    if (e.positional.isNotEmpty) {
-      return '(${[
-        for (var i = 0; i < e.positional.length; i++)
-          exprAs(e.positional[i], as.positional[i]),
-      ].join(', ')})';
-    }
-    final parts = [
-      for (final n in e.named)
-        '${r}_${ident(n.name)} = '
-            '${exprAs(n.value, as.named.firstWhere((f) => f.name == n.name).type)}',
-    ];
-    return '{ ${parts.join('; ')} }';
-  }
-
   // ---------------------------------------------------------------- exprs
 
   /// Where a collection operation on [receiver] writes its result back: a
@@ -819,6 +788,7 @@ class Translator {
     if (receiver is VariableGet && mutable.contains(receiver.variable)) {
       return varName(receiver.variable);
     }
+    if (receiver is StaticGet) return staticCell(receiver.target);
     return null;
   }
 
@@ -964,6 +934,21 @@ class Translator {
           foreignMethods[name] = 'val constant $name : ${type(t.type)}';
           return name;
         }
+        if (specFree &&
+            t is Field &&
+            t.isFinal &&
+            !t.isLate &&
+            isCollection(t.type) &&
+            onlyRead(t)) {
+          final name = ident(
+              'sf_${t.enclosingClass?.name ?? ''}_${t.name.text}'.toLowerCase());
+          foreignMethods[name] = 'val constant $name : ${type(t.type)}';
+          return name;
+        }
+        if (specFree && t is Procedure && t.isGetter) return staticGetter(t);
+        if (!term) {
+          if (staticCell(t) case final cell?) return cell;
+        }
         throw Unsupported('static get ${t.name.text}');
       case EqualsCall():
         return equality(e.left, e.right);
@@ -1020,6 +1005,12 @@ class Translator {
             case 'value':
               return '(let (_, v_) = $pair in v_)';
           }
+        }
+        if (owner != null &&
+            (_isCore(owner, 'int') || _isCore(owner, 'num')) &&
+            _isInt(typeOf(e.receiver))) {
+          final got = intGet(t.name.text, expr(e.receiver));
+          if (got != null) return got;
         }
         if (owner != null && _isCore(owner, 'Duration')) {
           final unit = _durationUnits[t.name.text];
@@ -1153,6 +1144,12 @@ class Translator {
           }
           if (op == 'unary-' && args.isEmpty) {
             return '(B.neg ${expr(e.receiver)})';
+          }
+          if (op == 'compareTo' &&
+              args.length == 1 &&
+              _isInt(typeOf(e.receiver)) &&
+              _isInt(typeOf(args.single))) {
+            return intCompare(expr(e.receiver), expr(args.single));
           }
         }
         final ext = extern(owner, e.name.text);
@@ -1720,7 +1717,11 @@ class Translator {
         localFunctions[s.variable] = s.function;
         final self = _CallsItself(s.variable);
         s.function.body?.accept(self);
-        if (!self.found) return seq(rest, end: end);
+        // One that returns from inside a loop is a function of its own, as
+        // inlined its return would leave the method.
+        final loopReturn = _ReturnInLoop();
+        s.function.body?.accept(loopReturn);
+        if (!self.found && !(specFree && loopReturn.found)) return seq(rest, end: end);
         recursive.add(s.variable);
         return '(${localRec(s.variable, s.function)} in\n  ${seq(rest, end: end)})';
       case WhileStatement():

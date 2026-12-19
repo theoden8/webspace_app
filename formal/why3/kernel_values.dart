@@ -1,5 +1,5 @@
-// The translator's constants, equality and the operator tables expr reads;
-// part of that library, so its private names are shared.
+// The translator's constants, equality, record values and the operator
+// tables expr reads; part of that library, so its private names are shared.
 part of 'kernel2why.dart';
 
 const _intOps = {
@@ -153,5 +153,36 @@ extension Values on Translator {
     if (!nullable) return '($eq $l $r)';
     return '(match $l, $r with None, None -> true '
         '| Some a_, Some b_ -> $eq a_ b_ | _ -> false end)';
+  }
+
+  /// [v], of type [from], as a value of [to]: wrapped where only [to] is
+  /// nullable.
+  String _widened(String v, DartType from, DartType to) {
+    if (from is NullType && to.nullability == Nullability.nullable) return 'None';
+    if (declared(from) == declared(to)) return v;
+    if (from.nullability == Nullability.nonNullable &&
+        to.nullability == Nullability.nullable &&
+        declared(from.withDeclaredNullability(Nullability.nullable)) ==
+            declared(to)) {
+      return '(Some $v)';
+    }
+    throw Unsupported('a record field of another type');
+  }
+
+  /// The record [e] made as a value of the record type [as].
+  String recordLiteral(RecordLiteral e, RecordType as) {
+    final r = recordType(as);
+    if (e.positional.isNotEmpty) {
+      return '(${[
+        for (var i = 0; i < e.positional.length; i++)
+          exprAs(e.positional[i], as.positional[i]),
+      ].join(', ')})';
+    }
+    final parts = [
+      for (final n in e.named)
+        '${r}_${ident(n.name)} = '
+            '${exprAs(n.value, as.named.firstWhere((f) => f.name == n.name).type)}',
+    ];
+    return '{ ${parts.join('; ')} }';
   }
 }

@@ -4,6 +4,59 @@
 part of 'kernel2why.dart';
 
 extension Core on Translator {
+  /// A static getter, read as an unknown value it may throw instead of.
+  String staticGetter(Procedure t) {
+    final name = ident(
+        'sg_${t.enclosingClass?.name ?? ''}_${t.name.text}'.toLowerCase());
+    foreignMethods[name] = 'val constant $name : ${type(t.function.returnType)}';
+    return '(if any bool then raise DartThrow else $name)';
+  }
+
+  /// A static collection the program changes in place, as a cell the
+  /// program holds: its value unknown at entry.
+  String? staticCell(Member t) {
+    if (!specFree ||
+        t is! Field ||
+        !t.isStatic && t.enclosingClass != null ||
+        !t.isFinal ||
+        t.isLate ||
+        !isCollection(t.type)) {
+      return null;
+    }
+    final name = ident(
+        'sc_${t.enclosingClass?.name ?? ''}_${t.name.text}'.toLowerCase());
+    foreignMethods[name] = 'type ${name}_cell = { mutable ${name}_v : ${type(t.type)} }\n'
+        '  val $name : ${name}_cell';
+    return '$name.${name}_v';
+  }
+
+  /// Whether the static collection [f] is only read anywhere in the
+  /// program, so its value never moves.
+  bool onlyRead(Field f) {
+    final v = _OnlyRead(f);
+    for (final l in f.enclosingLibrary.enclosingComponent!.libraries) {
+      if (l.importUri.isScheme('dart')) continue;
+      l.accept(v);
+      if (v.changed) return false;
+    }
+    return true;
+  }
+
+  /// A getter of an int: its parity and sign.
+  String? intGet(String name, String r) {
+    final odd = '(B.eq (B.bw_and $r (0x1:B.t)) (0x1:B.t))';
+    return switch (name) {
+      'isOdd' => odd,
+      'isEven' => '(not $odd)',
+      'isNegative' => '(B.slt $r B.zeros)',
+      _ => null,
+    };
+  }
+
+  /// An int's compareTo: -1, 0 or 1.
+  String intCompare(String a, String b) => '(let ca_ = $a in let cb_ = $b in '
+      'if B.slt ca_ cb_ then ${bv(-1)} else if B.eq ca_ cb_ then ${bv(0)} else ${bv(1)})';
+
   /// A static call of a dart: library function or factory.
   String coreStatic(StaticInvocation e, Procedure t) {
     final lib = t.enclosingLibrary.importUri.toString();
@@ -22,6 +75,31 @@ extension Core on Translator {
       case 'dart:core::String.fromCharCodes' when pos.length == 1:
         return '(if any bool then raise DartThrow else '
             '(str_from_char_codes ${expr(pos.single)}))';
+      case 'dart:collection::.IterableExtensions|get#indexed'
+          when specFree && !term && pos.length == 1:
+        // Each element with its index, as a pair.
+        final lt = typeOf(pos.single);
+        if (lt is! InterfaceType || lt.typeArguments.length != 1) break;
+        final n = temps++;
+        final from = isSet(lt) ? '(set_to_list ${collection(pos.single)})' : expr(pos.single);
+        return '(let ls_$n = $from in let ref lr_$n = (S.empty : S.seq (B.t, ${type(lt.typeArguments.single)})) in '
+            'for li_$n = 0 to S.length ls_$n - 1 do '
+            'lr_$n <- S.snoc lr_$n (B.of_int li_$n, S.get ls_$n li_$n) done; lr_$n)';
+      case 'dart:core::_GrowableList.generate' || 'dart:core::List.generate'
+          when specFree && !term && pos.length == 2 && pos[1] is FunctionExpression &&
+              e.arguments.named.isEmpty:
+        // n elements, each the closure's value at its index; a negative n
+        // throws.
+        final f = (pos[1] as FunctionExpression).function;
+        final body = closureBody(f);
+        final n = temps++;
+        final count = expr(pos[0]);
+        return '(let lc_$n = $count in if B.slt lc_$n B.zeros then raise DartThrow else '
+            'let ref lr_$n = (S.empty : S.seq ${type(f.returnType)}) in '
+            'let lb_$n = list_filled lc_$n () in '
+            'for li_$n = 0 to S.length lb_$n - 1 do '
+            'lr_$n <- S.snoc lr_$n (let ${varName(f.positionalParameters.single)} = B.of_int li_$n in $body) '
+            'done; lr_$n)';
       case 'dart:core::Object.hash':
         return '(hash_of (${pos.map(expr).join(', ')}))';
       case 'dart:core::Set.of'
