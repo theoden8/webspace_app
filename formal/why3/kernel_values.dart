@@ -290,6 +290,24 @@ extension Values on Translator {
     return unseenCall([e.receiver, ...given], answer: typeOf(e), kept: true);
   }
 
+  /// A timer or a future made of [given]: a new handle, any of its type.
+  /// What it is given to run runs after the method's own code or at an
+  /// await, where what it can change already holds any value; a closure
+  /// that sets a variable outside it is refused, since an await keeps the
+  /// method's variables.
+  String later(List<Expression> given, {required DartType answer}) {
+    for (final a in given.whereType<FunctionExpression>()) {
+      final w = _WritesOuter();
+      a.accept(w);
+      if (w.found) throw Unsupported('a closure that sets a variable given to code not seen');
+    }
+    final evals = given
+        .where((a) => a is! FunctionExpression && typeOf(a) is! FunctionType)
+        .map((x) => 'let _ = ${expr(x)} in ')
+        .join();
+    return '($evals any ${type(answer)})';
+  }
+
   /// Code not seen run with [given] evaluated first: what an await may
   /// change has changed, and it answers any value or throws. A collection
   /// given to it could be changed in place, which a value cannot show.
