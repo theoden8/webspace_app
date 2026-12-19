@@ -92,6 +92,7 @@ part 'kernel_queries.dart';
 part 'kernel_calls.dart';
 part 'kernel_collections.dart';
 part 'kernel_values.dart';
+part 'kernel_core.dart';
 part 'kernel_translate.dart';
 
 class Translator {
@@ -146,6 +147,10 @@ class Translator {
   final List<String> applies = [];
   String? closureType;
   final Map<LabeledStatement, int> labels = {};
+
+  /// How many break labels the translation has numbered, a statement
+  /// translated twice taking a second.
+  int labelsMade = 0;
   final Map<String, String> spec;
   static TypeEnvironment? _env;
   StaticTypeContext? ctx;
@@ -154,6 +159,9 @@ class Translator {
   int loops = 0;
   int asserts = 0;
   int temps = 0;
+
+  /// Whether a StringBuffer read now is the receiver of its own member.
+  bool bufferWritten = false;
   int loopDepth = 0;
 
   /// Each local's name, fixed at its declaration.
@@ -457,13 +465,6 @@ class Translator {
     return objTag(t);
   }
 
-  /// Whether [t] is `Object`, `Object?` or `dynamic` itself.
-  bool isTop(DartType t) =>
-      t is DynamicType || (t is InterfaceType && _isCore(t.classNode, 'Object'));
-
-  bool nullableAt(DartType t) =>
-      t is DynamicType || t.nullability == Nullability.nullable;
-
   /// The tag of [t], a type that is not `Object`, made non-nullable.
   String objTag(DartType t) {
     final w = type(t.withDeclaredNullability(Nullability.nonNullable));
@@ -672,6 +673,8 @@ class Translator {
       if (_isCore(c, 'Uri')) return 'uri';
       if (_isCore(c, 'RegExp')) return 'regexp';
       if (_isCore(c, 'DateTime')) return 'datetime';
+      // A buffer is the string it has built, read only where it is written.
+      if (_isCore(c, 'StringBuffer') && specFree) return 'dstring';
       if (_isCore(c, 'Duration')) return 'B.t';
       if (_isCore(c, 'Map')) {
         return '(map ${type(t.typeArguments[0])} '
@@ -745,13 +748,17 @@ class Translator {
       return '(set_to_list ${expr(e)})';
     }
     if (isObject(to) && !isObject(from) && from is! NeverType && from is! NullType) {
-      final tag = objTag(from);
-      final s = expr(e);
-      if (nullableAt(from)) {
-        if (!nullableAt(to)) throw Unsupported('a nullable value as an Object');
-        return '(match $s with None -> None | Some v_up -> Some (obj_$tag v_up) end)';
-      }
-      return nullableAt(to) ? '(Some (obj_$tag $s))' : '(obj_$tag $s)';
+      return upcast(expr(e), from: from, to: to);
+    }
+    if (specFree &&
+        isObject(from) &&
+        !isObject(to) &&
+        to is! DynamicType &&
+        to is! VoidType &&
+        _heldAsObject(e)) {
+      // A pattern's variable, held as an object, given where its own kind
+      // is wanted: the front end has tested it is one.
+      return downcast(expr(e), from: from, to: to);
     }
     if (to.nullability == Nullability.nullable &&
         from.nullability == Nullability.undetermined) {
@@ -871,6 +878,9 @@ class Translator {
         return constant(c);
       case VariableGet():
         type(e.variable.type);
+        if (_isBuffer(e.variable.type) && !bufferWritten) {
+          throw Unsupported('a StringBuffer passed on');
+        }
         final n = varName(e.variable);
         final promoted = e.promotedType;
         if (promoted != null && isObject(e.variable.type) && !isObject(promoted)) {
@@ -994,6 +1004,15 @@ class Translator {
       case InstanceGet():
         final t = e.interfaceTarget;
         final owner = t.enclosingClass;
+        if (owner != null && _isCore(owner, 'StringBuffer') && specFree) {
+          final b = bufferRead(e.receiver);
+          return switch (t.name.text) {
+            'length' => '(str_length $b)',
+            'isEmpty' => '(str_is_empty $b)',
+            'isNotEmpty' => '(not (str_is_empty $b))',
+            final n => throw Unsupported('get of StringBuffer.$n'),
+          };
+        }
         if (owner != null &&
             isView(owner) &&
             (t is Field || (t is Procedure && t.isGetter))) {
@@ -1123,6 +1142,9 @@ class Translator {
       case InstanceInvocation():
         final t = e.interfaceTarget;
         final owner = t.enclosingClass;
+        if (owner != null && _isCore(owner, 'StringBuffer') && specFree) {
+          return bufferCall(e);
+        }
         if (owner != null &&
             (_isCore(owner, 'num') ||
                 _isCore(owner, 'int') ||
@@ -1163,11 +1185,22 @@ class Translator {
                 (_isCore(at.classNode, 'RegExp') || _isCore(at.classNode, 'Pattern'));
           });
           if (pattern) {
-            if (ext != 'str_contains' ||
-                !_isCore((typeOf(e.arguments.positional.single) as InterfaceType).classNode, 'RegExp')) {
+            final pos = e.arguments.positional;
+            final first = typeOf(pos.first);
+            if (first is! InterfaceType || !_isCore(first.classNode, 'RegExp')) {
               throw Unsupported('a String method given a pattern');
             }
-            return '(regexp_has_match ${expr(e.arguments.positional.single)} ${expr(e.receiver)})';
+            if (ext == 'str_contains') {
+              return '(regexp_has_match ${expr(pos.single)} ${expr(e.receiver)})';
+            }
+            // A RegExp that throws is made where it is built, not here.
+            const re = {'str_split', 'str_replace_all', 'str_replace_first', 'str_starts_with'};
+            final t = e.interfaceTarget;
+            if (!re.contains(ext) ||
+                (t is Procedure && pos.length > t.function.requiredParameterCount)) {
+              throw Unsupported('a String method given a pattern');
+            }
+            return '(${ext}_re ${expr(e.receiver)} ${pos.map(expr).join(' ')})';
           }
           final given = e.arguments.positional.length;
           if (ext == 'str_index_of' && given == 2) {
@@ -1279,6 +1312,13 @@ class Translator {
           }
           final keep = e.name.text == 'retainWhere' ? 'where' : 'where_not';
           return '($p <- ${loopCall(keep, e.receiver, e.arguments.positional.single as FunctionExpression)})';
+        }
+        if (specFree &&
+            owner != null &&
+            _isList(owner) &&
+            e.name.text == 'whereType') {
+          if (term) throw Unsupported('whereType in a closure');
+          return whereType(e.receiver, e.arguments.types.single);
         }
         if (specFree &&
             owner != null &&
@@ -1455,42 +1495,7 @@ class Translator {
           if (!toSet && fromSet && _isList(copied)) return '(set_to_list ${expr(x)})';
           return expr(x);
         }
-        final lib = t.enclosingLibrary.importUri.toString();
-        final at = '$lib::${t.enclosingClass?.name ?? ''}.${t.name.text}';
-        final pos = e.arguments.positional;
-        switch (at) {
-          case 'dart:math::.min' || 'dart:math::.max'
-              when _isInt(e.arguments.types.single) ||
-                  pos.every((a) => _isInt(typeOf(a))):
-            return '(${t.name.text == 'min' ? 'int_min' : 'int_max'} '
-                '${pos.map(expr).join(' ')})';
-          case 'dart:core::.EnumName|get#name':
-            return '(show ${expr(pos.single)})';
-          case 'dart:core::_Uri.' when specFree && pos.isEmpty:
-            return uriNew(t, e);
-          case 'dart:core::String.fromCharCodes' when pos.length == 1:
-            return '(if any bool then raise DartThrow else '
-                '(str_from_char_codes ${expr(pos.single)}))';
-          case 'dart:core::Object.hash':
-            return '(hash_of (${pos.map(expr).join(', ')}))';
-          case 'dart:core::Set.of'
-              when typeOf(pos.single) is InterfaceType &&
-                  _isList((typeOf(pos.single) as InterfaceType).classNode):
-            return '(set_add_seq (set_empty ()) ${expr(pos.single)})';
-          case 'dart:core::Set.of':
-            return expr(pos.single);
-          case 'dart:typed_data::Uint8List.fromList':
-            return '(bytes_of ${expr(pos.single)})';
-          case 'dart:typed_data::Uint8List.sublistView':
-            final whole = expr(pos[0]);
-            final start = pos.length > 1 ? expr(pos[1]) : 'B.zeros';
-            if (pos.length > 2 && !_isInt(typeOf(pos[2]))) {
-              throw Unsupported('a view whose end may be null');
-            }
-            final end = pos.length > 2 ? expr(pos[2]) : '(list_length $whole)';
-            return '(list_sublist $whole $start $end)';
-        }
-        throw Unsupported('static call $at');
+        return coreStatic(e, t);
       case ConstructorInvocation():
         final cls = e.target.enclosingClass;
         if (e.arguments.positional.isEmpty &&
@@ -1521,20 +1526,8 @@ class Translator {
           ];
           return parts.isEmpty ? 'B.zeros' : parts.reduce((a, b) => '(B.add $a $b)');
         }
-        if (specFree &&
-            _isCore(cls, 'DateTime') &&
-            e.target.name.text.isEmpty &&
-            e.arguments.named.isEmpty) {
-          // A local date from its parts, which it normalises; out of range,
-          // it throws.
-          if (term) throw Unsupported('new in a closure');
-          final pos = e.arguments.positional;
-          final name = 'dt_local_${pos.length}';
-          foreignMethods[name] = 'val function $name'
-              '${[for (var i = 0; i < pos.length; i++) ' (a$i: B.t)'].join()} : datetime';
-          return '(if any bool then raise DartThrow else '
-              '($name${pos.map((a) => ' ${expr(a)}').join()}))';
-        }
+        final made = coreNew(e, cls);
+        if (made != null) return made;
         if (!isDataClass(cls) &&
             !(cls == target && cls.typeParameters.isEmpty && _dataShaped(cls))) {
           throw Unsupported('new ${cls.name}');
@@ -1587,78 +1580,9 @@ class Translator {
         final r = recordType(e.receiverType);
         return '(${expr(e.receiver)}).${r}_${ident(e.name)}';
       case IsExpression():
-        final from = typeOf(e.operand);
-        final to = e.type;
-        if (isObject(from) && to.nullability == Nullability.nonNullable) {
-          final o = expr(e.operand);
-          if (isTop(to)) return nullableAt(from) ? '(not (is_none $o))' : 'true';
-          final tag = testTag(to);
-          return nullableAt(from)
-              ? '(match $o with None -> false | Some v_is -> is_$tag v_is end)'
-              : '(is_$tag $o)';
-        }
-        if (from is NullType) {
-          return to.nullability == Nullability.nullable || to is DynamicType
-              ? 'true'
-              : 'false';
-        }
-        if (isObject(from) && to.nullability == Nullability.nullable && !isTop(to)) {
-          // `x is T?`: absent, or a T.
-          final o = expr(e.operand);
-          final tag = testTag(to);
-          return nullableAt(from)
-              ? '(match $o with None -> true | Some v_is -> is_$tag v_is end)'
-              : '(is_$tag $o)';
-        }
-        if (to is RecordType &&
-            from is RecordType &&
-            from.nullability == Nullability.nullable &&
-            to.named.map((f) => f.name).join(',') ==
-                from.named.map((f) => f.name).join(',')) {
-          return '(not (is_none ${expr(e.operand)}))';
-        }
-        throw Unsupported('is test of $from as $to');
+        return isTest(e);
       case AsExpression():
-        final from = typeOf(e.operand);
-        final to = e.type;
-        if (isObject(from) &&
-            !isTop(to) &&
-            (!e.isUnchecked ||
-                (from is InterfaceType && isFamily(from.classNode)) ||
-                // A value held as an object, wanted as its own kind.
-                (specFree &&
-                    !isObject(to) &&
-                    switch (e.operand) {
-                      VariableGet(:final variable) => isObject(variable.type),
-                      _ => false,
-                    }))) {
-          // Checked, or unchecked where the front end knows the type from a
-          // test before it (a pattern): the proof then shows it holds.
-          if (term) throw Unsupported('cast in a closure');
-          final o = expr(e.operand);
-          final tag = testTag(to);
-          final toNull = to.nullability == Nullability.nullable;
-          if (!nullableAt(from)) {
-            return toNull ? '(Some (cast_$tag $o))' : '(cast_$tag $o)';
-          }
-          if (toNull) {
-            return '(match $o with None -> None | Some v_as -> Some (cast_$tag v_as) end)';
-          }
-          return '(cast_$tag (unwrap $o))';
-        }
-        if (!e.isUnchecked) throw Unsupported('cast');
-        final operand = e.operand;
-        if (operand is VariableGet &&
-            operand.promotedType == null &&
-            operand.variable.type.nullability == Nullability.nullable &&
-            to.nullability == Nullability.nonNullable &&
-            to is! DynamicType) {
-          // The front end casts where it knows the value is not null: any
-          // value of the type stands in for the null it cannot be.
-          if (term) throw Unsupported('cast in a closure');
-          return '(match ${expr(e.operand)} with None -> any ${type(to)} | Some v_nn -> v_nn end)';
-        }
-        return expr(e.operand);
+        return cast(e);
       case FunctionInvocation():
         if (e.functionType?.returnType is VoidType) {
           // A callback's effects reach state the method cannot see.
@@ -1748,7 +1672,7 @@ class Translator {
         if (loopDepth == 0 && _returns(s.body)) {
           throw Unsupported('return out of a block broken out of');
         }
-        final n = labels[s] = labels.length;
+        final n = labels[s] = labelsMade++;
         return '(let _ = try ${seq([s.body], end: () => '()')} '
             'with Break_$n -> () end in ${seq(rest, end: end)})';
       case BreakStatement():
@@ -1921,9 +1845,21 @@ class Translator {
     final kept = loopFacts(n, specFree ? lengthsKept(loop, n) : '');
     final invariant = (spec['loop $method $n'] ?? '') + kept;
     final x = varName(first);
-    final s = isSet(typeOf(list))
+    final lt = typeOf(list);
+    final s = isSet(lt)
         ? '(set_to_list ${collection(list)})'
         : expr(list);
+    // An element of a list of values, its variable held as an object.
+    final elem = lt is InterfaceType && lt.typeArguments.length == 1
+        ? lt.typeArguments.single
+        : null;
+    String at(String v) => elem != null &&
+            isObject(first.type) &&
+            !isObject(elem) &&
+            elem is! NeverType &&
+            elem is! NullType
+        ? upcast('($v)', from: elem, to: first.type)
+        : v;
     loopDepth++;
     final code = stepped(n, seq(ss.sublist(1), end: () => '()'));
     loopDepth--;
@@ -1931,7 +1867,7 @@ class Translator {
         '  (${kept.isEmpty && !specFree ? '' : 'label Loop$n in '}'
         'for i_$n = 0 to S.length s_$n - 1 do\n'
         '$invariant'
-        '    let $x = S.get s_$n i_$n in $code\n'
+        '    let $x = ${at('S.get s_$n i_$n')} in $code\n'
         '  done);\n'
         '  ${after()})';
   }

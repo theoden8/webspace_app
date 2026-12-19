@@ -345,6 +345,11 @@ module Core
   type regexp
   val function regexp_of (p: dstring) : regexp
   val function regexp_has_match (r: regexp) (s: dstring) : bool
+  (* String methods given a RegExp where a String may stand. *)
+  val function str_split_re (s: dstring) (r: regexp) : S.seq dstring
+  val function str_replace_all_re (s: dstring) (r: regexp) (b: dstring) : dstring
+  val function str_replace_first_re (s: dstring) (r: regexp) (b: dstring) : dstring
+  val function str_starts_with_re (s: dstring) (r: regexp) : bool
   (* s[i]: the one-character string at i, a RangeError outside s. *)
   val function str_at (s: dstring) (i: B.t) : dstring
     requires { B.t'int i < B.t'int (str_length s) }
@@ -375,6 +380,10 @@ module Core
   val function dt_try_parse (s: dstring) : option datetime
   val function dt_year (d: datetime) : B.t
   val function dt_ms (d: datetime) : B.t
+  val function dt_month (d: datetime) : B.t
+    ensures { 1 <= B.t'int result <= 12 }
+  val function dt_day (d: datetime) : B.t
+    ensures { 1 <= B.t'int result <= 31 }
   val function dt_show (d: datetime) : dstring
   val function dt_subtract (a: datetime) (d: B.t) : datetime
   val function dt_compare (a b: datetime) : B.t

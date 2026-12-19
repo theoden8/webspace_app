@@ -277,9 +277,48 @@ extension Collections on Translator {
 
   /// `any` and `where(...).firstOrNull` over a list: a val whose contract
   /// states the closure's body, made for this call.
+  /// A tear-off of a function of one argument as the closure that calls it
+  /// on a list's element: `list.map(f)` as `list.map((x) => f(x))`.
+  FunctionExpression? asLambda(Expression fn, Expression list) {
+    final lt = typeOf(list);
+    if (lt is! InterfaceType || lt.typeArguments.length != 1) return null;
+    final Procedure p;
+    final Expression Function(VariableDeclaration) body;
+    switch (fn) {
+      case StaticTearOff(:final target) ||
+            ConstantExpression(constant: StaticTearOffConstant(:final target)):
+        p = target;
+        body = (v) => StaticInvocation(p, Arguments([VariableGet(v)]));
+      case InstanceTearOff(:final receiver, :final name, :final interfaceTarget)
+          when receiver is VariableGet ||
+              receiver is ThisExpression ||
+              receiver is StaticGet ||
+              receiver is ConstantExpression:
+        p = interfaceTarget;
+        body = (v) => InstanceInvocation(InstanceAccessKind.Instance, receiver,
+            name, Arguments([VariableGet(v)]),
+            interfaceTarget: p,
+            functionType: p.function.computeFunctionType(Nullability.nonNullable));
+      default:
+        return null;
+    }
+    final f = p.function;
+    if (f.typeParameters.isNotEmpty ||
+        f.positionalParameters.isEmpty ||
+        f.requiredParameterCount != 1 ||
+        f.namedParameters.any((n) => n.isRequired)) {
+      return null;
+    }
+    final v = VariableDeclaration('x_to', type: lt.typeArguments.single, isFinal: true);
+    return FunctionExpression(FunctionNode(ReturnStatement(body(v)),
+        positionalParameters: [v], returnType: f.returnType));
+  }
+
   String listClosureCall(String op, Expression list, Expression fn) {
     if (term) throw Unsupported('list call in a closure');
-    if (fn is! FunctionExpression) throw Unsupported('list call on a tear-off');
+    if (fn is! FunctionExpression) {
+      fn = asLambda(fn, list) ?? (throw Unsupported('list call on a tear-off ${fn.runtimeType}'));
+    }
     final f = fn.function;
     final String x, p;
     try {
@@ -362,6 +401,29 @@ extension Collections on Translator {
         '  for $i = 0 to S.length $s - 1 do '
         '$r <- (let ${varName(a)} = $r in let ${varName(v)} = S.get $s $i in $body) '
         'done; $r)';
+  }
+
+  /// `whereType<T>()` over a list: the elements that are T, as T.
+  String whereType(Expression list, DartType to) {
+    final lt = typeOf(list);
+    if (lt is! InterfaceType || lt.typeArguments.length != 1) {
+      throw Unsupported('whereType of an untyped list');
+    }
+    final elem = lt.typeArguments.single;
+    final from = isSet(lt) ? '(set_to_list ${collection(list)})' : expr(list);
+    if (type(elem) == type(to)) return from;
+    if (!isObject(elem) || isTop(to) || to.nullability != Nullability.nonNullable) {
+      throw Unsupported('whereType from $elem to $to');
+    }
+    final tag = testTag(to);
+    final n = temps++;
+    final s = 'ls_$n', i = 'li_$n', r = 'lr_$n';
+    final keep = 'if is_$tag v_w then $r <- S.snoc $r (cast_$tag v_w)';
+    final step = nullableAt(elem)
+        ? 'match S.get $s $i with None -> () | Some v_w -> $keep end'
+        : 'let v_w = S.get $s $i in $keep';
+    return '(let $s = $from in let ref $r = (S.empty : S.seq ${type(to)}) in\n'
+        '  for $i = 0 to S.length $s - 1 do $step done; $r)';
   }
 
   /// A closure's body as program code, its return the value it gives.
