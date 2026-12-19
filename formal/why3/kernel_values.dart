@@ -185,4 +185,41 @@ extension Values on Translator {
     ];
     return '{ ${parts.join('; ')} }';
   }
+
+  String recordType(RecordType t) {
+    if (t.positional.isNotEmpty) {
+      // A record of positional fields alone is a tuple.
+      if (t.named.isNotEmpty || t.positional.length < 2) {
+        throw Unsupported('positional record');
+      }
+      return '(${t.positional.map(declared).join(', ')})';
+    }
+    final names = t.named.map((f) => f.name).toList();
+    final base = 'r_${names.map(ident).join('_')}';
+    final shape = <String, String>{
+      for (final f in t.named)
+        if (!(f.type is InterfaceType &&
+            _isCore((f.type as InterfaceType).classNode, 'Object')))
+          ident(f.name): declared(f.type),
+    };
+    // Records of one set of names whose fields differ in type (a field
+    // nullable in one) are WhyML types of their own: the first met keeps
+    // the plain name.
+    for (var k = 0;; k++) {
+      final name = k == 0 ? base : '${base}_$k';
+      final known = records[name];
+      final mine = {
+        for (final f in shape.entries) '${name}_${f.key}': f.value,
+      };
+      if (known == null) {
+        records[name] = mine;
+        return name;
+      }
+      if (mine.entries.every((f) => (known[f.key] ?? f.value) == f.value)) {
+        // A field one of them leaves untyped (an Object) takes the other's.
+        known.addAll(mine);
+        return name;
+      }
+    }
+  }
 }

@@ -118,7 +118,7 @@ class _Mutated extends RecursiveVisitor {
 
 const _mutators = {
   '[]=', 'add', 'addAll', 'remove', 'removeLast', 'insert', 'updateAll',
-  'removeWhere', 'retainWhere', 'clear',
+  'removeWhere', 'retainWhere', 'clear', 'update', 'putIfAbsent',
   // A StringBuffer's.
   'write', 'writeln', 'writeCharCode',
 };

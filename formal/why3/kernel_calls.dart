@@ -232,7 +232,12 @@ extension Calls on Translator {
       for (final v in [...f.positionalParameters, ...f.namedParameters])
         '(${varName(v)}: ${type(v.type)})',
     ];
-    final savedReturn = returnType, savedDepth = loopDepth;
+    final savedReturn = returnType,
+        savedDepth = loopDepth,
+        savedBreaks = returnBreaks,
+        savedYielded = yielded;
+    returnBreaks = null;
+    yielded = null;
     returnType = f.returnType;
     loopDepth = 0;
     final ret = type(f.returnType);
@@ -242,6 +247,8 @@ extension Calls on Translator {
     });
     returnType = savedReturn;
     loopDepth = savedDepth;
+    returnBreaks = savedBreaks;
+    yielded = savedYielded;
     final name = varName(fn);
     final clauses = spec['local $method $name'] ?? '';
     final raises =
@@ -259,7 +266,12 @@ extension Calls on Translator {
     if (!inlining.add(fn)) throw Unsupported('recursion');
     final args = arguments(f, a);
     final params = [...f.positionalParameters, ...f.namedParameters];
-    final savedReturn = returnType, savedDepth = loopDepth;
+    final savedReturn = returnType,
+        savedDepth = loopDepth,
+        savedBreaks = returnBreaks,
+        savedYielded = yielded;
+    returnBreaks = null;
+    yielded = null;
     returnType = f.returnType;
     loopDepth = 0;
     final body = seq([f.body!], end: () {
@@ -268,6 +280,8 @@ extension Calls on Translator {
     });
     returnType = savedReturn;
     loopDepth = savedDepth;
+    returnBreaks = savedBreaks;
+    yielded = savedYielded;
     inlining.remove(fn);
     // A return from a loop inside it would leave the method it is inlined in.
     if (body.contains('(return ')) {
