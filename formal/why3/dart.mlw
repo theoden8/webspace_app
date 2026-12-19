@@ -301,12 +301,22 @@ module Core
   (* A value interpolated into a string, through its toString. *)
   val function show (x: 'a) : dstring
   val function uri_fragment (u: uri) : dstring
+  val function uri_path_segments (u: uri) : S.seq dstring
   val function uri_show (u: uri) : dstring
   (* indexOf: -1, or where t starts within s. *)
   val function str_index_of (s t: dstring) : B.t
     ensures { result = B.ones \/
               (B.sle B.zeros result /\
                B.t'int result + B.t'int (str_length t) <= B.t'int (str_length s)) }
+  (* indexOf from a start, which must lie within s, else a RangeError: -1,
+     or where t starts at or after it. *)
+  val function str_index_of_from (s t: dstring) (start: B.t) : B.t
+    requires { B.sle B.zeros start /\ B.sle start (str_length s) }
+    ensures { result = B.ones \/
+              (B.sle start result /\
+               B.t'int result + B.t'int (str_length t) <= B.t'int (str_length s)) }
+  (* String.fromCharCodes, given code points a caller checks are valid. *)
+  val function str_from_char_codes (s: S.seq B.t) : dstring
   (* lastIndexOf: -1, or where t last starts within s. *)
   val function str_last_index_of (s t: dstring) : B.t
     ensures { result = B.ones \/
@@ -364,6 +374,7 @@ module Core
   val function dt_add (a: datetime) (d: B.t) : datetime
   val function dt_try_parse (s: dstring) : option datetime
   val function dt_year (d: datetime) : B.t
+  val function dt_ms (d: datetime) : B.t
   val function dt_show (d: datetime) : dstring
   val function dt_subtract (a: datetime) (d: B.t) : datetime
   val function dt_compare (a b: datetime) : B.t

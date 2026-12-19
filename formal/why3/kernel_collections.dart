@@ -101,7 +101,9 @@ extension Collections on Translator {
         case 'addAll':
           final p = place(e.receiver);
           if (p == null) throw Unsupported('change to a collection not owned');
-          return '($p <- set_add_seq $self ${expr(args.single)})';
+          return isSet(typeOf(args.single))
+              ? '($p <- set_union $self ${collection(args.single)})'
+              : '($p <- set_add_seq $self ${expr(args.single)})';
         case 'clear':
           return write('(set_empty ())');
         case 'difference' || 'intersection' || 'union'
@@ -279,7 +281,13 @@ extension Collections on Translator {
     if (term) throw Unsupported('list call in a closure');
     if (fn is! FunctionExpression) throw Unsupported('list call on a tear-off');
     final f = fn.function;
-    final (x, p) = predicate(fn, op);
+    final String x, p;
+    try {
+      (x, p) = predicate(fn, op);
+    } on Unsupported {
+      if (!specFree) rethrow;
+      return loopCall(op, list, fn);
+    }
     final elem = type(f.positionalParameters.single.type);
     final listType = typeOf(list);
     if (listType is InterfaceType &&
@@ -331,5 +339,94 @@ extension Collections on Translator {
     closureVals.add('val $name (s: (S.seq $elem)) ${params.join(' ')} : $result\n'
         '  ensures { $post }\n');
     return '($name ${[expr(list), ...args].join(' ')})';
+  }
+
+  /// `fold` over a list: a loop that runs the closure's body on the value so
+  /// far and each element.
+  String foldLoop(Expression list, Expression init, FunctionExpression fn,
+      DartType acc) {
+    final f = fn.function;
+    final [a, v] = f.positionalParameters;
+    final listType = typeOf(list);
+    if (listType is! InterfaceType ||
+        listType.typeArguments.length != 1 ||
+        type(listType.typeArguments.single) != type(v.type) ||
+        type(a.type) != type(acc)) {
+      throw Unsupported('a fold over a supertype');
+    }
+    final body = closureBody(f);
+    final n = temps++;
+    final s = 'ls_$n', i = 'li_$n', r = 'lr_$n';
+    final from = isSet(listType) ? '(set_to_list ${collection(list)})' : expr(list);
+    return '(let $s = $from in let ref $r = ${exprAs(init, acc)} in\n'
+        '  for $i = 0 to S.length $s - 1 do '
+        '$r <- (let ${varName(a)} = $r in let ${varName(v)} = S.get $s $i in $body) '
+        'done; $r)';
+  }
+
+  /// A closure's body as program code, its return the value it gives.
+  String closureBody(FunctionNode f) {
+    final savedReturn = returnType, savedDepth = loopDepth;
+    returnType = f.returnType;
+    loopDepth = 0;
+    final String body;
+    try {
+      body = seq([f.body!], end: () {
+        if (type(f.returnType) == 'unit') return '()';
+        throw Unsupported('falls off the end of a non-void method');
+      });
+    } finally {
+      returnType = savedReturn;
+      loopDepth = savedDepth;
+    }
+    if (body.contains('(return ')) throw Unsupported('return in a loop of a closure');
+    return body;
+  }
+
+  /// A list call whose closure is no term: a loop that runs the closure's
+  /// body on each element, so its obligations are checked where it runs.
+  /// Nothing is said of the result past its type.
+  String loopCall(String op, Expression list, FunctionExpression fn) {
+    final f = fn.function;
+    final v = f.positionalParameters.single;
+    final elem = type(v.type);
+    final listType = typeOf(list);
+    if (listType is! InterfaceType ||
+        listType.typeArguments.length != 1 ||
+        type(listType.typeArguments.single) != elem) {
+      throw Unsupported('a closure over a supertype of the elements');
+    }
+    final body = closureBody(f);
+    final n = temps++;
+    final s = 'ls_$n', i = 'li_$n', r = 'lr_$n';
+    final at = '(let ${varName(v)} = S.get $s $i in $body)';
+    final (String init, String step) = switch (op) {
+      'any' => ('false', 'if not $r then $r <- $at'),
+      'every' => ('true', 'if $r then $r <- $at'),
+      'map' => (
+          '(S.empty : S.seq ${type(f.returnType)})',
+          '$r <- S.snoc $r $at'
+        ),
+      'where' => (
+          '(S.empty : S.seq $elem)',
+          'if $at then $r <- S.snoc $r (S.get $s $i)'
+        ),
+      'where_not' => (
+          '(S.empty : S.seq $elem)',
+          'if not $at then $r <- S.snoc $r (S.get $s $i)'
+        ),
+      'indexWhere' => (
+          '(0xffffffffffffffff:B.t)',
+          'if $r = (0xffffffffffffffff:B.t) then if $at then $r <- B.of_int $i'
+        ),
+      'first_where' => (
+          '(None : option $elem)',
+          'match $r with None -> if $at then $r <- Some (S.get $s $i) | Some _ -> () end'
+        ),
+      _ => throw Unsupported('$op over a closure that is no term'),
+    };
+    final from = isSet(listType) ? '(set_to_list ${collection(list)})' : expr(list);
+    return '(let $s = $from in let ref $r = $init in\n'
+        '  for $i = 0 to S.length $s - 1 do $step done; $r)';
   }
 }
