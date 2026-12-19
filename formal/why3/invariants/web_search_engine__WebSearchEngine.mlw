@@ -1,0 +1,2 @@
+(*@ loop options 1 *)
+    invariant { forall k. 0 <= k < S.length tmp_0 -> (S.get tmp_0 k).ss_capability <> None }

@@ -384,9 +384,11 @@ void safety(Component c, String prefix, String outDir, {String? proposals}) {
     }
   }
   final used = <String>{};
+  final reached = <String>{};
   for (final lib in c.libraries) {
     final uri = lib.importUri.toString();
     if (!uri.startsWith(prefix)) continue;
+    reached.add(lib.importUri.pathSegments.last.replaceAll('.dart', ''));
     for (final cls in <Class?>[null, ...lib.classes]) {
       final procs = cls == null ? lib.procedures : cls.procedures;
       final stem = '${lib.importUri.pathSegments.last.replaceAll('.dart', '')}'
@@ -429,9 +431,17 @@ void safety(Component c, String prefix, String outDir, {String? proposals}) {
   File('$outDir/manifest.tsv').writeAsStringSync(manifest.toString());
   final unused = [
     for (final e in offered.entries)
-      for (final k in e.value.keys)
-        if (!used.contains('${e.key} $k')) '${e.key}: ${k.substring(9)}'
+      if (reached.contains(e.key.split('__').first))
+        for (final k in e.value.keys)
+          if (!used.contains('${e.key} $k')) '${e.key}: ${k.substring(9)}'
   ];
+  // A run over a whole directory reaches every library a proposal can name.
+  if (prefix.endsWith('/')) {
+    unused.addAll([
+      for (final stem in offered.keys)
+        if (!reached.contains(stem.split('__').first)) '$stem: no such library'
+    ]);
+  }
   if (unused.isNotEmpty) {
     throw StateError('proposed invariants no translation reaches: '
         '${unused.join(', ')}');
