@@ -89,6 +89,7 @@ import 'package:kernel/type_environment.dart';
 import 'package:kernel/visitor.dart';
 
 part 'kernel_queries.dart';
+part 'kernel_calls.dart';
 part 'kernel_collections.dart';
 part 'kernel_translate.dart';
 
@@ -295,13 +296,35 @@ class Translator {
 
   String recordName(Class c) => ident(c.name);
 
-  /// The prefix of [c]'s field names: its capitals, or for a class met
-  /// after another with the same capitals, its whole name.
-  String initials(Class c) => _initials.putIfAbsent(c, () {
-        final short = c.name.replaceAll(RegExp(r'[^A-Z]'), '').toLowerCase();
-        return _initials.containsValue(short) ? ident(c.name).toLowerCase() : short;
-      });
-  final Map<Class, String> _initials = {};
+  String initials(Class c) => _capitals(c);
+
+  String _capitals(Class c) =>
+      c.name.replaceAll(RegExp(r'[^A-Z]'), '').toLowerCase();
+
+  /// [member] of [c] as a WhyML name, led by [c]'s capitals. Where other
+  /// classes of the program with the same capitals have a member of that
+  /// name, the shortest class name (then the first in order) keeps the
+  /// short form and every other is led by its whole name, so a name does
+  /// not hang on which class a translation meets first.
+  String memberName(Class c, String member) {
+    final short = '${_capitals(c)}_${ident(member)}';
+    final owner = _memberOwners.putIfAbsent(short, () {
+      final rivals = [
+        for (final l in c.enclosingLibrary.enclosingComponent!.libraries)
+          for (final k in l.classes)
+            if (_capitals(k) == _capitals(c) &&
+                k.members.any((m) => m.name.text == member))
+              k.name,
+      ]..sort((x, y) =>
+          x.length != y.length ? x.length - y.length : x.compareTo(y));
+      return rivals.isEmpty ? c.name : rivals.first;
+    });
+    return owner == c.name
+        ? short
+        : '${ident(c.name).toLowerCase()}_${ident(member)}';
+  }
+
+  final Map<String, String> _memberOwners = {};
 
   /// A local Kernel made (no name, or a `#` or `:` one) is `tmp_<k>`, k
   /// counting them in the order the method meets them.
@@ -319,6 +342,10 @@ class Translator {
   /// its one generative constructor becomes an immutable record.
   bool isDataClass(Class c) {
     if (c == target) return false;
+    // Its record holds its own fields, so none may come from a superclass.
+    for (var s = c.superclass; s != null; s = s.superclass) {
+      if (s.fields.any((f) => !f.isStatic)) return false;
+    }
     final fields = c.fields.where((f) => !f.isStatic).toList();
     if (fields.isEmpty || fields.any((f) => !f.isFinal)) return false;
     final ctors = c.constructors.toList();
@@ -332,7 +359,7 @@ class Translator {
         final cls = f.enclosingClass!;
         return cls == target
             ? ident(f.name.text)
-            : '${initials(cls)}_${ident(f.name.text)}';
+            : memberName(cls, f.name.text);
       });
 
   /// The type parameters of classes the code names, each an abstract type.
@@ -347,8 +374,59 @@ class Translator {
   /// into `dobject` is named by: `obj_<tag>`, `is_<tag>`, `as_<tag>`.
   final Map<String, String> objTags = {};
 
-  /// `Object`, `Object?` or `dynamic`: a value whose type the code tests.
+  /// `Object`, `Object?` or `dynamic`, or an abstract class of the app's
+  /// some other class of it extends or implements: a value whose type the
+  /// code tests, a `dobject`.
   bool isObject(DartType t) =>
+      t is DynamicType ||
+      (t is InterfaceType &&
+          (_isCore(t.classNode, 'Object') || isFamily(t.classNode)));
+
+  /// An abstract class of the app's (not the translated one) that another
+  /// class of the app's extends or implements: its values are `dobject`s,
+  /// each of the class it was made as, which `is_fam_<name>` holds of.
+  bool isFamily(Class c) =>
+      c != target &&
+      c.isAbstract &&
+      !c.isEnum &&
+      !c.enclosingLibrary.importUri.isScheme('dart') &&
+      _subtyped(c);
+
+  bool _subtyped(Class c) {
+    final component = c.enclosingLibrary.enclosingComponent;
+    if (component == null) return false;
+    final known = _subtypedIn[component] ??= {
+      for (final l in component.libraries)
+        if (!l.importUri.isScheme('dart'))
+          for (final k in l.classes)
+            for (final s in [k.supertype, k.mixedInType, ...k.implementedTypes])
+              if (s != null) s.classNode,
+    };
+    return known.contains(c);
+  }
+
+  static final Map<Component, Set<Class>> _subtypedIn = {};
+
+  /// The family classes a value is tested or cast as.
+  final Map<String, Class> families = {};
+
+  /// The class each `Object` tag was made for, where it is one of the app's.
+  final Map<String, Class> objClasses = {};
+
+  /// The tag [t]'s test and cast go by: a family's `fam_<name>`, else its
+  /// `Object` tag.
+  String testTag(DartType t) {
+    final n = t.withDeclaredNullability(Nullability.nonNullable);
+    if (n is InterfaceType && isFamily(n.classNode)) {
+      final tag = 'fam_${ident(n.classNode.name)}';
+      families[tag] = n.classNode;
+      return tag;
+    }
+    return objTag(t);
+  }
+
+  /// Whether [t] is `Object`, `Object?` or `dynamic` itself.
+  bool isTop(DartType t) =>
       t is DynamicType || (t is InterfaceType && _isCore(t.classNode, 'Object'));
 
   bool nullableAt(DartType t) =>
@@ -361,6 +439,8 @@ class Translator {
         .replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_')
         .replaceAll(RegExp(r'^_+|_+$'), '');
     objTags[tag] = w;
+    final n = t.withDeclaredNullability(Nullability.nonNullable);
+    if (n is InterfaceType) objClasses[tag] = n.classNode;
     return tag;
   }
 
@@ -419,7 +499,7 @@ class Translator {
   bool isView(Class c) =>
       c != target &&
       !c.isEnum &&
-      !isDataClass(c) &&
+      (!isDataClass(c) || isFamily(c)) &&
       !c.enclosingLibrary.importUri.isScheme('dart');
 
   /// A view member as the code reads it: the function of the object, or
@@ -436,9 +516,10 @@ class Translator {
         }
       }
     }
-    final name = '${initials(c)}_${ident(m.name.text)}';
+    final name = memberName(c, m.name.text);
     final t = type(m is Field ? m.type : (m as Procedure).function.returnType);
     final onHeap = written.contains(m);
+    if (onHeap && isFamily(c)) throw Unsupported('a family member on the heap');
     (onHeap ? heap : views).putIfAbsent(c, () => {})[name] = t;
     views.putIfAbsent(c, () => {});
     return (name: name, onHeap: onHeap);
@@ -460,7 +541,13 @@ class Translator {
   }
 
   String recordType(RecordType t) {
-    if (t.positional.isNotEmpty) throw Unsupported('positional record');
+    if (t.positional.isNotEmpty) {
+      // A record of positional fields alone is a tuple.
+      if (t.named.isNotEmpty || t.positional.length < 2) {
+        throw Unsupported('positional record');
+      }
+      return '(${t.positional.map(declared).join(', ')})';
+    }
     final names = t.named.map((f) => f.name).toList();
     final name = 'r_${names.map(ident).join('_')}';
     final fields = records.putIfAbsent(name, () => {});
@@ -532,6 +619,7 @@ class Translator {
       if (_isCore(c, 'bool')) return 'bool';
       if (_isCore(c, 'String')) return 'dstring';
       if (_isCore(c, 'Uri')) return 'uri';
+      if (_isCore(c, 'RegExp')) return 'regexp';
       if (_isCore(c, 'DateTime')) return 'datetime';
       if (_isCore(c, 'Duration')) return 'B.t';
       if (_isCore(c, 'Map')) {
@@ -545,6 +633,7 @@ class Translator {
       if (_isBytes(c)) return '(S.seq B.t)';
       if (_isList(c)) return '(S.seq ${type(t.typeArguments[0])})';
       if (c.isEnum) return enums[c] = ident(c.name);
+      if (isFamily(c)) return 'dobject';
       if (isDataClass(c)) {
         dataClasses[c] = recordName(c);
         for (final f in c.fields.where((f) => !f.isStatic)) {
@@ -667,7 +756,10 @@ class Translator {
       return '{ ${parts.join('; ')} }';
     }
     if (!term) {
-      if (c is MapConstant && c.entries.isEmpty) return '(map_empty ())';
+      if (c is MapConstant) {
+        return c.entries.fold('(map_empty ())', (m, x) =>
+            '(map_set $m ${constantAs(x.key, c.keyType)} ${constantAs(x.value, c.valueType)})');
+      }
       if (c is SetConstant && c.entries.isEmpty) return '(set_empty ())';
     }
     if (c is ListConstant) {
@@ -680,8 +772,13 @@ class Translator {
       return '(set_add_seq (set_empty ()) $items)';
     }
     if (c is RecordConstant) {
-      if (c.positional.isNotEmpty) throw Unsupported('positional record');
       final r = recordType(c.recordType);
+      if (c.positional.isNotEmpty) {
+        return '(${[
+          for (var i = 0; i < c.positional.length; i++)
+            constantAs(c.positional[i], c.recordType.positional[i]),
+        ].join(', ')})';
+      }
       final parts = [
         for (final f in c.recordType.named)
           '${r}_${ident(f.name)} = ${constantAs(c.named[f.name]!, f.type)}',
@@ -797,7 +894,12 @@ class Translator {
         return n;
       case VariableSet():
         if (term) throw Unsupported('assignment in a closure');
-        return '(${varName(e.variable)} <- ${exprAs(e.value, e.variable.type)})';
+        final set = '${varName(e.variable)} <- ${exprAs(e.value, e.variable.type)}';
+        final parent = e.parent;
+        if (parent is ExpressionStatement || parent is ForStatement) return '($set)';
+        // An assignment whose value is read, as the front end's pattern
+        // lowering reads one: the value assigned.
+        return '(begin $set; ${varName(e.variable)} end)';
       case Not():
         return '(not ${expr(e.operand)})';
       case LogicalExpression():
@@ -1020,6 +1122,19 @@ class Translator {
         }
         final ext = extern(owner, e.name.text);
         if (ext != null) {
+          // A String method given a RegExp where a String may stand.
+          final pattern = e.arguments.positional.any((a) {
+            final at = typeOf(a);
+            return at is InterfaceType &&
+                (_isCore(at.classNode, 'RegExp') || _isCore(at.classNode, 'Pattern'));
+          });
+          if (pattern) {
+            if (ext != 'str_contains' ||
+                !_isCore((typeOf(e.arguments.positional.single) as InterfaceType).classNode, 'RegExp')) {
+              throw Unsupported('a String method given a pattern');
+            }
+            return '(regexp_has_match ${expr(e.arguments.positional.single)} ${expr(e.receiver)})';
+          }
           final self = expr(e.receiver);
           final args = [
             self,
@@ -1190,7 +1305,14 @@ class Translator {
         }
         final sext = extern(t.enclosingClass, t.name.text);
         if (sext != null) {
-          return '($sext ${e.arguments.positional.map(expr).join(' ')})';
+          if (e.arguments.named.isNotEmpty) throw Unsupported('static call ${t.name.text} with named arguments');
+          if (sext == 'uri_https' && e.arguments.positional.length != 2) {
+            throw Unsupported('Uri.https with a query');
+          }
+          final call = '($sext ${e.arguments.positional.map(expr).join(' ')})';
+          return _throwingExterns.contains(sext)
+              ? '(if any bool then raise DartThrow else $call)'
+              : call;
         }
         if (_isEmptyList(e)) return 'S.empty';
         if (t.enclosingClass?.name == '_GrowableList' &&
@@ -1317,12 +1439,21 @@ class Translator {
             'else raise DartAssert)';
       case RecordLiteral():
         final r = recordType(e.recordType);
-        if (e.positional.isNotEmpty) throw Unsupported('positional record');
+        if (e.positional.isNotEmpty) {
+          return '(${[
+            for (var i = 0; i < e.positional.length; i++)
+              exprAs(e.positional[i], e.recordType.positional[i]),
+          ].join(', ')})';
+        }
         final parts = [
           for (final n in e.named)
             '${r}_${ident(n.name)} = ${exprAs(n.value, e.recordType.named.firstWhere((f) => f.name == n.name).type)}',
         ];
         return '{ ${parts.join('; ')} }';
+      case RecordIndexGet():
+        final n = e.receiverType.positional.length;
+        final names = [for (var i = 0; i < n; i++) i == e.index ? 'x_at' : '_'];
+        return '(match ${expr(e.receiver)} with (${names.join(', ')}) -> x_at end)';
       case RecordNameGet():
         final r = recordType(e.receiverType);
         return '(${expr(e.receiver)}).${r}_${ident(e.name)}';
@@ -1331,8 +1462,8 @@ class Translator {
         final to = e.type;
         if (isObject(from) && to.nullability == Nullability.nonNullable) {
           final o = expr(e.operand);
-          if (isObject(to)) return nullableAt(from) ? '(not (is_none $o))' : 'true';
-          final tag = objTag(to);
+          if (isTop(to)) return nullableAt(from) ? '(not (is_none $o))' : 'true';
+          final tag = testTag(to);
           return nullableAt(from)
               ? '(match $o with None -> false | Some v_is -> is_$tag v_is end)'
               : '(is_$tag $o)';
@@ -1348,10 +1479,10 @@ class Translator {
       case AsExpression():
         final from = typeOf(e.operand);
         final to = e.type;
-        if (!e.isUnchecked && isObject(from) && !isObject(to) && to is! DynamicType) {
+        if (!e.isUnchecked && isObject(from) && !isTop(to)) {
           if (term) throw Unsupported('cast in a closure');
           final o = expr(e.operand);
-          final tag = objTag(to);
+          final tag = testTag(to);
           final toNull = to.nullability == Nullability.nullable;
           if (!nullableAt(from)) {
             return toNull ? '(Some (cast_$tag $o))' : '(cast_$tag $o)';
@@ -1362,6 +1493,17 @@ class Translator {
           return '(cast_$tag (unwrap $o))';
         }
         if (!e.isUnchecked) throw Unsupported('cast');
+        final operand = e.operand;
+        if (operand is VariableGet &&
+            operand.promotedType == null &&
+            operand.variable.type.nullability == Nullability.nullable &&
+            to.nullability == Nullability.nonNullable &&
+            to is! DynamicType) {
+          // The front end casts where it knows the value is not null: any
+          // value of the type stands in for the null it cannot be.
+          if (term) throw Unsupported('cast in a closure');
+          return '(match ${expr(e.operand)} with None -> any ${type(to)} | Some v_nn -> v_nn end)';
+        }
         return expr(e.operand);
       case FunctionInvocation():
         if (e.functionType?.returnType is VoidType) {
@@ -1385,336 +1527,15 @@ class Translator {
       case FunctionExpression():
         return closureType == null ? lambda(e) : closureValue(e);
       case MapLiteral():
-        if (e.entries.isNotEmpty) throw Unsupported('non-empty map literal');
-        return '(map_empty ())';
+        if (e.entries.isNotEmpty && term) throw Unsupported('map literal in a closure');
+        return e.entries.fold('(map_empty ())', (m, x) =>
+            '(map_set $m ${exprAs(x.key, e.keyType)} ${exprAs(x.value, e.valueType)})');
       case SetLiteral():
         if (e.expressions.isNotEmpty) throw Unsupported('non-empty set literal');
         return '(set_empty ())';
       default:
         throw Unsupported('expression ${e.runtimeType}');
     }
-  }
-
-  /// dart:core members dart.mlw declares, by class and member.
-  static const _externs = {
-    'Uri.tryParse': 'uri_try_parse',
-    'Uri.scheme': 'uri_scheme',
-    'Uri.host': 'uri_host',
-    'Uri.path': 'uri_path',
-    'Uri.query': 'uri_query',
-    'Uri.hasPort': 'uri_has_port',
-    'Uri.port': 'uri_port',
-    'String.toLowerCase': 'str_lower',
-    'String.toUpperCase': 'str_upper',
-    'String.indexOf': 'str_index_of',
-    'Uri.toString': 'uri_show',
-    'String.length': 'str_length',
-    'String.isEmpty': 'str_is_empty',
-    'String.endsWith': 'str_ends_with',
-    'String.substring': 'str_substring',
-    'String.trim': 'str_trim',
-    'String.contains': 'str_contains',
-    'String.startsWith': 'str_starts_with',
-    'String.isNotEmpty': 'str_is_not_empty',
-    'String.compareTo': 'str_compare',
-    'String.split': 'str_split',
-    'String.replaceAll': 'str_replace_all',
-    'String.+': 'str_concat',
-    'Uri.fragment': 'uri_fragment',
-    'Uri.hasAuthority': 'uri_has_authority',
-    'Iterable.contains': 'seq_contains',
-    'List.contains': 'seq_contains',
-    'DateTime.isAfter': 'dt_is_after',
-    'DateTime.compareTo': 'dt_compare',
-    'DateTime.isBefore': 'dt_is_before',
-    'DateTime.difference': 'dt_diff',
-    'DateTime.add': 'dt_add',
-    'DateTime.subtract': 'dt_subtract',
-    'num.clamp': 'int_clamp',
-    'String.[]': 'str_at',
-    'String.replaceFirst': 'str_replace_first',
-    'String.hashCode': 'str_hash',
-    'Uri.removeFragment': 'uri_remove_fragment',
-    'Iterable.join': 'list_join',
-    'Iterable.single': 'list_single',
-    'List.sublist': 'list_sublist',
-    'DateTime.year': 'dt_year',
-    'DateTime.toIso8601String': 'dt_show',
-    'Object.toString': 'show',
-  };
-
-  String? extern(Class? owner, String member) {
-    if (owner == null ||
-        owner.enclosingLibrary.importUri.toString() != 'dart:core') {
-      return null;
-    }
-    return _externs['${owner.name}.$member'];
-  }
-
-  bool isSet(DartType t) =>
-      t is InterfaceType && _isCollection(t.classNode, 'Set');
-
-  /// The arguments of a call to [fn]: positional, then named in declaration
-  /// order, a missing one taking its default value.
-  List<String> arguments(FunctionNode fn, Arguments a) {
-    final given = {for (final n in a.named) n.name: n.value};
-    return [
-      for (var i = 0; i < a.positional.length; i++)
-        exprAs(a.positional[i], fn.positionalParameters[i].type),
-      for (final p in fn.namedParameters)
-        given[p.name] == null && p.initializer == null
-            ? (p.type.nullability == Nullability.nullable
-                ? 'None'
-                : throw Unsupported('missing named argument'))
-            : exprAs(given[p.name] ?? p.initializer!, p.type),
-    ];
-  }
-
-  String newName(Constructor c) {
-    final cls = recordName(c.enclosingClass);
-    return c.name.text.isEmpty ? 'new_$cls' : 'new_${cls}_${ident(c.name.text)}';
-  }
-
-  /// A view class's constructor, a val [constructorVal] declares.
-  String newCall(Constructor c, Arguments a) {
-    final args = arguments(c.function, a);
-    return '(${newName(c)}${args.isEmpty ? ' ()' : ' ${args.join(' ')}'})';
-  }
-
-  /// The val for a view class's constructor: a fresh object, each member
-  /// its initializer sets from a parameter equal to it, every other object
-  /// unchanged, and what the spec's `(*@ new Class[.name] *)` adds.
-  String constructorVal(Constructor c) {
-    final cls = c.enclosingClass;
-    final fn = c.function;
-    enter(c);
-    final params = [
-      for (final v in [...fn.positionalParameters, ...fn.namedParameters])
-        '(${varName(v)}: ${type(v.type)})',
-    ];
-    final alloc = 'alloc_${recordName(cls)}';
-    final fromParam = fieldsFrom(c, {
-      for (final v in [...fn.positionalParameters, ...fn.namedParameters])
-        v: varName(v),
-    });
-    final heapFields = heap[cls] ?? const {};
-    final clauses = StringBuffer()
-      ..writeln('  writes { ${[alloc, ...heapFields.keys].join(', ')} }')
-      ..writeln('  ensures { not (old $alloc)[result] /\\ '
-          '$alloc = (old $alloc)[result <- true] }');
-    for (final f in heapFields.keys) {
-      final p = fromParam[f];
-      clauses.writeln(p != null
-          ? '  ensures { $f = (old $f)[result <- $p] }'
-          : '  ensures { forall o. o <> result -> $f[o] = (old $f)[o] }');
-    }
-    for (final f in views[cls]!.keys) {
-      final p = fromParam[f];
-      if (p != null) clauses.writeln('  ensures { $f result = $p }');
-    }
-    final key = c.name.text.isEmpty ? cls.name : '${cls.name}.${c.name.text}';
-    clauses.write(spec['new $key'] ?? '');
-    return 'val ${newName(c)} ${params.isEmpty ? '()' : params.join(' ')} '
-        ': ${recordName(cls)}\n$clauses';
-  }
-
-  /// The term each field of [c]'s class is set to, given the term [given]
-  /// holds for each parameter of [c]: a field its initializer sets from a
-  /// parameter, and through a redirect, each field the target sets from a
-  /// parameter the redirect passes a parameter, null or a parameter's
-  /// default to. A field set otherwise is left out, as unknown.
-  Map<String, String> fieldsFrom(
-      Constructor c, Map<VariableDeclaration, String> given) {
-    final cls = c.enclosingClass;
-    final out = <String, String>{};
-    for (final i in c.initializers) {
-      if (i is FieldInitializer) {
-        final v = i.value;
-        final term = v is VariableGet ? given[v.variable] : null;
-        if (term != null) out['${initials(cls)}_${ident(i.field.name.text)}'] = term;
-      } else if (i is RedirectingInitializer) {
-        final target = i.target;
-        final tf = target.function;
-        final args = i.arguments;
-        final passed = <VariableDeclaration, String>{};
-        bool isNull(Expression? e) =>
-            e is NullLiteral ||
-            (e is ConstantExpression && e.constant is NullConstant);
-        String? termOf(Expression? e, VariableDeclaration p) {
-          if (e == null) {
-            final d = p.initializer;
-            if (d == null || isNull(d)) {
-              return p.type.isPotentiallyNullable ? 'None' : null;
-            }
-            return null;
-          }
-          if (isNull(e)) return 'None';
-          if (e is VariableGet) {
-            final t = given[e.variable];
-            if (t == null) return null;
-            return p.type.isPotentiallyNullable &&
-                    !e.variable.type.isPotentiallyNullable
-                ? '(Some $t)'
-                : t;
-          }
-          return null;
-        }
-        for (var k = 0; k < tf.positionalParameters.length; k++) {
-          final p = tf.positionalParameters[k];
-          final t = termOf(k < args.positional.length ? args.positional[k] : null, p);
-          if (t != null) passed[p] = t;
-        }
-        for (final p in tf.namedParameters) {
-          final named = args.named.where((n) => n.name == p.name);
-          final t = termOf(named.isEmpty ? null : named.first.value, p);
-          if (t != null) passed[p] = t;
-        }
-        out.addAll(fieldsFrom(target, passed));
-      }
-    }
-    return out;
-  }
-
-  /// A local function that calls itself, as a `let rec` over the state of
-  /// the method it is declared in.
-  String localRec(VariableDeclaration fn, FunctionNode f) {
-    final params = [
-      for (final v in [...f.positionalParameters, ...f.namedParameters])
-        '(${varName(v)}: ${type(v.type)})',
-    ];
-    final savedReturn = returnType, savedDepth = loopDepth;
-    returnType = f.returnType;
-    loopDepth = 0;
-    final ret = type(f.returnType);
-    final body = seq([f.body!], end: () {
-      if (ret == 'unit') return '()';
-      throw Unsupported('falls off the end of a non-void method');
-    });
-    returnType = savedReturn;
-    loopDepth = savedDepth;
-    final name = varName(fn);
-    final clauses = spec['local $method $name'] ?? '';
-    final raises =
-        body.contains('raise DartAssert') ? '  raises { DartAssert -> false }\n' : '';
-    return 'let rec $name ${params.isEmpty ? '()' : params.join(' ')} : $ret\n'
-        '$clauses${freeClauses(body)}$raises= $body';
-  }
-
-  /// A call of a local function: its body, with each parameter bound to
-  /// its argument, where the call stands.
-  String inline(VariableDeclaration fn, Arguments a) {
-    if (term) throw Unsupported('local function in a closure');
-    final f = localFunctions[fn];
-    if (f == null) throw Unsupported('call of an unknown local function');
-    if (!inlining.add(fn)) throw Unsupported('recursion');
-    final args = arguments(f, a);
-    final params = [...f.positionalParameters, ...f.namedParameters];
-    final savedReturn = returnType, savedDepth = loopDepth;
-    returnType = f.returnType;
-    loopDepth = 0;
-    final body = seq([f.body!], end: () {
-      if (type(f.returnType) == 'unit') return '()';
-      throw Unsupported('falls off the end of a non-void method');
-    });
-    returnType = savedReturn;
-    loopDepth = savedDepth;
-    inlining.remove(fn);
-    final binds = [
-      for (var i = 0; i < params.length; i++)
-        'let ${varName(params[i])} = ${args[i]} in',
-    ];
-    return '(${binds.join(' ')} $body)';
-  }
-
-  /// A function literal passed on, whose body is one expression: a pure
-  /// function of its parameters and what it captures, which a closure that
-  /// changes a variable cannot be.
-  String lambda(FunctionExpression fe) {
-    final f = fe.function;
-    final body = f.body;
-    if (f.namedParameters.isNotEmpty || body is! ReturnStatement ||
-        body.expression == null) {
-      throw Unsupported('a closure not returned');
-    }
-    final caps = _Captures()..declared.addAll(f.positionalParameters);
-    body.accept(caps);
-    for (final c in caps.captured) {
-      if (mutable.contains(c)) throw Unsupported('a closure over a changed variable');
-    }
-    final wasTerm = term;
-    term = true;
-    final t = expr(body.expression!);
-    term = wasTerm;
-    final params = [
-      for (final p in f.positionalParameters) '(${varName(p)}: ${type(p.type)})',
-    ];
-    return '(pure { fun ${params.isEmpty ? '(_: unit)' : params.join(' ')} -> $t })';
-  }
-
-  /// A function literal the method returns, as the record of what it
-  /// captures; [applies] gets the function that runs it.
-  String closureValue(FunctionExpression fe) {
-    if (term) throw Unsupported('closure in a closure');
-    final t = closureType;
-    if (t == null) throw Unsupported('a closure not returned');
-    final f = fe.function;
-    final (_, args) = captures(f, [...f.positionalParameters]);
-    final caps = _Captures()..declared.addAll(f.positionalParameters);
-    f.body!.accept(caps);
-    if (caps.self) throw Unsupported('a closure reading this');
-    final fields = [for (final c in caps.captured) '${method}_${varName(c)}'];
-    final types = [for (final c in caps.captured) declared(c.type)];
-    final savedReturn = returnType;
-    returnType = f.returnType;
-    final unpack = [
-      for (var i = 0; i < caps.captured.length; i++)
-        'let ${args[i]} = c.${fields[i]} in',
-    ];
-    final body = seq([f.body!], end: () => '()');
-    returnType = savedReturn;
-    final params = [
-      for (final p in f.positionalParameters) '(${varName(p)}: ${type(p.type)})',
-    ];
-    closureTypes.add('type $t = { ${[
-      for (var i = 0; i < fields.length; i++) '${fields[i]} : ${types[i]}',
-    ].join('; ')} }\n');
-    applies.add('let apply_$method (c: $t) ${params.join(' ')} : ${type(f.returnType)}\n'
-        '${spec['closure $method'] ?? ''}'
-        '= ${unpack.join(' ')} $body\n');
-    return '{ ${[
-      for (var i = 0; i < fields.length; i++) '${fields[i]} = ${args[i]}',
-    ].join('; ')} }';
-  }
-
-  String call(Procedure t, Arguments a, {required bool self}) {
-    final given = {for (final n in a.named) n.name: n.value};
-    final args = [
-      if (self) 'self',
-      for (var i = 0; i < a.positional.length; i++)
-        exprAs(a.positional[i], t.function.positionalParameters[i].type),
-      // Named arguments in declaration order; a missing one takes its
-      // default value.
-      for (final p in t.function.namedParameters)
-        exprAs(
-            given[p.name] ??
-                p.initializer ??
-                (throw Unsupported('missing named argument')),
-            p.type),
-    ];
-    return '(${procName(t)}${args.isEmpty ? ' ()' : ' ${args.join(' ')}'})';
-  }
-
-  /// A procedure's WhyML name: its own for the target's and the library's
-  /// functions, else led by its class or library, as another library's.
-  String procName(Procedure t) {
-    final base = t.isGetter ? 'get_${ident(t.name.text)}' : ident(t.name.text);
-    if (t.enclosingLibrary == library &&
-        (t.enclosingClass == null || t.enclosingClass == target)) {
-      return base;
-    }
-    final owner = t.enclosingClass?.name ??
-        t.enclosingLibrary.importUri.pathSegments.last.replaceAll('.dart', '');
-    return 'x_${ident(owner)}_$base';
   }
 
   // ----------------------------------------------------------- statements
@@ -1787,6 +1608,34 @@ class Translator {
         final f = o == null ? '()' : seq([o], end: () => '()');
         return '(let _ = (if $c then begin $t end else begin $f end) in '
             '${seq(rest, end: end)})';
+      case TryCatch():
+        // A throw the body makes is taken by a clause; which one is not
+        // known, nor whether the clause's type matches, so the model may
+        // also let it go on. A clause that reads what was thrown is not
+        // taken.
+        final handlers = <String>[];
+        var catchesAll = false;
+        // Not last in its block, a return within it leaves the method.
+        if (rest.isNotEmpty) loopDepth++;
+        for (final c in s.catches) {
+          final reads = _Captures()..declared.addAll([]);
+          c.body.accept(reads);
+          if ((c.exception != null && reads.captured.contains(c.exception)) ||
+              (c.stackTrace != null && reads.captured.contains(c.stackTrace))) {
+            throw Unsupported('a catch that reads what was thrown');
+          }
+          if (c.guard is DynamicType || isTop(c.guard)) catchesAll = true;
+          handlers.add(rest.isEmpty ? seq([c.body], end: end) : seq([c.body], end: () => '()'));
+        }
+        if (!catchesAll) handlers.add('(raise DartThrow)');
+        final chosen = handlers.reversed.reduce((a, h) => '(if any bool then $h else $a)');
+        // Last in its block, the try's arms end the block themselves.
+        if (rest.isEmpty) {
+          return '(try ${seq([s.body], end: end)} with DartThrow -> $chosen end)';
+        }
+        final body = seq([s.body], end: () => '()');
+        loopDepth--;
+        return '(let _ = try $body with DartThrow -> $chosen end in ${seq(rest, end: end)})';
       case IfStatement():
         final c = expr(s.condition);
         final t = seq([s.then, ...rest], end: end);
