@@ -585,6 +585,7 @@ class Translator {
       final c = t.classNode;
       if (_isCore(c, 'Object')) return 'dobject';
       if (_isCore(c, 'int')) return 'B.t';
+      if (_isCore(c, 'double')) return 'ddouble';
       if (_isCore(c, 'bool')) return 'bool';
       if (_isCore(c, 'String')) return 'dstring';
       if (_isCore(c, 'Uri')) return 'uri';
@@ -745,6 +746,8 @@ class Translator {
         return 'self';
       case IntLiteral():
         return bv(e.value);
+      case DoubleLiteral():
+        return '(dbl_lit ${stringLit(e.value.toString())})';
       case BoolLiteral():
         return '${e.value}';
       case ConstantExpression():
@@ -960,6 +963,9 @@ class Translator {
           final got = intGet(t.name.text, expr(e.receiver));
           if (got != null) return got;
         }
+        if (owner != null && isDouble(typeOf(e.receiver))) {
+          if (doubleGet(t.name.text, expr(e.receiver)) case final d?) return d;
+        }
         if (owner != null && _isCore(owner, 'Duration')) {
           final unit = _durationUnits[t.name.text];
           final r = expr(e.receiver);
@@ -1065,6 +1071,9 @@ class Translator {
         final owner = t.enclosingClass;
         if (owner != null && _isCore(owner, 'StringBuffer') && specFree) {
           return bufferCall(e);
+        }
+        if (owner != null && (_isCore(owner, 'num') || _isCore(owner, 'double') || _isCore(owner, 'int'))) {
+          if (doubleCall(e) case final d?) return d;
         }
         if (owner != null &&
             (_isCore(owner, 'num') ||

@@ -27,6 +27,7 @@ extension Values on Translator {
   String constant(Constant c) {
     if (c is NullConstant) return 'None';
     if (c is IntConstant) return bv(c.value);
+    if (c is DoubleConstant) return '(dbl_lit ${stringLit(c.value.toString())})';
     if (c is BoolConstant) return '${c.value}';
     if (c is StringConstant) return stringLit(c.value);
     if (c is InstanceConstant) {

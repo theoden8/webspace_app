@@ -136,6 +136,74 @@ extension Core on Translator {
     return true;
   }
 
+  bool isDouble(DartType t) =>
+      t is InterfaceType &&
+      _isCore(t.classNode, 'double') &&
+      t.nullability == Nullability.nonNullable;
+
+  /// A double's getters that read its kind.
+  String? doubleGet(String name, String r) => switch (name) {
+        'isNaN' => '(dbl_is_nan $r)',
+        'isInfinite' => '(dbl_is_infinite $r)',
+        'isNegative' => '(dbl_is_negative $r)',
+        _ => null,
+      };
+
+  /// A call on a double, or an int's that makes one: arithmetic and
+  /// comparison never throw, a rounding to an int throws on NaN and the
+  /// infinities.
+  String? doubleCall(InstanceInvocation e) {
+    final op = e.name.text;
+    final args = e.arguments.positional;
+    final from = typeOf(e.receiver);
+    if (_isInt(from)) {
+      if (op == 'toDouble' && args.isEmpty) return '(dbl_of_int ${expr(e.receiver)})';
+      if (op == '/' && args.length == 1 && _isInt(typeOf(args.single))) {
+        return '(dbl_div (dbl_of_int ${expr(e.receiver)}) (dbl_of_int ${expr(args.single)}))';
+      }
+      if (args.length != 1 || !isDouble(typeOf(args.single))) return null;
+    } else if (!isDouble(from)) {
+      return null;
+    }
+    String dbl(Expression x) {
+      final t = typeOf(x);
+      if (_isInt(t)) return '(dbl_of_int ${expr(x)})';
+      if (isDouble(t)) return expr(x);
+      throw Unsupported('a double with a num');
+    }
+    final r = dbl(e.receiver);
+    String rounded(String fn, String of) {
+      if (term) throw Unsupported('rounding in a closure');
+      final n = temps++;
+      return '(let d_$n = $of in if dbl_is_nan d_$n || dbl_is_infinite d_$n '
+          'then raise DartThrow else $fn d_$n)';
+    }
+    const binary = {
+      '+': 'dbl_add', '-': 'dbl_sub', '*': 'dbl_mul', '/': 'dbl_div', '%': 'dbl_mod',
+      '<': 'dbl_lt', '<=': 'dbl_le', '>': 'dbl_gt', '>=': 'dbl_ge',
+      'compareTo': 'dbl_compare',
+    };
+    if (binary[op] case final fn? when args.length == 1) return '($fn $r ${dbl(args.single)})';
+    if (op == '~/' && args.length == 1) {
+      return rounded('dbl_truncate', '(dbl_div $r ${dbl(args.single)})');
+    }
+    if (args.isNotEmpty) {
+      if (op == 'toStringAsFixed' && args.length == 1) {
+        return '(dbl_show_fixed $r ${expr(args.single)})';
+      }
+      return null;
+    }
+    return switch (op) {
+      'unary-' => '(dbl_neg $r)',
+      'abs' => '(dbl_abs $r)',
+      'toString' => '(dbl_show $r)',
+      'toDouble' => r,
+      'round' || 'floor' || 'ceil' || 'truncate' || 'toInt' =>
+        rounded('dbl_${op == 'toInt' ? 'truncate' : op}', r),
+      _ => null,
+    };
+  }
+
   /// A getter of an int: its parity and sign.
   String? intGet(String name, String r) {
     final odd = '(B.eq (B.bw_and $r (0x1:B.t)) (0x1:B.t))';
