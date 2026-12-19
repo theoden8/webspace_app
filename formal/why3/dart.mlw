@@ -437,6 +437,8 @@ module Core
   val function dt_to_local (d: datetime) : datetime
     ensures { dt_us result = dt_us d }
   val function dt_us_since_epoch (d: datetime) : B.t
+  (* LineSplitter.split: the lines of a text. *)
+  val function str_lines (s: dstring) : S.seq dstring
   (* Uri.https with query parameters. *)
   val function uri_https_query (host path: dstring)
     (q: map dstring (option dstring)) : uri

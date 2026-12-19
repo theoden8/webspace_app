@@ -173,7 +173,34 @@ extension Core on Translator {
           e.arguments.named.single.name == 'radix':
         return '(int_try_parse_radix ${expr(pos.single)} '
             '${expr(e.arguments.named.single.value)})';
-      case 'dart:core::_Uri.https'
+      case 'dart:core::_Uri.https' when pos.length == 2 && e.arguments.named.isEmpty:
+        return '(uri_https ${pos.map(expr).join(' ')})';
+      case 'dart:core::RegExp.' when specFree && pos.length == 1:
+        // Flags make another pattern: a RegExp nothing is known of.
+        return '(let _ = ${expr(pos.single)} in any regexp)';
+      case 'dart:core::String.fromCharCode' when pos.length == 1:
+        return '(if any bool then raise DartThrow else '
+            '(str_from_char_codes (S.singleton ${expr(pos.single)})))';
+      case 'dart:convert::LineSplitter.split' when pos.length == 1:
+        return '(str_lines ${expr(pos.single)})';
+      case 'dart:convert::.jsonDecode' when specFree && pos.length == 1:
+        return '(let _ = ${expr(pos.single)} in '
+            'if any bool then raise DartThrow else any (option dobject))';
+      case 'dart:typed_data::Uint8List.' when pos.length == 1:
+        final n = temps++;
+        return '(let un_$n = ${expr(pos.single)} in if B.slt un_$n B.zeros '
+            'then raise DartThrow else list_filled un_$n B.zeros)';
+      case 'dart:core::_Uri.https' || 'dart:core::Uri.https'
+          when specFree && pos.length == 3 &&
+              !switch (typeOf(pos[2])) {
+                InterfaceType(typeArguments: [_, final v]) =>
+                  v is InterfaceType && _isCore(v.classNode, 'String'),
+                _ => false,
+              }:
+        // A query of other values: a Uri nothing is known of.
+        return '(let _ = ${expr(pos[0])} in let _ = ${expr(pos[1])} in '
+            'let _ = ${expr(pos[2])} in any uri)';
+      case 'dart:core::_Uri.https' || 'dart:core::Uri.https'
           when pos.length == 3 &&
               e.arguments.named.isEmpty &&
               switch (typeOf(pos[2])) {
