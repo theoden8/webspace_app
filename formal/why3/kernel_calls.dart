@@ -238,7 +238,7 @@ extension Calls on Translator {
     final ret = type(f.returnType);
     final body = seq([f.body!], end: () {
       if (ret == 'unit') return '()';
-      throw Unsupported('falls off the end of a non-void method');
+      return fallOff(ret);
     });
     returnType = savedReturn;
     loopDepth = savedDepth;
@@ -264,7 +264,7 @@ extension Calls on Translator {
     loopDepth = 0;
     final body = seq([f.body!], end: () {
       if (type(f.returnType) == 'unit') return '()';
-      throw Unsupported('falls off the end of a non-void method');
+      return fallOff(type(f.returnType));
     });
     returnType = savedReturn;
     loopDepth = savedDepth;

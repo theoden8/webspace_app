@@ -451,7 +451,7 @@ extension Collections on Translator {
     try {
       body = seq([f.body!], end: () {
         if (type(f.returnType) == 'unit') return '()';
-        throw Unsupported('falls off the end of a non-void method');
+        return fallOff(type(f.returnType));
       });
     } finally {
       returnType = savedReturn;

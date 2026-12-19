@@ -4,6 +4,22 @@
 part of 'kernel2why.dart';
 
 extension Core on Translator {
+  /// Where a collection operation on [receiver] writes its result back: a
+  /// field of the class or a local `let ref`, else null.
+  String? place(Expression receiver) {
+    if (receiver is InstanceGet &&
+        receiver.receiver is ThisExpression &&
+        receiver.interfaceTarget is Field &&
+        receiver.interfaceTarget.enclosingClass == target) {
+      return 'self.${fieldName(receiver.interfaceTarget as Field)}';
+    }
+    if (receiver is VariableGet && mutable.contains(receiver.variable)) {
+      return varName(receiver.variable);
+    }
+    if (receiver is StaticGet) return staticCell(receiver.target);
+    return null;
+  }
+
   /// A static getter, read as an unknown value it may throw instead of.
   String staticGetter(Procedure t) {
     final name = ident(
@@ -28,6 +44,14 @@ extension Core on Translator {
     foreignMethods[name] = 'type ${name}_cell = { mutable ${name}_v : ${type(t.type)} }\n'
         '  val $name : ${name}_cell';
     return '$name.${name}_v';
+  }
+
+  /// The end of a non-void body the translation reaches: null where the
+  /// result is nullable, as Dart returns; elsewhere Dart's flow analysis
+  /// says it is unreachable, so it is a throw, never a proof of it.
+  String fallOff(String ret) {
+    if (!specFree) throw Unsupported('falls off the end of a non-void method');
+    return ret.startsWith('option') || ret.startsWith('(option') ? 'None' : '(raise DartThrow)';
   }
 
   /// Whether the static collection [f] is only read anywhere in the
