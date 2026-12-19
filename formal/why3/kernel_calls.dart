@@ -47,6 +47,8 @@ const _externs = {
   'int.abs': 'int_abs',
   'int.toString': 'show',
   'Uri.isScheme': 'uri_is_scheme',
+  'Uri.pathSegments': 'uri_path_segments',
+  'DateTime.millisecondsSinceEpoch': 'dt_ms',
   'String.replaceFirst': 'str_replace_first',
   'String.hashCode': 'str_hash',
   'Uri.removeFragment': 'uri_remove_fragment',
@@ -369,17 +371,25 @@ extension Calls on Translator {
   bool readOnly(Class c, Procedure m) {
     if (c == target ||
         c.enclosingLibrary.importUri.isScheme('dart') ||
-        m.isStatic || m.isGetter || m.isSetter || m.isAbstract ||
+        m.isStatic || m.isSetter || m.isAbstract ||
         m.isExternal ||
         m.function.asyncMarker != AsyncMarker.Sync ||
         m.function.typeParameters.isNotEmpty ||
+        c.typeParameters.isNotEmpty ||
         isFamily(c) ||
         _subtyped(c)) {
       return false;
     }
+    final body = m.function.body;
+    if (body == null) return false;
+    // The fields it reads must hold values; where it uses its object only to
+    // read fields, the fields it does not read are none of its business.
+    final reads = _SelfReads();
+    body.accept(reads);
     for (Class? k = c; k != null && !k.enclosingLibrary.importUri.isScheme('dart');
         k = k.superclass) {
-      for (final f in k.fields.where((f) => !f.isStatic)) {
+      for (final f in k.fields.where((f) =>
+          !f.isStatic && (reads.other || reads.fields.contains(f)))) {
         if (!f.isFinal || isCollection(f.type)) return false;
         final t = f.type;
         // An object it holds is a value too, or what it reads could move.
@@ -391,8 +401,6 @@ extension Calls on Translator {
         }
       }
     }
-    final body = m.function.body;
-    if (body == null) return false;
     // A leading assert is its caller's to meet, which a call here would not.
     if ((body is Block ? body.statements.firstOrNull : body) is AssertStatement) {
       return false;
@@ -400,6 +408,16 @@ extension Calls on Translator {
     final w = _Changes();
     body.accept(w);
     return !w.changes;
+  }
+
+  /// A read of a read-only getter of another class: an uninterpreted
+  /// function of the object, which may throw.
+  String foreignGet(Class c, Procedure m, Expression receiver) {
+    final self = type(InterfaceType(c, Nullability.nonNullable));
+    final name = 'm_${memberName(c, m.name.text)}';
+    foreignMethods[name] =
+        'val function $name (o: $self) : ${type(m.function.returnType)}';
+    return '(if any bool then raise DartThrow else ($name ${expr(receiver)}))';
   }
 
   /// A call of a read-only method of another class: an uninterpreted
@@ -439,6 +457,33 @@ extension Calls on Translator {
   /// `uri.replace(...)` with the parts it names: a function of the Uri and
   /// those parts, one for each set of names, which may throw on a part
   /// that does not fit.
+  /// `Uri(...)` given named parts: an uninterpreted function of the parts
+  /// given, which may throw.
+  String uriNew(Procedure m, StaticInvocation e) {
+    final given = [...e.arguments.named]..sort((a, b) => a.name.compareTo(b.name));
+    final name = 'uri_new_${given.map((n) => ident(n.name)).join('_')}';
+    // Each part at the type it is given, a part the factory takes as
+    // nullable given as an option: the function is unknown either way.
+    final types = <String>[], args = <String>[];
+    for (final n in given) {
+      final p = m.function.namedParameters.firstWhere((p) => p.name == n.name);
+      final at = typeOf(n.value);
+      final wrap = p.type.isPotentiallyNullable && !at.isPotentiallyNullable;
+      types.add(wrap ? '(option ${type(at)})' : type(at));
+      args.add(wrap ? '(Some ${expr(n.value)})' : expr(n.value));
+    }
+    final decl = '${[for (var i = 0; i < types.length; i++) ' (a$i: ${types[i]})'].join()}'
+        '${types.isEmpty ? ' (_: unit)' : ''} : uri';
+    var fn = name;
+    for (var k = 2; foreignMethods.containsKey(fn) &&
+        foreignMethods[fn] != 'val function $fn$decl'; k++) {
+      fn = '${name}_$k';
+    }
+    foreignMethods[fn] = 'val function $fn$decl';
+    return '(if any bool then raise DartThrow else '
+        '($fn${args.isEmpty ? ' ()' : args.map((a) => ' $a').join()}))';
+  }
+
   String uriReplace(Procedure m, InstanceInvocation e) {
     final given = [...e.arguments.named]..sort((a, b) => a.name.compareTo(b.name));
     final name = 'uri_replace_${given.map((n) => ident(n.name)).join('_')}';

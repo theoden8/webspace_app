@@ -142,6 +142,11 @@ extension Values on Translator {
       eq = 'eq_str';
     } else if (enums.containsValue(base)) {
       eq = 'eq_$base';
+    } else if (specFree) {
+      // Another class's `==`, which may be its own: some answer, or a
+      // throw, after both sides are worked out.
+      return '(let _ = $l in let _ = $r in '
+          'if any bool then raise DartThrow else any bool)';
     } else {
       throw Unsupported('equality on $base');
     }

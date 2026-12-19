@@ -969,6 +969,25 @@ class Translator {
             t.name.text == 'zero') {
           return 'B.zeros';
         }
+        if (specFree &&
+            t is Field &&
+            (t.isConst ||
+                (t.isFinal &&
+                    !t.isLate &&
+                    !isCollection(t.type) &&
+                    t.type is InterfaceType &&
+                    switch ((t.type as InterfaceType).classNode) {
+                      final k => k.enclosingLibrary.importUri.isScheme('dart') ||
+                          k.isEnum ||
+                          isDataClass(k),
+                    }))) {
+          // A static that never moves: a constant of its type, its value
+          // unknown.
+          final name = ident(
+              'sf_${t.enclosingClass?.name ?? ''}_${t.name.text}'.toLowerCase());
+          foreignMethods[name] = 'val constant $name : ${type(t.type)}';
+          return name;
+        }
         throw Unsupported('static get ${t.name.text}');
       case EqualsCall():
         return equality(e.left, e.right);
@@ -1081,6 +1100,11 @@ class Translator {
             return '(get_${ident(t.name.text)} self)';
           }
         }
+        if (specFree && owner != null && t is Procedure && t.isGetter &&
+            readOnly(owner, t)) {
+          if (term) throw Unsupported('get in a closure');
+          return foreignGet(owner, t, e.receiver);
+        }
         throw Unsupported('get of ${owner?.name}.${t.name.text}');
       case InstanceSet():
         final t = e.interfaceTarget;
@@ -1144,6 +1168,19 @@ class Translator {
               throw Unsupported('a String method given a pattern');
             }
             return '(regexp_has_match ${expr(e.arguments.positional.single)} ${expr(e.receiver)})';
+          }
+          final given = e.arguments.positional.length;
+          if (ext == 'str_index_of' && given == 2) {
+            return '(str_index_of_from ${expr(e.receiver)} '
+                '${e.arguments.positional.map(expr).join(' ')})';
+          }
+          // These take an optional start the extern does not.
+          const fromStart = {'str_last_index_of', 'str_starts_with', 'str_replace_first'};
+          final t = e.interfaceTarget;
+          if (fromStart.contains(ext) &&
+              t is Procedure &&
+              given > t.function.requiredParameterCount) {
+            throw Unsupported('an optional argument of ${e.name.text} passed');
           }
           final self = expr(e.receiver);
           final args = [
@@ -1229,6 +1266,28 @@ class Translator {
                 '${exprAs(args[1], (typeOf(e.receiver) as InterfaceType).typeArguments.single)})',
             _ => '(let (r_, s_) = list_remove_last $p in begin $p <- s_; r_ end)',
           };
+        }
+        if (specFree &&
+            owner != null &&
+            _isList(owner) &&
+            !isSet(typeOf(e.receiver)) &&
+            (e.name.text == 'removeWhere' || e.name.text == 'retainWhere') &&
+            e.arguments.positional.single is FunctionExpression) {
+          final p = place(e.receiver);
+          if (p == null || term) {
+            throw Unsupported('change to a collection not owned');
+          }
+          final keep = e.name.text == 'retainWhere' ? 'where' : 'where_not';
+          return '($p <- ${loopCall(keep, e.receiver, e.arguments.positional.single as FunctionExpression)})';
+        }
+        if (specFree &&
+            owner != null &&
+            _isList(owner) &&
+            e.name.text == 'fold' &&
+            e.arguments.positional[1] is FunctionExpression) {
+          if (term) throw Unsupported('fold in a closure');
+          return foldLoop(e.receiver, e.arguments.positional[0],
+              e.arguments.positional[1] as FunctionExpression, e.arguments.types.single);
         }
         if (owner != null && _isList(owner) && e.name.text == 'add') {
           final p = place(e.receiver);
@@ -1379,27 +1438,39 @@ class Translator {
           return '(list_filled ${expr(e.arguments.positional[0])} '
               '${exprAs(e.arguments.positional[1], e.arguments.types.single)})';
         }
-        if (t.enclosingClass != null &&
-            (_isCore(t.enclosingClass!, 'List') ||
-                _isCore(t.enclosingClass!, 'Map')) &&
+        final copied = t.enclosingClass;
+        if (copied != null &&
+            const {'List', 'Map', 'LinkedHashMap', 'Set', 'LinkedHashSet'}
+                .contains(copied.name) &&
+            {'dart:core', 'dart:collection'}
+                .contains(copied.enclosingLibrary.importUri.toString()) &&
             const {'of', 'from', 'unmodifiable'}.contains(t.name.text) &&
             e.arguments.named.isEmpty) {
-          // A copy of a value is itself; a set's elements in some order.
+          // A copy of a value is itself; a set's elements in some order, a
+          // list's as a set.
           final x = e.arguments.positional.single;
-          return _isList(t.enclosingClass!) && isSet(typeOf(x))
-              ? '(set_to_list ${expr(x)})'
-              : expr(x);
+          final toSet = copied.name.endsWith('Set');
+          final fromSet = isSet(typeOf(x));
+          if (toSet && !fromSet) return '(set_add_seq (set_empty ()) ${expr(x)})';
+          if (!toSet && fromSet && _isList(copied)) return '(set_to_list ${expr(x)})';
+          return expr(x);
         }
         final lib = t.enclosingLibrary.importUri.toString();
         final at = '$lib::${t.enclosingClass?.name ?? ''}.${t.name.text}';
         final pos = e.arguments.positional;
         switch (at) {
           case 'dart:math::.min' || 'dart:math::.max'
-              when _isInt(e.arguments.types.single):
+              when _isInt(e.arguments.types.single) ||
+                  pos.every((a) => _isInt(typeOf(a))):
             return '(${t.name.text == 'min' ? 'int_min' : 'int_max'} '
                 '${pos.map(expr).join(' ')})';
           case 'dart:core::.EnumName|get#name':
             return '(show ${expr(pos.single)})';
+          case 'dart:core::_Uri.' when specFree && pos.isEmpty:
+            return uriNew(t, e);
+          case 'dart:core::String.fromCharCodes' when pos.length == 1:
+            return '(if any bool then raise DartThrow else '
+                '(str_from_char_codes ${expr(pos.single)}))';
           case 'dart:core::Object.hash':
             return '(hash_of (${pos.map(expr).join(', ')}))';
           case 'dart:core::Set.of'
@@ -1419,7 +1490,7 @@ class Translator {
             final end = pos.length > 2 ? expr(pos[2]) : '(list_length $whole)';
             return '(list_sublist $whole $start $end)';
         }
-        throw Unsupported('static call ${t.name.text}');
+        throw Unsupported('static call $at');
       case ConstructorInvocation():
         final cls = e.target.enclosingClass;
         if (e.arguments.positional.isEmpty &&
@@ -1449,6 +1520,20 @@ class Translator {
                   : '(B.mul ${expr(n.value)} ${bv(factor[n.name]!)})',
           ];
           return parts.isEmpty ? 'B.zeros' : parts.reduce((a, b) => '(B.add $a $b)');
+        }
+        if (specFree &&
+            _isCore(cls, 'DateTime') &&
+            e.target.name.text.isEmpty &&
+            e.arguments.named.isEmpty) {
+          // A local date from its parts, which it normalises; out of range,
+          // it throws.
+          if (term) throw Unsupported('new in a closure');
+          final pos = e.arguments.positional;
+          final name = 'dt_local_${pos.length}';
+          foreignMethods[name] = 'val function $name'
+              '${[for (var i = 0; i < pos.length; i++) ' (a$i: B.t)'].join()} : datetime';
+          return '(if any bool then raise DartThrow else '
+              '($name${pos.map((a) => ' ${expr(a)}').join()}))';
         }
         if (!isDataClass(cls) &&
             !(cls == target && cls.typeParameters.isEmpty && _dataShaped(cls))) {
@@ -1512,6 +1597,19 @@ class Translator {
               ? '(match $o with None -> false | Some v_is -> is_$tag v_is end)'
               : '(is_$tag $o)';
         }
+        if (from is NullType) {
+          return to.nullability == Nullability.nullable || to is DynamicType
+              ? 'true'
+              : 'false';
+        }
+        if (isObject(from) && to.nullability == Nullability.nullable && !isTop(to)) {
+          // `x is T?`: absent, or a T.
+          final o = expr(e.operand);
+          final tag = testTag(to);
+          return nullableAt(from)
+              ? '(match $o with None -> true | Some v_is -> is_$tag v_is end)'
+              : '(is_$tag $o)';
+        }
         if (to is RecordType &&
             from is RecordType &&
             from.nullability == Nullability.nullable &&
@@ -1519,14 +1617,21 @@ class Translator {
                 from.named.map((f) => f.name).join(',')) {
           return '(not (is_none ${expr(e.operand)}))';
         }
-        throw Unsupported('is test');
+        throw Unsupported('is test of $from as $to');
       case AsExpression():
         final from = typeOf(e.operand);
         final to = e.type;
         if (isObject(from) &&
             !isTop(to) &&
             (!e.isUnchecked ||
-                (from is InterfaceType && isFamily(from.classNode)))) {
+                (from is InterfaceType && isFamily(from.classNode)) ||
+                // A value held as an object, wanted as its own kind.
+                (specFree &&
+                    !isObject(to) &&
+                    switch (e.operand) {
+                      VariableGet(:final variable) => isObject(variable.type),
+                      _ => false,
+                    }))) {
           // Checked, or unchecked where the front end knows the type from a
           // test before it (a pattern): the proof then shows it holds.
           if (term) throw Unsupported('cast in a closure');
