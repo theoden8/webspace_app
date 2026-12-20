@@ -197,6 +197,9 @@ bool _changeableClass(Class? c) {
   if (c == null) return false;
   if (!c.enclosingLibrary.importUri.isScheme('dart')) return false;
   if (c.isEnum) return false;
+  // A timer, a subscription, a completer: handles whose every read
+  // answers any value, so no value of theirs is kept to go stale.
+  if (c.enclosingLibrary.importUri.path == 'async') return false;
   return !const {
     'String', 'int', 'double', 'num', 'bool', 'Object', 'Null', 'Type',
     'Duration', 'DateTime', 'Uri', 'RegExp', 'Function', 'Pattern', 'Symbol',

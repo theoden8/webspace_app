@@ -124,8 +124,19 @@ const _futureWraps = {'timeout', 'then', 'catchError', 'whenComplete'};
 /// leading assert, which a call of code not seen would not prove.
 bool _asksOfCaller(Member m) => [m, if (m.enclosingClass case final c?) ..._overrides(c, m.name)].any((x) {
       final body = x.function?.body;
-      return (body is Block ? body.statements.firstOrNull : body) is AssertStatement;
+      final leading = (body is Block ? body.statements : [?body])
+          .takeWhile((s) => s is AssertStatement)
+          .cast<AssertStatement>();
+      return leading.any((a) => !_ownedElsewhere(a.condition));
     });
+
+/// An assert whose fact another check owns: `LockOrder`'s, that no wait
+/// closes a cycle, held as the code runs and by the walks, never a value
+/// the caller's code decides.
+bool _ownedElsewhere(Expression e) =>
+    e is StaticInvocation &&
+    e.target.enclosingClass?.name == 'LockOrder' &&
+    e.target.enclosingLibrary.importUri.toString() == 'package:webspace/utils/concurrency.dart';
 
 class _ParamCalls extends RecursiveVisitor {
   _ParamCalls(this.params);
@@ -302,11 +313,22 @@ extension Values on Translator {
       if (w.found) throw Unsupported('a closure that sets a variable given to code not seen');
     }
     final evals = given
-        .where((a) => a is! FunctionExpression && typeOf(a) is! FunctionType)
-        .map((x) => 'let _ = ${expr(x)} in ')
+        .where((a) => a is! FunctionExpression)
+        .map((x) => 'let _ = ${expr(_beforeRun(x))} in ')
         .join();
     return '($evals any ${type(answer)})';
   }
+
+  /// What of [x] runs as it is given: a method torn off runs only when
+  /// called, where its object's fields already hold any value, so only
+  /// its receiver is evaluated.
+  Expression _beforeRun(Expression x) => switch (x) {
+        InstanceTearOff(:final receiver) => receiver,
+        StaticTearOff() ||
+        ConstantExpression(constant: StaticTearOffConstant()) =>
+          NullLiteral(),
+        _ => x,
+      };
 
   /// Code not seen run with [given] evaluated first: what an await may
   /// change has changed, and it answers any value or throws. A collection
@@ -318,7 +340,7 @@ extension Values on Translator {
     final t = type(answer);
     final evals = given
         .where((a) => a is! FunctionExpression)
-        .map((x) => 'let _ = ${expr(x)} in ')
+        .map((x) => 'let _ = ${expr(_beforeRun(x))} in ')
         .join();
     return '($evals let _ = $havocMark in if any bool then raise DartThrow else '
         '${t == 'unit' ? '()' : 'any $t'})';
