@@ -666,6 +666,9 @@ extension Core on Translator {
             from.named.map((f) => f.name).join(',')) {
       return '(not (is_none ${expr(e.operand)}))';
     }
+    // A test the types cannot answer, as of the target's own object, which
+    // is its record: either answer.
+    if (specFree && !term && e.operand is ThisExpression) return 'any bool';
     throw Unsupported('is test of $from as $to');
   }
 
