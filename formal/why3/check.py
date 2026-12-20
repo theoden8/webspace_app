@@ -979,6 +979,16 @@ SAFETY_MISTAKES = {
         "    final pending = nudge(up.host, port: up.port);\n"
         "    assert(_bridgesInForce != null, 'the bridges still in force once the nudge is sent');\n"
         "    unawaited(pending);\n  }"),
+    "proxy_type_past_end": (
+        "a stored proxy type read one past the last type",
+        "proxy.dart", "UserProxySettings", "typeFromIndex",
+        "i >= ProxyType.values.length", "i > ProxyType.values.length"),
+    "bracket_alone_unwrapped": (
+        "a host that only opens a bracket unwrapped as if it closed one too: "
+        "\"[\" has no inside",
+        "proxy.dart", "ProxyAddress", "get_socketHost",
+        "urlHost.startsWith('[') && urlHost.endsWith(']')",
+        "urlHost.startsWith('[')"),
 }
 
 
