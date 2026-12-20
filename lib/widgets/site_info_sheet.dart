@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:webspace/services/container_names.dart';
 import 'package:webspace/settings/site_ids.dart';
@@ -22,6 +24,7 @@ import 'package:webspace/widgets/proxy_choice_dropdown.dart'
         savedProxyLabel,
         torRouteLabel;
 import 'package:webspace/widgets/proxy_status_indicator.dart';
+import 'package:webspace/widgets/proxy_switch_sheet.dart';
 
 /// Where the page's cookies, logins and site data live.
 enum SiteContainerKind {
@@ -49,6 +52,7 @@ class SiteInfo {
     this.tabOf,
     this.openedFrom,
     this.containerColor,
+    this.proxySwitch,
   });
 
   /// The site the page runs as: its settings, identity and container.
@@ -81,6 +85,11 @@ class SiteInfo {
   /// own circuit.
   final SiteId? siteId;
 
+  /// How the Connection row switches the site's route, or null where it
+  /// only names it: a nested screen, a hosted tab, a kiosk shell
+  /// (PROXY-035).
+  final ProxySwitch? proxySwitch;
+
   SiteContainerKind get containerKind {
     if (containerId != null) return SiteContainerKind.own;
     if (incognito) return SiteContainerKind.ephemeral;
@@ -95,6 +104,7 @@ Future<void> showSiteInfoFor(
   BuildContext context, {
   required WebViewModel site,
   required Isolation isolation,
+  required ProxySwitch? proxySwitch,
 }) {
   final id = site.runningIdentity;
   return showSiteInfoSheet(
@@ -108,6 +118,9 @@ Future<void> showSiteInfoFor(
       containerId: id.boundContainerId(isolation),
       incognito: id.effectiveIncognito,
       containerColor: isolation is Containers ? id.drawnContainerColor : null,
+      // A hosted tab runs as another site, whose route is that site's to
+      // change.
+      proxySwitch: identical(id, site) ? proxySwitch : null,
     ),
   );
 }
@@ -194,7 +207,13 @@ class SiteInfoSheet extends StatelessWidget {
             ),
             if (info.proxy != null) ...[
               const SizedBox(height: 8),
-              _connection(loc, configured: info.proxy!, siteId: info.siteId),
+              _connection(
+                context,
+                configured: info.proxy!,
+                siteId: info.siteId,
+                siteName: info.siteName,
+                proxySwitch: info.proxySwitch,
+              ),
             ],
           ],
         ),
@@ -206,10 +225,13 @@ class SiteInfoSheet extends StatelessWidget {
 /// Which route the site's traffic takes, and whether that route answers
 /// (PROXY-031).
 Widget _connection(
-  AppLocalizations loc, {
+  BuildContext context, {
   required UserProxySettings configured,
   required SiteId? siteId,
+  required String siteName,
+  required ProxySwitch? proxySwitch,
 }) {
+  final loc = AppLocalizations.of(context);
   final route = switch (siteId) {
     final site? => resolveEffectiveProxy(configured, siteId: site),
     null => OutboundProxy.ofApp(configured).resolved,
@@ -248,6 +270,20 @@ Widget _connection(
     status: route.type == ProxyType.DEFAULT
         ? null
         : ProxyStatusIndicator(proxy: route, problem: problemLabel),
+    onTap: switch ((proxySwitch, siteId)) {
+      (final to?, final site?) => () {
+          Navigator.pop(context);
+          unawaited(showProxySwitch(
+            context,
+            siteName: siteName,
+            siteId: site,
+            configured: configured,
+            to: to,
+          ));
+        },
+      _ => null,
+    },
+    onTapHint: loc.siteInfoConnectionSwitch,
   );
 }
 
@@ -258,7 +294,15 @@ class _InfoRow extends StatelessWidget {
     required this.value,
     this.detail,
     this.status,
+    this.onTap,
+    this.onTapHint,
   });
+
+  /// Makes the row a button, with a trailing mark that says so.
+  final VoidCallback? onTap;
+
+  /// What a tap does, as a screen reader and the mark's tooltip say it.
+  final String? onTapHint;
 
   final IconData icon;
   final String label;
@@ -275,22 +319,36 @@ class _InfoRow extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final detail = this.detail;
+    final detailStyle = theme.textTheme.bodySmall?.copyWith(
+      color: muted,
+      fontFamily: 'monospace',
+    );
+    final hint = onTapHint;
+    // Selectable text takes the taps a button row needs.
+    final tappable = onTap != null;
     return ListTile(
+      onTap: onTap,
       leading: Icon(icon, color: muted),
+      trailing: tappable
+          ? Tooltip(
+              message: hint ?? '',
+              child: Icon(Icons.unfold_more, color: muted),
+            )
+          : null,
       title: Text(label,
           style: theme.textTheme.labelMedium?.copyWith(color: muted)),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SelectableText(value, style: theme.textTheme.bodyLarge),
+          if (tappable)
+            Text(value, style: theme.textTheme.bodyLarge)
+          else
+            SelectableText(value, style: theme.textTheme.bodyLarge),
           if (detail != null)
-            SelectableText(
-              detail,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: muted,
-                fontFamily: 'monospace',
-              ),
-            ),
+            if (tappable)
+              Text(detail, style: detailStyle)
+            else
+              SelectableText(detail, style: detailStyle),
           ?status,
         ],
       ),

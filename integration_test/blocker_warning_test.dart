@@ -145,6 +145,7 @@ Future<void> tapTile(WidgetTester tester,
         webViewModel: freshModel(),
         appTheme: WebViewTheme.system,
         letGo: () {},
+        applyProxy: (_) async {},
         isolation: _sharedJar()));
     await openPrivacy(tester);
     expect(warnIcon, findsNothing);
@@ -166,6 +167,7 @@ Future<void> tapTile(WidgetTester tester,
         webViewModel: freshModel(),
         appTheme: WebViewTheme.system,
         letGo: () {},
+        applyProxy: (_) async {},
         isolation: _sharedJar()));
     await openPrivacy(tester);
 
@@ -183,6 +185,7 @@ Future<void> tapTile(WidgetTester tester,
         webViewModel: freshModel(),
         appTheme: WebViewTheme.system,
         letGo: () {},
+        applyProxy: (_) async {},
         isolation: _sharedJar()));
     await openPrivacy(tester);
 

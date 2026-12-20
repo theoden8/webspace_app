@@ -21,6 +21,7 @@ Future<void> _clear(WidgetTester tester,
         webViewModel: WebViewModel(initUrl: 'https://example.com/'),
         appTheme: WebViewTheme.system,
         letGo: () {},
+        applyProxy: (_) async {},
         isolation: fakeSharedJar(),
         onClearCookies: onClearCookies,
       ));

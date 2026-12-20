@@ -19,7 +19,11 @@ import 'helpers/localized.dart';
 
 /// Pushes site settings over a plain home route, so a back press is a real
 /// pop that the unsaved-changes guard can intercept.
-Future<void> _pump(WidgetTester tester, {required WebViewModel model}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  required WebViewModel model,
+  Future<void> Function(UserProxySettings proxy)? applyProxy,
+}) async {
   tester.view.physicalSize = const Size(1000, 4000);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
@@ -33,6 +37,7 @@ Future<void> _pump(WidgetTester tester, {required WebViewModel model}) async {
                 webViewModel: model,
                 appTheme: WebViewTheme.system,
                 letGo: () {},
+                applyProxy: applyProxy ?? (_) async {},
                 isolation: fakeSharedJar()),
           ),
         ),
@@ -272,5 +277,27 @@ void main() {
     expect(summary, isNot(contains('Microphone access')));
     expect(model.captures.camera.mode, CameraAccessMode.real,
         reason: 'the stored grant survives for when it leaves the archive');
+  });
+
+  testWidgets(
+      'a save sets the route through the one path the switch takes (PROXY-035)',
+      (tester) async {
+    PlatformInfo.setProxySupportedForTest(supported: true);
+    addTearDown(() => PlatformInfo.setProxySupportedForTest(supported: null));
+    final applied = <UserProxySettings>[];
+    await _pump(
+      tester,
+      model: WebViewModel(
+        initUrl: 'https://example.com/',
+        proxySettings: UserProxySettings(
+            type: ProxyType.SOCKS5, address: '10.0.0.1:1080'),
+      ),
+      applyProxy: (proxy) async => applied.add(proxy),
+    );
+    await tester.tap(find.text('Save Settings'));
+    await tester.pumpAndSettle();
+    expect(applied, hasLength(1));
+    expect(applied.single.type, ProxyType.SOCKS5);
+    expect(applied.single.address, '10.0.0.1:1080');
   });
 }

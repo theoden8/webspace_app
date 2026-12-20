@@ -35,6 +35,7 @@ void main() {
                   webViewModel: site,
                   appTheme: WebViewTheme.system,
                   letGo: () => letGo++,
+                  applyProxy: (_) async {},
                   isolation: fakeSharedJar(),
                 ),
               ),

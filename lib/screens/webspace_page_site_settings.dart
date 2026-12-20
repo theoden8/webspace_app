@@ -39,12 +39,51 @@ extension _PageSiteSettings on _WebSpacePageState {
             onExportSite: () => _backup.export(onlySite: model.siteId),
             onSettingsSaved: _resets.settingsSaved,
             letGo: () => LetGoTable.letGo(_sites, site: model),
-            onProxyChanging: () => _beforeProxyChange(model),
+            applyProxy: (proxy) => _applySiteProxy(model, proxy: proxy),
           ),
         ),
       );
       if (!mounted) return;
       await _commitSites(const SiteSettingsClosed());
+    });
+  }
+
+  /// [proxy] becomes [model]'s route: every change of a site's proxy, from
+  /// its settings or from the site info sheet's switch (PROXY-035), takes
+  /// these steps in this order.
+  Future<void> _applySiteProxy(
+    WebViewModel model, {
+    required UserProxySettings proxy,
+  }) async {
+    model.proxySettings = proxy;
+    LogTag.proxy.info(
+        'Saving per-site proxy for siteId=${model.siteId}: '
+        '${proxy.describeForLogs()}', sensitive: true);
+    await _beforeProxyChange(model);
+    await model.updateProxySettings(
+      proxy,
+      letGo: () => LetGoTable.letGo(_sites, site: model),
+    );
+  }
+
+  /// The site info sheet's switch (PROXY-035): [choice] picked for [model]'s
+  /// route, applied as a settings save applies it, then the webview built
+  /// again at the page it was showing.
+  Future<void> _switchSiteProxy(
+    WebViewModel model, {
+    required ProxyChoice choice,
+  }) async {
+    if (!_sites.models.holdsObject(model)) return;
+    await _siteSettingsGuard.run(() async {
+      final stored = model.networkChoices;
+      final picked = stored.picking(choice, library: ProxyLibrary.data);
+      if (picked == stored) return;
+      await _applySiteProxy(model, proxy: picked.over(model.proxySettings));
+      if (!mounted) return;
+      final currentUrl = model.currentUrl;
+      LetGoTable.letGo(_sites, site: model);
+      model.currentUrl = currentUrl;
+      await _resets.settingsSaved();
     });
   }
 

@@ -2037,6 +2037,61 @@ failing with `ERR_TUNNEL_CONNECTION_FAILED`.
 - **AND** only then are the loaded webviews let go, so none is rebuilt while
   the relay still answers its credential as unknown
 
+---
+
+### Requirement: PROXY-035 - The site info sheet switches the site's route
+
+On a site's own page, the Connection row of the URL bar's site info sheet
+(PROXY-031) SHALL open a list of the routes the site can switch to: the
+app-wide proxy, every saved proxy by name, Tor where the Network screen offers
+it, and the site's current setting when it is none of these (a saved gateway,
+a typed proxy, or a saved proxy since deleted, named by its problem). Each
+saved proxy SHALL show whether it answers, as the library does. The site's
+current route SHALL be marked, and picking it SHALL change nothing. The list
+SHALL end with a way into the site's settings.
+
+Picking another route SHALL close the list and apply it as a save of the
+site's Network screen applies a proxy, through the one path both take: the
+same pick rule (a pick moves only the reference it names, typed fields kept
+under PROXY-010, saved credentials kept only on a gateway they list), the
+same steps before the webview is rebuilt (PROXY-008, PROXY-013), and a
+rebuild at the page it was showing.
+
+The row SHALL only name the route, as before, on a nested screen (whose
+posture is fixed as it opens), on a hosted tab (whose route is another
+site's), in a kiosk-locked shell (KIOSK-001), and where the platform binds no
+per-site proxy (PROXY-006), where the row is absent.
+
+The URL bar, the sheet's only way in, SHALL be shown by default
+(`AppPref.showUrlBar`); a user who hid it keeps it hidden.
+
+#### Scenario: Two taps to another saved proxy
+
+- **GIVEN** a site on saved proxy "Work VPN", and saved proxy "Home router"
+- **WHEN** the user taps the URL bar's info button, then the Connection row,
+  then "Home router"
+- **THEN** the list closes
+- **AND** the site names "Home router" and its page loads again through it
+
+#### Scenario: Switching away keeps the typed proxy
+
+- **GIVEN** a site on typed SOCKS5 `10.0.0.1:1080` with a password
+- **WHEN** the user switches it to a saved proxy, then back to SOCKS5 in its
+  Network screen
+- **THEN** the address and password are as they were
+
+#### Scenario: The route the site has is no switch
+
+- **GIVEN** a site on "Work VPN"
+- **WHEN** the user picks "Work VPN" in the list
+- **THEN** nothing is applied and the page does not reload
+
+#### Scenario: A nested screen only names its route
+
+- **GIVEN** a nested screen opened by a link
+- **WHEN** the user opens its site info sheet
+- **THEN** the Connection row names the route and opens nothing
+
 ## Data Model
 
 ### ProxyType Enum

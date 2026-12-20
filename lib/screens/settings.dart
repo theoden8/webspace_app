@@ -109,9 +109,10 @@ class SettingsScreen extends StatefulWidget {
   /// what was saved (`LetGoTable`).
   final void Function() letGo;
 
-  /// Run before a changed proxy takes effect: the sites the site now
-  /// contends with go first (PROXY-008).
-  final Future<void> Function()? onProxyChanging;
+  /// Makes [UserProxySettings] the site's route, the one way a site's proxy
+  /// changes: the page's, which the site info sheet's switch takes too
+  /// (PROXY-035).
+  final Future<void> Function(UserProxySettings proxy) applyProxy;
 
   /// Clears the site's cookies, or its whole container's data. Fails with
   /// [CookieJarFailure] when the jar refuses, which the screen reports
@@ -152,7 +153,7 @@ class SettingsScreen extends StatefulWidget {
     required this.appTheme,
     required this.letGo,
     this.onSettingsSaved,
-    this.onProxyChanging,
+    required this.applyProxy,
     this.onClearCookies,
     this.onExportSite,
     this.globalUserScripts = const [],
@@ -457,13 +458,7 @@ class _SettingsScreenState extends State<SettingsScreen>
 
     final m = widget.webViewModel;
     if (PlatformInfo.isProxySupported) {
-      final proxy = _formProxy();
-      m.proxySettings = proxy;
-      LogTag.proxy.info(
-          'Saving per-site proxy for siteId=${m.siteId}: '
-          '${proxy.describeForLogs()}', sensitive: true);
-      await widget.onProxyChanging?.call();
-      await m.updateProxySettings(proxy, letGo: widget.letGo);
+      await widget.applyProxy(_formProxy());
     } else {
       final defaultProxy = UserProxySettings(type: ProxyType.DEFAULT);
       m.proxySettings = defaultProxy;
