@@ -671,3 +671,26 @@ extension Values on Translator {
     return type(from.withDeclaredNullability(non)) != type(to.withDeclaredNullability(non));
   }
 }
+
+extension Finally on Translator {
+  /// `try { body } finally { fin }`: [fin] runs as the body ends, whether it
+  /// runs off its end, returns or throws. A return in the body raises its
+  /// value to the try, which runs [fin] and then leaves the method with it.
+  String tryFinally(TryFinally s, {required List<Statement> rest, required String Function() end}) {
+    if (yielded != null || returnBreaks != null || _breaksOut(s.body) ||
+        _returns(s.finalizer) || _breaksOut(s.finalizer)) {
+      throw Unsupported('statement TryFinally');
+    }
+    final ex = 'Fin_${returnExceptions.length}';
+    returnExceptions.add('exception $ex ${type(returnType!)}');
+    final outer = returnRaise;
+    returnRaise = ex;
+    final body = seq([s.body], end: () => '()');
+    returnRaise = outer;
+    String fin() => seq([s.finalizer], end: () => '()');
+    final leave = outer != null ? '(raise ($outer v_))' : '(return v_)';
+    return '(let _ = try $body with $ex v_ -> begin let _ = ${fin()} in $leave end '
+        '| DartThrow -> begin let _ = ${fin()} in raise DartThrow end end in '
+        'let _ = ${fin()} in ${seq(rest, end: end)})';
+  }
+}

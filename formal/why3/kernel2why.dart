@@ -1624,7 +1624,7 @@ class Translator {
         return '(let _ = ${yieldTo(s)} in ${seq(rest, end: end)})';
       case ReturnStatement() when returnRaise != null:
         final v = s.expression;
-        return '(raise ($returnRaise ${v == null ? '()' : exprAs(v, returnType!)}))';
+        return '(raise ($returnRaise ${v == null ? '()' : returnedValue(v)}))';
       case ReturnStatement() when returnBreaks != null && s.expression == null:
         return '(raise Break_$returnBreaks)';
       case ReturnStatement():
@@ -1660,6 +1660,8 @@ class Translator {
         final f = o == null ? '()' : seq([o], end: () => '()');
         return '(let _ = (if $c then begin $t end else begin $f end) in '
             '${seq(rest, end: end)})';
+      case TryFinally():
+        return tryFinally(s, rest: rest, end: end);
       case TryCatch():
         // A throw the body makes is taken by a clause; which one is not
         // known, nor whether the clause's type matches, so the model may
