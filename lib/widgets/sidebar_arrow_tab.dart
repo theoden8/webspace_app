@@ -167,8 +167,10 @@ class _SidebarArrowTabState extends State<SidebarArrowTab> {
               widget.onPullEnd();
             case _Drag.move:
               widget.onMoveEnd();
+            // A mouse's tap gives way to the pan past 1px and the pan takes
+            // the pointer at 2px, short of the 6px a drag needs (#1276).
             case _Drag.none:
-              break;
+              widget.onTap();
           }
           _drag = _Drag.none;
         },

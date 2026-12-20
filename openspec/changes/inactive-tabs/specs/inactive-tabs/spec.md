@@ -1159,6 +1159,14 @@ Its controls SHALL be:
   no larger and draws nothing over the page around it
 - **AND** `test/sidebar_arrow_tab_test.dart` holds it
 
+#### Scenario: A mouse click on the arrow tab brings the sidebar back
+
+- **GIVEN** a tablet with a mouse or touchpad, the sidebar hidden
+- **WHEN** the user clicks the arrow tab and the pointer drifts a few pixels
+  between press and release, short of a drag
+- **THEN** the click brings the sidebar back as a tap does (#1276)
+- **AND** `test/sidebar_arrow_tab_test.dart` holds it
+
 #### Scenario: A short pull puts the arrow tab back
 
 - **GIVEN** a phone, the sidebar hidden
