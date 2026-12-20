@@ -387,11 +387,16 @@ extension Calls on Translator {
   String lambda(FunctionExpression fe) {
     final f = fe.function;
     final body = f.body;
-    if (f.namedParameters.isNotEmpty || body is! ReturnStatement ||
-        body.expression == null) {
+    if (body is! ReturnStatement || body.expression == null) {
       throw Unsupported('a closure not returned');
     }
-    final caps = _Captures()..declared.addAll(f.positionalParameters);
+    // Named parameters follow the positional ones in name order, as the
+    // function's type and its calls take them; each one every call names.
+    if (f.namedParameters.any((p) => !p.isRequired)) {
+      throw Unsupported('a closure with an optional named parameter');
+    }
+    final named = [...f.namedParameters]..sort((a, b) => a.name!.compareTo(b.name!));
+    final caps = _Captures()..declared.addAll([...f.positionalParameters, ...named]);
     body.accept(caps);
     // A final variable the front end assigns once, as a pattern's, holds
     // its one value wherever a closure can read it: read as that value.
@@ -408,7 +413,7 @@ extension Calls on Translator {
     final t = expr(body.expression!);
     term = wasTerm;
     final params = [
-      for (final p in f.positionalParameters) '(${varName(p)}: ${type(p.type)})',
+      for (final p in [...f.positionalParameters, ...named]) '(${varName(p)}: ${type(p.type)})',
     ];
     final fun = '(pure { fun ${params.isEmpty ? '(_: unit)' : params.join(' ')} -> $t })';
     if (fixed.isEmpty) return fun;
