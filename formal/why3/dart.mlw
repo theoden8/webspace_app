@@ -40,8 +40,6 @@ module Core
 
   let function int_min (a b: B.t) : B.t = if B.sle a b then a else b
   let function int_max (a b: B.t) : B.t = if B.sle a b then b else a
-  (* abs: the least int is its own negation, as Dart's 64-bit int wraps. *)
-  let function int_abs (a: B.t) : B.t = if B.slt a B.zeros then B.neg a else a
 
   (* Object.hash: some int, the same for the same values. *)
   val function hash_of (x: 'a) : B.t
@@ -128,17 +126,6 @@ module Core
                 let (k, v) = S.get result i in m[k] = Some v }
     ensures { forall k v. m[k] = Some v ->
                 exists i. 0 <= i < S.length result /\ S.get result i = (k, v) }
-  (* Map.keys and Map.values: what entries would give, one part each. *)
-  val map_keys (m: map 'k (option 'v)) : S.seq 'k
-    ensures { forall i. 0 <= i < S.length result -> m[S.get result i] <> None }
-    ensures { forall k. m[k] <> None ->
-                exists i. 0 <= i < S.length result /\ S.get result i = k }
-  val map_values (m: map 'k (option 'v)) : S.seq 'v
-    ensures { forall i. 0 <= i < S.length result ->
-                exists k. m[k] = Some (S.get result i) }
-  (* nonNulls: the elements that are not null, in their order. *)
-  val function list_non_nulls (s: S.seq (option 'a)) : S.seq 'a
-    ensures { S.length result <= S.length s }
   val map_contains_key (m: map 'k (option 'v)) (k: 'k) : bool
     ensures { result <-> m[k] <> None }
   val map_is_empty (m: map 'k (option 'v)) : bool
@@ -154,10 +141,6 @@ module Core
 
   val list_length (s: S.seq 'a) : B.t
     ensures { B.t'int result = S.length s }
-  (* single throws a StateError unless there is exactly one element. *)
-  val list_single (s: S.seq 'a) : 'a
-    requires { S.length s = 1 }
-    ensures { result = S.get s 0 }
   val list_first (s: S.seq 'a) : 'a
     requires { S.length s > 0 }
     ensures { result = S.get s 0 }
@@ -220,6 +203,135 @@ module Core
     ensures { forall i. 0 <= i < S.length s ->
                 S.get result i = B.bw_and (S.get s i) (B.of_int 255) }
 
+  (* An object's field the library assigns: a map from object to value,
+     read and written through these, as Why3 keeps map.Map's operations
+     logical. *)
+  val map_at (m: map 'k 'v) (k: 'k) : 'v ensures { result = m[k] }
+  val map_put (m: map 'k 'v) (k: 'k) (v: 'v) : map 'k 'v
+    ensures { result = m[k <- v] }
+
+  (* Set<T>: whether each value is a member. add and remove say whether
+     they changed the set. card is its number of members, known through
+     the operations that make a set, as every set the code holds is one
+     they made. *)
+  function card (s: map 'a bool) : int
+  val set_empty () : map 'a bool
+    ensures { forall x. not result[x] }
+    ensures { card result = 0 }
+  (* bool == bool. *)
+  let function eqb (a b: bool) : bool = if a then b else not b
+
+  val set_contains (s: map 'a bool) (x: 'a) : bool
+    ensures { result = s[x] }
+  val set_add (s: map 'a bool) (x: 'a) : (bool, map 'a bool)
+    ensures { let (r, t) = result in r = not s[x] /\ t = (if s[x] then s else s[x <- true]) }
+    ensures { let (_, t) = result in card t = if s[x] then card s else card s + 1 }
+  val set_remove (s: map 'a bool) (x: 'a) : (bool, map 'a bool)
+    ensures { let (r, t) = result in r = s[x] /\ t = (if s[x] then s[x <- false] else s) }
+    ensures { let (_, t) = result in card t = if s[x] then card s - 1 else card s }
+  val set_length (s: map 'a bool) : B.t
+    ensures { B.t'int result = card s }
+  val set_is_empty (s: map 'a bool) : bool
+    ensures { result <-> forall x. not s[x] }
+  (* addAll: each element of the list a member. *)
+  (* toList: each member once, in an order the model leaves open. *)
+  val set_to_list (s: map 'a bool) : S.seq 'a
+    ensures { forall i j. 0 <= i < j < S.length result -> S.get result i <> S.get result j }
+    ensures { forall x. s[x] <-> exists i. 0 <= i < S.length result /\ S.get result i = x }
+  val set_add_seq (s: map 'a bool) (l: S.seq 'a) : map 'a bool
+    ensures { forall x. result[x] <-> s[x] \/ exists i. 0 <= i < S.length l /\ S.get l i = x }
+
+  (* Uri: parsed or not, and its parts, each a function of the text. *)
+  type uri
+  val function uri_try_parse (s: dstring) : option uri
+  val function uri_scheme (u: uri) : dstring
+  val function uri_host (u: uri) : dstring
+  val function uri_path (u: uri) : dstring
+  val function uri_query (u: uri) : dstring
+  val function uri_has_port (u: uri) : bool
+  val function uri_port (u: uri) : B.t
+
+  (* String operations, each a function of its operands; substring needs
+     its bounds within the string, or Dart throws a RangeError. *)
+  val function str_lower (s: dstring) : dstring
+  val function str_upper (s: dstring) : dstring
+  val function str_length (s: dstring) : B.t
+    ensures { B.sle B.zeros result }
+  val function str_is_empty (s: dstring) : bool
+    ensures { result <-> str_length s = B.zeros }
+  val function str_ends_with (s t: dstring) : bool
+    ensures { result -> B.t'int (str_length t) <= B.t'int (str_length s) }
+  val function str_substring (s: dstring) (a b: B.t) : dstring
+    requires { B.sle B.zeros a /\ B.sle a b /\ B.sle b (str_length s) }
+  val function str_trim (s: dstring) : dstring
+  val function str_contains (s t: dstring) : bool
+  val function str_starts_with (s t: dstring) : bool
+    ensures { result -> B.t'int (str_length t) <= B.t'int (str_length s) }
+  val function str_is_not_empty (s: dstring) : bool
+    ensures { result <-> str_length s <> B.zeros }
+  val function str_compare (a b: dstring) : B.t
+  val function str_split (s t: dstring) : S.seq dstring
+  val function str_replace_all (s a b: dstring) : dstring
+  val function str_concat (a b: dstring) : dstring
+  (* A value interpolated into a string, through its toString. *)
+  val function show (x: 'a) : dstring
+  val function uri_fragment (u: uri) : dstring
+  val function uri_show (u: uri) : dstring
+  (* indexOf: -1, or where t starts within s. *)
+  val function str_index_of (s t: dstring) : B.t
+    ensures { result = B.ones \/
+              (B.sle B.zeros result /\
+               B.t'int result + B.t'int (str_length t) <= B.t'int (str_length s)) }
+  val function uri_has_authority (u: uri) : bool
+
+  (* A list's contains: whether some element equals the value. *)
+  val function seq_contains (s: S.seq 'a) (x: 'a) : bool
+    ensures { result <-> exists i. 0 <= i < S.length s /\ S.get s i = x }
+
+  (* DateTime: ordered by its microseconds since the epoch. *)
+  type datetime
+  val function dt_us (d: datetime) : int
+  val function dt_is_after (a b: datetime) : bool
+    ensures { result <-> dt_us a > dt_us b }
+  val function dt_is_before (a b: datetime) : bool
+    ensures { result <-> dt_us a < dt_us b }
+  (* A Duration is its microseconds, as Dart keeps it. *)
+  val function dt_diff (a b: datetime) : B.t
+  val function dt_add (a: datetime) (d: B.t) : datetime
+  val function dt_subtract (a: datetime) (d: B.t) : datetime
+  val function dt_compare (a b: datetime) : B.t
+    ensures { (B.slt result B.zeros <-> dt_us a < dt_us b) /\
+              (result = B.zeros <-> dt_us a = dt_us b) }
+end
+
+(* What only the proofs with no contract take: kept out of Core, so a spec
+   proof's context stays the one it was proved in (a quantified fact more
+   can cost a goal of one its steps). *)
+module More
+  use int.Int
+  use option.Option
+  use map.Map
+  use bv.BV64 as B
+  use seq.Seq as S
+  use Core
+
+  (* abs: the least int is its own negation, as Dart's 64-bit int wraps. *)
+  let function int_abs (a: B.t) : B.t = if B.slt a B.zeros then B.neg a else a
+  (* Map.keys and Map.values: what entries would give, one part each. *)
+  val map_keys (m: map 'k (option 'v)) : S.seq 'k
+    ensures { forall i. 0 <= i < S.length result -> m[S.get result i] <> None }
+    ensures { forall k. m[k] <> None ->
+                exists i. 0 <= i < S.length result /\ S.get result i = k }
+  val map_values (m: map 'k (option 'v)) : S.seq 'v
+    ensures { forall i. 0 <= i < S.length result ->
+                exists k. m[k] = Some (S.get result i) }
+  (* nonNulls: the elements that are not null, in their order. *)
+  val function list_non_nulls (s: S.seq (option 'a)) : S.seq 'a
+    ensures { S.length result <= S.length s }
+  (* single throws a StateError unless there is exactly one element. *)
+  val list_single (s: S.seq 'a) : 'a
+    requires { S.length s = 1 }
+    ensures { result = S.get s 0 }
   (* utf8 and base64 as unknown functions; the bytes they make are bytes. *)
   predicate all_bytes (s: S.seq B.t) =
     forall i. 0 <= i < S.length s -> B.sle B.zeros (S.get s i) /\ B.slt (S.get s i) (B.of_int 256)
@@ -259,41 +371,6 @@ module Core
     ensures { result = byte_data_put s o n v }
   = byte_data_put s o n v
 
-  (* An object's field the library assigns: a map from object to value,
-     read and written through these, as Why3 keeps map.Map's operations
-     logical. *)
-  val map_at (m: map 'k 'v) (k: 'k) : 'v ensures { result = m[k] }
-  val map_put (m: map 'k 'v) (k: 'k) (v: 'v) : map 'k 'v
-    ensures { result = m[k <- v] }
-
-  (* Set<T>: whether each value is a member. add and remove say whether
-     they changed the set. card is its number of members, known through
-     the operations that make a set, as every set the code holds is one
-     they made. *)
-  function card (s: map 'a bool) : int
-  val set_empty () : map 'a bool
-    ensures { forall x. not result[x] }
-    ensures { card result = 0 }
-  (* bool == bool. *)
-  let function eqb (a b: bool) : bool = if a then b else not b
-
-  val set_contains (s: map 'a bool) (x: 'a) : bool
-    ensures { result = s[x] }
-  val set_add (s: map 'a bool) (x: 'a) : (bool, map 'a bool)
-    ensures { let (r, t) = result in r = not s[x] /\ t = (if s[x] then s else s[x <- true]) }
-    ensures { let (_, t) = result in card t = if s[x] then card s else card s + 1 }
-  val set_remove (s: map 'a bool) (x: 'a) : (bool, map 'a bool)
-    ensures { let (r, t) = result in r = s[x] /\ t = (if s[x] then s[x <- false] else s) }
-    ensures { let (_, t) = result in card t = if s[x] then card s - 1 else card s }
-  val set_length (s: map 'a bool) : B.t
-    ensures { B.t'int result = card s }
-  val set_is_empty (s: map 'a bool) : bool
-    ensures { result <-> forall x. not s[x] }
-  (* addAll: each element of the list a member. *)
-  (* toList: each member once, in an order the model leaves open. *)
-  val set_to_list (s: map 'a bool) : S.seq 'a
-    ensures { forall i j. 0 <= i < j < S.length result -> S.get result i <> S.get result j }
-    ensures { forall x. s[x] <-> exists i. 0 <= i < S.length result /\ S.get result i = x }
   (* difference, intersection, union: by membership. *)
   val set_minus (a b: map 'a bool) : map 'a bool
     ensures { forall x. result[x] <-> a[x] /\ not b[x] }
@@ -301,57 +378,8 @@ module Core
     ensures { forall x. result[x] <-> a[x] /\ b[x] }
   val set_union (a b: map 'a bool) : map 'a bool
     ensures { forall x. result[x] <-> a[x] \/ b[x] }
-  val set_add_seq (s: map 'a bool) (l: S.seq 'a) : map 'a bool
-    ensures { forall x. result[x] <-> s[x] \/ exists i. 0 <= i < S.length l /\ S.get l i = x }
-
-  (* Uri: parsed or not, and its parts, each a function of the text. *)
-  type uri
-  val function uri_try_parse (s: dstring) : option uri
-  val function uri_scheme (u: uri) : dstring
-  val function uri_host (u: uri) : dstring
-  val function uri_path (u: uri) : dstring
-  val function uri_query (u: uri) : dstring
-  val function uri_has_port (u: uri) : bool
   val function uri_has_query (u: uri) : bool
-  val function uri_port (u: uri) : B.t
-
-  (* String operations, each a function of its operands; substring needs
-     its bounds within the string, or Dart throws a RangeError. *)
-  val function str_lower (s: dstring) : dstring
-  val function str_upper (s: dstring) : dstring
-  val function str_length (s: dstring) : B.t
-    ensures { B.sle B.zeros result }
-  val function str_is_empty (s: dstring) : bool
-    ensures { result <-> str_length s = B.zeros }
-  val function str_ends_with (s t: dstring) : bool
-    ensures { result -> B.t'int (str_length t) <= B.t'int (str_length s) }
-    ensures { result /\ str_length t = str_length s -> s = t }
-  val function str_substring (s: dstring) (a b: B.t) : dstring
-    requires { B.sle B.zeros a /\ B.sle a b /\ B.sle b (str_length s) }
-  val function str_trim (s: dstring) : dstring
-  val function str_contains (s t: dstring) : bool
-  val function str_starts_with (s t: dstring) : bool
-    ensures { result -> B.t'int (str_length t) <= B.t'int (str_length s) }
-    ensures { result /\ str_length t = str_length s -> s = t }
-  val function str_is_not_empty (s: dstring) : bool
-    ensures { result <-> str_length s <> B.zeros }
-  val function str_compare (a b: dstring) : B.t
-  (* split of a string that is not empty has a part at least: the string
-     itself where the pattern never matches. *)
-  val function str_split (s t: dstring) : S.seq dstring
-    ensures { str_is_empty s \/ S.length result >= 1 }
-  val function str_replace_all (s a b: dstring) : dstring
-  val function str_concat (a b: dstring) : dstring
-  (* A value interpolated into a string, through its toString. *)
-  val function show (x: 'a) : dstring
-  val function uri_fragment (u: uri) : dstring
   val function uri_path_segments (u: uri) : S.seq dstring
-  val function uri_show (u: uri) : dstring
-  (* indexOf: -1, or where t starts within s. *)
-  val function str_index_of (s t: dstring) : B.t
-    ensures { result = B.ones \/
-              (B.sle B.zeros result /\
-               B.t'int result + B.t'int (str_length t) <= B.t'int (str_length s)) }
   (* indexOf from a start, which must lie within s, else a RangeError: -1,
      or where t starts at or after it. *)
   val function str_index_of_from (s t: dstring) (start: B.t) : B.t
@@ -371,7 +399,6 @@ module Core
     ensures { S.length result = B.t'int (str_length s) }
     ensures { forall i. 0 <= i < S.length result -> 0 <= B.t'int (S.get result i) <= 65535 }
   val function uri_is_scheme (u: uri) (s: dstring) : bool
-  val function uri_has_authority (u: uri) : bool
   val function uri_remove_fragment (u: uri) : uri
   (* Parsing: parse throws a FormatException where tryParse gives null. *)
   val function uri_parse (s: dstring) : uri
@@ -412,21 +439,6 @@ module Core
   val function str_code_unit_at (s: dstring) (i: B.t) : B.t
     requires { B.sle B.zeros i /\ B.t'int i < B.t'int (str_length s) }
     ensures { 0 <= B.t'int result <= 65535 }
-
-  (* A list's contains: whether some element equals the value. *)
-  val function seq_contains (s: S.seq 'a) (x: 'a) : bool
-    ensures { result <-> exists i. 0 <= i < S.length s /\ S.get s i = x }
-
-  (* DateTime: ordered by its microseconds since the epoch. *)
-  type datetime
-  val function dt_us (d: datetime) : int
-  val function dt_is_after (a b: datetime) : bool
-    ensures { result <-> dt_us a > dt_us b }
-  val function dt_is_before (a b: datetime) : bool
-    ensures { result <-> dt_us a < dt_us b }
-  (* A Duration is its microseconds, as Dart keeps it. *)
-  val function dt_diff (a b: datetime) : B.t
-  val function dt_add (a: datetime) (d: B.t) : datetime
   val function dt_try_parse (s: dstring) : option datetime
   val function dt_year (d: datetime) : B.t
   val function dt_ms (d: datetime) : B.t
@@ -435,10 +447,6 @@ module Core
   val function dt_day (d: datetime) : B.t
     ensures { 1 <= B.t'int result <= 31 }
   val function dt_show (d: datetime) : dstring
-  val function dt_subtract (a: datetime) (d: B.t) : datetime
-  val function dt_compare (a b: datetime) : B.t
-    ensures { (B.slt result B.zeros <-> dt_us a < dt_us b) /\
-              (result = B.zeros <-> dt_us a = dt_us b) }
 
   (* RegExp.escape: a pattern that matches the text alone. *)
   val function regexp_escape (s: dstring) : dstring
@@ -527,4 +535,14 @@ module Core
   (* Uri.https with query parameters. *)
   val function uri_https_query (host path: dstring)
     (q: map dstring (option dstring)) : uri
+
+  (* A prefix or suffix as long as the string is the string. *)
+  axiom str_starts_with_whole: forall s t.
+    str_starts_with s t /\ str_length t = str_length s -> s = t
+  axiom str_ends_with_whole: forall s t.
+    str_ends_with s t /\ str_length t = str_length s -> s = t
+  (* split of a string that is not empty has a part at least: the string
+     itself where the pattern never matches. *)
+  axiom str_split_part: forall s t.
+    str_is_empty s \/ S.length (str_split s t) >= 1
 end
