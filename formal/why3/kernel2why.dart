@@ -682,7 +682,8 @@ class Translator {
       return downcast(expr(e), from: from, to: to);
     }
     if (to.nullability == Nullability.nullable &&
-        from.nullability == Nullability.undetermined) {
+        from.nullability == Nullability.undetermined &&
+        !_neverNull(from)) {
       // A type variable is one WhyML type whatever it stands for, so `T?`
       // over a nullable `T` would hold a null that is not None.
       throw Unsupported('a type variable made nullable');
@@ -724,7 +725,7 @@ class Translator {
     if (to is! DynamicType &&
         to is! VoidType &&
         to.nullability == Nullability.nullable &&
-        from.nullability == Nullability.nonNullable) {
+        (from.nullability == Nullability.nonNullable || _neverNull(from))) {
       return '(Some $s)';
     }
     return s;
@@ -775,7 +776,7 @@ class Translator {
         }
         if (promoted != null &&
             e.variable.type.nullability == Nullability.nullable &&
-            promoted.nullability == Nullability.nonNullable) {
+            (promoted.nullability == Nullability.nonNullable || _neverNull(promoted))) {
           return '(unwrap $n)';
         }
         return n;
