@@ -630,11 +630,13 @@ webspaces SHALL also go back to the sites, and a
 pick SHALL switch the list there and leave the sidebar or drawer open.
 The webspaces SHALL drop down from the selector and fold back up into it on
 a second tap or a pick, and the way back and the swipe SHALL slide the sites back in, each
-at once while motion is reduced (A11Y-011). Behind its Experimental switch,
-Sidebar header in one row (DEVTOOLS-011), the logo, the selector and the
-sidebar's buttons SHALL share one row, and the way back from the webspaces
-SHALL name the webspaces rather than the webspace the selector already
-names.
+at once while motion is reduced (A11Y-011). On a phone or a tablet the
+sidebar's top, and the drawer's while the screen is landscape, SHALL put the
+logo, the selector and the sidebar's buttons in one row; the drawer in
+portrait SHALL keep the logo over the selector. On a desktop either SHALL be
+one row while its Experimental switch, Sidebar header in one row
+(DEVTOOLS-011), is on. In one row the way back from the webspaces SHALL name
+the webspaces rather than the webspace the selector already names.
 
 #### Scenario: A notification brings the list to where the site was last opened
 
@@ -675,9 +677,16 @@ names.
 **When** the user taps the way back
 **Then** the sites slide back in
 
+#### Scenario: A phone's header is one row where height is short
+
+**Given** a phone with the sidebar chosen, or the drawer with the phone in landscape
+**When** the user opens it
+**Then** the logo, the selector and the sidebar's buttons share one row
+**And** the drawer in portrait keeps the logo over the selector
+
 #### Scenario: In one row the way back names the webspaces
 
-**Given** developer mode and Sidebar header in one row are on
+**Given** a phone's sidebar, or on a desktop developer mode and Sidebar header in one row on
 **When** the user taps the selector beside the logo
 **Then** the way back above the webspaces reads Webspaces
 
