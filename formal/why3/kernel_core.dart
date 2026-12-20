@@ -540,6 +540,27 @@ extension Core on Translator {
         'if any bool then raise DartThrow else ${t == 'unit' ? '()' : 'any $t'})';
   }
 
+  /// A getter of the SDK's on a value of the SDK's that cannot change: some
+  /// value, or a throw. An object's runtime type is a [Type] nothing is
+  /// known of, where no class of the program's answers it itself.
+  String? sdkGet(InstanceGet e, Class owner) {
+    if (!owner.enclosingLibrary.importUri.isScheme('dart')) return null;
+    final r = expr(e.receiver);
+    if (e.name.text == 'runtimeType' && !_runtimeTypeAnswered(owner)) {
+      return '(let _ = $r in any ${type(typeOf(e))})';
+    }
+    final on = typeOf(e.receiver);
+    if (!_sdkValue(on) || _changeable(on)) return null;
+    return '(let _ = $r in if any bool then raise DartThrow else any ${type(typeOf(e))})';
+  }
+
+  /// Whether a class of the program's declares its own `runtimeType`.
+  static bool _runtimeTypeAnswered(Class owner) =>
+      owner.enclosingLibrary.enclosingComponent!.libraries
+          .where((l) => !l.importUri.isScheme('dart'))
+          .expand((l) => l.classes)
+          .any((c) => c.procedures.any((p) => p.name.text == 'runtimeType'));
+
   /// A value no code of the program's runs on: one of the SDK's types over
   /// such values, or an enum's. Not Object, whose value may be the
   /// program's and have its toString or toJson called.

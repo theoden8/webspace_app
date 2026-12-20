@@ -542,8 +542,8 @@ extension Values on Translator {
     if (c is DoubleConstant) return '(dbl_lit ${stringLit(c.value.toString())})';
     if (c is BoolConstant) return '${c.value}';
     if (c is StringConstant) return stringLit(c.value);
-    if (c is SymbolConstant && specFree && !term) {
-      // Some symbol: no symbol's name is kept.
+    if ((c is SymbolConstant || c is TypeLiteralConstant) && specFree && !term) {
+      // Some symbol or type: no name of one is kept.
       return '(any ${type(c.getType(ctx!))})';
     }
     if (c is InstanceConstant) {
