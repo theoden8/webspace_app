@@ -853,6 +853,8 @@ class _AliasHazard extends RecursiveVisitor {
     if (_sameAs(v, member.enclosingLibrary, member.enclosingClass) != null) return;
     // A for loop's iterator; the loop is checked as a walk.
     if (v.name?.startsWith(':sync-for-iterator') ?? false) return;
+    // A map's value changed through its own name, written back at its key.
+    if (at == v && bucketOf(v) != null) return;
     bound.add((v, at));
   }
 

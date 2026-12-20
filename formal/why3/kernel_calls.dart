@@ -399,8 +399,170 @@ extension Calls on Translator {
     final f = fe.function;
     final body = f.body;
     if (body is! ReturnStatement || body.expression == null) {
+      if (specFree && !term) return programClosure(fe);
       throw Unsupported('a closure not returned');
     }
+    if (specFree && !term) {
+      try {
+        return _termClosure(fe);
+      } on Unsupported {
+        return programClosure(fe);
+      }
+    }
+    return _termClosure(fe);
+  }
+
+  /// A closure whose body runs statements, with no contract: a program
+  /// function of its parameters and of the values it captures, which WhyML
+  /// keeps apart from the state, so it reads no variable that changes and
+  /// changes none outside it. A throw it lets out is refused, as a WhyML
+  /// function value may raise none; an assert it fails is a goal.
+  String programClosure(FunctionExpression fe) {
+    final f = fe.function;
+    if (f.asyncMarker != AsyncMarker.Sync) throw Unsupported('a closure that is not sync');
+    if (f.namedParameters.any((p) => !p.isRequired)) {
+      throw Unsupported('a closure with an optional named parameter');
+    }
+    final named = [...f.namedParameters]..sort((a, b) => a.name!.compareTo(b.name!));
+    final caps = _Captures()..declared.addAll([...f.positionalParameters, ...named]);
+    f.body!.accept(caps);
+    final fixed = <VariableDeclaration>[];
+    for (final c in caps.captured) {
+      if (!mutable.contains(c)) continue;
+      if (!c.isFinal || c.isLate) throw Unsupported('a closure over a changed variable');
+      fixed.add(c);
+    }
+    final stored = _stored(fe);
+    if (!stored && caps.self && (target?.fields ?? const <Field>[]).any((x) => !x.isFinal && !x.isStatic)) {
+      throw Unsupported('a closure reading this while it changes');
+    }
+    final savedReturn = returnType, savedDepth = loopDepth, savedBreaks = returnBreaks;
+    final savedYielded = yielded, savedRaise = returnRaise;
+    final savedMutable = {...mutable};
+    returnBreaks = null;
+    yielded = null;
+    returnRaise = null;
+    returnType = f.returnType;
+    loopDepth = 1;
+    mutable.removeAll(fixed);
+    final ret = type(f.returnType);
+    final String body;
+    try {
+      body = seq([f.body!], end: () => ret == 'unit' ? '()' : fallOff(ret));
+    } finally {
+      returnType = savedReturn;
+      loopDepth = savedDepth;
+      returnBreaks = savedBreaks;
+      yielded = savedYielded;
+      returnRaise = savedRaise;
+      mutable
+        ..clear()
+        ..addAll(savedMutable);
+    }
+    final params = [
+      for (final p in [...f.positionalParameters, ...named]) '(${varName(p)}: ${type(p.type)})',
+    ];
+    if (stored) {
+      // What calls a function it is given runs code a later caller chose.
+      final given = _ParamCalls({...caps.captured, ...f.positionalParameters, ...named});
+      f.body!.accept(given);
+      if (given.found) throw Unsupported('a kept closure calling a function it is given');
+      return _lifted(caps, params: params, ret: ret, body: body.replaceAll(havocMark, awaitHavoc(self: caps.self)));
+    }
+    if (body.contains('raise DartThrow')) throw Unsupported('a closure that may throw');
+    if (body.contains('while ') || body.contains('let rec ')) {
+      throw Unsupported('a closure that may run forever');
+    }
+    // A WhyML function value is a function of its arguments: one that asks
+    // code not seen or reads the state is refused; a call of a definition
+    // that does either is refused once the module is whole
+    // ([statefulClosure]).
+    if (RegExp(r'\bany\b').hasMatch(body)) throw Unsupported('a closure asking code not seen');
+    final state = {for (final h in heap.values) ...h.keys};
+    final own = {for (final m in RegExp(r'let ref (\w+)').allMatches(body)) m[1]!};
+    if (RegExp(r'\b(\w+)\b').allMatches(body).any((m) => state.contains(m[1]) || m[1]!.startsWith('alloc_')) ||
+        RegExp(r'\b(\w+) <-').allMatches(body).any((m) => !own.contains(m[1]))) {
+      throw Unsupported('a closure over the state');
+    }
+    final guarded = body.contains('raise DartAssert')
+        ? '(try $body with DartAssert -> absurd end)'
+        : body;
+    final fun = '(fun ${params.isEmpty ? '(_: unit)' : params.join(' ')} -> $pureMark($guarded : $ret))';
+    if (fixed.isEmpty) return fun;
+    return '(${fixed.map((c) => 'let ${varName(c)} = ${varName(c)} in').join(' ')} $fun)';
+  }
+
+  /// Whether [fe] is given to a constructor, which keeps it in a field: a
+  /// field's function is called only as code not seen, so its value is
+  /// never read for what it returns.
+  bool _stored(FunctionExpression fe) {
+    final named = fe.parent is NamedExpression ? (fe.parent as NamedExpression).name : null;
+    final args = named == null ? fe.parent : fe.parent!.parent;
+    if (args is! Arguments) return false;
+    final call = args.parent;
+    if (call is! ConstructorInvocation) return false;
+    final f = call.target.function;
+    final param = named == null
+        ? f.positionalParameters.elementAtOrNull(args.positional.indexOf(fe))
+        : f.namedParameters.where((p) => p.name == named).firstOrNull;
+    return param != null && _onlyKept(call.target, param);
+  }
+
+  /// Whether constructor [c] of the program's only keeps [param] in a
+  /// field, or passes it on to a constructor that does, and never calls it.
+  bool _onlyKept(Constructor c, VariableDeclaration param) {
+    if (c.enclosingLibrary.importUri.isScheme('dart') || c.isExternal) return false;
+    final uses = _Uses(param);
+    c.function.body?.accept(uses);
+    if (uses.found) return false;
+    for (final i in c.initializers) {
+      switch (i) {
+        case FieldInitializer(value: VariableGet(variable: final v)) when v == param:
+          continue;
+        case SuperInitializer(:final target, :final arguments) ||
+              RedirectingInitializer(:final target, :final arguments):
+          final k = arguments.positional.indexWhere((a) => a is VariableGet && a.variable == param);
+          final n = arguments.named.where((a) => a.value is VariableGet && (a.value as VariableGet).variable == param);
+          final rest = _Uses(param);
+          for (final a in [...arguments.positional, for (final x in arguments.named) x.value]) {
+            if (a is! VariableGet) a.accept(rest);
+          }
+          if (rest.found) return false;
+          if (k >= 0 && !_onlyKept(target, target.function.positionalParameters[k])) return false;
+          for (final x in n) {
+            final p = target.function.namedParameters.where((p) => p.name == x.name).firstOrNull;
+            if (p == null || !_onlyKept(target, p)) return false;
+          }
+        default:
+          final u = _Uses(param);
+          i.accept(u);
+          if (u.found) return false;
+      }
+    }
+    return true;
+  }
+
+  /// A closure a constructor keeps, which a call runs only as code not seen:
+  /// some function of its type, and its body proved apart, a function of
+  /// what it captures, any values of their types, and of its parameters.
+  String _lifted(_Captures caps,
+      {required List<String> params, required String ret, required String body}) {
+    final name = 'cl_${method}_${lifted.length}';
+    final args = [
+      if (caps.self) '(self: ${recordName(target!)})',
+      for (final c in caps.captured) '(${varName(c)}: ${declared(c.type)})',
+      ...params,
+    ];
+    final asserts = body.contains('raise DartAssert') ? '  raises { DartAssert -> false }\n' : '';
+    lifted.add('let $name ${args.isEmpty ? '()' : args.join(' ')} : $ret\n'
+        '${freeClauses(body)}$asserts= $body\n');
+    final types = [for (final p in params) p.substring(p.indexOf(': ') + 2, p.length - 1)];
+    return '(any (${[...(types.isEmpty ? ['unit'] : types), ret].join(' -> ')}))';
+  }
+
+  String _termClosure(FunctionExpression fe) {
+    final f = fe.function;
+    final body = f.body as ReturnStatement;
     // Named parameters follow the positional ones in name order, as the
     // function's type and its calls take them; each one every call names.
     if (f.namedParameters.any((p) => !p.isRequired)) {
@@ -421,8 +583,12 @@ extension Calls on Translator {
     }
     final wasTerm = term;
     term = true;
-    final t = expr(body.expression!);
-    term = wasTerm;
+    final String t;
+    try {
+      t = expr(body.expression!);
+    } finally {
+      term = wasTerm;
+    }
     final params = [
       for (final p in [...f.positionalParameters, ...named]) '(${varName(p)}: ${type(p.type)})',
     ];

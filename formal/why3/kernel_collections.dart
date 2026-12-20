@@ -98,8 +98,10 @@ extension Collections on Translator {
           final p = place(e.receiver);
           if (p == null) throw Unsupported('change to a collection not owned');
           final mapType = typeOf(e.receiver) as InterfaceType;
-          final k = 'pk_${temps++}';
-          return '(let $k = ${expr(args[0])} in match map_get $self $k with '
+          final given = bucketKey;
+          bucketKey = null;
+          final k = given ?? 'pk_${temps++}';
+          return '(let $k = ${given ?? expr(args[0])} in match map_get $self $k with '
               'Some v_ -> v_ | None -> let v_ = '
               '${exprAs(body.expression!, mapType.typeArguments[1])} in '
               'begin $p <- map_set $p $k v_; v_ end end)';

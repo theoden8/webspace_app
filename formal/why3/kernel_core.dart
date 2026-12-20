@@ -689,6 +689,9 @@ extension Core on Translator {
       if (term) throw Unsupported('cast in a closure');
       return downcast(expr(e.operand), from: from, to: to);
     }
+    // A checked cast to the type the value has: the front end's check of a
+    // covariant type parameter, which sound generics pass.
+    if (specFree && !e.isUnchecked && from == to) return expr(e.operand);
     if (!e.isUnchecked) throw Unsupported('cast');
     final operand = e.operand;
     if (operand is VariableGet &&
@@ -930,18 +933,75 @@ extension Core on Translator {
   /// argument it is read through: Dart's generics are sound, so the object
   /// read is one of [at] and its tag's projection is the value.
   String readAsArgument(DartType held, {required DartType at, required String read}) {
+    if (specFree && !term && held is FunctionType && at is FunctionType) {
+      return functionRead(held, at: at, read: read);
+    }
     if (!specFree ||
         held is! TypeParameterType ||
         held.parameter.declaration is! Class ||
-        type(at).contains("'") ||
         (nullableAt(at) && !nullableAt(held))) {
       throw Unsupported('a type parameter read as its argument');
     }
-    final tag = testTag(at);
+    // Read through a type parameter of a method's own: some value of it,
+    // one for each object, as a value of an abstract type is.
+    final poly = type(at).contains("'");
+    final tag = poly ? '' : testTag(at);
     if (tag.startsWith('fam_')) return read;
-    if (!nullableAt(at)) return '(as_$tag ${nullableAt(held) ? '(unwrap $read)' : read})';
-    if (!nullableAt(held)) return '(Some (as_$tag $read))';
-    return '(match $read with None -> None | Some v_ta -> Some (as_$tag v_ta) end)';
+    final whole = type(at.withDeclaredNullability(Nullability.nonNullable));
+    String of(String o) => poly ? '(poly_of $o : $whole)' : '(as_$tag $o)';
+    if (!nullableAt(at)) return of(nullableAt(held) ? '(unwrap $read)' : read);
+    if (!nullableAt(held)) return '(Some ${of(read)})';
+    return '(match $read with None -> None | Some v_ta -> Some ${of('v_ta')} end)';
+  }
+
+  /// The element type of [to] where [from] is a list of a method's type
+  /// parameter and [to] a list of objects, or null.
+  DartType? listOfPoly(DartType from, DartType to) {
+    if (from is! InterfaceType || to is! InterfaceType || isSet(from) || isSet(to)) return null;
+    if (!_isList(from.classNode) || !_isList(to.classNode)) return null;
+    if (from.typeArguments.length != 1 || to.typeArguments.length != 1) return null;
+    final f = from.typeArguments.single, t = to.typeArguments.single;
+    if (!type(f).contains("'") || !isObject(t) || type(f) == type(t)) return null;
+    if (nullableAt(f) && !nullableAt(t)) return null;
+    return t;
+  }
+
+  /// [x], a list of a method's type parameter, as a list of objects: each
+  /// some object, one for each value.
+  String polyListAs(Expression x, DartType elem) {
+    if (term) throw Unsupported('a list of a type parameter in a closure');
+    final fe = ((typeOf(x) as InterfaceType).typeArguments.single);
+    final n = temps++;
+    final one = nullableAt(fe)
+        ? '(match S.get lu_$n li_$n with None -> None | Some v_ -> Some (obj_poly v_) end)'
+        : nullableAt(elem)
+            ? '(Some (obj_poly (S.get lu_$n li_$n)))'
+            : '(obj_poly (S.get lu_$n li_$n))';
+    return '(let lu_$n = ${expr(x)} in let ref lr_$n = (S.empty : S.seq ${type(elem)}) in '
+        'for li_$n = 0 to S.length lu_$n - 1 do lr_$n <- S.snoc lr_$n $one done; lr_$n)';
+  }
+
+  /// [read], a function held through a class's type parameters, as the
+  /// function of [at] it is read through: its result read as its argument.
+  String functionRead(FunctionType held, {required FunctionType at, required String read}) {
+    final ins = [...held.positionalParameters, for (final n in held.namedParameters) n.type];
+    final outs = [...at.positionalParameters, for (final n in at.namedParameters) n.type];
+    if (held.nullability == Nullability.nullable ||
+        at.nullability == Nullability.nullable ||
+        held.namedParameters.map((n) => n.name).join(',') != at.namedParameters.map((n) => n.name).join(',') ||
+        ins.length != outs.length ||
+        [for (var i = 0; i < ins.length; i++) type(ins[i]) == type(outs[i])].contains(false)) {
+      throw Unsupported('a type parameter read as its argument');
+    }
+    final n = temps++;
+    final args = [for (var i = 0; i < ins.length; i++) 'fr_${n}_$i'];
+    final call = '(fv_$n ${args.isEmpty ? '()' : args.join(' ')})';
+    final body = type(held.returnType) == type(at.returnType)
+        ? call
+        : readAsArgument(held.returnType, at: at.returnType, read: call);
+    final params = [for (var i = 0; i < ins.length; i++) '(${args[i]}: ${type(outs[i])})'];
+    return '(let fv_$n = $read in '
+        '(fun ${params.isEmpty ? '(_: unit)' : params.join(' ')} -> $body))';
   }
 
   /// insert, removeLast, []= and clear of a list the method holds.

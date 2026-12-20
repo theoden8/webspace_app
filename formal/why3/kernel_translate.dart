@@ -290,9 +290,12 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
       }
       out.writeln(body);
     }
+    tr.lifted.forEach(out.writeln);
     out.writeln('end');
     usedProposals?.addAll(tr.usedProposals);
-    return out.toString();
+    final text = out.toString();
+    if (statefulClosure(text) case final why?) throw Unsupported(why);
+    return text;
   }
   for (final g in groups) {
     out
@@ -525,3 +528,54 @@ void main(List<String> args) {
     exit(1);
   }
 }
+
+/// Why a program closure in [module] is not a function of its arguments,
+/// or null: it names a definition that reads or changes the state, asks
+/// code not seen, throws or may run forever, as WhyML would refuse it.
+String? statefulClosure(String module) {
+  if (!module.contains(pureMark)) return null;
+  final decl = RegExp(r'^(?:let(?: rec)?(?: ghost)?|val(?: ref| function| predicate| constant| ghost)?|function|predicate) (\w+)',
+      multiLine: true);
+  final starts = decl.allMatches(module).toList();
+  final defs = <String, String>{};
+  final seeds = <String>{};
+  for (var i = 0; i < starts.length; i++) {
+    final m = starts[i];
+    final end = i + 1 < starts.length ? starts[i + 1].start : module.length;
+    final text = module.substring(m.start, end);
+    final name = m[1]!;
+    defs[name] = text;
+    final own = {for (final r in RegExp(r'let ref (\w+)').allMatches(text)) r[1]!};
+    if (text.startsWith('val ref') ||
+        RegExp(r'\bany\b|\braises\b|\bdiverges\b|\bwrites\b|\.\w+ <-|\] <-').hasMatch(text) ||
+        RegExp(r'\b(\w+) <-').allMatches(text).any((w) => !own.contains(w[1]))) {
+      seeds.add(name);
+    }
+  }
+  final ids = RegExp(r'\b[a-zA-Z_]\w*\b');
+  final stateful = {...seeds};
+  for (var grew = true; grew;) {
+    grew = false;
+    for (final MapEntry(:key, :value) in defs.entries) {
+      if (stateful.contains(key)) continue;
+      final body = value.substring(value.indexOf(key) + key.length);
+      if (ids.allMatches(body).any((m) => m[0] != key && stateful.contains(m[0]))) {
+        stateful.add(key);
+        grew = true;
+      }
+    }
+  }
+  for (var at = module.indexOf(pureMark); at >= 0; at = module.indexOf(pureMark, at + 1)) {
+    var depth = 0, i = at + pureMark.length;
+    for (; i < module.length; i++) {
+      if (module[i] == '(') depth++;
+      if (module[i] == ')' && depth-- == 0) break;
+    }
+    final body = module.substring(at, i);
+    for (final m in ids.allMatches(body)) {
+      if (stateful.contains(m[0])) return 'a closure that calls ${m[0]}, which is not a function';
+    }
+  }
+  return null;
+}
+const pureMark = '(* a function *) ';
