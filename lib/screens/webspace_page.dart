@@ -1177,18 +1177,23 @@ class _WebSpacePageState extends State<WebSpacePage>
         onSelected: _onSiteMenuAction,
       );
 
+  /// Back to the webspaces, the site on screen closing into its icon where
+  /// the library shows one.
+  Future<void> _backToWebspaces() async {
+    final model = _sites.shown;
+    final zoom = _libraryDesign ? _launchZoom.currentState : null;
+    if (model != null && zoom != null) {
+      await zoom.close(model, to: _library(model));
+    } else {
+      await _toLibrary();
+    }
+  }
+
   Future<void> _onSiteMenuAction(SiteMenuAction action) async {
     final model = _sites.shown;
     switch (action) {
       case SiteMenuAction.newTab:
         if (model != null) await _tabs.newTab(model);
-      case SiteMenuAction.backToWebspaces:
-        final zoom = _libraryDesign ? _launchZoom.currentState : null;
-        if (model != null && zoom != null) {
-          await zoom.close(model, to: _library(model));
-        } else {
-          await _toLibrary();
-        }
       case SiteMenuAction.search:
         _toggleFind();
       case SiteMenuAction.toggleUrlBar:
@@ -1774,7 +1779,7 @@ class _PageHost
   @override
   Future<void> openNavigationMenu() async {
     if (_s._libraryDesign) {
-      await _s._onSiteMenuAction(SiteMenuAction.backToWebspaces);
+      await _s._backToWebspaces();
     } else if (_s._sidebarChosen) {
       // The legacy design's sidebar is its drawer.
       _s._sidebar.openFully(wide: _s._wideNavigation);

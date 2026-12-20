@@ -18,7 +18,6 @@ import 'package:webspace/widgets/shortcut_label.dart';
 /// What a site's overflow menu offers, in menu order.
 enum SiteMenuAction {
   newTab,
-  backToWebspaces,
   search,
   toggleUrlBar,
   fullscreen,
@@ -174,10 +173,6 @@ class SiteMenuButton extends StatelessWidget {
         SiteMenuAction.newTab => state.tabsOn
             ? (Icons.add, loc.tabsNewTab, shortcutLabel<OpenNewTab>(names))
             : null,
-        SiteMenuAction.backToWebspaces =>
-          placement == SiteMenuPlacement.tabStrip
-              ? (Icons.arrow_back, loc.homeBackToWebspaces, null)
-              : null,
         SiteMenuAction.search =>
           (Icons.search, loc.homeFindMenu, shortcutLabel<FindInPage>(names)),
         SiteMenuAction.toggleUrlBar => AppPref.showUrlBar.value
