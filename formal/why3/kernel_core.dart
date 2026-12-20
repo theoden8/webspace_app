@@ -3,6 +3,14 @@
 // that library, so its private names are shared.
 part of 'kernel2why.dart';
 
+/// An extension type over a value that is never null: one whose declaration
+/// does not say it implements Object is potentially nullable to Dart, yet no
+/// value of it is null.
+bool _neverNull(DartType t) =>
+    t is ExtensionType &&
+    t.nullability != Nullability.nullable &&
+    t.extensionTypeDeclaration.declaredRepresentationType.nullability == Nullability.nonNullable;
+
 extension Core on Translator {
   /// Where a collection operation on [receiver] writes its result back: a
   /// field of the class or a local `let ref`, else null.
