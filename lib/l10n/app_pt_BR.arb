@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Verificar novamente",
   "siteInfoConnection": "Conexão",
   "siteInfoConnectionDirect": "Direta, sem proxy",
+  "siteInfoConnectionSwitch": "Mudar a conexão",
+  "proxySwitchReloads": "{site}. A página é recarregada pela nova rota.",
   "savedProxiesHint": "Um proxy salvo é um servidor, ou seja, o tipo e o endereço de um proxy, mais as credenciais usadas para entrar. Salve um e escolha-o pelo nome nas configurações de Rede de qualquer site ou como proxy de todo o app. Quando um servidor ou um conjunto de credenciais é compartilhado, por exemplo uma conta que funciona em vários servidores ou várias contas em um servidor, salve-o em Servidores ou Credenciais. Um proxy salvo ou um site pode então escolhê-lo, e editá-lo altera tudo o que o usa. As credenciais indicam os servidores em que funcionam e só podem ser combinadas com eles. Excluir uma entrada bloqueia o que a usa até você escolher outra coisa, em vez de conectá-lo diretamente. As senhas ficam no armazenamento seguro deste dispositivo e nunca são incluídas nos backups.",
   "savedProxyDeleteBody": "{count, plural, =0{Nenhum site usa esta entrada.} =1{1 site usa esta entrada e ficará bloqueado até você escolher outra coisa para ele.} other{{count} sites usam esta entrada e ficarão bloqueados até você escolher outra coisa para eles.}}",
   "proxyLibraryGateways": "Servidores",

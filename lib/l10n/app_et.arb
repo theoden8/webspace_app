@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Kontrolli uuesti",
   "siteInfoConnection": "Ühendus",
   "siteInfoConnectionDirect": "Otse, ilma proksita",
+  "siteInfoConnectionSwitch": "Muuda ühendust",
+  "proxySwitchReloads": "{site}. Leht laaditakse uue marsruudi kaudu uuesti.",
   "savedProxiesHint": "Salvestatud proksi on lüüs ehk proksi tüüp ja aadress koos sisselogimisandmetega. Salvesta üks ja vali see nime järgi mis tahes saidi võrguseadetes või kogu rakenduse proksina. Kui lüüsi või sisselogimisandmeid kasutatakse ühiselt, näiteks üks konto, mis töötab mitmes lüüsis, või mitu kontot ühes lüüsis, salvesta need jaotisse Lüüsid või Sisselogimisandmed. Seejärel saab salvestatud proksi või sait need valida ja nende muutmine muudab kõike, mis neid kasutab. Sisselogimisandmete juures on loetletud lüüsid, milles need töötavad, ja neid saab siduda ainult nendega. Kirje kustutamine blokeerib selle, mis seda kasutab, kuni valid midagi muud, selle asemel et liiklus otse välja saata. Paroolid jäävad selle seadme turvalisse salvestusruumi ja neid ei kaasata kunagi varukoopiatesse.",
   "savedProxyDeleteBody": "{count, plural, =0{Ükski sait seda ei kasuta.} =1{Seda kasutab 1 sait, mis blokeeritakse, kuni valid selle jaoks midagi muud.} other{Seda kasutab {count} saiti, mis blokeeritakse, kuni valid nende jaoks midagi muud.}}",
   "proxyLibraryGateways": "Lüüsid",

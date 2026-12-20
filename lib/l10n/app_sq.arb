@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Kontrollo sërish",
   "siteInfoConnection": "Lidhja",
   "siteInfoConnectionDirect": "Drejtpërdrejt, pa proxy",
+  "siteInfoConnectionSwitch": "Ndrysho lidhjen",
+  "proxySwitchReloads": "{site}. Faqja ringarkohet nëpërmjet rrugës së re.",
   "savedProxiesHint": "Një proxy e ruajtur është një server, pra lloji dhe adresa e një proxy-je, plus kredencialet me të cilat hyni. Ruani një të tillë dhe zgjidheni sipas emrit te cilësimet e Rrjetit të çdo sajti ose si proxy për të gjithë aplikacionin. Kur një server ose një grup kredencialesh është i përbashkët, për shembull një llogari që funksionon në disa serverë, ose disa llogari në një server, ruajeni te Serverë ose Kredenciale. Një proxy e ruajtur ose një sajt mund ta zgjedhë më pas, dhe modifikimi i tij ndryshon gjithçka që e përdor. Kredencialet tregojnë serverët ku funksionojnë dhe mund të çiftohen vetëm me ta. Fshirja e një hyrjeje bllokon atë që e përdor derisa të zgjidhni diçka tjetër, në vend që ta lërë të dalë drejtpërdrejt. Fjalëkalimet mbeten në hapësirën e sigurt të ruajtjes së kësaj pajisjeje dhe nuk përfshihen kurrë në rezervat.",
   "savedProxyDeleteBody": "{count, plural, =0{Asnjë sajt nuk e përdor këtë.} =1{1 sajt e përdor këtë dhe do të bllokohet derisa të zgjidhni diçka tjetër për të.} other{{count} sajte e përdorin këtë dhe do të bllokohen derisa të zgjidhni diçka tjetër për ta.}}",
   "proxyLibraryGateways": "Serverë",

@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Yeniden denetle",
   "siteInfoConnection": "Bağlantı",
   "siteInfoConnectionDirect": "Doğrudan, proxy yok",
+  "siteInfoConnectionSwitch": "Bağlantıyı değiştir",
+  "proxySwitchReloads": "{site}. Sayfa yeni yoldan yeniden yüklenir.",
   "savedProxiesHint": "Kayıtlı bir proxy, bir ağ geçidi (yani bir proxy'nin türü ve adresi) ile oturum açmak için kullanılan kimlik bilgilerinden oluşur. Bir tane kaydedin ve herhangi bir sitenin Ağ ayarlarında ya da uygulama geneli proxy olarak adıyla seçin. Bir ağ geçidi veya bir kimlik bilgileri grubu ortak kullanıldığında, örneğin birkaç ağ geçidinde çalışan tek bir hesap ya da tek bir ağ geçidinde birkaç hesap olduğunda, onu Ağ geçitleri veya Kimlik bilgileri altına kaydedin. Ardından kayıtlı bir proxy veya bir site onu seçebilir; onu düzenlemek, onu kullanan her şeyi değiştirir. Kimlik bilgileri, çalıştıkları ağ geçitlerini listeler ve yalnızca bunlarla eşleştirilebilir. Bir girişi silmek, onu kullanan şeyi doğrudan dışarı çıkarmak yerine, siz başka bir şey seçene kadar engeller. Parolalar bu cihazın güvenli depolama alanında kalır ve yedeklere hiçbir zaman dahil edilmez.",
   "savedProxyDeleteBody": "{count, plural, =0{Bunu hiçbir site kullanmıyor.} =1{Bunu 1 site kullanıyor ve siz onun için başka bir şey seçene kadar engellenecek.} other{Bunu {count} site kullanıyor ve siz onlar için başka bir şey seçene kadar engellenecekler.}}",
   "proxyLibraryGateways": "Ağ geçitleri",

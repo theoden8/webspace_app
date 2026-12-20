@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Pārbaudīt vēlreiz",
   "siteInfoConnection": "Savienojums",
   "siteInfoConnectionDirect": "Tiešs, bez starpniekservera",
+  "siteInfoConnectionSwitch": "Mainīt savienojumu",
+  "proxySwitchReloads": "{site}. Lapa tiek ielādēta no jauna pa jauno maršrutu.",
   "savedProxiesHint": "Saglabāts starpniekserveris ir vārteja, proti, starpniekservera tips un adrese, kopā ar pieteikšanās datiem. Saglabājiet to un izvēlieties pēc nosaukuma jebkuras vietnes tīkla iestatījumos vai kā visas lietotnes starpniekserveri. Ja vārteja vai pieteikšanās dati ir koplietoti, piemēram, viens konts, kas darbojas vairākās vārtejās, vai vairāki konti vienā vārtejā, saglabājiet tos sadaļā Vārtejas vai Pieteikšanās dati. Tad saglabāts starpniekserveris vai vietne var tos izvēlēties, un to rediģēšana maina visu, kas tos izmanto. Pieteikšanās datos ir norādītas vārtejas, kurās tie darbojas, un tos var savienot pārī tikai ar tām. Izdzēšot ierakstu, viss, kas to izmanto, tiek bloķēts, līdz izvēlaties ko citu, un datplūsma netiek sūtīta tieši. Paroles paliek šīs ierīces drošajā krātuvē un nekad netiek iekļautas dublējumkopijās.",
   "savedProxyDeleteBody": "{count, plural, one{To izmanto {count} vietne, kas tiks bloķēta, līdz tai izvēlēsieties ko citu.} other{To izmanto {count} vietnes, kas tiks bloķētas, līdz tām izvēlēsieties ko citu.}}",
   "proxyLibraryGateways": "Vārtejas",

@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Erneut prüfen",
   "siteInfoConnection": "Verbindung",
   "siteInfoConnectionDirect": "Direkt, ohne Proxy",
+  "siteInfoConnectionSwitch": "Verbindung ändern",
+  "proxySwitchReloads": "{site}. Die Seite wird über die neue Route neu geladen.",
   "savedProxiesHint": "Ein gespeicherter Proxy ist ein Gateway, also Typ und Adresse eines Proxys, plus die Zugangsdaten für die Anmeldung. Speichern Sie einen und wählen Sie ihn in den Netzwerkeinstellungen jeder Seite oder als app-weiten Proxy nach Namen aus. Wird ein Gateway oder ein Satz Zugangsdaten mehrfach genutzt, etwa ein Konto, das an mehreren Gateways funktioniert, oder mehrere Konten an einem Gateway, speichern Sie diese unter „Gateways“ oder „Zugangsdaten“. Ein gespeicherter Proxy oder eine Seite kann sie dann auswählen, und jede Änderung daran wirkt sich auf alles aus, was sie verwendet. Zugangsdaten führen die Gateways auf, für die sie gelten, und lassen sich nur mit diesen kombinieren. Das Löschen eines Eintrags blockiert, was ihn verwendet, bis Sie etwas anderes auswählen, statt den Datenverkehr direkt hinauszuschicken. Passwörter bleiben im sicheren Speicher dieses Geräts und sind nie in Sicherungen enthalten.",
   "savedProxyDeleteBody": "{count, plural, =0{Wird von keiner Seite verwendet.} =1{Wird von 1 Seite verwendet, die blockiert wird, bis Sie für sie etwas anderes auswählen.} other{Wird von {count} Seiten verwendet, die blockiert werden, bis Sie für sie etwas anderes auswählen.}}",
   "proxyLibraryGateways": "Gateways",

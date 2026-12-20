@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Provjeri ponovo",
   "siteInfoConnection": "Veza",
   "siteInfoConnectionDirect": "Direktno, bez proxyja",
+  "siteInfoConnectionSwitch": "Promijeni vezu",
+  "proxySwitchReloads": "{site}. Stranica se ponovo učitava novom rutom.",
   "savedProxiesHint": "Sačuvani proxy je pristupnik, odnosno tip i adresa proxyja, uz podatke za prijavu. Sačuvajte ga i odaberite po nazivu u postavkama „Mreža“ bilo koje stranice ili kao proxy za cijelu aplikaciju. Kada se pristupnik ili skup podataka za prijavu dijeli, na primjer jedan račun koji radi na više pristupnika ili više računa na jednom pristupniku, sačuvajte ga pod „Pristupnici“ ili „Podaci za prijavu“. Sačuvani proxy ili stranica ga tada mogu odabrati, a njegovo uređivanje mijenja sve što ga koristi. Podaci za prijavu navode pristupnike na kojima rade i mogu se upariti samo s njima. Brisanje unosa blokira ono što ga koristi dok ne odaberete nešto drugo, umjesto da promet ide direktno. Lozinke ostaju u sigurnoj pohrani ovog uređaja i nikada nisu uključene u sigurnosne kopije.",
   "savedProxyDeleteBody": "{count, plural, =0{Ne koristi ga nijedna stranica.} one{Koristi ga {count} stranica, koja će biti blokirana dok za nju ne odaberete nešto drugo.} few{Koriste ga {count} stranice, koje će biti blokirane dok za njih ne odaberete nešto drugo.} other{Koristi ga {count} stranica, koje će biti blokirane dok za njih ne odaberete nešto drugo.}}",
   "proxyLibraryGateways": "Pristupnici",

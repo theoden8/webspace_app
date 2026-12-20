@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Athuga aftur",
   "siteInfoConnection": "Tenging",
   "siteInfoConnectionDirect": "Beint, án milliþjóns",
+  "siteInfoConnectionSwitch": "Breyta tengingunni",
+  "proxySwitchReloads": "{site}. Síðan hleðst aftur um nýju leiðina.",
   "savedProxiesHint": "Vistaður milliþjónn er gátt, það er tegund og vistfang milliþjóns, ásamt auðkennum til að skrá sig inn með. Vistaðu einn og veldu hann eftir nafni í netkerfisstillingum hvaða vefsvæðis sem er eða sem milliþjón fyrir allt forritið. Þegar gátt eða auðkenni eru samnýtt, til dæmis einn aðgangur sem virkar á nokkrum gáttum eða nokkrir aðgangar á einni gátt, skaltu vista þau undir Gáttir eða Auðkenni. Vistaður milliþjónn eða vefsvæði getur þá valið þau, og ef þeim er breytt breytist allt sem notar þau. Auðkenni tilgreina gáttirnar sem þau virka á og aðeins er hægt að para þau við þær. Ef færslu er eytt er lokað á allt sem notar hana þar til þú velur eitthvað annað, í stað þess að umferðin sé send beint. Lykilorð haldast í öruggri geymslu þessa tækis og eru aldrei höfð með í afritum.",
   "savedProxyDeleteBody": "{count, plural, =0{Ekkert vefsvæði notar þetta.} one{{count} vefsvæði notar þetta og verður lokað á það þar til þú velur eitthvað annað fyrir það.} other{{count} vefsvæði nota þetta og verður lokað á þau þar til þú velur eitthvað annað fyrir þau.}}",
   "proxyLibraryGateways": "Gáttir",

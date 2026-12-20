@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Egiaztatu berriro",
   "siteInfoConnection": "Konexioa",
   "siteInfoConnectionDirect": "Zuzena, proxyrik gabe",
+  "siteInfoConnectionSwitch": "Aldatu konexioa",
+  "proxySwitchReloads": "{site}. Orria bide berritik kargatzen da berriro.",
   "savedProxiesHint": "Gordetako proxy bat atebide bat da, hau da, proxy baten mota eta helbidea, gehi saioa hasteko kredentzialak. Gorde bat eta hautatu izenaren bidez edozein guneren Sarea ezarpenetan edo aplikazio osoko proxy gisa. Atebide bat edo kredentzial multzo bat partekatzen denean, adibidez hainbat atebidetan funtzionatzen duen kontu bat, edo atebide batean hainbat kontu, gorde ezazu Atebideak edo Kredentzialak atalean. Ondoren, gordetako proxy batek edo gune batek hauta dezake, eta hura editatzeak hura erabiltzen duen guztia aldatzen du. Kredentzialek zein atebidetan funtzionatzen duten zerrendatzen dute, eta horiekin soilik pareka daitezke. Sarrera bat ezabatzeak hura erabiltzen duena blokeatzen du beste zerbait hautatu arte, zuzenean kanpora bidali beharrean. Pasahitzak gailu honen biltegiratze seguruan geratzen dira, eta ez dira inoiz babeskopietan sartzen.",
   "savedProxyDeleteBody": "{count, plural, =0{Ezein gunek ez du erabiltzen.} =1{1 gunek erabiltzen du, eta blokeatuta geratuko da harentzat beste zerbait hautatu arte.} other{{count} gunek erabiltzen dute, eta blokeatuta geratuko dira haientzat beste zerbait hautatu arte.}}",
   "proxyLibraryGateways": "Atebideak",

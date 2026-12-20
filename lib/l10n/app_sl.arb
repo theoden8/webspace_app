@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Preveri znova",
   "siteInfoConnection": "Povezava",
   "siteInfoConnectionDirect": "Neposredna, brez posredniškega strežnika",
+  "siteInfoConnectionSwitch": "Spremeni povezavo",
+  "proxySwitchReloads": "{site}. Stran se znova naloži po novi poti.",
   "savedProxiesHint": "Shranjeni posredniški strežnik sestavljata prehod, torej vrsta in naslov posredniškega strežnika, in poverilnice za prijavo. Shranite ga in ga po imenu izberite v nastavitvah Omrežje katere koli strani ali kot posredniški strežnik za celotno aplikacijo. Kadar je prehod ali nabor poverilnic skupen, na primer en račun, ki deluje na več prehodih, ali več računov na enem prehodu, ga shranite pod Prehodi ali Poverilnice. Shranjeni posredniški strežnik ali stran ga nato lahko izbere, sprememba pa vpliva na vse, kar ga uporablja. Poverilnice navajajo prehode, na katerih delujejo, in jih je mogoče povezati samo z njimi. Izbris vnosa blokira vse, kar ga uporablja, dokler ne izberete nečesa drugega, namesto da bi se povezovalo neposredno. Gesla ostanejo v varni shrambi te naprave in nikoli niso vključena v varnostne kopije.",
   "savedProxyDeleteBody": "{count, plural, =0{Tega vnosa ne uporablja nobena stran.} one{Ta vnos uporablja {count} stran, ki bo blokirana, dokler zanjo ne izberete nečesa drugega.} two{Ta vnos uporabljata {count} strani, ki bosta blokirani, dokler zanju ne izberete nečesa drugega.} few{Ta vnos uporabljajo {count} strani, ki bodo blokirane, dokler zanje ne izberete nečesa drugega.} other{Ta vnos uporablja {count} strani, ki bodo blokirane, dokler zanje ne izberete nečesa drugega.}}",
   "proxyLibraryGateways": "Prehodi",

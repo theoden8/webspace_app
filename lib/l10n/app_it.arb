@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Ricontrolla",
   "siteInfoConnection": "Connessione",
   "siteInfoConnectionDirect": "Diretta, senza proxy",
+  "siteInfoConnectionSwitch": "Cambia la connessione",
+  "proxySwitchReloads": "{site}. La pagina si ricarica sul nuovo percorso.",
   "savedProxiesHint": "Un proxy salvato è un gateway, cioè il tipo e l'indirizzo di un proxy, più le credenziali con cui accedere. Salvane uno e sceglilo per nome nelle impostazioni di Rete di qualsiasi sito o come proxy dell'app. Quando un gateway o un insieme di credenziali è condiviso, ad esempio un account che funziona su più gateway o più account su un solo gateway, salvalo in Gateway o Credenziali. Un proxy salvato o un sito potrà quindi sceglierlo, e modificarlo cambia tutto ciò che lo usa. Le credenziali elencano i gateway su cui funzionano e possono essere abbinate solo a quelli. Eliminare una voce blocca tutto ciò che la usa finché non scegli qualcos'altro, invece di inviare il traffico direttamente. Le password restano nella memoria sicura di questo dispositivo e non vengono mai incluse nei backup.",
   "savedProxyDeleteBody": "{count, plural, =0{Nessun sito lo usa.} =1{1 sito lo usa e resterà bloccato finché non scegli qualcos'altro per quel sito.} many{{count} di siti lo usano e resteranno bloccati finché non scegli qualcos'altro per quei siti.} other{{count} siti lo usano e resteranno bloccati finché non scegli qualcos'altro per quei siti.}}",
   "proxyLibraryGateways": "Gateway",

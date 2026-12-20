@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Gaan weer na",
   "siteInfoConnection": "Verbinding",
   "siteInfoConnectionDirect": "Direk, geen proxy",
+  "siteInfoConnectionSwitch": "Verander die verbinding",
+  "proxySwitchReloads": "{site}. Die bladsy laai weer op die nuwe roete.",
   "savedProxiesHint": "'n Gestoorde proxy is 'n deurgang, dit wil sê 'n proxy se tipe en adres, plus die geloofsbriewe om mee aan te meld. Stoor een en kies dit volgens naam in enige webwerf se Netwerk-instellings of as die app-wye proxy. Wanneer 'n deurgang of 'n stel geloofsbriewe gedeel word, byvoorbeeld een rekening wat op verskeie deurgange werk, of verskeie rekeninge op een deurgang, stoor dit onder Deurgange of Geloofsbriewe. 'n Gestoorde proxy of 'n webwerf kan dit dan kies, en as jy dit wysig, verander alles wat dit gebruik. Geloofsbriewe lys die deurgange waarop hulle werk en kan slegs met daardie deurgange gepaar word. As jy 'n inskrywing uitvee, word alles wat dit gebruik geblokkeer totdat jy iets anders kies, eerder as dat dit direk uitgestuur word. Wagwoorde bly in hierdie toestel se veilige berging en word nooit by rugsteune ingesluit nie.",
   "savedProxyDeleteBody": "{count, plural, =0{Geen webwerf gebruik dit nie.} =1{1 webwerf gebruik dit en sal geblokkeer word totdat jy iets anders daarvoor kies.} other{{count} webwerwe gebruik dit en sal geblokkeer word totdat jy iets anders vir hulle kies.}}",
   "proxyLibraryGateways": "Deurgange",
