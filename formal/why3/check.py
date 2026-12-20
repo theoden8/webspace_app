@@ -983,6 +983,14 @@ SAFETY_MISTAKES = {
         "a stored proxy type read one past the last type",
         "proxy.dart", "UserProxySettings", "typeFromIndex",
         "i >= ProxyType.values.length", "i > ProxyType.values.length"),
+    "os_major_may_be_absent": (
+        "the major version's group made optional, so the match may lack it",
+        "apple_os_floor.dart", "_", "appleOsMeetsFloor",
+        r"RegExp(r'(\d+)(?:\.(\d+))?')", r"RegExp(r'(\d+)?(?:\.(\d+))?')"),
+    "os_minor_group_gone": (
+        "the minor version read from a group the pattern no longer opens",
+        "apple_os_floor.dart", "_", "appleOsMeetsFloor",
+        r"RegExp(r'(\d+)(?:\.(\d+))?')", r"RegExp(r'(\d+)(?:\.\d+)?')"),
     "bracket_alone_unwrapped": (
         "a host that only opens a bracket unwrapped as if it closed one too: "
         "\"[\" has no inside",

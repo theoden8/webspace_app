@@ -278,8 +278,11 @@ extension Calls on Translator {
     final clauses = spec['local $method $name'] ?? '';
     final raises =
         body.contains('raise DartAssert') ? '  raises { DartAssert -> false }\n' : '';
-    return 'let rec $name ${params.isEmpty ? '()' : params.join(' ')} : $ret\n'
-        '$clauses${freeClauses(body)}$raises= $body';
+    // Only a function that calls itself may run forever.
+    final rec = RegExp('\\b${RegExp.escape(name)}\\b').hasMatch(body);
+    final free = freeClauses(body);
+    return 'let ${rec ? 'rec ' : ''}$name ${params.isEmpty ? '()' : params.join(' ')} : $ret\n'
+        '$clauses${rec && specFree && !free.contains('diverges') ? '  diverges\n' : ''}$free$raises= $body';
   }
 
   /// A call of a local function: its body, with each parameter bound to
