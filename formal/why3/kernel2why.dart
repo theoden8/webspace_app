@@ -1071,6 +1071,7 @@ class Translator {
           if (term) throw Unsupported('get in a closure');
           return foreignGet(owner, t, e.receiver);
         }
+        if ((specFree && !term && owner != null ? sdkGet(e, owner) : null) case final d?) return d;
         throw Unsupported('get of ${owner?.name}.${t.name.text}');
       case InstanceSet():
         final t = e.interfaceTarget;
@@ -1577,6 +1578,8 @@ class Translator {
         return inline(e.variable, e.arguments);
       case FunctionExpression():
         return closureType == null ? lambda(e) : closureValue(e);
+      case TypeLiteral() when specFree && !term:
+        return '(any ${type(coreType('Type'))})';
       case MapLiteral():
         if (e.entries.isNotEmpty && term) throw Unsupported('map literal in a closure');
         return e.entries.fold('(map_empty ())', (m, x) =>
