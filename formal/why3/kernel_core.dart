@@ -694,6 +694,37 @@ extension Core on Translator {
     return nullableAt(to) ? '(Some (obj_$tag $s))' : '(obj_$tag $s)';
   }
 
+  /// [e], a function, where one answering a class's type parameter is asked
+  /// for, or the other way: the same function, its answer held as an object
+  /// or read as its kind. Dart's generics are sound, so an object such a
+  /// function answers is one of the kind it is read as.
+  String functionAs(Expression e, {required FunctionType from, required FunctionType to}) {
+    bool held(DartType t) => t is TypeParameterType && t.parameter.declaration is Class;
+    final ins = [...from.positionalParameters, for (final n in from.namedParameters) n.type];
+    final outs = [...to.positionalParameters, for (final n in to.namedParameters) n.type];
+    if (!specFree ||
+        term ||
+        from.nullability == Nullability.nullable ||
+        to.nullability == Nullability.nullable ||
+        from.namedParameters.map((n) => n.name).join(',') != to.namedParameters.map((n) => n.name).join(',') ||
+        ins.length != outs.length ||
+        [for (var i = 0; i < ins.length; i++) type(ins[i]) == type(outs[i])].contains(false) ||
+        held(from.returnType) == held(to.returnType)) {
+      throw Unsupported('a function given at another type');
+    }
+    final n = temps++;
+    final args = [for (var i = 0; i < ins.length; i++) 'fa_${n}_$i'];
+    final call = '(fv_$n ${args.isEmpty ? '()' : args.join(' ')})';
+    final body = held(to.returnType)
+        ? upcast(call, from: from.returnType, to: to.returnType)
+        : readAsArgument(from.returnType, at: to.returnType, read: call);
+    final params = [for (var i = 0; i < ins.length; i++) '(${args[i]}: ${type(outs[i])})'];
+    // A function of the program's, not a `pure` term, which WhyML holds as
+    // ghost wherever it is not a function's name alone.
+    return '(let fv_$n = ${expr(e)} in '
+        '(fun ${params.isEmpty ? '(_: unit)' : params.join(' ')} -> $body))';
+  }
+
   /// [x], a list, as a list of [elem]: each element held as an object
   /// where [elem] is one and [x]'s elements are not.
   String listAs(Expression x, DartType elem) {
