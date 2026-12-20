@@ -189,6 +189,33 @@ bool _sdk(Member m) => m.enclosingLibrary.importUri.isScheme('dart');
 
 /// What can be changed in place: an SDK class that is not a value
 /// (a string, a number, a bool, a type, null).
+/// Whether [p] changes its parameter [v] in place where no other name it
+/// reads could be the same collection: no other parameter, nothing read of an
+/// object, and nothing it calls changes anything in place. The change is then
+/// the method's own copy's, as far as what the method reads goes; its caller
+/// gives it no collection it reads again (`_AliasHazard`), and code not seen
+/// is refused with it in `procedure`.
+bool _changedAlone(Procedure p, VariableDeclaration v) {
+  final fn = p.function;
+  if ([...fn.positionalParameters, ...fn.namedParameters].any((o) => o != v && _changeable(o.type))) return false;
+  var alone = true;
+  p.function.body?.accept(_Visit((n) {
+    switch (n) {
+      case InstanceGet(:final interfaceTarget) when _changeable(interfaceTarget.getterType):
+        alone = false;
+      case StaticGet(:final target) when _changeable(target.getterType):
+        alone = false;
+      case InstanceInvocation(:final interfaceTarget) when !_sdk(interfaceTarget) && _reachedChanges(interfaceTarget).isNotEmpty:
+        alone = false;
+      case StaticInvocation(:final target) when !_sdk(target) && _reachedChanges(target).isNotEmpty:
+        alone = false;
+      case FunctionInvocation() || ThisExpression():
+        alone = false;
+    }
+  }));
+  return alone;
+}
+
 bool _changeable(DartType t) => t is InterfaceType && _changeableClass(t.classNode);
 
 /// Whether objects of [c] can be changed in place, and so what its members

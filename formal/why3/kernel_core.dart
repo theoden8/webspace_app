@@ -79,6 +79,14 @@ extension Core on Translator {
             (cur) => '(let (r_, s_) = list_remove $cur $x in begin rr_$n <- r_; s_ end)');
         if (set == null) throw Unsupported('change to a collection not owned');
         return '(let ref rr_$n = false in begin $set; rr_$n end)';
+      case 'removeAt' when args.length == 1:
+        // The element at the index, a RangeError outside the list, and the
+        // list one shorter.
+        final n = temps++;
+        final set = assignTo(e.receiver, (cur) => '(let v_ = list_get $cur ri_$n in begin rv_$n <- Some v_; '
+            'list_remove_range $cur ri_$n (B.add ri_$n ${bv(1)}) end)');
+        if (set == null) throw Unsupported('change to a collection not owned');
+        return '(let ri_$n = ${expr(args.single)} in let ref rv_$n = None in begin $set; unwrap rv_$n end)';
       case 'removeRange' when args.length == 2:
         final a = expr(args[0]), b = expr(args[1]);
         change = (cur) => '(list_remove_range $cur $a $b)';
@@ -771,5 +779,25 @@ extension Core on Translator {
     if (!nullableAt(at)) return '(as_$tag ${nullableAt(held) ? '(unwrap $read)' : read})';
     if (!nullableAt(held)) return '(Some (as_$tag $read))';
     return '(match $read with None -> None | Some v_ta -> Some (as_$tag v_ta) end)';
+  }
+
+  /// insert, removeLast, []= and clear of a list the method holds.
+  String? listMutation(InstanceInvocation e) {
+    if (!const {'insert', 'removeLast', '[]=', 'clear'}.contains(e.name.text)) return null;
+    final p = place(e.receiver);
+    if (p == null || term) {
+      throw Unsupported('change to a collection not owned');
+    }
+    final args = e.arguments.positional;
+    return switch (e.name.text) {
+      'insert' when !specFree => '($p <- list_insert $p ${expr(args[0])} ${expr(args[1])})',
+      'insert' => '(let i_ = ${expr(args[0])} in let x_ = ${expr(args[1])} in $p <- list_insert $p i_ x_)',
+      'clear' => '($p <- S.empty)',
+      '[]=' when !specFree => '($p <- list_set $p ${expr(args[0])} '
+          '${exprAs(args[1], (typeOf(e.receiver) as InterfaceType).typeArguments.single)})',
+      '[]=' => '(let i_ = ${expr(args[0])} in let x_ = '
+          '${exprAs(args[1], (typeOf(e.receiver) as InterfaceType).typeArguments.single)} in $p <- list_set $p i_ x_)',
+      _ => '(let (r_, s_) = list_remove_last $p in begin $p <- s_; r_ end)',
+    };
   }
 }
