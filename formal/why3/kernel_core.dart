@@ -743,4 +743,33 @@ extension Core on Translator {
     if (n is InterfaceType) objClasses[tag] = n.classNode;
     return tag;
   }
+
+  /// [e], of type [from], where a class's type parameter [to] is wanted: held
+  /// as an object, as every value of a class's type parameter is in safety
+  /// mode.
+  String heldForParameter(Expression e, {required DartType from, required DartType to}) {
+    if (!specFree) throw Unsupported('a value given for a type parameter');
+    if (type(from).contains("'") || (nullableAt(from) && !nullableAt(to))) {
+      throw Unsupported('a value given for a type parameter');
+    }
+    return upcast(expr(e), from: from, to: to);
+  }
+
+  /// [read], a value of a class's type parameter [held], at [at], the type
+  /// argument it is read through: Dart's generics are sound, so the object
+  /// read is one of [at] and its tag's projection is the value.
+  String readAsArgument(DartType held, {required DartType at, required String read}) {
+    if (!specFree ||
+        held is! TypeParameterType ||
+        held.parameter.declaration is! Class ||
+        type(at).contains("'") ||
+        (nullableAt(at) && !nullableAt(held))) {
+      throw Unsupported('a type parameter read as its argument');
+    }
+    final tag = testTag(at);
+    if (tag.startsWith('fam_')) return read;
+    if (!nullableAt(at)) return '(as_$tag ${nullableAt(held) ? '(unwrap $read)' : read})';
+    if (!nullableAt(held)) return '(Some (as_$tag $read))';
+    return '(match $read with None -> None | Some v_ta -> Some (as_$tag v_ta) end)';
+  }
 }

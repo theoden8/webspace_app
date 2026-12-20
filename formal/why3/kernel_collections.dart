@@ -514,6 +514,7 @@ extension Collections on Translator {
 
   /// A closure's body as program code, its return the value it gives.
   String closureBody(FunctionNode f) {
+    _runsNow(f);
     final savedReturn = returnType,
         savedDepth = loopDepth,
         savedBreaks = returnBreaks,
