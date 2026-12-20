@@ -1233,21 +1233,8 @@ class Translator {
         if (specFree && !term && owner != null && _isList(owner)) {
           if (listChange(e) case final c?) return c;
         }
-        if (owner != null &&
-            _isList(owner) &&
-            const {'insert', 'removeLast', '[]=', 'clear'}.contains(e.name.text)) {
-          final p = place(e.receiver);
-          if (p == null || term) {
-            throw Unsupported('change to a collection not owned');
-          }
-          final args = e.arguments.positional;
-          return switch (e.name.text) {
-            'insert' => '($p <- list_insert $p ${expr(args[0])} ${expr(args[1])})',
-            'clear' => '($p <- S.empty)',
-            '[]=' => '($p <- list_set $p ${expr(args[0])} '
-                '${exprAs(args[1], (typeOf(e.receiver) as InterfaceType).typeArguments.single)})',
-            _ => '(let (r_, s_) = list_remove_last $p in begin $p <- s_; r_ end)',
-          };
+        if (owner != null && _isList(owner)) {
+          if (listMutation(e) case final m?) return m;
         }
         if (specFree &&
             owner != null &&
@@ -1906,7 +1893,7 @@ class Translator {
     final rebound = <VariableDeclaration>[];
     for (final v in [...fn.positionalParameters, ...fn.namedParameters]) {
       if (!mutable.contains(v)) continue;
-      if (!specFree || inPlace.vars.contains(v)) {
+      if (!specFree || (inPlace.vars.contains(v) && !_changedAlone(p, v))) {
         throw Unsupported('a parameter changed');
       }
       rebound.add(v);
@@ -1926,6 +1913,7 @@ class Translator {
             return fallOff(ret);
           });
     yielded = null;
+    if (body0.contains(havocMark) && rebound.any(inPlace.vars.contains)) throw Unsupported('a parameter changed');
     final body1 = withHavoc(p, body0);
     final code = rebound.isEmpty
         ? body1
