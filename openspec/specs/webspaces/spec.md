@@ -628,6 +628,11 @@ glyph, name and site count, the current one marked, with a way back to the
 sites; a second tap on the selector or a swipe to the right over the
 webspaces SHALL also go back to the sites, and a
 pick SHALL switch the list there and leave the sidebar or drawer open.
+When the sidebar or drawer folds (collapsed to the rail, put away or
+hidden) while a site is on screen and the list shows a webspace that does
+not hold it, the list SHALL go back to the latest webspace it showed that
+holds the site, else as a site on screen from outside the list goes, with
+no snackbar, and the selector's webspaces SHALL close.
 The webspaces SHALL drop down from the selector and fold back up into it on
 a second tap or a pick, and the way back and the swipe SHALL slide the sites back in, each
 at once while motion is reduced (A11Y-011). On a phone or a tablet the
@@ -668,6 +673,12 @@ the webspaces rather than the webspace the selector already names.
 **Given** the sidebar shows Work
 **When** the user taps the selector under the logo and picks Personal
 **Then** the sidebar lists Personal's sites and stays open
+
+#### Scenario: Collapsing the sidebar goes back to the site's webspace
+
+**Given** Mail, in Work, is on screen with the sidebar listing Work
+**When** the user picks Personal in the selector and collapses the sidebar
+**Then** the sidebar's rail lists Work's sites
 
 #### Scenario: The webspaces drop down and the way back slides
 

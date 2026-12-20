@@ -82,6 +82,30 @@ void main() {
     expect(await savedWebspace(), travel.id);
   });
 
+  testWidgets('WEBSPACE-021 collapsing the sidebar goes back to the latest '
+      'webspace it showed that holds the site on screen', (tester) async {
+    await start(tester);
+    await openWebspace(tester, name: 'Work');
+    await openSiteFromDrawer(tester, name: 'Docs');
+    Future<void> pick(Webspace ws) async {
+      await tester.tap(inSidebar(find.byTooltip('Choose webspace')));
+      await settleRealApp(tester);
+      await tester.tap(find.byKey(Key('webspace_pick_${ws.id}')));
+      await settleRealApp(tester);
+    }
+
+    await pick(personal);
+    await pick(travel);
+    expect(await savedWebspace(), travel.id);
+
+    await tester.tap(find.byTooltip('Collapse to the rail').first);
+    await settleRealApp(tester);
+
+    expect(await savedWebspace(), personal.id,
+        reason: 'Personal, picked after Docs was opened from Work, is the '
+            'latest that holds Docs; Travel leaves it out');
+  });
+
   testWidgets('WEBSPACE-021 the way back leaves the webspace as it was',
       (tester) async {
     await start(tester);

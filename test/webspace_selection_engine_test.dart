@@ -254,5 +254,36 @@ void main() {
       expect(follow(forum, selected: home), WebspaceId.all);
       expect(follow(forum, selected: WebspaceId.all), isNull);
     });
+
+    WebspaceId? back(SiteId site,
+            {required WebspaceId? selected,
+            required List<WebspaceId?> recent}) =>
+        WebspaceSelectionEngine.backToSite(
+          site: site,
+          selected: selected,
+          recent: recent,
+          webspaces: webspaces,
+        );
+
+    test('the sidebar folding goes back to the latest webspace it showed '
+        'that holds the site on screen (WEBSPACE-021)', () {
+      expect(back(mail, selected: home, recent: [work, travel]), work);
+      expect(back(mail, selected: home, recent: [WebspaceId.all, travel]),
+          WebspaceId.all);
+      expect(back(mail, selected: home, recent: [home, travel]), travel);
+    });
+
+    test('a folding sidebar that lists a webspace holding the site stays, '
+        'All among them', () {
+      expect(back(mail, selected: travel, recent: [work]), isNull);
+      expect(back(mail, selected: WebspaceId.all, recent: [work]), isNull);
+    });
+
+    test('with no remembered webspace holding it, the fold follows the '
+        'site as a link would', () {
+      expect(back(mail, selected: home, recent: [null, WebspaceId('gone')]),
+          work);
+      expect(back(forum, selected: home, recent: const []), WebspaceId.all);
+    });
   });
 }

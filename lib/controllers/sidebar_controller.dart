@@ -11,6 +11,11 @@ import 'package:webspace/settings/site_navigation.dart';
 /// both show the rail; the drawer is a runtime flag over them, so a window
 /// that narrows and widens again leaves the app-wide state as it was.
 class SidebarController extends ChangeNotifier {
+  SidebarController({required VoidCallback onFold}) : _onFold = onFold;
+
+  /// Run as the open sidebar folds to the rail or away.
+  final VoidCallback _onFold;
+
   /// The state [hide] left, which [restore] brings back.
   SidebarState? _beforeHidden;
 
@@ -25,7 +30,9 @@ class SidebarController extends ChangeNotifier {
       _beforeHidden = state;
     }
     if (next == SidebarState.hidden) _showDrawer(shown: false);
+    final folds = state == SidebarState.open && next != SidebarState.open;
     unawaited(AppPref.sidebarState.set(next.name));
+    if (folds) _onFold();
   }
 
   void _showDrawer({required bool shown}) {

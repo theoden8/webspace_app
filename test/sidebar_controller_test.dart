@@ -10,12 +10,14 @@ import 'package:webspace/settings/site_navigation.dart';
 
 void main() {
   late SidebarController sidebar;
+  late int folds;
 
   setUp(() async {
     isDemoMode = false;
     SharedPreferences.setMockInitialValues({});
     AppPref.loadAll(await SharedPreferences.getInstance());
-    sidebar = SidebarController();
+    folds = 0;
+    sidebar = SidebarController(onFold: () => folds++);
   });
 
   test('starts hidden, as a new install does (TAB-030)', () {
@@ -93,5 +95,22 @@ void main() {
     expect(sidebar.state, SidebarState.collapsed);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.get(AppPref.sidebarState.key), 'collapsed');
+  });
+
+  test('the open sidebar folding to the rail or away is reported once '
+      '(WEBSPACE-021)', () {
+    sidebar.expand(wide: true);
+    expect(folds, 0);
+    sidebar.collapse();
+    expect(folds, 1);
+    sidebar
+      ..hide()
+      ..restore(drawer: false)
+      ..settle(SidebarState.collapsed, wide: true);
+    expect(folds, 1);
+    sidebar
+      ..openFully(wide: true)
+      ..cycle();
+    expect((sidebar.state, folds), (SidebarState.collapsed, 2));
   });
 }
