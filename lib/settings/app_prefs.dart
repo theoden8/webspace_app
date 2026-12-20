@@ -35,7 +35,7 @@ enum PrefSection {
 }
 
 enum AppPref<T extends Object> {
-  showUrlBar('showUrlBar', section: PrefSection.appearance, fallback: false),
+  showUrlBar('showUrlBar', section: PrefSection.appearance, fallback: true),
   tabsEnabled('tabsEnabled', section: PrefSection.behaviour, fallback: true),
   externalLinkMode('externalLinkMode', section: PrefSection.behaviour, fallback: 'inApp'),
   routeOutboundLinks('routeOutboundLinks', section: PrefSection.behaviour, fallback: false),

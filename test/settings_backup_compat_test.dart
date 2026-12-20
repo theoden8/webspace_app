@@ -219,6 +219,8 @@ const Map<String, String> _retiredKeys = {
 const Map<String, String> _defaultChanged = {
   'libraryWebspaceLayout': 'WEBSPACE-019: the library starts with its '
       'webspaces as a list, where it started Automatic',
+  'showUrlBar': 'PROXY-035: the URL bar, the site info sheet\'s way in, is '
+      'shown by default, where it started hidden',
 };
 
 /// A key whose value is a map keyed by data, not by names a parser reads, and
@@ -603,6 +605,12 @@ void main() {
             expect(proxy['address'], wanted['address'], reason: tag);
             expect(proxy['username'], wanted['username'], reason: tag);
             expect(proxy.containsKey('password'), isFalse, reason: tag);
+          } else if (_defaultChanged.containsKey(key)) {
+            // A bool whose default flipped has no value away from both
+            // defaults, so the superset moved with it: what this release
+            // wrote is what must survive.
+            expect(got, backup.globalPrefs[key],
+                reason: '$tag: "$key" did not survive');
           } else {
             expect(got, want[key], reason: '$tag: "$key" did not survive');
           }
@@ -926,14 +934,14 @@ void main() {
     test('prefs are stored under the registry type', () {
       final p = plan(backupOf(extra: {
         'globalPrefs': {
-          'showUrlBar': 'true',
+          'showUrlBar': 'false',
           'tabMaxWidth': 180.0,
           'siteNavigation': 1,
           'appLocaleOverride': 5,
           'osmTileUrl': null,
         },
       }));
-      expect(p.appPrefs['showUrlBar'], false);
+      expect(p.appPrefs['showUrlBar'], _defaults['showUrlBar']);
       expect(p.appPrefs['tabMaxWidth'], 180);
       expect(p.appPrefs['siteNavigation'], 'sidebar');
       expect(p.appPrefs['appLocaleOverride'], '');

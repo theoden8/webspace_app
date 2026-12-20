@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:math' show max;
 import 'package:webspace/services/keyboard_engine.dart';
 import 'package:webspace/settings/site_ids.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
 import '../utils/url_utils.dart';
@@ -276,60 +278,80 @@ Widget button(IconData icon,
           ),
         ),
       ),
-      child: Row(
-        children: [
-          leading,
-          SizedBox(width: Spacing.sm),
-          Expanded(
-            // The search site picker replacing the padlock would otherwise
-            // remount the field and close the keyboard it just opened.
-            key: const ValueKey('url-field'),
-            child: TextField(
-              controller: _urlController,
-              focusNode: _focusNode,
-              onTap: () {
-                if (!_searchMode) _selectForEdit();
-              },
-              // The trailing button says whether Enter searches or opens.
-              onChanged: _canSearch ? (_) => setState(() {}) : null,
-              onSubmitted: (_) => _handleSubmit(),
-              decoration: InputDecoration(
-                hintText: _searchMode ? searchLabel : loc.urlBarHint,
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(vertical: Spacing.sm, horizontal: Spacing.sm),
-              ),
-              style: TextStyle(
-                fontSize: TextSizes.url,
-                color: _isEditing
-                    ? theme.colorScheme.onSurface
-                    : theme.colorScheme.onSurface.withOpacity(0.7),
-              ),
-              // iOS's url keyboard has no space bar, and words typed in the
-              // address field search; webSearch is url on Android.
-              keyboardType: _searchMode
-                  ? TextInputType.text
-                  : _canSearch
-                      ? TextInputType.webSearch
-                      : TextInputType.url,
-              autocorrect: _searchMode,
-              textInputAction: _searchMode
-                  ? TextInputAction.search
-                  : TextInputAction.go,
+      // A sidebar sliding open passes the bar through widths too narrow for
+      // its padlock and buttons; there it is clipped rather than squeezed.
+      child: LayoutBuilder(
+        builder: (context, constraints) => ClipRect(
+          child: OverflowBox(
+            alignment: AlignmentDirectional.centerStart,
+            minWidth: 0,
+            fit: OverflowBoxFit.deferToChild,
+            maxWidth: max(constraints.maxWidth, _narrowest),
+            child: Row(
+              children: [
+                leading,
+                SizedBox(width: Spacing.sm),
+                Expanded(
+                  // The search site picker replacing the padlock would otherwise
+                  // remount the field and close the keyboard it just opened.
+                  key: const ValueKey('url-field'),
+                  child: TextField(
+                    controller: _urlController,
+                    focusNode: _focusNode,
+                    onTap: () {
+                      if (!_searchMode) _selectForEdit();
+                    },
+                    // The trailing button says whether Enter searches or opens.
+                    onChanged: _canSearch ? (_) => setState(() {}) : null,
+                    onSubmitted: (_) => _handleSubmit(),
+                    decoration: InputDecoration(
+                      hintText: _searchMode ? searchLabel : loc.urlBarHint,
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(vertical: Spacing.sm, horizontal: Spacing.sm),
+                      // The whole height of the bar's row is the field's to tap
+                      // (A11Y-014), so the text sits in its middle.
+                      constraints: const BoxConstraints(minHeight: TapTargets.compact),
+                    ),
+                    textAlignVertical: TextAlignVertical.center,
+                    style: TextStyle(
+                      fontSize: TextSizes.url,
+                      color: _isEditing
+                          ? theme.colorScheme.onSurface
+                          : theme.colorScheme.onSurface.withOpacity(0.7),
+                    ),
+                    // iOS's url keyboard has no space bar, and words typed in the
+                    // address field search; webSearch is url on Android.
+                    keyboardType: _searchMode
+                        ? TextInputType.text
+                        : _canSearch
+                            ? TextInputType.webSearch
+                            : TextInputType.url,
+                    autocorrect: _searchMode,
+                    textInputAction: _searchMode
+                        ? TextInputAction.search
+                        : TextInputAction.go,
+                  ),
+                ),
+                if (_isEditing)
+                  _submitSearches
+                      ? button(Icons.search, onPressed: _handleSubmit, tooltip: searchLabel)
+                      : button(Icons.check, onPressed: _handleSubmit, tooltip: loc.urlBarGoTooltip)
+                else ...[
+                  if (_canSearch)
+                    button(Icons.search, onPressed: _startSearch, tooltip: loc.webSearchMenu),
+                  if (widget.onSiteInfo != null)
+                    button(Icons.info_outline, onPressed: widget.onSiteInfo, tooltip: loc.siteInfoTitle),
+                ],
+              ],
             ),
           ),
-          if (_isEditing)
-            _submitSearches
-                ? button(Icons.search, onPressed: _handleSubmit, tooltip: searchLabel)
-                : button(Icons.check, onPressed: _handleSubmit, tooltip: loc.urlBarGoTooltip)
-          else ...[
-            if (_canSearch)
-              button(Icons.search, onPressed: _startSearch, tooltip: loc.webSearchMenu),
-            if (widget.onSiteInfo != null)
-              button(Icons.info_outline, onPressed: widget.onSiteInfo, tooltip: loc.siteInfoTitle),
-          ],
-        ],
+        ),
       ),
     );
   }
+
+  /// About what the padlock and the three trailing buttons take, so a bar
+  /// at any width a page area really has lays out as before.
+  static const double _narrowest = 160;
 }

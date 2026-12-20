@@ -219,7 +219,10 @@ void main() {
     expect(
       tester.getTopLeft(find.text('In DuckDuckGo')).dy,
       greaterThan(
-          tester.getTopLeft(find.text('https://duckduckgo.com/?q=webspace')).dy),
+          tester.getTopLeft(find.descendant(
+                  of: find.byType(TabsSheet),
+                  matching: find.text('https://duckduckgo.com/?q=webspace')))
+              .dy),
       reason: 'GitHub\'s tree, which holds the tab on screen, comes first',
     );
     expect(find.text('duckduckgo.com · where you were'), findsOneWidget);

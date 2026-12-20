@@ -225,7 +225,7 @@
     "externalLinkMode": "block",
     "routeOutboundLinks": true,
     "signInPopups": false,
-    "showUrlBar": true,
+    "showUrlBar": false,
     "showTabStrip": true,
     "tabStripInFullscreen": true,
     "tabStripEdge": "top",
