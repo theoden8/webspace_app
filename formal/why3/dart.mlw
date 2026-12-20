@@ -334,7 +334,10 @@ module Core
   val function str_is_not_empty (s: dstring) : bool
     ensures { result <-> str_length s <> B.zeros }
   val function str_compare (a b: dstring) : B.t
+  (* split of a string that is not empty has a part at least: the string
+     itself where the pattern never matches. *)
   val function str_split (s t: dstring) : S.seq dstring
+    ensures { str_is_empty s \/ S.length result >= 1 }
   val function str_replace_all (s a b: dstring) : dstring
   val function str_concat (a b: dstring) : dstring
   (* A value interpolated into a string, through its toString. *)
@@ -386,6 +389,7 @@ module Core
   val function regexp_has_match (r: regexp) (s: dstring) : bool
   (* String methods given a RegExp where a String may stand. *)
   val function str_split_re (s: dstring) (r: regexp) : S.seq dstring
+    ensures { str_is_empty s \/ S.length result >= 1 }
   val function str_replace_all_re (s: dstring) (r: regexp) (b: dstring) : dstring
   val function str_replace_first_re (s: dstring) (r: regexp) (b: dstring) : dstring
   val function str_starts_with_re (s: dstring) (r: regexp) : bool
