@@ -76,13 +76,20 @@ class SiteDrawer extends StatelessWidget {
         children: [
           SafeArea(
             bottom: false,
-            child: SiteDrawerHeader(
-              top: top,
-              accentColor: accentColor,
-              webspace: webspace,
-              onBackToWebspaces: onBackToWebspaces,
-              picking: picker != null,
-              onPick: onPick,
+            // In one row no sidebar buttons follow the selector, so it keeps
+            // off the drawer's edge itself.
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(
+                end: top == SidebarTop.oneRow ? 8 : 0,
+              ),
+              child: SiteDrawerHeader(
+                top: top,
+                accentColor: accentColor,
+                webspace: webspace,
+                onBackToWebspaces: onBackToWebspaces,
+                picking: picker != null,
+                onPick: onPick,
+              ),
             ),
           ),
           Expanded(

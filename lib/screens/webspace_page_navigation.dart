@@ -414,11 +414,12 @@ extension _PageNavigation on _WebSpacePageState {
       SidebarStyle.tree => _sidebarTree(floating: floating, picked: picked),
     };
     // The legacy drawer's header and Add Site, in either design (TAB-036).
+    final top = _topOf(sidebar: true);
     return SiteSidebar(
       width: width,
-      top: _sidebarTop,
+      top: top,
       header: SiteDrawerHeader(
-        top: _sidebarTop,
+        top: top,
         accentColor: _shell.theme.accentColor,
         webspace: _selectedWebspace,
         onBackToWebspaces: () => unawaited(_toLibrary()),
@@ -427,7 +428,7 @@ extension _PageNavigation on _WebSpacePageState {
       ),
       body: PickerSwitch(
         move: _pickerMove,
-        picker: _webspacePicker(),
+        picker: _webspacePicker(top: top),
         sites: body,
       ),
       view: (
@@ -520,13 +521,15 @@ extension _PageNavigation on _WebSpacePageState {
       .where((ws) => ws.id == _sites.selectedWebspaceId)
       .firstOrNull;
 
-  /// The sidebar's top in one row while its Experimental switch is on
-  /// (DEVTOOLS-011).
-  SidebarTop get _sidebarTop =>
-      ExperimentalFeaturesService.instance
-              .isEnabled(ExperimentalFeature.sidebarOneRow)
-          ? SidebarTop.oneRow
-          : SidebarTop.stacked;
+  /// The top of the sidebar ([sidebar]) or the drawer on this device.
+  SidebarTop _topOf({required bool sidebar}) => SidebarTop.of(
+        desktop: hostIsDesktop,
+        sidebar: sidebar,
+        landscape:
+            MediaQuery.orientationOf(context) == Orientation.landscape,
+        oneRowSwitch: ExperimentalFeaturesService.instance
+            .isEnabled(ExperimentalFeature.sidebarOneRow),
+      );
 
   /// The header's selector opens the webspaces, and closes them again.
   void _toggleWebspacePicker() {
@@ -537,7 +540,7 @@ extension _PageNavigation on _WebSpacePageState {
 
   /// The webspaces the header's selector lists (WEBSPACE-021), while it has
   /// them open: a pick switches the list and goes back to its sites.
-  Widget? _webspacePicker() {
+  Widget? _webspacePicker({required SidebarTop top}) {
     if (!_pickingWebspace) return null;
     void back({required PickerMove by}) {
       _pickingWebspace = false;
@@ -546,7 +549,7 @@ extension _PageNavigation on _WebSpacePageState {
     }
 
     return WebspacePicker(
-      top: _sidebarTop,
+      top: top,
       look: _libraryDesign ? PickerLook.library : PickerLook.legacy,
       webspaces: _sites.webspaces,
       current: _selectedWebspace,

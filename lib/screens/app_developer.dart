@@ -44,9 +44,10 @@ List<(ExperimentalFeature, IconData, Localized title, Localized hint)>
         (ExperimentalFeature.webKitBlockReports, Icons.fact_check_outlined,
             loc.appSettingsExperimentalWebKitBlockReports,
             loc.appSettingsExperimentalWebKitBlockReportsHint),
-      (ExperimentalFeature.sidebarOneRow, Icons.view_sidebar_outlined,
-          loc.appSettingsExperimentalSidebarOneRow,
-          loc.appSettingsExperimentalSidebarOneRowHint),
+      if (hostIsDesktop)
+        (ExperimentalFeature.sidebarOneRow, Icons.view_sidebar_outlined,
+            loc.appSettingsExperimentalSidebarOneRow,
+            loc.appSettingsExperimentalSidebarOneRowHint),
     ];
 
 /// The names of the experiments switched on, for the App Settings row.

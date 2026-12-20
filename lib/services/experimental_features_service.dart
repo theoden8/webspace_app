@@ -22,8 +22,9 @@ enum ExperimentalFeature {
   /// off by default.
   webKitBlockReports(AppPref.experimentalWebKitBlockReports),
 
-  /// The sidebar's top in one row: the logo, the webspace selector and the
-  /// sidebar's buttons (WEBSPACE-021). New, so off by default.
+  /// The sidebar's and the drawer's top in one row on a desktop: the logo,
+  /// the webspace selector and the sidebar's buttons (WEBSPACE-021). A phone
+  /// or a tablet has it without the switch. New, so off by default.
   sidebarOneRow(AppPref.experimentalSidebarOneRow);
 
   const ExperimentalFeature(this.pref);

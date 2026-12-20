@@ -1551,7 +1551,7 @@ class _WebSpacePageState extends State<WebSpacePage>
       appBar: _appBar == _AppBarAt.scaffold ? _buildAppBar() : null,
       // KIOSK-002: a locked shell exposes neither navigation surface.
       drawer: _kioskLocked || _libraryDesign || _sidebarChosen ? null : SiteDrawer(
-        top: _sidebarTop,
+        top: _topOf(sidebar: false),
         pickerMove: _pickerMove,
         accentColor: _shell.theme.accentColor,
         webspace: _selectedWebspace,
@@ -1561,7 +1561,7 @@ class _WebSpacePageState extends State<WebSpacePage>
         showsTabCount: _tabs.enabledFor,
         onBackToWebspaces: () => unawaited(_toLibrary()),
         onPick: _toggleWebspacePicker,
-        picker: _webspacePicker(),
+        picker: _webspacePicker(top: _topOf(sidebar: false)),
         onOpen: (site) => unawaited(_openSiteFromDrawer(site)),
         onMenu: _showSiteContextMenu,
         onReorder: _webspaces.canReorderView
