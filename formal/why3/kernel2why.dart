@@ -649,6 +649,12 @@ class Translator {
   String exprAs(Expression e, DartType to) {
     if (e is NullLiteral) return to is VoidType ? '()' : 'None';
     final from = typeOf(e);
+    if (from is FunctionType &&
+        to is FunctionType &&
+        type(from.withDeclaredNullability(Nullability.nonNullable)) !=
+            type(to.withDeclaredNullability(Nullability.nonNullable))) {
+      throw Unsupported('a function given at another type');
+    }
     if (to is TypeParameterType &&
         to.parameter.declaration is Class &&
         type(from) != type(to)) {

@@ -463,8 +463,15 @@ extension Values on Translator {
   /// [c]'s record; with [mutable] null, a field is mutable where the code
   /// may change it (not final, late, or a collection changed in place).
   String recordDecl(Class c, {required bool? mutable}) {
-    final fields = c.fields.where((f) => !f.isStatic).map((f) =>
-        '${mutable ?? (!f.isFinal || f.isLate || isCollection(f.type)) ? 'mutable ' : ''}'
+    bool changes(Field f) => mutable ?? (!f.isFinal || f.isLate || isCollection(f.type));
+    final own = c.fields.where((f) => !f.isStatic).toList();
+    if (own.any(changes) &&
+        own.any((f) => RegExp('\\b${recordName(c)}\\b').hasMatch(type(f.type)))) {
+      // WhyML takes no recursive type with a field that changes.
+      throw Unsupported('a class that holds one of its own and changes');
+    }
+    final fields = own.map((f) =>
+        '${changes(f) ? 'mutable ' : ''}'
         '${fieldName(f)} : ${type(f.type)};');
     return 'type ${recordName(c)} = {\n  ${fields.join('\n  ')}\n}\n';
   }
@@ -483,7 +490,8 @@ extension Values on Translator {
   /// The writes [havocMark] stands for in [p]'s body.
   String awaitHavoc(Procedure p) {
     final writes = [
-      if (!p.isStatic)
+      // An enum's fields are its constants, never written.
+      if (!p.isStatic && !target!.isEnum)
         for (final f in target!.fields)
           if (!f.isStatic && (!f.isFinal || f.isLate || isCollection(f.type)))
             '(self.${fieldName(f)} <- any ${type(f.type)})',
@@ -596,6 +604,11 @@ extension Values on Translator {
       // A constant of one of the app's classes where its family or Object
       // is asked for.
       s = '(obj_${objTag(InterfaceType(c.classNode, Nullability.nonNullable))} $s)';
+    } else if (isObject(to) &&
+        (c is StringConstant || c is IntConstant || c is BoolConstant || c is DoubleConstant) &&
+        ctx != null) {
+      // A string, number or bool where an object is asked for: held as one.
+      s = '(obj_${objTag(c.getType(ctx!))} $s)';
     }
     if (to.nullability != Nullability.nullable) return s;
     return '(Some $s)';

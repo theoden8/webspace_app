@@ -735,7 +735,7 @@ extension Core on Translator {
       }
       final v = (init.constant as InstanceConstant).fieldValues[f.fieldReference];
       if (v == null) throw Unsupported('enum element without ${f.name.text}');
-      final value = constant(v);
+      final value = _heldConstant(v, f.type.withDeclaredNullability(Nullability.nonNullable));
       final wrapped = f.type.nullability == Nullability.nullable && v is! NullConstant
           ? '(Some $value)'
           : value;
@@ -744,6 +744,25 @@ extension Core on Translator {
     enumFieldDefs.add('let function $name (o: $self) : $ret =\n  match o with\n'
         '${arms.join('\n')}\n  end');
     return name;
+  }
+
+  /// [v] as a value of [to]: a constant of the app's own class, or a list
+  /// of them, held as objects where [to] asks for its family's.
+  String _heldConstant(Constant v, DartType to) {
+    if (v is InstanceConstant) {
+      final held = InterfaceType(v.classNode, Nullability.nonNullable, v.typeArguments);
+      return isObject(to) && !isObject(held) ? upcast(constant(v), from: held, to: to) : constant(v);
+    }
+    if (v is ListConstant &&
+        to is InterfaceType &&
+        _isList(to.classNode) &&
+        to.typeArguments.length == 1 &&
+        isObject(to.typeArguments.single) &&
+        !isObject(v.typeArgument)) {
+      return v.entries.reversed.fold('S.empty',
+          (s, x) => '(S.cons ${_heldConstant(x, to.typeArguments.single)} $s)');
+    }
+    return constant(v);
   }
 
   /// An enum value's index, its place among the elements.

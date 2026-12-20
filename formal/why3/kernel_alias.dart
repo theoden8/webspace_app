@@ -81,7 +81,8 @@ extension SameAs on Translator {
   String? sameAs(VariableDeclaration v) {
     if (!specFree) return null;
     final init = _sameAs(v, library, target);
-    if (init == null) return null;
+    // A local of a wider type holds its value as that type: not a name for it.
+    if (init == null || type(v.type) != type(typeOf(init))) return null;
     final p = place(init);
     if (p == null) return null;
     return names[v] = p;

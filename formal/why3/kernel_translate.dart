@@ -186,9 +186,6 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
   for (var n = 0; n < tr.labelsMade; n++) {
     out.writeln('exception Break_$n');
   }
-  for (final d in tr.enumFieldDefs) {
-    out.writeln(d);
-  }
   if (cls != null && !cls.isEnum && cls.fields.any((f) => !f.isStatic)) {
     out.writeln(tr.recordDecl(cls, mutable: null));
   } else if (specFree && cls != null && !cls.isEnum) {
@@ -217,6 +214,10 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
             'is_$tag (obj_$sub x)');
       }
     }
+  }
+  // An enum's field may hold its value as an object.
+  for (final d in tr.enumFieldDefs) {
+    out.writeln(d);
   }
   final consts = [
     ...lib.fields,
@@ -422,7 +423,10 @@ void safety(Component c, String prefix, String outDir, {String? proposals}) {
   for (final lib in c.libraries) {
     final uri = lib.importUri.toString();
     if (!uri.startsWith(prefix)) continue;
-    reached.add(lib.importUri.pathSegments.last.replaceAll('.dart', ''));
+    if (!reached.add(lib.importUri.pathSegments.last.replaceAll('.dart', ''))) {
+      throw StateError('two libraries under $prefix are named '
+          '${lib.importUri.pathSegments.last}: a module is named by it alone');
+    }
     for (final cls in <Class?>[null, ...lib.classes]) {
       final procs = cls == null ? lib.procedures : cls.procedures;
       final stem = '${lib.importUri.pathSegments.last.replaceAll('.dart', '')}'
