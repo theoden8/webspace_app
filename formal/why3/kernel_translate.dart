@@ -98,6 +98,14 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
     for (final l in lits) {
       out.writeln('axiom length_${l.value}: str_length ${l.value} = '
           '${bv(l.key.length)}');
+      if (!tr.patterns.contains(l.key)) continue;
+      if (regexpGroups(l.key) case (final n, final always)) {
+        final r = '(regexp_of ${l.value})';
+        out.writeln('axiom groups_${l.value}: re_group_count $r = $n');
+        for (final g in always) {
+          out.writeln('axiom group_${g}_${l.value}: re_mandatory $r $g');
+        }
+      }
     }
   }
   for (var i = 0; i < lits.length; i++) {

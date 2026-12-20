@@ -464,6 +464,22 @@ module More
     ensures { B.sle B.zeros result }
   val function match_end (m: rmatch) : B.t
     ensures { B.sle (match_start m) result }
+  (* A match's groups are its pattern's: as many as the pattern opens, the
+     whole match always there, and so is each group the pattern says takes
+     part in every match. *)
+  function match_regexp (m: rmatch) : regexp
+  function re_group_count (r: regexp) : int
+  predicate re_mandatory (r: regexp) (i: int)
+  axiom re_first_match_regexp: forall r s m.
+    re_first_match r s = Some m -> match_regexp m = r
+  axiom re_all_matches_regexp: forall r s i. 0 <= i < S.length (re_all_matches r s) ->
+    match_regexp (S.get (re_all_matches r s) i) = r
+  axiom match_group_count_regexp: forall m.
+    B.t'int (match_group_count m) = re_group_count (match_regexp m)
+  axiom match_group_whole: forall m. match_group m B.zeros <> None
+  axiom match_group_mandatory: forall m i.
+    re_mandatory (match_regexp m) (B.t'int i) -> B.sle B.zeros i ->
+    B.sle i (match_group_count m) -> match_group m i <> None
   (* runes: the code points, no more of them than the string's units. *)
   val function str_runes (s: dstring) : S.seq B.t
     ensures { S.length result <= B.t'int (str_length s) }

@@ -731,3 +731,82 @@ extension Collections on Translator {
         '${expr(e.arguments.positional.single)}))';
   }
 }
+
+extension Loops on Translator {
+  /// A switch over a String: its cases tested in order, each by equality
+  /// with its constants, the default (or what follows the switch) last.
+  String stringSwitch(SwitchStatement s, InterfaceType on,
+      List<Statement> rest, String Function() end) {
+    final v = 'sw_${temps++}';
+    final nullable = on.nullability == Nullability.nullable;
+    String test(Expression x) {
+      if (x is! ConstantExpression) throw Unsupported('case ${x.runtimeType}');
+      final c = x.constant;
+      if (c is NullConstant) return '(is_none $v)';
+      if (c is! StringConstant) throw Unsupported('case ${c.runtimeType}');
+      return nullable
+          ? '(match $v with None -> false | Some s_ -> eq_str s_ ${constant(c)} end)'
+          : '(eq_str $v ${constant(c)})';
+    }
+    final defaults = s.cases.where((c) => c.isDefault).toList();
+    var out = defaults.isEmpty
+        ? seq(rest, end: end)
+        : seq([defaults.single.body, ...rest], end: end);
+    for (final c in s.cases.reversed.where((c) => !c.isDefault)) {
+      out = '(if ${c.expressions.map(test).join(' || ')} '
+          'then ${seq([c.body, ...rest], end: end)} else $out)';
+    }
+    return '(let $v = ${expr(s.expression)} in $out)';
+  }
+
+  /// `for (final x in list) body`, which Kernel lowers to an iterator and
+  /// a `for (; it.moveNext();)` whose body starts `final x = it.current`: a
+  /// `for` over the indices, with the invariant the spec gives it as
+  /// `(*@ loop <method> <n> *)`, n counting the method's loops from 1. The
+  /// spec reads the index as `i_<n>` and the list as `s_<n>`.
+  String forIn(Expression list, ForStatement loop,
+      {required String Function() after}) {
+    final body = loop.body;
+    final ss = body is Block ? body.statements : [body];
+    final first = ss.firstOrNull;
+    if (first is! VariableDeclaration ||
+        first.initializer is! InstanceGet ||
+        (first.initializer as InstanceGet).name.text != 'current') {
+      throw Unsupported('a for loop not over a list');
+    }
+    final n = ++loops;
+    final kept = loopFacts(n, specFree ? lengthsKept(loop, n) : '');
+    final invariant = (spec['loop $method $n'] ?? '') + kept;
+    final x = varName(first);
+    final lt = typeOf(list);
+    final s = isSet(lt)
+        ? '(set_to_list ${collection(list)})'
+        : lt is InterfaceType && !lt.classNode.enclosingLibrary.importUri.isScheme('dart')
+            ? specFree
+                // A class's own iterable: elements nothing is known of.
+                ? '(let _ = ${expr(list)} in any (S.seq ${type(first.type)}))'
+                : throw Unsupported('a for loop over a class')
+            : expr(list);
+    // An element of a list of values, its variable held as an object.
+    final elem = lt is InterfaceType && lt.typeArguments.length == 1
+        ? lt.typeArguments.single
+        : null;
+    String at(String v) => elem != null &&
+            isObject(first.type) &&
+            !isObject(elem) &&
+            elem is! NeverType &&
+            elem is! NullType
+        ? upcast('($v)', from: elem, to: first.type)
+        : v;
+    loopDepth++;
+    final code = stepped(n, seq(ss.sublist(1), end: () => '()'));
+    loopDepth--;
+    return '(let s_$n = $s in\n'
+        '  (${kept.isEmpty && !specFree ? '' : 'label Loop$n in '}'
+        'for i_$n = 0 to S.length s_$n - 1 do\n'
+        '$invariant'
+        '    let $x = ${at('S.get s_$n i_$n')} in $code\n'
+        '  done);\n'
+        '  ${after()})';
+  }
+}

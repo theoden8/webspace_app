@@ -403,8 +403,17 @@ extension Core on Translator {
             '${expr(e.arguments.named.single.value)})';
       case 'dart:core::_Uri.https' when pos.length == 2 && e.arguments.named.isEmpty:
         return '(uri_https ${pos.map(expr).join(' ')})';
+      case 'dart:math::Random.' || 'dart:math::Random.secure' when specFree && !term && pos.isEmpty:
+        // A secure source the platform lacks is an UnsupportedError.
+        return '(if any bool then raise DartThrow else any ${type(typeOf(e))})';
       case 'dart:core::RegExp.' when specFree && pos.length == 1:
-        // Flags make another pattern: a RegExp nothing is known of.
+        // Flags make another pattern: a RegExp known only by its groups.
+        final p = _stringConstant(pos.single);
+        if ((p == null ? null : regexpGroups(p)) case (final n, final always)) {
+          return '(let _ = ${expr(pos.single)} in any regexp ensures { '
+              're_group_count result = $n'
+              '${always.map((g) => ' /\\ re_mandatory result $g').join()} })';
+        }
         return '(let _ = ${expr(pos.single)} in any regexp)';
       case 'dart:core::String.fromCharCode' when pos.length == 1:
         return '(if any bool then raise DartThrow else '
@@ -514,6 +523,23 @@ extension Core on Translator {
     throw Unsupported('static call $at');
   }
 
+  /// A method of the SDK's on a value of the SDK's that cannot change, given
+  /// values of the SDK's: it runs no code of the program and changes nothing
+  /// the code holds, so it answers some value, or throws.
+  String? sdkCall(InstanceInvocation e, Class owner) {
+    final given = [...e.arguments.positional, for (final n in e.arguments.named) n.value];
+    final on = typeOf(e.receiver);
+    if (!owner.enclosingLibrary.importUri.isScheme('dart') ||
+        !_sdkValue(on) ||
+        _changeable(on) ||
+        !given.every((a) => a is! FunctionExpression && _sdkValue(typeOf(a)) && !_changeable(typeOf(a)))) {
+      return null;
+    }
+    final t = type(typeOf(e));
+    return '(let _ = ${expr(e.receiver)} in ${given.map((a) => 'let _ = ${expr(a)} in ').join()}'
+        'if any bool then raise DartThrow else ${t == 'unit' ? '()' : 'any $t'})';
+  }
+
   /// A value no code of the program's runs on: one of the SDK's types over
   /// such values, or an enum's. Not Object, whose value may be the
   /// program's and have its toString or toJson called.
@@ -571,6 +597,17 @@ extension Core on Translator {
           '${[for (var i = 0; i < pos.length; i++) ' (a$i: B.t)'].join()} : datetime';
       return '(if any bool then raise DartThrow else '
           '($name${pos.map((a) => ' ${expr(a)}').join()}))';
+    }
+    final given = [...e.arguments.positional, for (final n in e.arguments.named) n.value];
+    if (specFree &&
+        !term &&
+        cls.enclosingLibrary.importUri.isScheme('dart') &&
+        !_changeableClass(cls) &&
+        given.every((a) => a is! FunctionExpression && _sdkValue(typeOf(a)) && !_changeable(typeOf(a)))) {
+      // A value of the SDK's made of values of the SDK's runs no code of the
+      // program: some value, or a throw.
+      return '(${given.map((a) => 'let _ = ${expr(a)} in ').join()}'
+          'if any bool then raise DartThrow else any ${type(typeOf(e))})';
     }
     return null;
   }
@@ -871,4 +908,63 @@ extension Core on Translator {
       _ => '(let (r_, s_) = list_remove_last $p in begin $p <- s_; r_ end)',
     };
   }
+}
+
+String? _stringConstant(Expression? e) => switch (e) {
+      StringLiteral(:final value) => value,
+      ConstantExpression(constant: StringConstant(:final value)) => value,
+      _ => null,
+    };
+
+/// A pattern's capturing groups, and those at its top level that take part in
+/// every match: no `|` at the top level, and the group not repeated zero
+/// times. Null where the pattern is not read whole.
+(int, List<int>)? regexpGroups(String p) {
+  var count = 0, depth = 0, i = 0;
+  final always = <int>[];
+  var alternates = false;
+  final open = <int?>[];
+  while (i < p.length) {
+    final ch = p[i];
+    if (ch == r'\') {
+      i += 2;
+      continue;
+    }
+    if (ch == '[') {
+      i++;
+      if (i < p.length && p[i] == '^') i++;
+      while (i < p.length && p[i] != ']') {
+        i += p[i] == r'\' ? 2 : 1;
+      }
+      if (i >= p.length) return null;
+      i++;
+      continue;
+    }
+    if (ch == '(') {
+      int? group;
+      if (p.startsWith('(?<', i) && !p.startsWith('(?<=', i) && !p.startsWith('(?<!', i)) {
+        group = ++count;
+      } else if (!p.startsWith('(?', i)) {
+        group = ++count;
+      }
+      open.add(depth == 0 ? group : null);
+      depth++;
+      i++;
+      continue;
+    }
+    if (ch == ')') {
+      if (open.isEmpty) return null;
+      final group = open.removeLast();
+      depth--;
+      i++;
+      final optional = i < p.length &&
+          (p[i] == '?' || p[i] == '*' || p.startsWith('{0', i) || p.startsWith('{,', i));
+      if (group != null && !optional) always.add(group);
+      continue;
+    }
+    if (ch == '|' && depth == 0) alternates = true;
+    i++;
+  }
+  if (depth != 0 || i != p.length) return null;
+  return (count, alternates ? const [] : always);
 }

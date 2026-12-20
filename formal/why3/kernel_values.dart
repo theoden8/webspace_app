@@ -32,8 +32,9 @@ bool _opaque(Class c) {
   final lib = c.enclosingLibrary.importUri;
   if (!lib.isScheme('dart')) return false;
   if (const {'async', 'ffi', 'io', 'isolate', '_http'}.contains(lib.path)) return true;
+  if (lib.path == 'math' && c.name == 'Random') return true;
   return lib.path == 'core' &&
-      const {'Type', 'StackTrace', 'Expando', 'WeakReference', 'Stopwatch'}.contains(c.name);
+      const {'Type', 'StackTrace', 'Expando', 'WeakReference', 'Stopwatch', 'Symbol'}.contains(c.name);
 }
 
 final _frozen = Expando<bool>();
@@ -200,6 +201,7 @@ const _opaqueReads = {
   'StreamSubscription': {'isPaused'},
   'Completer': {'isCompleted'},
   'Stopwatch': {'elapsedMilliseconds', 'elapsedMicroseconds', 'elapsedTicks', 'isRunning'},
+  'Random': {'nextBool', 'nextDouble'},
 };
 const _opaqueActs = {
   'Timer': {'cancel'},
@@ -218,6 +220,27 @@ extension Values on Translator {
     final r = expr(receiver);
     if (acts) return '(let _ = $r in ())';
     return '(let _ = $r in any ${type(answer)})';
+  }
+
+  /// A call on an opaque handle given values of the SDK's, which reaches no
+  /// code of the program: a zone's value, or a random int below its bound,
+  /// which throws a RangeError where the bound is not in 1 to 2^32.
+  String? opaqueCall(Class owner, InstanceInvocation e) {
+    if (!specFree || !_opaque(owner) || e.arguments.named.isNotEmpty) return null;
+    final pos = e.arguments.positional;
+    if (pos.length != 1 || !Core._sdkValue(typeOf(pos.single))) return null;
+    final r = expr(e.receiver);
+    final a = expr(pos.single);
+    switch ((owner.name, e.name.text)) {
+      case ('Zone', '[]'):
+        return '(let _ = $r in let _ = $a in any ${type(typeOf(e))})';
+      case ('Random', 'nextInt'):
+        final n = temps++;
+        return '(let _ = $r in let max_$n = $a in '
+            'if B.sle max_$n B.zeros || B.sgt max_$n ${bv(1 << 32)} then raise DartThrow '
+            'else any B.t ensures { B.sle B.zeros result /\\ B.slt result max_$n })';
+    }
+    return null;
   }
 
   /// Whether what [m] of view class [c] answers can change while the code
@@ -519,6 +542,10 @@ extension Values on Translator {
     if (c is DoubleConstant) return '(dbl_lit ${stringLit(c.value.toString())})';
     if (c is BoolConstant) return '${c.value}';
     if (c is StringConstant) return stringLit(c.value);
+    if (c is SymbolConstant && specFree && !term) {
+      // Some symbol: no symbol's name is kept.
+      return '(any ${type(c.getType(ctx!))})';
+    }
     if (c is InstanceConstant) {
       final cls = c.classNode;
       if (cls.isEnum) {
