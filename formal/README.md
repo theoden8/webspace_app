@@ -500,6 +500,21 @@ written as code over the methods). Nothing generated is committed; it is written
     same result for the same object and arguments, or throws: its body is proved in its
     own module, not at the call (`readOnly` in `kernel_calls.dart`); `Uri.replace` is
     taken the same way, a function of the Uri and the parts it names.
+  - that Dart's generics are sound: in a proof with no contract a value of a class's type
+    parameter is held as an object, and read back as the type it is read through;
+  - that the program is closed: an abstract class of the app's is a family only of the
+    classes the compiled program has, and nothing outside it extends one;
+  - that a function, constructor, method or getter of the SDK given no callback and none
+    of the program's objects (only the SDK's values and enums), on a value of the SDK's
+    that cannot change, runs none of the program's code and changes nothing it holds:
+    some value, or a throw. `EnumByName.asNameMap` and `byName` also read the list they
+    are given and change nothing. So does a `Random`'s int below its bound, and a zone's
+    value read by a key of the SDK's; an object's `runtimeType` is some `Type` where no
+    class of the program's answers it;
+  - that a pattern's capturing groups are those its text opens, and a group at its top
+    level, with no `|` there and not repeated zero times, takes part in every match: the
+    translator reads a constant pattern so (`regexpGroups`), and a text it cannot read
+    whole gives no facts.
 - **Z3's options.** Z3 4.8 leaves a ground goal over maps, options and bit-vectors
   unsolved once any quantified axiom sits beside it, and closes it with relevancy off.
   The check writes that Z3 as a Why3 prover alternative of its own (`why3.conf` under
@@ -539,7 +554,10 @@ written as code over the methods). Nothing generated is committed; it is written
   count (no id twice is `ids_in tabs n = n`), with a ghost function proving it the same as
   the pairwise statement.
 - **dart.mlw.** What the proofs take of `dart:core` is trusted, except a function it
-  defines with a body, which the check proves first. A length is given both as a number and
+  defines with a body, which the check proves first. `Core` is what the proofs against a
+  spec take; `More`, what only the proofs with no contract take, is kept out of their
+  context, since a quantified fact more can cost a spec's goal its steps (the facts `More`
+  adds cost `TabLifecycleEngine.normalize` one). A length is given both as a number and
   as the vector of that number, as Z3 does not find from the number that two equal lengths
   are one vector.
 - **What it covers.** `SurfaceRepaintEngine` (43 goals, 7 mistakes), the DNS level mask
@@ -551,8 +569,10 @@ written as code over the methods). Nothing generated is committed; it is written
   taken. The check prints how many methods of the pure engines' classes the translator
   takes (263 of 675 across 56 engines), and leaves `coverage.txt` naming what blocks the
   rest, by count.
-- **With no contract.** `kernel2why.dart safety` translates every method of the pure
-  engines it takes, each in a file with what it calls, and the check proves them with no
+- **With no contract.** `kernel2why.dart safety` translates every method it takes of every
+  library of the app the pure engines reach (each `lib/**/*_engine.dart` plain Dart
+  compiles, and what it imports, each named by its file's name, which the translator holds
+  unique), each in a file with what it calls, and the check proves them with no
   spec at all: only what Dart itself obliges, no null unwrapped, no index out of range, no
   division by zero, no negative shift, every assert. What the code says stands in for a
   contract: the asserts a method opens with are what it requires of its caller, the asserts
