@@ -1059,11 +1059,15 @@ real engine's are seen.
 - When the file ends, each step whose call failed with what no arm declares
   SHALL be printed as `step-call-undeclared`, and each call still out as
   `step-call-open`, a reply that never came.
-- Neither fails the file yet. An undeclared failure is a gap in the model:
-  the flow stopped mid-step, in no state `activation.tla` has, and the fix
-  is a refused arm on that step with its fake and its handling, never a
-  catch beside the table. Once the runs across Android, Linux and macOS
-  show what these lines find, undeclared failures SHALL fail the file.
+- Either SHALL fail the file, its message naming only the step and which of
+  the two it is, unless the step is listed in `StepLedger.owed` with what
+  would lift it; that list only shrinks
+  ([`test/js/step_ledger_owed.test.js`](../../../test/js/step_ledger_owed.test.js)),
+  and is empty since the runs of the week from 2026-12-13 on Android, Linux
+  and macOS found neither. An undeclared failure is a gap in the model: the
+  flow stopped mid-step, in no state `activation.tla` has, and the fix is a
+  refused arm on that step with its fake and its handling, never a catch
+  beside the table.
 
 Replaying these runs against `activation.tla`, step for step as
 `formal/trace/check_steps.sh` replays the schedules, is deferred until the
@@ -1083,6 +1087,7 @@ would be a second owner beside the walk's reading of the same rules.
 - **When** the file ends
 - **Then** a `step-call-undeclared` line names the platform and the step,
   and nothing else of the run
+- **And** the file fails unless `StepLedger.owed` lists that step
 
 ### Requirement: INTEG-014 — Offline and degraded-network scenarios
 
