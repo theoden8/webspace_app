@@ -414,7 +414,7 @@ class Translator {
   /// class of the app's extends or implements: its values are `dobject`s,
   /// each of the class it was made as, which `is_fam_<name>` holds of.
   bool isFamily(Class c) =>
-      c != target &&
+      (c != target || (specFree && _member?.isInstanceMember == false && !c.fields.any((f) => !f.isStatic))) &&
       c.isAbstract &&
       !c.isEnum &&
       !c.enclosingLibrary.importUri.isScheme('dart') &&
@@ -542,7 +542,7 @@ class Translator {
       // type variable, so each call instantiates it.
       final String n;
       if (t.parameter.declaration is Class) {
-        n = typeParams.putIfAbsent(t.parameter, () => 'tparam');
+        n = specFree ? 'dobject' : typeParams.putIfAbsent(t.parameter, () => 'tparam');
       } else {
         // One with a bound is read as its bound, as Dart reads it.
         final bound = t.parameter.bound;
@@ -652,7 +652,7 @@ class Translator {
     if (to is TypeParameterType &&
         to.parameter.declaration is Class &&
         type(from) != type(to)) {
-      throw Unsupported('a value given for a type parameter');
+      return heldForParameter(e, from: from, to: to);
     }
     if (to is InterfaceType &&
         _isList(to.classNode) &&
@@ -717,6 +717,7 @@ class Translator {
     }
     if (_subclassAt(from, to)) {
       // A subclass, or a list of one, is another WhyML type.
+      if (to case InterfaceType(classNode: final c, typeArguments: [final elem]) when _isList(c)) return listAs(e, elem);
       throw Unsupported('a value of a subtype');
     }
     final s = expr(e);
@@ -925,10 +926,11 @@ class Translator {
           final rt = typeOf(e.receiver);
           final rc = rt is InterfaceType ? rt.classNode : owner;
           if (rc != owner && !isView(rc)) throw Unsupported('an inherited member');
+          final read = readMember(rc, t, expr(e.receiver));
           if (rc.typeParameters.isNotEmpty && type(t.getterType) != type(typeOf(e))) {
-            throw Unsupported('a type parameter read as its argument');
+            return readAsArgument(t.getterType, at: typeOf(e), read: read);
           }
-          return readMember(rc, t, expr(e.receiver));
+          return read;
         }
         final ext = extern(owner, t.name.text);
         if (ext != null) return '($ext ${expr(e.receiver)})';
@@ -981,11 +983,10 @@ class Translator {
           if (isCollection(t.type) && !t.isFinal) {
             throw Unsupported('a collection field read whole');
           }
-          if (type(t.type) != type(typeOf(e))) {
-            // A field of a type parameter read at another type.
-            throw Unsupported('a type parameter read as its argument');
-          }
-          return '${expr(e.receiver)}.${fieldName(t)}';
+          final read = '${expr(e.receiver)}.${fieldName(t)}';
+          // A field of a type parameter read at another type.
+          if (type(t.type) != type(typeOf(e))) return readAsArgument(t.type, at: typeOf(e), read: read);
+          return read;
         }
         if (owner != null && t is Procedure && t.isGetter) {
           if (_isCore(owner, 'Map') || _isCore(owner, 'Set')) {
@@ -1207,10 +1208,8 @@ class Translator {
             throw Unsupported('change to a collection not owned');
           }
           final more = e.arguments.positional.single;
-          if (_subclassAt(typeOf(more), typeOf(e.receiver))) {
-            throw Unsupported('a value of a subtype');
-          }
-          return '($p <- S.(++) $p ${expr(more)})';
+          final into = switch (typeOf(e.receiver)) { InterfaceType(typeArguments: [final a]) => a, _ => null };
+          return '($p <- S.(++) $p ${into == null ? expr(more) : listAs(more, into)})';
         }
         if (owner != null &&
             _isList(owner) &&
@@ -1870,7 +1869,7 @@ class Translator {
   // ------------------------------------------------------------- members
 
   /// One WhyML function for [p], or throws [Unsupported].
-  String procedure(Procedure p, String clauses) {
+  String procedureOnce(Procedure p, String clauses) {
     final fn = p.function;
     final gen = specFree && fn.asyncMarker == AsyncMarker.SyncStar;
     final async = specFree && fn.asyncMarker == AsyncMarker.Async;
@@ -1916,7 +1915,7 @@ class Translator {
     final params = [
       if (!p.isStatic) '(self: ${recordName(target!)})',
       for (final v in [...fn.positionalParameters, ...fn.namedParameters])
-        '(${varName(v)}: ${type(v.type)})',
+        '(${_paramsUnseen && v.type is FunctionType && !nullableAt(v.type) ? 'ghost ' : ''}${varName(v)}: ${type(v.type)})',
     ];
     final name = procName(p);
     yielded = gen ? 'yl_' : null;

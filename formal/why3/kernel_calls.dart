@@ -240,9 +240,16 @@ extension Calls on Translator {
     return out;
   }
 
+  /// A body run where it is called: an async or generator function's runs
+  /// in part later, as its caller goes on, so it is refused.
+  void _runsNow(FunctionNode f) {
+    if (f.asyncMarker != AsyncMarker.Sync) throw Unsupported('a local function that is not sync');
+  }
+
   /// A local function that calls itself, as a `let rec` over the state of
   /// the method it is declared in.
   String localRec(VariableDeclaration fn, FunctionNode f) {
+    _runsNow(f);
     final params = [
       for (final v in [...f.positionalParameters, ...f.namedParameters])
         '(${varName(v)}: ${type(v.type)})',
@@ -281,6 +288,7 @@ extension Calls on Translator {
     if (term) throw Unsupported('local function in a closure');
     final f = localFunctions[fn];
     if (f == null) throw Unsupported('call of an unknown local function');
+    _runsNow(f);
     if (!inlining.add(fn)) throw Unsupported('recursion');
     final params = [...f.positionalParameters, ...f.namedParameters];
     // A closure given for a parameter is inlined where the body calls it.

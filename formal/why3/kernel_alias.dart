@@ -340,9 +340,33 @@ class _InPlaceChanges extends RecursiveVisitor {
   // unawaited: either may change anything.
   @override
   void visitFunctionInvocation(FunctionInvocation node) {
-    roots.add(_awaited);
+    if (!_givenSeenCode(node)) roots.add(_awaited);
     super.visitFunctionInvocation(node);
   }
+}
+
+/// Whether [node] calls a parameter of a local function that only this
+/// method's own calls reach, each giving it a function written here: what it
+/// runs is code this method's walk already visits where it is written.
+bool _givenSeenCode(FunctionInvocation node) {
+  if (node.receiver case VariableGet(variable: VariableDeclaration(parent: FunctionNode(parent: final FunctionDeclaration local)) && final variable)) {
+    final at = local.function.positionalParameters.indexOf(variable);
+    final scope = local.parent;
+    if (at < 0 || scope == null) return false;
+    var seen = true;
+    scope.accept(_Visit((n) {
+      switch (n) {
+        case VariableSet(variable: final set) when set == variable:
+          seen = false;
+        case VariableGet(:final variable) when variable == local.variable:
+          seen = false;
+        case LocalFunctionInvocation(:final variable, :final arguments) when variable == local.variable:
+          if (arguments.positional.length <= at || arguments.positional[at] is! FunctionExpression) seen = false;
+      }
+    }));
+    return seen;
+  }
+  return false;
 }
 
 final _directChanges = Expando<_InPlaceChanges>();
@@ -480,7 +504,7 @@ class _Order extends RecursiveVisitor {
   void visitFunctionInvocation(FunctionInvocation node) {
     super.visitFunctionInvocation(node);
     // A function value is code the method cannot see.
-    _change(_awaited);
+    if (!_givenSeenCode(node)) _change(_awaited);
   }
 
   final List<(int, VariableDeclaration)> reads = [];

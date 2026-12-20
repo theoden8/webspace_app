@@ -138,6 +138,33 @@ bool _ownedElsewhere(Expression e) =>
     e.target.enclosingClass?.name == 'LockOrder' &&
     e.target.enclosingLibrary.importUri.toString() == 'package:webspace/utils/concurrency.dart';
 
+/// A method whose function parameters' calls, read as functions of their
+/// arguments, meet code not seen: it is translated again with each call of
+/// one as code not seen itself.
+class _ParamsUnseen extends Unsupported {
+  _ParamsUnseen() : super('a function parameter called where code not seen runs');
+}
+
+bool _paramsUnseen = false;
+
+extension TranslateProcedure on Translator {
+  /// [p]'s procedure: its function parameters called as functions of their
+  /// arguments, or, where code not seen runs in it, as code not seen.
+  String procedure(Procedure p, String clauses) {
+    try {
+      return procedureOnce(p, clauses);
+    } on _ParamsUnseen {
+      if (!specFree) rethrow;
+      _paramsUnseen = true;
+      try {
+        return procedureOnce(p, clauses);
+      } finally {
+        _paramsUnseen = false;
+      }
+    }
+  }
+}
+
 class _ParamCalls extends RecursiveVisitor {
   _ParamCalls(this.params);
   final Set<VariableDeclaration> params;
@@ -355,7 +382,7 @@ extension Values on Translator {
     final params = {...p.function.positionalParameters, ...p.function.namedParameters};
     final calls = _ParamCalls(params);
     p.function.body?.accept(calls);
-    if (calls.found) throw Unsupported('a function parameter called where code not seen runs');
+    if (calls.found && !_paramsUnseen) throw _ParamsUnseen();
     return body.replaceAll(havocMark, awaitHavoc(p));
   }
 
@@ -409,7 +436,7 @@ extension Values on Translator {
     }
     if (term) throw Unsupported('a call of a callback in a closure');
     final r = e.receiver;
-    if (r is VariableGet && r.variable.parent is FunctionNode) {
+    if (r is VariableGet && r.variable.parent is FunctionNode && !_paramsUnseen) {
       final args = given.map(expr);
       return '(${expr(r)} ${args.isEmpty ? '()' : args.join(' ')})';
     }
