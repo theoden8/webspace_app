@@ -13,9 +13,14 @@ extension Collections on Translator {
     return expr(receiver);
   }
 
-  /// `contains(x)` of a set of non-null values: a null [x] is in none.
-  String nullableMember(Expression arg, String Function(String) member) {
-    if (typeOf(arg).nullability != Nullability.nullable) return member(expr(arg));
+  /// `contains(x)` of a set of non-null values: a null [x] is in none; a
+  /// set [of] nullable values holds null as it does any other.
+  String nullableMember(Expression arg, String Function(String) member, {required Expression of}) {
+    final keys = typeOf(of);
+    final nullKeys = keys is InterfaceType &&
+        keys.typeArguments.isNotEmpty &&
+        keys.typeArguments.first.nullability == Nullability.nullable;
+    if (nullKeys || typeOf(arg).nullability != Nullability.nullable) return member(expr(arg));
     return '(match ${expr(arg)} with None -> false | Some v_ -> ${member('v_')} end)';
   }
 
@@ -26,7 +31,7 @@ extension Collections on Translator {
     if (term) {
       // A read in a closure's term: the map itself.
       if (_isCore(owner, 'Set') && name == 'contains') {
-        return nullableMember(args.single, (v) => '$self[$v]');
+        return nullableMember(args.single, (v) => '$self[$v]', of: e.receiver);
       }
       if (_isCore(owner, 'Map') && name == 'containsKey') {
         return '($self[${expr(args.single)}] <> None)';
@@ -103,7 +108,7 @@ extension Collections on Translator {
     if (_isCore(owner, 'Set')) {
       switch (name) {
         case 'contains':
-          return nullableMember(args.single, (v) => '(set_contains $self $v)');
+          return nullableMember(args.single, (v) => '(set_contains $self $v)', of: e.receiver);
         case 'containsAll':
           final arg = args.single;
           if (arg is ConstantExpression && arg.constant is ListConstant) {
@@ -130,11 +135,14 @@ extension Collections on Translator {
         case 'add':
         case 'remove':
           final p = place(e.receiver);
+          final st = typeOf(e.receiver);
+          final x = st is InterfaceType && st.typeArguments.length == 1
+              ? exprAs(args.single, st.typeArguments.single)
+              : expr(args.single);
           if (p != null) {
-            return '(let (r_, s_) = set_$name $self ${expr(args.single)} in '
+            return '(let (r_, s_) = set_$name $self $x in '
                 'begin $p <- s_; r_ end)';
           }
-          final x = expr(args.single);
           final set = specFree
               ? assignTo(e.receiver,
                   (cur) => '(let (r_, s_) = set_$name $cur $x in begin sr_ <- r_; s_ end)')
