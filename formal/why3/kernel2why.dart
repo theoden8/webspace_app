@@ -369,18 +369,21 @@ class Translator {
 
   /// Whether [c]'s one constructor sets each of its final fields from a
   /// parameter, so a value of it is its record of them.
-  bool _dataShaped(Class c) {
+  bool _dataShaped(Class c, {bool own = false}) {
     // Its record holds its own fields, so none may come from a superclass.
     for (var s = c.superclass; s != null; s = s.superclass) {
       if (s.fields.any((f) => !f.isStatic)) return false;
     }
     final fields = c.fields.where((f) => !f.isStatic).toList();
-    if (fields.isEmpty || fields.any((f) => !f.isFinal)) return false;
+    // The translated class's own record may hold a field it sets again.
+    if (fields.isEmpty || fields.any((f) => f.isLate || (!f.isFinal && !(own && specFree)))) {
+      return false;
+    }
     final ctors = c.constructors.toList();
     if (ctors.length != 1) return false;
     final inits = ctors.single.initializers.whereType<FieldInitializer>();
     if (inits.length != fields.length) return false;
-    return inits.every((i) => i.value is VariableGet);
+    return (own && specFree) || inits.every((i) => i.value is VariableGet);
   }
 
   String fieldName(Field f) => fieldNames.putIfAbsent(f, () {
@@ -1492,7 +1495,7 @@ class Translator {
         final made = coreNew(e, cls);
         if (made != null) return made;
         if (!isDataClass(cls) &&
-            !(cls == target && cls.typeParameters.isEmpty && _dataShaped(cls))) {
+            !(cls == target && cls.typeParameters.isEmpty && _dataShaped(cls, own: true))) {
           throw Unsupported('new ${cls.name}');
         }
         type(InterfaceType(cls, Nullability.nonNullable));
@@ -1520,8 +1523,15 @@ class Translator {
         final parts = <String>[];
         for (final init
             in e.target.initializers.whereType<FieldInitializer>()) {
-          final get = init.value as VariableGet;
-          parts.add('${fieldName(init.field)} = ${names[get.variable]}');
+          if (init.value case VariableGet(:final variable) when names[variable] != null) {
+            parts.add('${fieldName(init.field)} = ${names[variable]}');
+          } else {
+            // The class's own constructor computes the field: in the order
+            // its initializers run.
+            final v = 'fi_${temps++}';
+            binds.add('let $v = ${exprAs(init.value, init.field.type)} in');
+            parts.add('${fieldName(init.field)} = $v');
+          }
         }
         final checks = [
           for (final a in e.target.initializers.whereType<AssertInitializer>())
