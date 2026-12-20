@@ -873,6 +873,11 @@ def safety_report(outcomes, path):
 # collection while it changes in place).
 # (why, library under lib/services, class or "_", method, old, new[, kind])
 SAFETY_MISTAKES = {
+    "u32_written_past_its_bytes": (
+        "a four-byte integer written through a view of three bytes",
+        "web_extension_backup_engine.dart", "_", "u32",
+        "Uint8List(4)..buffer.asByteData().setUint32(0, n)",
+        "Uint8List(3)..buffer.asByteData().setUint32(0, n)"),
     "bytes_unequal_lengths": (
         "a byte comparison reads past the shorter list",
         "passkey_engine.dart", "PasskeyEngine", "equalBytes",

@@ -248,6 +248,17 @@ module Core
     requires { B.sle B.zeros o /\ B.t'int o + n <= S.length s }
     ensures { unsigned /\ n <= 4 -> B.sle B.zeros result }
 
+  (* ByteData's write of an n-byte integer at an offset, into the list the
+     view is of: as many bytes, still bytes. *)
+  val function byte_data_put (s: S.seq B.t) (o: B.t) (n: int) (v: B.t) : S.seq B.t
+  axiom byte_data_put_bytes: forall s o n v [byte_data_put s o n v].
+    S.length (byte_data_put s o n v) = S.length s /\
+    (all_bytes s -> all_bytes (byte_data_put s o n v))
+  let byte_data_set (s: S.seq B.t) (o: B.t) (n: int) (v: B.t) : S.seq B.t
+    requires { B.sle B.zeros o /\ B.t'int o + n <= S.length s }
+    ensures { result = byte_data_put s o n v }
+  = byte_data_put s o n v
+
   (* An object's field the library assigns: a map from object to value,
      read and written through these, as Why3 keeps map.Map's operations
      logical. *)

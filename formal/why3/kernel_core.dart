@@ -254,12 +254,22 @@ extension Core on Translator {
   String? bytesCall(InstanceInvocation e) {
     final op = e.name.text;
     final args = e.arguments.positional;
-    final self = expr(e.receiver);
     final width = {'Uint8': 1, 'Int8': 1, 'Uint16': 2, 'Int16': 2, 'Uint32': 4, 'Int32': 4,
         'Uint64': 8, 'Int64': 8};
     if (op.startsWith('get') ? width[op.substring(3)] : null case final n?) {
-      return '(byte_data_int $self ${expr(args.first)} $n ${op.startsWith('getU')})';
+      return '(byte_data_int ${expr(e.receiver)} ${expr(args.first)} $n ${op.startsWith('getU')})';
     }
+    // A write through a view of a list the method holds: its bytes stay as
+    // many, and stay bytes.
+    if (op.startsWith('set') ? width[op.substring(3)] : null case final n?) {
+      final p = switch (_viewedBy(e.receiver)) { final list? => place(list), _ => null };
+      if (p == null || term) throw Unsupported('change to a collection not owned');
+      if (args.length > 2 && args[2] is! ConstantExpression && args[2] is! StaticGet) {
+        throw Unsupported('an endianness not constant');
+      }
+      return '($p <- byte_data_set $p ${expr(args[0])} $n ${expr(args[1])})';
+    }
+    final self = expr(e.receiver);
     String change(String to) {
       final p = place(e.receiver);
       if (p == null || term) throw Unsupported('change to a collection not owned');

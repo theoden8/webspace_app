@@ -88,17 +88,22 @@ extension SameAs on Translator {
   }
 }
 
-/// `(m[k] ??= <empty>).add(x)`: the map whose entry for the key the add
-/// makes or grows, and the key, or null.
+/// `(m[k] ??= <empty>).add(x)` or `(m[k] ??= {})[i] = x`: the map whose
+/// entry for the key the change makes or grows, and the key, or null.
 ({Expression map, Expression key})? _entryAdd(InstanceInvocation e) {
-  if (e.name.text != 'add' || e.receiver is! Let) return null;
+  final arity = switch (e.name.text) { 'add' => 1, '[]=' => 2, _ => 0 };
+  if (arity == 0 || e.arguments.positional.length != arity || e.receiver is! Let) {
+    return null;
+  }
   final named = <VariableDeclaration, Expression>{};
   Expression resolve(Expression x) => switch (x) {
         VariableGet(:final variable) when named.containsKey(variable) =>
           resolve(named[variable]!),
         _ => x,
       };
-  bool same(Expression a, Expression b) => switch ((resolve(a), resolve(b))) {
+  bool same(Expression a, Expression b) =>
+      (a is VariableGet && b is VariableGet && a.variable == b.variable) ||
+      switch ((resolve(a), resolve(b))) {
         (VariableGet(variable: final x), VariableGet(variable: final y)) => x == y,
         (InstanceGet(receiver: ThisExpression(), interfaceTarget: final x),
             InstanceGet(receiver: ThisExpression(), interfaceTarget: final y)) =>
@@ -144,10 +149,11 @@ extension SameAs on Translator {
   return null;
 }
 
-/// An empty list or set literal, as Kernel writes one.
+/// An empty list, set or map literal, as Kernel writes one.
 bool _isEmptyCollection(Expression? e) =>
     _isEmptyList(e) ||
     (e is SetLiteral && e.expressions.isEmpty) ||
+    (e is MapLiteral && e.entries.isEmpty) ||
     switch (e) {
       BlockExpression(
         body: Block(statements: [VariableDeclaration(initializer: ConstructorInvocation(:final target, :final arguments)) && final v]),
@@ -156,7 +162,7 @@ bool _isEmptyCollection(Expression? e) =>
         variable == v &&
             arguments.positional.isEmpty &&
             arguments.named.isEmpty &&
-            const {'_Set', 'LinkedHashSet', '_GrowableList'}
+            const {'_Set', 'LinkedHashSet', '_GrowableList', '_Map', 'LinkedHashMap'}
                 .contains(target.enclosingClass.name),
       _ => false,
     };
@@ -176,7 +182,7 @@ const _inPlace = {
 
 /// The calls of a collection that answer a new one, not a view of it.
 const _fresh = {
-  'toList', 'toSet', 'sublist', '+', 'toString', 'join', 'takeBytes', 'toBytes',
+  'toList', 'toSet', 'sublist', '+', 'toString', 'join', 'toBytes',
 };
 
 bool _sdk(Member m) => m.enclosingLibrary.importUri.isScheme('dart');
@@ -402,7 +408,9 @@ Set<Object> _changedInLibrary(Library lib) => _libraryChanges[lib] ??= {
 class _Order extends RecursiveVisitor {
   final Expando<int> at = Expando();
   final Expando<int> end = Expando();
-  final List<(int, Object)> changes = [];
+  /// Each change, and whether it is made on a name itself rather than on
+  /// what the name holds.
+  final List<(int, Object, bool)> changes = [];
   final List<(int, Member)> calls = [];
   final Set<Object> inClosures = {};
   int _n = 0;
@@ -415,7 +423,8 @@ class _Order extends RecursiveVisitor {
     end[node] = _n;
   }
 
-  void _change(Object r) => _closures > 0 ? inClosures.add(r) : changes.add((_n, r));
+  void _change(Object r, {bool direct = false}) =>
+      _closures > 0 ? inClosures.add(r) : changes.add((_n, r, direct));
 
   void _call(Member m) {
     if (_closures > 0) {
@@ -428,7 +437,10 @@ class _Order extends RecursiveVisitor {
   @override
   void visitInstanceInvocation(InstanceInvocation node) {
     if (_inPlace.contains(node.name.text) && _sdk(node.interfaceTarget)) {
-      _changedRoots(node.receiver).forEach(_change);
+      final direct = node.receiver is VariableGet;
+      for (final r in _changedRoots(node.receiver)) {
+        _change(r, direct: direct);
+      }
     }
     if (!_sdk(node.interfaceTarget)) _call(node.interfaceTarget);
     super.visitInstanceInvocation(node);
@@ -712,8 +724,8 @@ class _AliasHazard extends RecursiveVisitor {
         return 'a collection named twice while it changes in place';
       }
     }
-    for (final (roots, at) in h.kept) {
-      if (h._readAfter(roots, at)) {
+    for (final (roots, at, throughFields) in h.kept) {
+      if (h._readAfter(roots, at, throughFields: throughFields)) {
         return 'a collection kept by another and read again';
       }
     }
@@ -735,11 +747,20 @@ class _AliasHazard extends RecursiveVisitor {
         r == _awaited || r == v || roots.contains(r) || (aliases[r]?.any(roots.contains) ?? false);
     if (order.inClosures.any(hits)) return true;
     final scope = v.parent;
-    final from = order.at[at];
+    // The value's own code runs before [v] names it.
+    final from = switch (at) {
+      VariableDeclaration(:final initializer?) => order.end[initializer],
+      VariableSet(:final value) => order.end[value],
+      _ => order.at[at],
+    };
     final to = scope == null ? null : order.end[scope];
     if (from == null || to == null) return true;
-    for (final (o, r) in order.changes) {
-      if (o > from && o < to && hits(r)) return true;
+    // A change made on a holder itself leaves what it holds as it was.
+    bool hitsDirect(Object r) =>
+        r == v || roots.contains(r) ||
+        (aliases[r]?.any((x) => !(heldBy[r]?.contains(x) ?? false) && roots.contains(x)) ?? false);
+    for (final (o, r, direct) in order.changes) {
+      if (o > from && o < to && (direct ? hitsDirect(r) : hits(r))) return true;
     }
     for (final (o, m) in order.calls) {
       if (o > from && o < to && _reachedChanges(m).any(hits)) return true;
@@ -754,6 +775,9 @@ class _AliasHazard extends RecursiveVisitor {
   final Set<Object> changed;
   final Set<Object> library;
   final Map<VariableDeclaration, Set<Object>> aliases = {};
+
+  /// What a name reaches only because it holds it, never as itself.
+  final Map<VariableDeclaration, Set<Object>> heldBy = {};
   String? found;
 
   Set<Object> _named(Expression e, DartType t) =>
@@ -762,7 +786,15 @@ class _AliasHazard extends RecursiveVisitor {
   void _bind(VariableDeclaration v, Expression e, {required TreeNode at}) {
     final roots = _named(e, v.type);
     if (roots.isEmpty) return;
-    aliases[v] = {...?aliases[v], ...roots};
+    // Another name of a holder holds what it holds, no more.
+    final held = switch (e) {
+      VariableGet(:final variable) => heldBy[variable] ?? const <Object>{},
+      _ => const <Object>{},
+    };
+    final had = aliases[v] ?? const <Object>{};
+    final itself = {...had.difference(heldBy[v] ?? const {}), ...roots.difference(held)};
+    aliases[v] = {...had, ...roots};
+    heldBy[v] = aliases[v]!.difference(itself);
     if (_sameAs(v, member.enclosingLibrary, member.enclosingClass) != null) return;
     // A for loop's iterator; the loop is checked as a walk.
     if (v.name?.startsWith(':sync-for-iterator') ?? false) return;
@@ -784,9 +816,9 @@ class _AliasHazard extends RecursiveVisitor {
   /// What this method's code hands to a place that keeps it beyond the
   /// call (a field, a collection, a record, a callee that keeps what it is
   /// given), and where: each a local or parameter read nowhere after.
-  final List<(Set<Object>, TreeNode)> kept = [];
+  final List<(Set<Object>, TreeNode, bool)> kept = [];
 
-  void _keep(Expression e, TreeNode at, {Library? keeper}) {
+  void _keep(Expression e, TreeNode at, {Library? keeper, bool throughFields = true}) {
     final roots = _named(e, typeOf(e));
     if (roots.isEmpty) return;
     // A field's collection shared with another holder: a copy shows it
@@ -796,22 +828,26 @@ class _AliasHazard extends RecursiveVisitor {
       found ??= 'a collection of a field kept by another';
       return;
     }
-    kept.add((roots, at));
+    kept.add((roots, at, throughFields));
   }
 
   /// Whether a collection [kept] at [at] may change in place after it,
   /// anywhere, while it is read again by the name it was kept from: after
   /// [at] in its scope, in a loop around [at], or in a closure.
-  bool _readAfter(Set<Object> roots, TreeNode at) {
+  bool _readAfter(Set<Object> roots, TreeNode at, {required bool throughFields}) {
     final after = order.end[at];
     if (after == null) return true;
     // What reaches the kept collection: its own names, or the holder's
     // field it is now in.
     bool hits(Object r) =>
-        r == _awaited || r is Field || roots.contains(r) || (aliases[r]?.any(roots.contains) ?? false);
+        r == _awaited || (throughFields && r is Field) || roots.contains(r) || (aliases[r]?.any(roots.contains) ?? false);
+    // A change made on a holder itself leaves what it holds as it was.
+    bool hitsDirect(Object r) =>
+        roots.contains(r) ||
+        (aliases[r]?.any((x) => !(heldBy[r]?.contains(x) ?? false) && roots.contains(x)) ?? false);
     final from = _inLoop(at, null) ? -1 : after;
     final changes = order.inClosures.any(hits) ||
-        order.changes.any((c) => c.$1 >= from && hits(c.$2)) ||
+        order.changes.any((c) => c.$1 >= from && (c.$3 ? hitsDirect(c.$2) : hits(c.$2))) ||
         order.calls.any((c) => c.$1 >= from && _reachedChanges(c.$2).any(hits));
     if (!changes) return false;
     for (final r in roots) {
@@ -886,7 +922,9 @@ class _AliasHazard extends RecursiveVisitor {
   void visitInstanceInvocation(InstanceInvocation node) {
     // An entry made and added to is translated as a change of the map.
     if (_entryAdd(node) case final entry?) {
-      _keep(node.arguments.positional.single, node);
+      for (final a in node.arguments.positional) {
+        _keep(a, node);
+      }
       entry.key.accept(this);
       node.arguments.accept(this);
       return;
@@ -896,10 +934,24 @@ class _AliasHazard extends RecursiveVisitor {
     } else if (_stores.contains(node.name.text)) {
       for (final a in node.arguments.positional) {
         if (!_keepsItself(node.name.text, a, typeOf(a))) continue;
-        _keep(a, node);
-        // The receiver now reaches what it holds.
-        if (_changedRoot(node.receiver) case final VariableDeclaration holder) {
-          aliases[holder] = {...?aliases[holder], ..._named(a, typeOf(a))};
+        final holder = _changedRoot(node.receiver);
+        // Held by a local, it is reached only through that local, which
+        // is followed as a collection in its own right.
+        _keep(a, node, throughFields: holder is! VariableDeclaration);
+        // The receiver, and every other name of it, now reaches what it
+        // holds.
+        if (holder is VariableDeclaration) {
+          final now = _named(a, typeOf(a));
+          final names = {
+            holder,
+            for (final x in aliases[holder] ?? const <Object>{})
+              if (x is VariableDeclaration && !(heldBy[holder]?.contains(x) ?? false)) x,
+          };
+          for (final n in names) {
+            final had = aliases[n] ?? const {};
+            (heldBy[n] ??= {}).addAll(now.difference(had));
+            aliases[n] = {...had, ...now};
+          }
         }
       }
     }

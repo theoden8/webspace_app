@@ -113,6 +113,8 @@ class _Mutated extends RecursiveVisitor {
     while (_mutators.contains(node.name.text)) {
       if (r is InstanceInvocation && r.name.text == '[]') {
         r = r.receiver;
+      } else if (_viewedBy(r) case final list?) {
+        r = list;
       } else if (r is NullCheck) {
         r = r.operand;
       } else {
@@ -147,7 +149,27 @@ const _mutators = {
   'addByte', 'takeBytes',
   // A StringBuffer's.
   'write', 'writeln', 'writeCharCode',
+  // A ByteData view's, of the list it views.
+  ..._byteDataSets,
 };
+
+/// What writes an integer through a `ByteData` view.
+const _byteDataSets = {
+  'setUint8', 'setInt8', 'setUint16', 'setInt16', 'setUint32', 'setInt32',
+  'setUint64', 'setInt64',
+};
+
+/// The list [e] is a `ByteData` view of, as `list.buffer.asByteData()`
+/// names it, or null.
+Expression? _viewedBy(Expression e) => switch (e) {
+      InstanceInvocation(name: Name(text: 'asByteData'), :final receiver, :final arguments)
+          when arguments.positional.isEmpty && arguments.named.isEmpty =>
+        switch (receiver) {
+          InstanceGet(name: Name(text: 'buffer'), receiver: final list) => list,
+          _ => null,
+        },
+      _ => null,
+    };
 
 /// The members the library assigns, on any receiver: a view class's field
 /// among them is heap state, a map from object to value.
@@ -205,6 +227,33 @@ bool _returns(Statement? s) {
   final v = _Returns();
   s.accept(v);
   return v.found;
+}
+
+/// Whether [body] breaks to a label outside it.
+bool _breaksOut(Statement body) {
+  bool within(TreeNode? n) {
+    for (; n != null; n = n.parent) {
+      if (n == body) return true;
+    }
+    return false;
+  }
+  var out = false;
+  body.accept(_Visit((n) {
+    if (n is BreakStatement && !within(n.target)) out = true;
+  }));
+  return out;
+}
+
+/// Calls [f] on every node of a tree.
+class _Visit extends RecursiveVisitor {
+  final void Function(TreeNode) f;
+  _Visit(this.f);
+
+  @override
+  void defaultTreeNode(TreeNode node) {
+    f(node);
+    node.visitChildren(this);
+  }
 }
 
 /// Whether a statement breaks out of [label].
@@ -402,6 +451,7 @@ class _Changes extends RecursiveVisitor {
     'removeWhere', 'retainWhere', 'insert', 'insertAll', 'clear', '[]=',
     'putIfAbsent', 'update', 'updateAll', 'sort', 'shuffle', 'fillRange',
     'setAll', 'setRange', 'replaceRange', 'addEntries', 'addByte', 'takeBytes',
+    ..._byteDataSets,
   };
 
   @override

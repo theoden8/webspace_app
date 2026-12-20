@@ -693,6 +693,15 @@ extension Collections on Translator {
     final p = place(entry.map);
     if (p == null || term) throw Unsupported('change to a collection not owned');
     final k = 'key_${temps++}';
+    if (e.name.text == '[]=') {
+      // As Dart runs it: the empty entry made, then the index and the value.
+      final [i, x] = e.arguments.positional;
+      return '(let $k = ${expr(entry.key)} in '
+          '$p <- (match map_get $p $k with None -> map_set $p $k (map_empty ()) | Some _ -> $p end); '
+          'let i_ = ${expr(i)} in let x_ = ${expr(x)} in '
+          '$p <- map_set $p $k (match map_get $p $k with None -> map_set (map_empty ()) i_ x_ '
+          '| Some m_ -> map_set m_ i_ x_ end))';
+    }
     final x = expr(e.arguments.positional.single);
     final isSet = _isCollection(e.interfaceTarget.enclosingClass!, 'Set');
     final held = '(match map_get $p $k with None -> '
