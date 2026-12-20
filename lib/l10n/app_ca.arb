@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Torna a comprovar",
   "siteInfoConnection": "Connexió",
   "siteInfoConnectionDirect": "Directa, sense servidor intermediari",
+  "siteInfoConnectionSwitch": "Canvia la connexió",
+  "proxySwitchReloads": "{site}. La pàgina es torna a carregar per la ruta nova.",
   "savedProxiesHint": "Un servidor intermediari desat és una passarel·la, és a dir, el tipus i l'adreça d'un servidor intermediari, més les credencials per iniciar-hi la sessió. Deseu-ne un i trieu-lo pel nom a la configuració de Xarxa de qualsevol lloc o com a servidor intermediari de l'aplicació. Quan una passarel·la o un conjunt de credencials es comparteix, per exemple un compte que funciona en diverses passarel·les o diversos comptes en una mateixa passarel·la, deseu-lo a Passarel·les o a Credencials. Aleshores un servidor intermediari desat o un lloc el pot triar, i editar-lo canvia tot el que l'utilitza. Les credencials indiquen les passarel·les on funcionen i només es poden aparellar amb aquestes. Suprimir una entrada bloca el que l'utilitza fins que trieu una altra cosa, en lloc d'enviar-ho directament. Les contrasenyes es queden a l'emmagatzematge segur d'aquest dispositiu i no s'inclouen mai a les còpies de seguretat.",
   "savedProxyDeleteBody": "{count, plural, =0{Cap lloc no l'utilitza.} =1{L'utilitza 1 lloc, que quedarà blocat fins que trieu una altra cosa per a aquest lloc.} many{L'utilitzen {count} de llocs, que quedaran blocats fins que trieu una altra cosa per a aquests llocs.} other{L'utilitzen {count} llocs, que quedaran blocats fins que trieu una altra cosa per a aquests llocs.}}",
   "proxyLibraryGateways": "Passarel·les",

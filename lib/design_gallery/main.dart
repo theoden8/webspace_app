@@ -101,6 +101,7 @@ import 'package:webspace/services/web_search_engine.dart';
 import 'package:webspace/services/webview.dart';
 import 'package:webspace/services/html_source.dart';
 import 'package:webspace/web_view_model_extensions.dart';
+import 'package:webspace/widgets/proxy_switch_sheet.dart';
 
 class GalleryCard {
   const GalleryCard({
@@ -171,6 +172,8 @@ final List<GalleryCard> galleryCards = [
   GalleryCard(id: 'radius-scale', label: 'Corner radii', builder: (c) => const _RadiusScaleCard()),
   GalleryCard(id: 'url-bar', label: 'URL bar', builder: _urlBar),
   GalleryCard(id: 'site-info', label: 'Site info sheet', builder: (c) => const _SiteInfoCard()),
+  GalleryCard(id: 'site-info-switch', label: 'Site info sheet, its Connection row a switch', builder: (c) => const _SiteInfoCard(switches: true)),
+  GalleryCard(id: 'proxy-switch', label: 'Connection switch, the routes a site can take', builder: _proxySwitch),
   GalleryCard(id: 'hint-button', label: 'Hint button', builder: _hintButton),
   GalleryCard(id: 'proxy-auth', label: 'Proxy authentication + test', builder: _proxyAuth),
   GalleryCard(id: 'http-auth', label: 'HTTP authentication sign-in', builder: _httpAuth),
@@ -676,7 +679,11 @@ Widget _urlBar(BuildContext _) => Column(
 /// in a sheet-shaped surface rather than through showModalBottomSheet, so the
 /// card needs no tap to show it.
 class _SiteInfoCard extends StatelessWidget {
-  const _SiteInfoCard();
+  const _SiteInfoCard({this.switches = false});
+
+  /// Whether the Connection row switches the route (PROXY-035), as on a
+  /// site's own page.
+  final bool switches;
 
   @override
   Widget build(BuildContext context) {
@@ -698,12 +705,39 @@ class _SiteInfoCard extends StatelessWidget {
               type: ProxyType.SAVED,
               savedProxyId: SavedProxyId('px-work'),
             ),
+            siteId: SiteId('gallery-github'),
+            proxySwitch: switches
+                ? (pick: (_) async {}, openSettings: () {})
+                : null,
           ),
         ),
       ),
     );
   }
 }
+
+/// The routes the site info sheet's switch offers (PROXY-035): the app-wide
+/// proxy, the demo library's saved proxies, each with whether it answers, and
+/// the site's saved proxy selected. Drawn in a sheet-shaped surface, as the
+/// site info card is.
+Widget _proxySwitch(BuildContext _) => Builder(
+      builder: (context) => Material(
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 24),
+        child: ProxySwitchSheet(
+          siteName: 'GitHub',
+          siteId: SiteId('gallery-github'),
+          configured: UserProxySettings(
+            type: ProxyType.SAVED,
+            savedProxyId: SavedProxyId('px-work'),
+          ),
+          to: (pick: (_) async {}, openSettings: () {}),
+        ),
+      ),
+    ),
+    );
 
 Widget _hintButton(BuildContext _) => const Row(
   mainAxisSize: MainAxisSize.min,
@@ -1146,6 +1180,7 @@ Widget _siteSettings(BuildContext _) {
     webViewModel: model,
     appTheme: WebViewTheme.system,
     letGo: () {},
+    applyProxy: (_) async {},
     isolation: Containers(
       engine: ContainerIsolationEngine(
         containerNative: ContainerNative.instance,

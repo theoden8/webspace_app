@@ -18,6 +18,7 @@ Future<void> _pump(WidgetTester tester, {required WebViewModel model}) async {
         webViewModel: model,
         appTheme: WebViewTheme.system,
         letGo: () {},
+        applyProxy: (_) async {},
         isolation: fakeSharedJar())));
   await tester.pumpAndSettle();
 }

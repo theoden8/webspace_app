@@ -648,4 +648,9 @@ class PlatformInfo {
   }
 
   static bool get isProxySupported => _isProxySupportedCached ?? false;
+
+  /// Sets what [initialize] would have found; null forgets it.
+  @visibleForTesting
+  static void setProxySupportedForTest({required bool? supported}) =>
+      _isProxySupportedCached = supported;
 }

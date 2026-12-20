@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Iterum probare",
   "siteInfoConnection": "Conexio",
   "siteInfoConnectionDirect": "Directa, sine procuratore",
+  "siteInfoConnectionSwitch": "Conexionem muta",
+  "proxySwitchReloads": "{site}. Pagina per novam viam iterum oneratur.",
   "savedProxiesHint": "Procurator servatus est porta, id est genus et inscriptio procuratoris, una cum credentialibus quibus aditus fit. Unum serva et nomine elige in institutionibus Retis cuiusvis loci aut ut procuratorem totius applicationis. Cum porta aut credentiales communes sunt, exempli gratia una ratio quae in pluribus portis valet, aut plures rationes in una porta, eas sub Portis aut Credentialibus serva. Tum procurator servatus aut locus eas eligere potest, et si eas mutas, omnia quae eis utuntur mutantur. Credentiales portas in quibus valent enumerant neque nisi cum eis coniungi possunt. Si elementum deles, omnia quae eo utuntur impediuntur donec aliud eligas, nec commeatus directo mittitur. Tesserae in memoria tuta huius instrumenti manent neque umquam in subsidiis includuntur.",
   "savedProxyDeleteBody": "{count, plural, =0{Nullus locus eo utitur.} =1{1 locus eo utitur et impedietur donec aliud ei eligas.} other{{count} loci eo utuntur et impedientur donec aliud eis eligas.}}",
   "proxyLibraryGateways": "Portae",

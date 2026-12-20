@@ -110,6 +110,30 @@ extension NetworkChoicesEdit on NetworkChoices {
         onionFallback: onionFallback ?? this.onionFallback,
       );
 
+  /// These choices once [choice] is picked. A pick moves only the reference
+  /// it names; the others are kept, like the manual fields (PROXY-010).
+  /// Saved credentials go with the gateway they were paired with: a typed
+  /// gateway, or another saved one they do not list, would fail closed with
+  /// them. The Network screen's picker and the site info sheet's switch
+  /// (PROXY-035) both pick through here.
+  NetworkChoices picking(
+    ProxyChoice choice, {
+    required ProxyLibraryData library,
+  }) {
+    final gatewayId =
+        choice.type == ProxyType.GATEWAY ? choice.gatewayId : this.gatewayId;
+    final keepCredentials = choice.type == ProxyType.GATEWAY &&
+        (library.credentialsById(credentialsId)?.fits(gatewayId) ?? false);
+    return copyWith(
+      proxyType: choice.type,
+      savedProxyId: (choice.type == ProxyType.SAVED
+          ? choice.savedProxyId
+          : savedProxyId,),
+      gatewayId: (gatewayId,),
+      credentialsId: (keepCredentials ? credentialsId : null,),
+    );
+  }
+
   /// [proxy] with the route these choices pick, its typed fields kept. The
   /// pattern names every field, so one added to [NetworkChoices] does not
   /// compile until it is placed here or named as not the route's.
@@ -264,26 +288,8 @@ class _SiteNetworkScreenState extends State<SiteNetworkScreen> {
 
   ProxyLibraryData get _library => widget.library ?? ProxyLibrary.data;
 
-  /// A pick moves only the reference it names; the others are kept, like
-  /// the manual fields (PROXY-010). Saved credentials go with the gateway
-  /// they were paired with: a typed gateway, or another saved one they do
-  /// not list, would fail closed with them.
-  void _pickProxy(ProxyChoice choice) {
-    final gatewayId = choice.type == ProxyType.GATEWAY
-        ? choice.gatewayId
-        : _values.gatewayId;
-    final keepCredentials = choice.type == ProxyType.GATEWAY &&
-        (_library.credentialsById(_values.credentialsId)?.fits(gatewayId) ??
-            false);
-    _update(_values.copyWith(
-      proxyType: choice.type,
-      savedProxyId: (choice.type == ProxyType.SAVED
-          ? choice.savedProxyId
-          : _values.savedProxyId,),
-      gatewayId: (gatewayId,),
-      credentialsId: (keepCredentials ? _values.credentialsId : null,),
-    ));
-  }
+  void _pickProxy(ProxyChoice choice) =>
+      _update(_values.picking(choice, library: _library));
 
   /// The route this form would store, resolved against the library, with
   /// whatever is typed so far.

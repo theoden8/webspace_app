@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Iċċekkja mill-ġdid",
   "siteInfoConnection": "Konnessjoni",
   "siteInfoConnectionDirect": "Diretta, mingħajr proxy",
+  "siteInfoConnectionSwitch": "Biddel il-konnessjoni",
+  "proxySwitchReloads": "{site}. Il-paġna terġa' titgħabba mir-rotta l-ġdida.",
   "savedProxiesHint": "Proxy issejvjat huwa gateway, jiġifieri t-tip u l-indirizz ta' proxy, flimkien mal-kredenzjali biex tidħol. Issejvja wieħed u agħżlu bl-isem fis-settings tan-Netwerk ta' kwalunkwe sit jew bħala l-proxy tal-app kollha. Meta gateway jew sett ta' kredenzjali jkun maqsum, pereżempju kont wieħed li jaħdem fuq diversi gateways, jew diversi kontijiet fuq gateway wieħed, issejvjah taħt Gateways jew Kredenzjali. Imbagħad proxy issejvjat jew sit jista' jagħżlu, u jekk teditjah tinbidel kull ħaġa li tużah. Il-kredenzjali jelenkaw il-gateways li jaħdmu fuqhom u jistgħu jitqabblu magħhom biss. Jekk tħassar entrata, kull ħaġa li tużaha tiġi mblukkata sakemm tagħżel xi ħaġa oħra, minflok ma t-traffiku jintbagħat direttament. Il-passwords jibqgħu fil-ħażna sigura ta' dan it-tagħmir u qatt ma jiġu inklużi fil-backups.",
   "savedProxyDeleteBody": "{count, plural, =0{L-ebda sit ma jużah.} one{{count} sit jużah u se jiġi mblukkat sakemm tagħżel xi ħaġa oħra għalih.} two{{count} siti jużawh u se jiġu mblukkati sakemm tagħżel xi ħaġa oħra għalihom.} few{{count} siti jużawh u se jiġu mblukkati sakemm tagħżel xi ħaġa oħra għalihom.} many{{count} sit jużawh u se jiġu mblukkati sakemm tagħżel xi ħaġa oħra għalihom.} other{{count} sit jużawh u se jiġu mblukkati sakemm tagħżel xi ħaġa oħra għalihom.}}",
   "proxyLibraryGateways": "Gateways",

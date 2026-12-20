@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Volver a comprobar",
   "siteInfoConnection": "Conexión",
   "siteInfoConnectionDirect": "Directa, sin proxy",
+  "siteInfoConnectionSwitch": "Cambiar la conexión",
+  "proxySwitchReloads": "{site}. La página se vuelve a cargar por la nueva ruta.",
   "savedProxiesHint": "Un proxy guardado es una puerta de enlace, es decir, el tipo y la dirección de un proxy, más las credenciales con las que iniciar sesión. Guarda uno y elígelo por su nombre en los ajustes de Red de cualquier sitio o como proxy de toda la app. Cuando una puerta de enlace o un conjunto de credenciales se comparte, por ejemplo una cuenta que funciona en varias puertas de enlace o varias cuentas en una misma puerta de enlace, guárdalo en Puertas de enlace o en Credenciales. Así, un proxy guardado o un sitio pueden elegirlo, y al editarlo cambia todo lo que lo usa. Las credenciales indican las puertas de enlace en las que funcionan y solo se pueden emparejar con ellas. Eliminar una entrada bloquea lo que la usa hasta que elijas otra cosa, en lugar de enviarlo directamente. Las contraseñas se quedan en el almacenamiento seguro de este dispositivo y nunca se incluyen en las copias de seguridad.",
   "savedProxyDeleteBody": "{count, plural, =0{Ningún sitio lo usa.} =1{Lo usa 1 sitio, que quedará bloqueado hasta que elijas otra cosa para él.} many{Lo usan {count} de sitios, que quedarán bloqueados hasta que elijas otra cosa para ellos.} other{Lo usan {count} sitios, que quedarán bloqueados hasta que elijas otra cosa para ellos.}}",
   "proxyLibraryGateways": "Puertas de enlace",

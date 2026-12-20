@@ -62,7 +62,7 @@ void main() {
         {'tabMaxWidth': 'wide', 'showUrlBar': 1, 'osmTileUrl': true});
     AppPref.loadAll(await SharedPreferences.getInstance());
     expect(AppPref.tabMaxWidth.value, 140);
-    expect(AppPref.showUrlBar.value, isFalse);
+    expect(AppPref.showUrlBar.value, AppPref.showUrlBar.fallback);
     expect(AppPref.osmTileUrl.value, AppPref.osmTileUrl.fallback);
   });
 

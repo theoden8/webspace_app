@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Verificar novamente",
   "siteInfoConnection": "Ligação",
   "siteInfoConnectionDirect": "Direta, sem proxy",
+  "siteInfoConnectionSwitch": "Mudar a ligação",
+  "proxySwitchReloads": "{site}. A página é recarregada pela nova rota.",
   "savedProxiesHint": "Um proxy guardado é um servidor, ou seja, o tipo e o endereço de um proxy, mais as credenciais com que se inicia sessão. Guarde um e escolha-o pelo nome nas definições de Rede de qualquer site ou como proxy de toda a app. Quando um servidor ou um conjunto de credenciais é partilhado, por exemplo uma conta que funciona em vários servidores ou várias contas num servidor, guarde-o em Servidores ou Credenciais. Um proxy guardado ou um site pode então escolhê-lo, e editá-lo altera tudo o que o usa. As credenciais indicam os servidores em que funcionam e só podem ser combinadas com esses. Eliminar uma entrada bloqueia o que a usa até escolher outra coisa, em vez de o ligar diretamente. As palavras-passe ficam no armazenamento seguro deste dispositivo e nunca são incluídas nas cópias de segurança.",
   "savedProxyDeleteBody": "{count, plural, =0{Nenhum site usa esta entrada.} =1{1 site usa esta entrada e ficará bloqueado até escolher outra coisa para ele.} other{{count} sites usam esta entrada e ficarão bloqueados até escolher outra coisa para eles.}}",
   "proxyLibraryGateways": "Servidores",

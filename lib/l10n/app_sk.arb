@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Skontrolovať znova",
   "siteInfoConnection": "Pripojenie",
   "siteInfoConnectionDirect": "Priame, bez proxy",
+  "siteInfoConnectionSwitch": "Zmeniť pripojenie",
+  "proxySwitchReloads": "{site}. Stránka sa znova načíta novou trasou.",
   "savedProxiesHint": "Uložená proxy sa skladá z brány, teda typu a adresy proxy, a prihlasovacích údajov, ktorými sa na nej prihlasujete. Uložte ju a vyberajte podľa názvu v nastaveniach Sieť ktorejkoľvek stránky alebo ako proxy celej aplikácie. Keď je brána alebo sada prihlasovacích údajov spoločná, napríklad jeden účet funguje na viacerých bránach alebo viac účtov na jednej bráne, uložte ju v časti Brány alebo Prihlasovacie údaje. Uložená proxy alebo stránka si ju potom môže vybrať a jej úprava zmení všetko, čo ju používa. Prihlasovacie údaje uvádzajú brány, na ktorých fungujú, a dajú sa spárovať iba s nimi. Odstránenie položky zablokuje to, čo ju používa, kým nevyberiete niečo iné, namiesto toho, aby sa to pripájalo priamo. Heslá zostávajú v zabezpečenom úložisku tohto zariadenia a nikdy sa nezahŕňajú do záloh.",
   "savedProxyDeleteBody": "{count, plural, =0{Túto položku nepoužíva žiadna stránka.} =1{Túto položku používa 1 stránka, ktorá zostane zablokovaná, kým pre ňu nevyberiete niečo iné.} few{Túto položku používajú {count} stránky, ktoré zostanú zablokované, kým pre ne nevyberiete niečo iné.} many{Túto položku používa {count} stránky, ktoré zostanú zablokované, kým pre ne nevyberiete niečo iné.} other{Túto položku používa {count} stránok, ktoré zostanú zablokované, kým pre ne nevyberiete niečo iné.}}",
   "proxyLibraryGateways": "Brány",

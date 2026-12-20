@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Sprawdź ponownie",
   "siteInfoConnection": "Połączenie",
   "siteInfoConnectionDirect": "Bezpośrednio, bez proxy",
+  "siteInfoConnectionSwitch": "Zmień połączenie",
+  "proxySwitchReloads": "{site}. Strona wczyta się ponownie nową trasą.",
   "savedProxiesHint": "Zapisane proxy składa się z bramy, czyli typu i adresu proxy, oraz danych logowania, którymi się na niej logujesz. Zapisz je i wybieraj po nazwie w ustawieniach „Sieć” dowolnej witryny albo jako proxy całej aplikacji. Gdy brama lub dane logowania są wspólne, na przykład jedno konto działa na kilku bramach albo kilka kont na jednej bramie, zapisz je w sekcji Bramy lub Dane logowania. Zapisane proxy lub witryna mogą je wtedy wybrać, a ich edycja zmienia wszystko, co z nich korzysta. Dane logowania wskazują bramy, na których działają, i można je łączyć tylko z tymi bramami. Usunięcie wpisu blokuje wszystko, co z niego korzysta, dopóki nie wybierzesz czegoś innego, zamiast łączyć to bezpośrednio. Hasła pozostają w bezpiecznym magazynie tego urządzenia i nigdy nie trafiają do kopii zapasowych.",
   "savedProxyDeleteBody": "{count, plural, =0{Nie używa tego żadna witryna.} =1{Używa tego 1 witryna, która zostanie zablokowana, dopóki nie wybierzesz dla niej czegoś innego.} few{Używają tego {count} witryny, które zostaną zablokowane, dopóki nie wybierzesz dla nich czegoś innego.} many{Używa tego {count} witryn, które zostaną zablokowane, dopóki nie wybierzesz dla nich czegoś innego.} other{Używa tego {count} witryny, które zostaną zablokowane, dopóki nie wybierzesz dla nich czegoś innego.}}",
   "proxyLibraryGateways": "Bramy",

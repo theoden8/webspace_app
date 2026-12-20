@@ -19,6 +19,7 @@ Future<void> _settings(WidgetTester tester, {required String url}) async {
       webViewModel: WebViewModel(initUrl: url),
       appTheme: WebViewTheme.system,
       letGo: () {},
+      applyProxy: (_) async {},
       isolation: fakeContainers(),
     )));
   await tester.pumpAndSettle();

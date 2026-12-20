@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Opnieuw controleren",
   "siteInfoConnection": "Verbinding",
   "siteInfoConnectionDirect": "Rechtstreeks, zonder proxy",
+  "siteInfoConnectionSwitch": "Verbinding wijzigen",
+  "proxySwitchReloads": "{site}. De pagina wordt via de nieuwe route opnieuw geladen.",
   "savedProxiesHint": "Een opgeslagen proxy is een gateway, dus het type en adres van een proxy, plus de inloggegevens waarmee je inlogt. Sla er een op en kies hem op naam in de Netwerk-instellingen van een site of als proxy voor de hele app. Wordt een gateway of een set inloggegevens gedeeld, bijvoorbeeld één account dat op meerdere gateways werkt of meerdere accounts op één gateway, sla die dan op onder Gateways of Inloggegevens. Een opgeslagen proxy of een site kan die dan kiezen, en een wijziging daarin geldt voor alles wat ervan gebruikmaakt. Inloggegevens noemen de gateways waarop ze werken en kunnen alleen daaraan gekoppeld worden. Als je een item verwijdert, wordt alles wat het gebruikt geblokkeerd totdat je iets anders kiest, in plaats van dat het rechtstreeks verbinding maakt. Wachtwoorden blijven in de beveiligde opslag van dit apparaat en worden nooit in back-ups opgenomen.",
   "savedProxyDeleteBody": "{count, plural, =0{Geen enkele site gebruikt dit.} =1{1 site gebruikt dit en wordt geblokkeerd totdat je er iets anders voor kiest.} other{{count} sites gebruiken dit en worden geblokkeerd totdat je er iets anders voor kiest.}}",
   "proxyLibraryGateways": "Gateways",

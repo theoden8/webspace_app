@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Tarkista uudelleen",
   "siteInfoConnection": "Yhteys",
   "siteInfoConnectionDirect": "Suora, ei välityspalvelinta",
+  "siteInfoConnectionSwitch": "Vaihda yhteys",
+  "proxySwitchReloads": "{site}. Sivu ladataan uudelleen uutta reittiä pitkin.",
   "savedProxiesHint": "Tallennettu välityspalvelin on yhdyskäytävä eli välityspalvelimen tyyppi ja osoite sekä tunnukset, joilla kirjaudutaan. Tallenna sellainen ja valitse se nimellä minkä tahansa sivuston Verkko-asetuksista tai koko sovelluksen välityspalvelimeksi. Kun yhdyskäytävä tai tunnukset ovat yhteisiä, esimerkiksi yksi tili, joka toimii usealla yhdyskäytävällä, tai useita tilejä samalla yhdyskäytävällä, tallenna ne kohtaan Yhdyskäytävät tai Tunnukset. Tallennettu välityspalvelin tai sivusto voi sitten valita ne, ja niiden muokkaaminen muuttaa kaikkea, mikä käyttää niitä. Tunnuksiin on merkitty yhdyskäytävät, joilla ne toimivat, ja ne voi yhdistää vain niihin. Kohteen poistaminen estää sen, mikä sitä käyttää, kunnes valitset jotain muuta, sen sijaan että liikenne lähetettäisiin suoraan. Salasanat pysyvät tämän laitteen suojatussa tallennustilassa, eikä niitä koskaan sisällytetä varmuuskopioihin.",
   "savedProxyDeleteBody": "{count, plural, =0{Mikään sivusto ei käytä tätä.} =1{1 sivusto käyttää tätä, ja se estetään, kunnes valitset sille jotain muuta.} other{{count} sivustoa käyttää tätä, ja ne estetään, kunnes valitset niille jotain muuta.}}",
   "proxyLibraryGateways": "Yhdyskäytävät",

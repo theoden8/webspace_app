@@ -109,6 +109,10 @@ import 'package:webspace/services/link_intent_dispatch_engine.dart';
 import 'package:webspace/screens/link_handling_settings.dart';
 import 'package:webspace/services/app_lifecycle_engine.dart';
 import 'package:webspace/services/log_service.dart';
+import 'package:webspace/screens/site_network.dart' show NetworkChoicesEdit, SiteNetworkChoices;
+import 'package:webspace/services/proxy_library.dart' show ProxyLibrary;
+import 'package:webspace/settings/proxy.dart' show UserProxySettings;
+import 'package:webspace/widgets/proxy_choice_dropdown.dart' show ProxyChoice;
 import 'package:webspace/screens/dev_tools.dart';
 import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/settings/site_navigation.dart';
@@ -1089,7 +1093,16 @@ class _WebSpacePageState extends State<WebSpacePage>
                 : (query, {required siteId}) =>
                     _links.searchFromUrlBar(model, query: query, siteId: siteId),
             onSiteInfo: () => showSiteInfoFor(context,
-                site: model, isolation: _sites.isolation),
+                site: model, isolation: _sites.isolation,
+                // A kiosk shell offers no settings (KIOSK-001).
+                proxySwitch: _kioskLocked
+                    ? null
+                    : (
+                        pick: (choice) =>
+                            _switchSiteProxy(model, choice: choice),
+                        openSettings: () =>
+                            unawaited(_openSiteSettings(model)),
+                      )),
             onUrlSubmitted: (url) => _links.openTypedAddress(model, url: url),
           ),
       ],

@@ -75,6 +75,7 @@ Future<void> _openPermissions(
       webViewModel: WebViewModel(initUrl: _home),
       appTheme: WebViewTheme.system,
       letGo: () {},
+      applyProxy: (_) async {},
       isolation: isolation,
     )));
   await tester.pumpAndSettle();

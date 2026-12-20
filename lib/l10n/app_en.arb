@@ -5592,6 +5592,20 @@
   "@siteInfoConnectionDirect": {
     "description": "Value of the Connection row in the site info sheet when the site's traffic goes out without any proxy."
   },
+  "siteInfoConnectionSwitch": "Change the connection",
+  "@siteInfoConnectionSwitch": {
+    "description": "Tooltip and spoken hint of the Connection row in the site info sheet, which opens a list of routes (the app-wide proxy, saved proxies, Tor) to switch the site to."
+  },
+  "proxySwitchReloads": "{site}. The page reloads on the new route.",
+  "@proxySwitchReloads": {
+    "description": "Line under the title of the list that switches a site's connection to another proxy. Names the site, then says the page loads again once another route is picked.",
+    "placeholders": {
+      "site": {
+        "type": "String",
+        "example": "GitHub"
+      }
+    }
+  },
   "proxyLibraryGateways": "Gateways",
   "@proxyLibraryGateways": {
     "description": "Heading of the list of saved gateways on the Saved proxies screen, and of the saved gateways in proxy pickers. A gateway is a proxy's type and address (host and port), without credentials."

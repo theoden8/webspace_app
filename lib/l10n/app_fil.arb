@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Suriin muli",
   "siteInfoConnection": "Koneksyon",
   "siteInfoConnectionDirect": "Direkta, walang proxy",
+  "siteInfoConnectionSwitch": "Palitan ang koneksyon",
+  "proxySwitchReloads": "{site}. Muling maglo-load ang page sa bagong ruta.",
   "savedProxiesHint": "Ang naka-save na proxy ay isang gateway, ibig sabihin ay ang uri at address ng proxy, kasama ang mga kredensyal na gagamitin sa pag-sign in. Mag-save ng isa at piliin ito ayon sa pangalan sa mga setting ng Network ng anumang site o bilang proxy ng buong app. Kapag pinaghahatian ang isang gateway o isang set ng kredensyal, halimbawa ay isang account na gumagana sa ilang gateway, o ilang account sa iisang gateway, i-save ito sa ilalim ng Mga gateway o Mga kredensyal. Pagkatapos ay mapipili ito ng isang naka-save na proxy o ng isang site, at kapag in-edit ito, nagbabago ang lahat ng gumagamit nito. Nakalista sa mga kredensyal ang mga gateway kung saan gumagana ang mga ito, at sa mga iyon lang maipapares ang mga ito. Kapag nag-delete ng entry, naba-block ang gumagamit nito hanggang pumili ka ng iba, sa halip na direktang ipadala ito. Nananatili ang mga password sa ligtas na storage ng device na ito at hindi kailanman isinasama sa mga backup.",
   "savedProxyDeleteBody": "{count, plural, =0{Walang site na gumagamit nito.} =1{1 site ang gumagamit nito at maba-block ito hanggang pumili ka ng iba para dito.} other{{count} site ang gumagamit nito at maba-block ang mga ito hanggang pumili ka ng iba para sa mga ito.}}",
   "proxyLibraryGateways": "Mga gateway",

@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Comprobar de novo",
   "siteInfoConnection": "Conexión",
   "siteInfoConnectionDirect": "Directa, sen proxy",
+  "siteInfoConnectionSwitch": "Cambiar a conexión",
+  "proxySwitchReloads": "{site}. A páxina vólvese cargar pola nova ruta.",
   "savedProxiesHint": "Un proxy gardado é unha pasarela, é dicir, o tipo e o enderezo dun proxy, máis as credenciais coas que iniciar sesión. Garda un e escólleo polo seu nome nos axustes de Rede de calquera sitio ou como proxy de toda a app. Cando unha pasarela ou un conxunto de credenciais se comparte, por exemplo unha conta que funciona en varias pasarelas, ou varias contas nunha mesma pasarela, gárdao en Pasarelas ou en Credenciais. Así, un proxy gardado ou un sitio poden escollelo, e editalo cambia todo o que o usa. As credenciais indican as pasarelas nas que funcionan e só se poden emparellar con elas. Eliminar unha entrada bloquea o que a usa ata que escollas outra cousa, en lugar de envialo directamente. Os contrasinais quedan no almacenamento seguro deste dispositivo e nunca se inclúen nas copias de seguranza.",
   "savedProxyDeleteBody": "{count, plural, =0{Ningún sitio o usa.} =1{Úsao 1 sitio, que quedará bloqueado ata que escollas outra cousa para el.} other{Úsano {count} sitios, que quedarán bloqueados ata que escollas outra cousa para eles.}}",
   "proxyLibraryGateways": "Pasarelas",

@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Újraellenőrzés",
   "siteInfoConnection": "Kapcsolat",
   "siteInfoConnectionDirect": "Közvetlen, proxy nélkül",
+  "siteInfoConnectionSwitch": "Kapcsolat módosítása",
+  "proxySwitchReloads": "{site}. Az oldal az új útvonalon töltődik be újra.",
   "savedProxiesHint": "A mentett proxy egy átjáró, azaz egy proxy típusa és címe, valamint a bejelentkezéshez használt hitelesítő adatok. Mentsen el egyet, és válassza ki név szerint bármely webhely hálózati beállításaiban vagy alkalmazásszintű proxyként. Ha egy átjárót vagy hitelesítő adatokat többen használnak közösen, például egy fiókot, amely több átjárón is működik, vagy több fiókot egy átjárón, mentse el az Átjárók vagy a Hitelesítő adatok alatt. Ezután egy mentett proxy vagy egy webhely kiválaszthatja, és a szerkesztése mindent módosít, ami használja. A hitelesítő adatok felsorolják azokat az átjárókat, amelyeken működnek, és csak azokkal párosíthatók. Egy bejegyzés törlése letilt mindent, ami használja, amíg mást nem választ, ahelyett hogy a forgalom közvetlenül menne ki. A jelszavak az eszköz biztonságos tárolójában maradnak, és soha nem kerülnek a biztonsági mentésekbe.",
   "savedProxyDeleteBody": "{count, plural, =0{Egy webhely sem használja.} =1{1 webhely használja, és le lesz tiltva, amíg mást nem választ hozzá.} other{{count} webhely használja, és le lesznek tiltva, amíg mást nem választ hozzájuk.}}",
   "proxyLibraryGateways": "Átjárók",

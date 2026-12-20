@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Sjekk igjen",
   "siteInfoConnection": "Tilkobling",
   "siteInfoConnectionDirect": "Direkte, uten proxy",
+  "siteInfoConnectionSwitch": "Bytt tilkobling",
+  "proxySwitchReloads": "{site}. Siden lastes inn på nytt via den nye ruten.",
   "savedProxiesHint": "En lagret proxy er en server, altså en proxys type og adresse, pluss påloggingen som brukes mot den. Lagre en og velg den etter navn i Nettverk-innstillingene for et hvilket som helst nettsted eller som proxy for hele appen. Når en server eller en pålogging deles, for eksempel én konto som fungerer på flere servere, eller flere kontoer på én server, lagrer du den under Servere eller Pålogginger. En lagret proxy eller et nettsted kan da velge den, og endrer du den, endres alt som bruker den. En pålogging viser hvilke servere den fungerer på, og kan bare kobles til disse. Sletter du en oppføring, blokkeres det som bruker den til du velger noe annet, i stedet for at det kobler seg til direkte. Passord blir liggende i den sikre lagringen på denne enheten og tas aldri med i sikkerhetskopier.",
   "savedProxyDeleteBody": "{count, plural, =0{Ingen nettsteder bruker den.} =1{1 nettsted bruker den og blir blokkert til du velger noe annet for det.} other{{count} nettsteder bruker den og blir blokkert til du velger noe annet for dem.}}",
   "proxyLibraryGateways": "Servere",

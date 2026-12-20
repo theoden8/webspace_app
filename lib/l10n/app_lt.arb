@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Tikrinti dar kartą",
   "siteInfoConnection": "Ryšys",
   "siteInfoConnectionDirect": "Tiesioginis, be tarpinio serverio",
+  "siteInfoConnectionSwitch": "Keisti ryšį",
+  "proxySwitchReloads": "{site}. Puslapis iš naujo įkeliamas nauju maršrutu.",
   "savedProxiesHint": "Išsaugotas tarpinis serveris – tai šliuzas, tai yra tarpinio serverio tipas ir adresas, kartu su prisijungimo duomenimis. Išsaugokite jį ir pasirinkite pagal pavadinimą bet kurios svetainės tinklo nustatymuose arba kaip visos programos tarpinį serverį. Kai šliuzas ar prisijungimo duomenys yra bendri, pavyzdžiui, viena paskyra, veikianti keliuose šliuzuose, arba kelios paskyros viename šliuze, išsaugokite juos skiltyje Šliuzai arba Prisijungimo duomenys. Tada išsaugotas tarpinis serveris ar svetainė gali juos pasirinkti, o juos redaguojant pasikeičia viskas, kas juos naudoja. Prisijungimo duomenyse nurodyti šliuzai, kuriuose jie veikia, ir juos galima susieti tik su tais šliuzais. Ištrynus įrašą, viskas, kas jį naudoja, blokuojama, kol pasirinksite ką nors kita, o srautas nesiunčiamas tiesiogiai. Slaptažodžiai lieka šio įrenginio saugioje saugykloje ir niekada neįtraukiami į atsargines kopijas.",
   "savedProxyDeleteBody": "{count, plural, =0{Jo nenaudoja jokia svetainė.} one{Jį naudoja {count} svetainė, kuri bus blokuojama, kol pasirinksite jai ką nors kita.} few{Jį naudoja {count} svetainės, kurios bus blokuojamos, kol pasirinksite joms ką nors kita.} many{Jį naudoja {count} svetainės, kurios bus blokuojamos, kol pasirinksite joms ką nors kita.} other{Jį naudoja {count} svetainių, kurios bus blokuojamos, kol pasirinksite joms ką nors kita.}}",
   "proxyLibraryGateways": "Šliuzai",

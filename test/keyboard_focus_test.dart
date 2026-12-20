@@ -318,7 +318,7 @@ void main() {
     testWidgets('F6 takes the keys from a page that keeps every key', (
       tester,
     ) async {
-      await openOne(tester);
+      await openOne(tester, prefs: {'showUrlBar': false});
       await tabTo(tester, name: 'page');
       final page = FocusManager.instance.primaryFocus!;
       keepEveryKey(page);

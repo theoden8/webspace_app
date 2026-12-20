@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Tjek igen",
   "siteInfoConnection": "Forbindelse",
   "siteInfoConnectionDirect": "Direkte, ingen proxy",
+  "siteInfoConnectionSwitch": "Skift forbindelsen",
+  "proxySwitchReloads": "{site}. Siden indlæses igen via den nye rute.",
   "savedProxiesHint": "En gemt proxy er en gateway, dvs. en proxys type og adresse, plus de loginoplysninger, der skal logges ind med. Gem en, og vælg den ved navn i indstillingerne under Netværk for en hvilken som helst side eller som proxy for hele appen. Når en gateway eller et sæt loginoplysninger deles, f.eks. én konto, der virker på flere gateways, eller flere konti på én gateway, så gem den under Gateways eller Loginoplysninger. En gemt proxy eller en side kan så vælge den, og ændrer du den, ændres alt, der bruger den. Loginoplysninger angiver de gateways, de virker på, og kan kun parres med dem. Sletter du en post, blokeres det, der bruger den, indtil du vælger noget andet, i stedet for at trafikken sendes direkte ud. Adgangskoder bliver i enhedens sikre lager og kommer aldrig med i sikkerhedskopier.",
   "savedProxyDeleteBody": "{count, plural, =0{Ingen sider bruger den.} =1{1 side bruger den og bliver blokeret, indtil du vælger noget andet til den.} other{{count} sider bruger den og bliver blokeret, indtil du vælger noget andet til dem.}}",
   "proxyLibraryGateways": "Gateways",

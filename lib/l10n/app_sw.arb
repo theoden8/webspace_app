@@ -1131,6 +1131,8 @@
   "proxyStatusCheckAgain": "Kagua tena",
   "siteInfoConnection": "Muunganisho",
   "siteInfoConnectionDirect": "Moja kwa moja, bila proksi",
+  "siteInfoConnectionSwitch": "Badilisha muunganisho",
+  "proxySwitchReloads": "{site}. Ukurasa utapakiwa upya kupitia njia mpya.",
   "savedProxiesHint": "Proksi iliyohifadhiwa ni lango, yaani aina na anwani ya proksi, pamoja na vitambulisho vya kuingia navyo. Hifadhi moja kisha uichague kwa jina lake katika mipangilio ya Mtandao ya tovuti yoyote au kama proksi ya programu nzima. Lango au seti ya vitambulisho inapotumiwa kwa pamoja, kwa mfano akaunti moja inayofanya kazi kwenye malango kadhaa, au akaunti kadhaa kwenye lango moja, ihifadhi chini ya Malango au Vitambulisho. Kisha proksi iliyohifadhiwa au tovuti inaweza kuichagua, na kuihariri kunabadilisha kila kitu kinachoitumia. Vitambulisho huorodhesha malango ambayo vinafanya kazi nayo na vinaweza kuunganishwa nayo tu. Kufuta kipengee kunazuia kinachokitumia hadi uchague kitu kingine, badala ya kukiacha kitoke moja kwa moja. Nywila hubaki katika hifadhi salama ya kifaa hiki na hazijumuishwi kamwe katika nakala rudufu.",
   "savedProxyDeleteBody": "{count, plural, =0{Hakuna tovuti inayokitumia.} =1{Tovuti 1 inakitumia na itazuiwa hadi uichagulie kitu kingine.} other{Tovuti {count} zinakitumia na zitazuiwa hadi uzichagulie kitu kingine.}}",
   "proxyLibraryGateways": "Malango",
