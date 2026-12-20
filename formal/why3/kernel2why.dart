@@ -932,7 +932,15 @@ class Translator {
           // receiver's own class, whose WhyML type is another.
           final rt = typeOf(e.receiver);
           final rc = rt is InterfaceType ? rt.classNode : owner;
-          if (rc != owner && !isView(rc)) throw Unsupported('an inherited member');
+          if (rc != owner && !isView(rc)) {
+            if (!specFree || rc != target || !isFamily(owner) || (t is Field && !t.isFinal)) {
+              throw Unsupported('an inherited member');
+            }
+            // This object's final member, declared by the family it is one
+            // of: read of it held as one.
+            return readMember(owner, t, upcast(expr(e.receiver),
+                from: rt, to: InterfaceType(owner, Nullability.nonNullable)));
+          }
           final read = readMember(rc, t, expr(e.receiver));
           if (rc.typeParameters.isNotEmpty && type(t.getterType) != type(typeOf(e))) {
             return readAsArgument(t.getterType, at: typeOf(e), read: read);
