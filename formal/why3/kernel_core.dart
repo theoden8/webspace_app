@@ -674,6 +674,17 @@ extension Core on Translator {
   String? assignTo(Expression r, String Function(String cur) f) {
     final p = place(r);
     if (p != null) return '$p <- ${f(p)}';
+    // A field of another object the code changes: its heap map at the object.
+    if (specFree && r is InstanceGet && r.interfaceTarget is Field) {
+      final c = r.interfaceTarget.enclosingClass;
+      if (c != null && isView(c)) {
+        final (:name, :onHeap) = viewMember(c, r.interfaceTarget);
+        if (onHeap) {
+          final o = 'o_${temps++}';
+          return 'let $o = ${expr(r.receiver)} in $name <- map_put $name $o ${f('(map_at $name $o)')}';
+        }
+      }
+    }
     if (r is InstanceInvocation &&
         r.name.text == '[]' &&
         r.arguments.positional.length == 1) {
