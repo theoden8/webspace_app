@@ -449,7 +449,10 @@ extension Calls on Translator {
     // elsewhere is code not seen.
     if (specFree &&
         [...a.positional, ...given.values].any((x) =>
-            x is! FunctionExpression && x is! StaticTearOff && typeOf(x) is FunctionType)) {
+            x is! FunctionExpression &&
+            x is! StaticTearOff &&
+            !_ownFunctionParameter(x, library) &&
+            typeOf(x) is FunctionType)) {
       throw Unsupported('a function value passed on');
     }
     final args = [
@@ -676,3 +679,11 @@ extension Calls on Translator {
         '($name ${expr(e.receiver)}${args.map((a) => ' $a').join()}))';
   }
 }
+
+/// A function parameter of the method passed on as it came: called in the
+/// callee as a function of its arguments, as it is here.
+bool _ownFunctionParameter(Expression x, Library library) => switch (x) {
+      VariableGet(:final variable) =>
+        variable.parent is FunctionNode && !_assignedIn(library).contains(variable),
+      _ => false,
+    };
