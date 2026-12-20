@@ -997,6 +997,16 @@ SAFETY_MISTAKES = {
         "proxy.dart", "ProxyAddress", "get_socketHost",
         "urlHost.startsWith('[') && urlHost.endsWith(']')",
         "urlHost.startsWith('[')"),
+    "unwakeable_forces_reason": (
+        "a closure's null check made unconditional, so a candidate with no reason fails it",
+        "background_wake_engine.dart", "WakeCalls", "get_unwakeable",
+        "(c) => !{null, WakeSkip.legacyIsolation}.contains(c.headlessBlocked),",
+        "(c) => !{WakeSkip.legacyIsolation}.contains(c.headlessBlocked!),"),
+    "bucket_read_while_empty": (
+        "a map's value read before anything is added to it",
+        "archive_membership_engine.dart", "ArchiveMembershipEngine", "record",
+        "        if (!bucket.contains(sid)) bucket.add(sid);",
+        "        if (bucket.first != sid && !bucket.contains(sid)) bucket.add(sid);"),
 }
 
 

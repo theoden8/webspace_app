@@ -155,6 +155,17 @@ class Translator {
   /// apply function the spec's `(*@ closure m *)` contracts.
   final List<String> closureTypes = [];
   final List<String> applies = [];
+
+  /// The write of a map's value back at its key ([bucketOf]), at the mark
+  /// after each statement that names it.
+  final Map<EmptyStatement, String> writeBacks = {};
+
+  /// The name the next `putIfAbsent` binds its key to, where a bucket's
+  /// value is first named, so its write-back reads the same key.
+  String? bucketKey;
+
+  /// The bodies of closures a constructor keeps, each proved apart.
+  final List<String> lifted = [];
   String? closureType;
   final Map<LabeledStatement, int> labels = {};
 
@@ -732,6 +743,7 @@ class Translator {
       if (to case InterfaceType(classNode: final c, typeArguments: [final elem]) when _isList(c)) return listAs(e, elem);
       throw Unsupported('a value of a subtype');
     }
+    if ((specFree ? listOfPoly(from, to) : null) case final elem?) return polyListAs(e, elem);
     final s = expr(e);
     if (to is! DynamicType &&
         to is! VoidType &&
@@ -1601,6 +1613,8 @@ class Translator {
     switch (s) {
       case Block():
         return seq([...s.statements, ...rest], end: end);
+      case EmptyStatement() when writeBacks.containsKey(s):
+        return '(let _ = ${writeBacks[s]} in ${seq(rest, end: end)})';
       case EmptyStatement():
         return seq(rest, end: end);
       case SwitchStatement():
@@ -1780,6 +1794,33 @@ class Translator {
               after: () => seq(rest.sublist(1), end: end));
         }
         if (sameAs(s) != null) return seq(rest, end: end);
+        if ((specFree ? bucketOf(s) : null) case final b? when init != null) {
+          final mapType = b.map.type;
+          if (mapType is! InterfaceType || mapType.typeArguments.length != 2) {
+            throw Unsupported('a map of another type');
+          }
+          final m = varName(b.map);
+          // The key read once, where the value is first named.
+          final k = 'bk_${temps++}';
+          final back = '($m <- map_set $m $k ${varName(s)})';
+          final marked = <Statement>[];
+          for (final st in rest) {
+            marked.add(st);
+            final u = _Uses(s);
+            st.accept(u);
+            if (u.found) {
+              final mark = EmptyStatement();
+              writeBacks[mark] = back;
+              marked.add(mark);
+            }
+          }
+          bucketKey = k;
+          final value = exprAs(init, s.type);
+          if (bucketKey != null) throw Unsupported('a map value named while it changes');
+          final key = expr((init as InstanceInvocation).arguments.positional.first);
+          return '(let $k = $key in let ref ${varName(s)} : ${type(s.type)} = $value '
+              'in ${seq(marked, end: end)})';
+        }
         final ty = type(s.type);
         final ref = mutable.contains(s) ? 'ref ' : '';
         if (init == null && s.type.nullability == Nullability.nullable) {

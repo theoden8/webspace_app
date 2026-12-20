@@ -152,10 +152,12 @@ extension TranslateProcedure on Translator {
   /// [p]'s procedure: its function parameters called as functions of their
   /// arguments, or, where code not seen runs in it, as code not seen.
   String procedure(Procedure p, String clauses) {
+    final mark = lifted.length;
     try {
       return procedureOnce(p, clauses);
     } on _ParamsUnseen {
       if (!specFree) rethrow;
+      lifted.length = mark;
       _paramsUnseen = true;
       try {
         return procedureOnce(p, clauses);
@@ -406,7 +408,7 @@ extension Values on Translator {
     final calls = _ParamCalls(params);
     p.function.body?.accept(calls);
     if (calls.found && !_paramsUnseen) throw _ParamsUnseen();
-    return body.replaceAll(havocMark, awaitHavoc(p));
+    return body.replaceAll(havocMark, awaitHavoc(self: !p.isStatic));
   }
 
   /// Whether a collection of type [t] holds what a copy taking [args] does.
@@ -510,11 +512,11 @@ extension Values on Translator {
         '${t == 'unit' ? '()' : 'any $t'})';
   }
 
-  /// The writes [havocMark] stands for in [p]'s body.
-  String awaitHavoc(Procedure p) {
+  /// The writes [havocMark] stands for in a body, with [self] or without.
+  String awaitHavoc({required bool self}) {
     final writes = [
       // An enum's fields are its constants, never written.
-      if (!p.isStatic && !target!.isEnum)
+      if (self && !target!.isEnum)
         for (final f in target!.fields)
           if (!f.isStatic && (!f.isFinal || f.isLate || isCollection(f.type)))
             '(self.${fieldName(f)} <- any ${type(f.type)})',

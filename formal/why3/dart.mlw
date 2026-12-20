@@ -464,6 +464,11 @@ module More
     ensures { B.sle B.zeros result }
   val function match_end (m: rmatch) : B.t
     ensures { B.sle (match_start m) result }
+  (* A value read through a method's type parameter, and one given as an
+     object: some value, one for each. *)
+  val function poly_of (o: dobject) : 'a
+  val function obj_poly (x: 'a) : dobject
+
   (* A match's groups are its pattern's: as many as the pattern opens, the
      whole match always there, and so is each group the pattern says takes
      part in every match. *)

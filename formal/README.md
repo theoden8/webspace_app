@@ -491,7 +491,13 @@ written as code over the methods). Nothing generated is committed; it is written
   - that a function value returns the same result for the same arguments: a callback a
     method takes, or a closure it builds, is a WhyML function, so a callback that reads
     or writes state the proof cannot see is outside it (one returning `void` does not
-    translate);
+    translate). With no contract a closure built here may run statements: it stays a
+    WhyML function where it reads and changes only its own locals and asks no code not
+    seen, which the translator checks over the finished module (`statefulClosure` in
+    `kernel_translate.dart`); one a constructor of the app's only keeps in a field is
+    proved apart as a function of its parameters and of any values of what it captures,
+    and is kept as some function, since a field's function is only ever called as code
+    not seen;
   - that a `try` may leave by any of its `catch` clauses, or rethrow, wherever its body
     could throw: a clause is a choice the proof makes for every case, never a reading of
     what was thrown, and one that reads the exception does not translate.
@@ -501,7 +507,9 @@ written as code over the methods). Nothing generated is committed; it is written
     own module, not at the call (`readOnly` in `kernel_calls.dart`); `Uri.replace` is
     taken the same way, a function of the Uri and the parts it names.
   - that Dart's generics are sound: in a proof with no contract a value of a class's type
-    parameter is held as an object, and read back as the type it is read through;
+    parameter is held as an object, and read back as the type it is read through, and the
+    check the front end puts where a covariant type parameter meets a value of its own
+    type (a cast to the type the value already has) passes;
   - that the program is closed: an abstract class of the app's is a family only of the
     classes the compiled program has, and nothing outside it extends one;
   - that a function, constructor, method or getter of the SDK given no callback and none

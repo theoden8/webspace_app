@@ -368,6 +368,120 @@ class _AllReads extends RecursiveVisitor {
 
 /// The variables a closure body reads from outside it, and whether it reads
 /// `this`.
+/// [v], bound to `m.putIfAbsent(key, ...)` of a map [m] the method made,
+/// where the rest of [v]'s block changes the value only through [v] and
+/// names neither [m] nor [v] otherwise, leaves by none of its statements
+/// and the method catches nothing: the value as a local of its own, written
+/// back to [m] at the key as it was read, after each statement that names
+/// it. The map's entry and the value [v] names then agree at every
+/// statement that reads either.
+({VariableDeclaration map, List<Statement> after})? bucketOf(VariableDeclaration v) {
+  if (!v.isFinal || v.isLate) return null;
+  final init = v.initializer;
+  if (init is! InstanceInvocation || init.name.text != 'putIfAbsent') return null;
+  final owner = init.interfaceTarget.enclosingClass;
+  if (owner == null || owner.name != 'Map' || !owner.enclosingLibrary.importUri.isScheme('dart')) return null;
+  final m = init.receiver;
+  if (m is! VariableGet || m.variable.parent is FunctionNode || m.variable.isLate) return null;
+  final block = v.parent;
+  if (block is! Block) return null;
+  final after = block.statements.sublist(block.statements.indexOf(v) + 1);
+  final scan = _BucketUses(v, m.variable);
+  for (final st in after) {
+    st.accept(scan);
+  }
+  if (!scan.fits || scan.breaks.any((b) => !scan.labels.contains(b.target))) return null;
+  TreeNode? top = v;
+  while (top != null && top is! Member) {
+    top = top.parent;
+  }
+  final tries = _Tries();
+  top?.accept(tries);
+  if (tries.found) return null;
+  return (map: m.variable, after: after);
+}
+
+class _Tries extends RecursiveVisitor {
+  bool found = false;
+  @override
+  void visitTryCatch(TryCatch node) => found = true;
+  @override
+  void visitTryFinally(TryFinally node) => found = true;
+}
+
+/// Whether a bucket's [v] is read only as a receiver, outside closures, and
+/// [map] not at all, by statements none of which leaves the block.
+class _BucketUses extends RecursiveVisitor {
+  _BucketUses(this.v, this.map);
+  final VariableDeclaration v, map;
+  final Set<LabeledStatement> labels = {};
+  final List<BreakStatement> breaks = [];
+  int closures = 0;
+  bool fits = true;
+
+  @override
+  void visitVariableGet(VariableGet node) {
+    if (node.variable == map) fits = false;
+    if (node.variable != v) return;
+    final p = node.parent;
+    final asReceiver = (p is InstanceInvocation && p.receiver == node) ||
+        (p is InstanceGet && p.receiver == node);
+    if (!asReceiver || closures > 0) fits = false;
+  }
+
+  @override
+  void visitVariableSet(VariableSet node) {
+    if (node.variable == map || node.variable == v) fits = false;
+    super.visitVariableSet(node);
+  }
+
+  @override
+  void visitFunctionExpression(FunctionExpression node) {
+    closures++;
+    super.visitFunctionExpression(node);
+    closures--;
+  }
+
+  @override
+  void visitFunctionDeclaration(FunctionDeclaration node) {
+    closures++;
+    super.visitFunctionDeclaration(node);
+    closures--;
+  }
+
+  @override
+  void visitLabeledStatement(LabeledStatement node) {
+    labels.add(node);
+    super.visitLabeledStatement(node);
+  }
+
+  @override
+  void visitBreakStatement(BreakStatement node) {
+    breaks.add(node);
+  }
+
+  @override
+  void visitReturnStatement(ReturnStatement node) => fits = false;
+
+  @override
+  void visitContinueSwitchStatement(ContinueSwitchStatement node) => fits = false;
+
+  @override
+  void visitYieldStatement(YieldStatement node) => fits = false;
+
+}
+
+/// Whether a tree reads [v].
+class _Uses extends RecursiveVisitor {
+  _Uses(this.v);
+  final VariableDeclaration v;
+  bool found = false;
+  @override
+  void visitVariableGet(VariableGet node) {
+    if (node.variable == v) found = true;
+  }
+}
+
 class _Captures extends RecursiveVisitor {
   final Set<VariableDeclaration> declared = {};
   final List<VariableDeclaration> captured = [];
