@@ -658,7 +658,7 @@ class Translator {
         to is FunctionType &&
         type(from.withDeclaredNullability(Nullability.nonNullable)) !=
             type(to.withDeclaredNullability(Nullability.nonNullable))) {
-      throw Unsupported('a function given at another type');
+      return functionAs(e, from: from, to: to);
     }
     if (to is TypeParameterType &&
         to.parameter.declaration is Class &&
