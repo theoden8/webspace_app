@@ -733,26 +733,40 @@ class goal_tasks:
         return r.stdout.split("\n", 1)[0].strip() == "unsat"
 
 
+# Every library of the app the engines reach is translated, each named by its
+# file's name alone, which the translator holds unique.
+APP = "package:webspace/"
+
+
+def library_file(root, name):
+    """The one file under lib/ named [name], as a safety module's stem names it."""
+    found = glob.glob(os.path.join(root, "lib", "**", name), recursive=True)
+    if len(found) != 1:
+        sys.exit("why3: %d files under lib/ are named %s" % (len(found), name))
+    return found[0]
+
+
 def coverage(dart, config, app, root, work):
-    """Methods of the pure engines' classes the translator takes, as
-    `kernel2why.dart coverage` counts them: every lib/services/*_engine.dart
-    plain Dart compiles, with what it imports from lib/services."""
-    services = os.path.join(root, "lib", "services")
+    """Methods of the libraries the pure engines reach the translator takes,
+    as `kernel2why.dart coverage` counts them: every lib/**/*_engine.dart
+    plain Dart compiles, with every library of the app it imports."""
     os.makedirs(work, exist_ok=True)
 
     def compiles(name):
-        one = os.path.join(work, name[:-len(".dart")])
+        one = os.path.join(work, name[:-len(".dart")].replace("/", "__"))
         os.makedirs(one, exist_ok=True)
         main_dart = os.path.join(one, "main.dart")
         with open(main_dart, "w") as f:
-            f.write("// ignore: unused_import\nimport 'package:webspace/services/%s';"
+            f.write("// ignore: unused_import\nimport 'package:webspace/%s';"
                     "\n\nvoid main() {}\n" % name)
         return not run(dart + ["compile", "kernel", "--packages=" + app, "-o",
                                os.path.join(one, "main.dill"), main_dart]).returncode
 
-    names = sorted(n for n in os.listdir(services) if n.endswith("_engine.dart"))
+    lib = os.path.join(root, "lib")
+    names = sorted(os.path.relpath(p, lib) for p in
+                   glob.glob(os.path.join(lib, "**", "*_engine.dart"), recursive=True))
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
-        engines = ["package:webspace/services/" + n
+        engines = ["package:webspace/" + n
                    for n, ok in zip(names, pool.map(compiles, names)) if ok]
     main_dart = os.path.join(work, "main.dart")
     with open(main_dart, "w") as f:
@@ -763,7 +777,7 @@ def coverage(dart, config, app, root, work):
     if r.returncode:
         sys.exit("why3: the pure engines do not compile together:\n%s" % (r.stdout + r.stderr))
     r = run(dart + ["--packages=" + config, os.path.join(HERE, "kernel2why.dart"),
-                    "coverage", dill, "package:webspace/services/"])
+                    "coverage", dill, APP])
     if r.returncode:
         sys.exit("why3: coverage failed:\n%s" % (r.stdout + r.stderr))
     with open(os.path.join(work, "coverage.txt"), "w") as f:
@@ -871,7 +885,7 @@ def safety_report(outcomes, path):
 # or vacuous where the mistake is an assumption that contradicts another,
 # or refused where the translation could not show it (two names of one
 # collection while it changes in place).
-# (why, library under lib/services, class or "_", method, old, new[, kind])
+# (why, file under lib/ named once, class or "_", method, old, new[, kind])
 SAFETY_MISTAKES = {
     "u32_written_past_its_bytes": (
         "a four-byte integer written through a view of three bytes",
@@ -979,10 +993,10 @@ def planted_safety(dart, config, app, root, outcomes, work):
                                           {"untyped": "not translated"}))
         if kind != "SAFE":
             return "FAIL safety.%s: %s is %s as written: %s" % (name, method, kind, said)
-        with open(os.path.join(root, "lib", "services", path)) as f:
+        with open(library_file(root, path)) as f:
             original = f.read()
         if original.count(old) != 1:
-            return "FAIL safety.%s: its text is not in lib/services/%s once" % (name, path)
+            return "FAIL safety.%s: its text is not in %s once" % (name, path)
         one_work = os.path.join(work, name)
         os.makedirs(one_work, exist_ok=True)
         lib = os.path.join(one_work, "engine.dart")
@@ -1067,7 +1081,7 @@ PROPOSAL_MISTAKES = {
 }
 
 
-def planted_proposals(dart, config, dill, work):
+def planted_proposals(dart, config, root, dill, work):
     """Each of PROPOSAL_MISTAKES: its method open with the mistake."""
     def one(item):
         name, (why, stem, method, old, new) = item
@@ -1081,7 +1095,8 @@ def planted_proposals(dart, config, dill, work):
         os.makedirs(moved, exist_ok=True)
         with open(os.path.join(moved, stem + ".mlw"), "w") as f:
             f.write(original.replace(old, new))
-        library = "package:webspace/services/%s.dart" % stem.split("__")[0]
+        library = APP + os.path.relpath(
+            library_file(root, stem.split("__")[0] + ".dart"), os.path.join(root, "lib"))
         planted = safety(dart, config, dill, library,
                          os.path.join(one_work, "methods"), moved)
         kind, said = verdict(planted.get("%s/%s" % (stem, method),
@@ -1171,7 +1186,7 @@ def main():
                                                   os.path.join(a.out, "coverage"))
     print("  translator takes %d of %d methods across %d pure engines (%s)" % (
         translated, methods, engines, os.path.join(a.out, "coverage", "coverage.txt")))
-    outcomes = safety(dart, config, dill, "package:webspace/services/",
+    outcomes = safety(dart, config, dill, APP,
                       os.path.join(a.out, "safety", "methods"))
     report = os.path.join(a.out, "safety", "safety.txt")
     total, safe, obligations = safety_report(outcomes, report)
@@ -1186,7 +1201,7 @@ def main():
         closed, os.path.relpath(PROPOSALS, a.root)))
     caught += planted_safety(dart, config, app, a.root, outcomes,
                              os.path.join(a.out, "safety", "planted"))
-    caught += planted_proposals(dart, config, dill,
+    caught += planted_proposals(dart, config, a.root, dill,
                                 os.path.join(a.out, "safety", "proposals"))
     print("WHY3 proved=%d caught=%d translated=%d safe=%d" % (
         proved, caught, translated, safe))
