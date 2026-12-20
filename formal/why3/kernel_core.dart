@@ -499,8 +499,41 @@ extension Core on Translator {
         final end = pos.length > 2 ? expr(pos[2]) : '(list_length $whole)';
         return '(list_sublist $whole $start $end)';
     }
+    final given = [...pos, for (final n in e.arguments.named) n.value];
+    if (specFree &&
+        !term &&
+        !t.isFactory &&
+        given.every((a) => a is! FunctionExpression && _sdkValue(typeOf(a))) &&
+        (_readsOnly.contains(at) || !given.any((a) => _changeable(typeOf(a))))) {
+      // A function of the SDK given no callback reaches none of the program's
+      // state, and changes no collection it is given: some value, or a throw.
+      final t = type(typeOf(e));
+      return '(${given.map((a) => 'let _ = ${expr(a)} in ').join()}'
+          'if any bool then raise DartThrow else ${t == 'unit' ? '()' : 'any $t'})';
+    }
     throw Unsupported('static call $at');
   }
+
+  /// A value no code of the program's runs on: one of the SDK's types over
+  /// such values, or an enum's. Not Object, whose value may be the
+  /// program's and have its toString or toJson called.
+  static bool _sdkValue(DartType t) => switch (t) {
+        InterfaceType(classNode: final c, :final typeArguments) =>
+          (c.isEnum ||
+                  (c.enclosingLibrary.importUri.isScheme('dart') &&
+                      c.name != 'Object' &&
+                      c.name != 'Function')) &&
+              typeArguments.every(_sdkValue),
+        NullType() => true,
+        _ => false,
+      };
+
+  /// Functions of the SDK that read the collection they are given and
+  /// change nothing.
+  static const _readsOnly = {
+    'dart:core::.EnumByName|asNameMap',
+    'dart:core::.EnumByName|byName',
+  };
 
   /// A constructor of a core value the translation models, or null.
   String? coreNew(ConstructorInvocation e, Class cls) {
