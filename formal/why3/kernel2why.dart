@@ -1501,7 +1501,7 @@ class Translator {
         final made = coreNew(e, cls);
         if (made != null) return made;
         if (!isDataClass(cls) &&
-            !(cls == target && cls.typeParameters.isEmpty && _dataShaped(cls, own: true))) {
+            !(cls == target && (specFree || cls.typeParameters.isEmpty) && _dataShaped(cls, own: true))) {
           throw Unsupported('new ${cls.name}');
         }
         type(InterfaceType(cls, Nullability.nonNullable));
