@@ -98,6 +98,14 @@ final Set<String> _logicExterns = {
     m.group(1)!,
 };
 
+/// The functions and predicates of dart.mlw that only the logic has.
+final RegExp _logicOnly = RegExp(r'\b(?:' +
+    RegExp(r'^\s*(?:function|predicate) (\w+)', multiLine: true)
+        .allMatches(File.fromUri(Platform.script.resolve('dart.mlw')).readAsStringSync())
+        .map((m) => m.group(1)!)
+        .join('|') +
+    r')\b');
+
 /// The externs that throw a FormatException on text they cannot read.
 const _throwingExterns = {
   'int_parse',
@@ -418,7 +426,11 @@ extension Calls on Translator {
     final params = [
       for (final p in [...f.positionalParameters, ...named]) '(${varName(p)}: ${type(p.type)})',
     ];
-    final fun = '(pure { fun ${params.isEmpty ? '(_: unit)' : params.join(' ')} -> $t })';
+    // With no contract a closure is a function of the program's, which
+    // WhyML keeps non-ghost and whose calls' preconditions it checks, unless
+    // its term names what only the logic has.
+    final head = 'fun ${params.isEmpty ? '(_: unit)' : params.join(' ')} -> $t';
+    final fun = specFree && !_logicOnly.hasMatch(t) ? '($head)' : '(pure { $head })';
     if (fixed.isEmpty) return fun;
     return '(${fixed.map((c) => 'let ${varName(c)} = ${varName(c)} in').join(' ')} $fun)';
   }
