@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webspace/services/back_swipe_exclusion.dart';
@@ -68,5 +69,36 @@ void main() {
     await tester.pump();
     await drag.up();
     expect(pulled, isNotNull);
+  });
+
+  testWidgets('TAB-032 a mouse or touchpad click opens the sidebar though '
+      'the pointer drifts a few pixels as it clicks (#1276)', (tester) async {
+    var taps = 0;
+    double? pulled;
+    await tester.pumpWidget(
+      tab(onTap: () => taps++, onPull: (dx) => pulled = dx),
+    );
+    final at = tester.getCenter(shownFace);
+    for (final drift in [0.0, 1.5, 3.0, 5.0]) {
+      final click = await tester.startGesture(
+        at,
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump(const Duration(milliseconds: 80));
+      if (drift > 0) await click.moveBy(Offset(drift, drift / 2));
+      await click.up();
+      await tester.pumpAndSettle();
+    }
+    expect(taps, 4, reason: 'every click is a tap, however it drifted');
+    expect(pulled, isNull, reason: 'a drift is not a pull');
+
+    final drag = await tester.startGesture(at, kind: PointerDeviceKind.mouse);
+    await drag.moveBy(const Offset(30, 0));
+    await tester.pump();
+    await drag.moveBy(const Offset(20, 0));
+    await tester.pump();
+    await drag.up();
+    expect(pulled, isNotNull, reason: 'a mouse still pulls the sidebar out');
+    expect(taps, 4, reason: 'and a pull is no tap');
   });
 }
