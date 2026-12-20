@@ -305,8 +305,7 @@ extension _PageNavigation on _WebSpacePageState {
     return IconButton(
       icon: const Icon(Icons.apps_rounded),
       tooltip: loc.homeBackToWebspaces,
-      onPressed: () =>
-          unawaited(_onSiteMenuAction(SiteMenuAction.backToWebspaces)),
+      onPressed: () => unawaited(_backToWebspaces()),
     );
   }
 

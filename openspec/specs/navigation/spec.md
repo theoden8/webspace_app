@@ -1251,7 +1251,7 @@ Home button pressed
 
 ### Manual Test: Back To Webspaces Always Leaves The Site
 
-1. Open a site, then tap "Back to Webspaces" (menu or drawer)
+1. Open a site, then tap "Back to Webspaces" (app bar or drawer)
 2. Verify the webspace list appears every time, including:
    - right after switching between two sites in quick succession
    - right after deleting another site
