@@ -219,7 +219,7 @@ const _opaqueReads = {
   'Timer': {'isActive', 'tick'},
   'StreamController': {'isClosed', 'hasListener', 'isPaused'},
   'StreamSubscription': {'isPaused'},
-  'Completer': {'isCompleted'},
+  'Completer': {'isCompleted', 'future'},
   'Stopwatch': {'elapsedMilliseconds', 'elapsedMicroseconds', 'elapsedTicks', 'isRunning'},
   'Random': {'nextBool', 'nextDouble'},
 };
@@ -330,6 +330,46 @@ extension Values on Translator {
       }
     }
     return out;
+  }
+
+  /// A global another may set at any time, of a value type: any value of
+  /// its type, or for a late one, the throw of a read before its first set.
+  String? globalValue(Member t) {
+    if (!specFree || term || t is! Field || !t.isStatic || t.isConst) return null;
+    final ty = t.type.withDeclaredNullability(Nullability.nonNullable);
+    final value = ty is InterfaceType &&
+        (ty.classNode.isEnum ||
+            _opaque(ty.classNode) ||
+            const {'bool', 'int', 'String', 'double'}.contains(ty.classNode.name) &&
+                ty.classNode.enclosingLibrary.importUri.toString() == 'dart:core');
+    if (!value) return null;
+    return firstRead(t, '(any ${type(t.type)})');
+  }
+
+  /// A static's first read runs its initializer, which may throw unless it
+  /// is a constant; a late one with none throws until it is set.
+  String firstRead(Field t, String value) {
+    final init = t.initializer;
+    if (t.isConst || (init == null && !t.isLate) || (init != null && _cannotThrow(init))) {
+      return value;
+    }
+    if (term) throw Unsupported('a static read in a closure that may run its initializer');
+    return '(if any bool then raise DartThrow else $value)';
+  }
+
+  /// A write of a static that [globalValue] reads as any value: what it
+  /// writes, as the assignment's value.
+  String? globalWrite(StaticSet e) {
+    if (!specFree || term) return null;
+    final t = e.target;
+    if (t is! Field || t.isConst) return null;
+    final ty = t.type.withDeclaredNullability(Nullability.nonNullable);
+    final value = ty is InterfaceType &&
+        (ty.classNode.isEnum ||
+            _opaque(ty.classNode) ||
+            const {'bool', 'int', 'String', 'double'}.contains(ty.classNode.name) &&
+                ty.classNode.enclosingLibrary.importUri.toString() == 'dart:core');
+    return value ? expr(e.value) : null;
   }
 
   /// A read of an opaque handle answers any value of its type; an act on
@@ -1008,5 +1048,25 @@ extension Finally on Translator {
     return '(let _ = try $body with $ex v_ -> begin let _ = ${fin()} in $leave end '
         '| DartThrow -> begin let _ = ${fin()} in raise DartThrow end end in '
         'let _ = ${fin()} in ${seq(rest, end: end)})';
+  }
+
+  /// `this.f = v`: the write, and where its value is read, the value
+  /// written, as its own type.
+  String ownFieldWrite(InstanceSet e, Field t) {
+    type(t.type);
+    final parent = e.parent;
+    TreeNode? fn = parent;
+    while (fn != null && fn is! FunctionNode) {
+      fn = fn.parent;
+    }
+    if (parent is ExpressionStatement ||
+        parent is ForStatement ||
+        (parent is ReturnStatement && fn is FunctionNode && fn.returnType is VoidType)) {
+      return '(self.${fieldName(t)} <- ${exprAs(e.value, t.type)})';
+    }
+    final vt = type(typeOf(e.value)), ft = type(t.type);
+    final put = ft == vt ? 'set_v' : ft == '(option $vt)' ? '(Some set_v)' : null;
+    if (put == null) throw Unsupported('a field write read as another type');
+    return '(let set_v = ${expr(e.value)} in begin self.${fieldName(t)} <- $put; set_v end)';
   }
 }

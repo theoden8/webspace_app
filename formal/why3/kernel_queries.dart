@@ -699,3 +699,38 @@ class _OnlyRead extends RecursiveVisitor {
     if (node.target == field && !_reads.contains(node)) changed = true;
   }
 }
+
+/// Whether [e], a collection field's value, is used up where it is read:
+/// copied, or asked of without being kept, so no name of it outlives the
+/// read.
+bool _readOnce(Expression e) {
+  final a = e.parent;
+  final p = a is Arguments ? a.parent : a;
+  if (p is StaticInvocation && p.arguments.positional.length == 1 && p.arguments.positional.single == e) {
+    final c = p.target.enclosingClass;
+    return c != null &&
+        const {'List', 'Set', 'Map', 'LinkedHashMap', 'LinkedHashSet'}.contains(c.name) &&
+        c.enclosingLibrary.importUri.isScheme('dart') &&
+        const {'of', 'from', 'unmodifiable'}.contains(p.target.name.text);
+  }
+  if (p is InstanceInvocation && p.receiver == e) {
+    return p.interfaceTarget.enclosingLibrary.importUri.isScheme('dart') &&
+        const {'toList', 'toSet', 'contains', 'containsKey', 'join', 'indexOf'}.contains(p.name.text);
+  }
+  if (p is InstanceGet && p.receiver == e) {
+    return p.interfaceTarget.enclosingLibrary.importUri.isScheme('dart') &&
+        const {'length', 'isEmpty', 'isNotEmpty'}.contains(p.name.text);
+  }
+  return false;
+}
+
+/// Whether evaluating [e] runs no code that may throw: a constant, a
+/// literal, or a collection or record literal of such.
+bool _cannotThrow(Expression e) => switch (e) {
+      ConstantExpression() || BasicLiteral() => true,
+      ListLiteral(:final expressions) || SetLiteral(:final expressions) => expressions.every(_cannotThrow),
+      MapLiteral(:final entries) => entries.every((x) => _cannotThrow(x.key) && _cannotThrow(x.value)),
+      RecordLiteral(:final positional, :final named) =>
+        positional.every(_cannotThrow) && named.every((n) => _cannotThrow(n.value)),
+      _ => false,
+    };

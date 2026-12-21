@@ -156,6 +156,9 @@ class Translator {
   final List<String> closureTypes = [];
   final List<String> applies = [];
 
+  /// The `vacuity_` check [procedure] last wrote after its function.
+  String lastVacuity = '';
+
   /// The write of a map's value back at its key ([bucketOf]), at the mark
   /// after each statement that names it.
   final Map<EmptyStatement, String> writeBacks = {};
@@ -231,6 +234,11 @@ class Translator {
       term = true;
       try {
         out.writeln('  requires { ${expr(st.condition)} }');
+      } on Unsupported {
+        // One the logic cannot state: the body's own check of it, from
+        // there on, is all that holds it.
+        if (!specFree) rethrow;
+        break;
       } finally {
         term = wasTerm;
       }
@@ -404,7 +412,7 @@ class Translator {
   /// class of the app's extends or implements: its values are `dobject`s,
   /// each of the class it was made as, which `is_fam_<name>` holds of.
   bool isFamily(Class c) =>
-      (c != target || (specFree && _member?.isInstanceMember == false && !c.fields.any((f) => !f.isStatic))) &&
+      (c != target || (specFree && !c.fields.any((f) => !f.isStatic))) &&
       c.isAbstract &&
       !c.isEnum &&
       !c.enclosingLibrary.importUri.isScheme('dart') &&
@@ -654,7 +662,7 @@ class Translator {
     }
     // A handle where another kind of handle is asked for: some handle,
     // of which every read answers any value too.
-    if (specFree && !term && (_handleBelow(from, to) || _handleBelow(to, from))) {
+    if (specFree && !term && (_handleBelow(from, to) || _handleBelow(to, from) || _asHandle(from, to))) {
       return '(let _ = ${expr(e)} in any ${type(to)})';
     }
     if (from is FunctionType &&
@@ -874,7 +882,7 @@ class Translator {
       case BlockExpression():
         if (term) throw Unsupported('block in a closure');
         return seq(e.body.statements, end: () => expr(e.value));
-      case Throw():
+      case Throw() || Rethrow():
         if (term) throw Unsupported('throw in a closure');
         return '(raise DartThrow)';
       case StaticGet():
@@ -905,7 +913,7 @@ class Translator {
           final name = ident(
               'sf_${t.enclosingClass?.name ?? ''}_${t.name.text}'.toLowerCase());
           foreignMethods[name] = 'val constant $name : ${type(t.type)}';
-          return name;
+          return firstRead(t, name);
         }
         if (specFree &&
             t is Field &&
@@ -916,12 +924,13 @@ class Translator {
           final name = ident(
               'sf_${t.enclosingClass?.name ?? ''}_${t.name.text}'.toLowerCase());
           foreignMethods[name] = 'val constant $name : ${type(t.type)}';
-          return name;
+          return firstRead(t, name);
         }
         if (specFree && t is Procedure && t.isGetter) return staticGetter(t);
         if (!term) {
           if (staticCell(t) case final cell?) return cell;
         }
+        if (globalValue(t) case final g?) return g;
         throw Unsupported('static get ${t.name.text}');
       case EqualsCall():
         return equality(e.left, e.right);
@@ -1018,7 +1027,7 @@ class Translator {
           return opaqueMember(owner, t, e.receiver, answer: typeOf(e))!;
         }
         if (t is Field) {
-          if (isCollection(t.type) && !t.isFinal) {
+          if (isCollection(t.type) && !t.isFinal && !_readOnce(e)) {
             throw Unsupported('a collection field read whole');
           }
           final read = '${expr(e.receiver)}.${fieldName(t)}';
@@ -1095,8 +1104,7 @@ class Translator {
         final t = e.interfaceTarget;
         if (term) throw Unsupported('assignment in a closure');
         if (t is Field && e.receiver is ThisExpression) {
-          type(t.type);
-          return '(self.${fieldName(t)} <- ${exprAs(e.value, t.type)})';
+          return ownFieldWrite(e, t);
         }
         final owner = t.enclosingClass;
         if (t is Field && owner != null && isView(owner)) {
@@ -1470,6 +1478,9 @@ class Translator {
       case ConstructorInvocation():
         if (hmacNew(e) case final d?) return d;
         final cls = e.target.enclosingClass;
+        if (_isCore(cls, 'MapEntry')) {
+          return '(${e.arguments.positional.map(expr).join(', ')})';
+        }
         if (e.arguments.positional.isEmpty &&
             e.arguments.named.isEmpty &&
             _isCollection(cls, 'Set')) {
@@ -1588,6 +1599,8 @@ class Translator {
       case SetLiteral():
         if (e.expressions.isNotEmpty) throw Unsupported('non-empty set literal');
         return '(set_empty ())';
+      case StaticSet() when globalWrite(e) != null:
+        return globalWrite(e)!;
       default:
         throw Unsupported('expression ${e.runtimeType}');
     }
@@ -1893,12 +1906,13 @@ class Translator {
     }
     final ret = type(returnType!);
     final params = [
-      if (!p.isStatic) '(self: ${recordName(target!)})',
+      if (!p.isStatic) '(self: ${isFamily(target!) ? 'dobject' : recordName(target!)})',
       for (final v in [...fn.positionalParameters, ...fn.namedParameters])
         '(${_paramsUnseen && v.type is FunctionType && !nullableAt(v.type) ? 'ghost ' : ''}${varName(v)}: ${type(v.type)})',
     ];
     final name = procName(p);
     yielded = gen ? 'yl_' : null;
+    final calledBefore = usedProcs.remove(p);
     final body0 = gen
         ? '(let ref yl_ = (S.empty : $ret) in let _ = ${seq([body], end: () => '()')} in yl_)'
         : seq([body], end: () {
@@ -1906,6 +1920,9 @@ class Translator {
             return fallOff(ret);
           });
     yielded = null;
+    // A method that calls itself, which may run forever.
+    final rec = specFree && usedProcs.contains(p);
+    if (calledBefore) usedProcs.add(p);
     if (body0.contains(havocMark) && rebound.any(inPlace.vars.contains)) throw Unsupported('a parameter changed');
     final body1 = withHavoc(p, body0);
     final code = rebound.isEmpty
@@ -1922,8 +1939,9 @@ class Translator {
     final vacuity = assumed.isEmpty
         ? ''
         : 'let vacuity_$name $args : unit\n$assumed  ensures { false }\n= ()\n';
-    return 'let $name $args : $ret\n'
-        '$clauses$assumed${freeClauses(code)}$raises'
+    lastVacuity = vacuity;
+    return 'let ${rec ? 'rec ' : ''}$name $args : $ret\n'
+        '$clauses$assumed${rec && !freeClauses(code).contains('diverges') ? '  diverges\n' : ''}${freeClauses(code)}$raises'
         '= $code\n$vacuity';
   }
 

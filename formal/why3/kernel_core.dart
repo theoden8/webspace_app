@@ -24,7 +24,7 @@ extension Core on Translator {
     if (receiver is VariableGet && mutable.contains(receiver.variable)) {
       return varName(receiver.variable);
     }
-    if (receiver is StaticGet) return staticCell(receiver.target);
+    if (receiver is StaticGet) return staticCell(receiver.target, place: true);
     return null;
   }
 
@@ -67,7 +67,7 @@ extension Core on Translator {
         return loopCall('take_while', e.receiver, closure(args.single));
       case 'skipWhile' when args.length == 1:
         return loopCall('skip_while', e.receiver, closure(args.single));
-      case 'firstWhere' || 'lastWhere' when args.length == 1 && e.arguments.named.length <= 1:
+      case 'firstWhere' || 'lastWhere' || 'singleWhere' when args.length == 1 && e.arguments.named.length <= 1:
         final orElse = e.arguments.named.firstOrNull;
         final String none;
         if (orElse == null) {
@@ -77,7 +77,11 @@ extension Core on Translator {
         } else {
           throw Unsupported('${e.name.text} with another argument');
         }
-        final op = e.name.text == 'firstWhere' ? 'first_where' : 'last_where';
+        final op = switch (e.name.text) {
+          'firstWhere' => 'first_where',
+          'lastWhere' => 'last_where',
+          _ => 'single_where',
+        };
         return '(match ${loopCall(op, e.receiver, closure(args.single))} '
             'with Some v_fw -> v_fw | None -> $none end)';
       case 'remove' when args.length == 1:
@@ -117,7 +121,7 @@ extension Core on Translator {
 
   /// A static collection the program changes in place, as a cell the
   /// program holds: its value unknown at entry.
-  String? staticCell(Member t) {
+  String? staticCell(Member t, {bool place = false}) {
     if (!specFree ||
         t is! Field ||
         !t.isStatic && t.enclosingClass != null ||
@@ -130,7 +134,10 @@ extension Core on Translator {
         'sc_${t.enclosingClass?.name ?? ''}_${t.name.text}'.toLowerCase());
     foreignMethods[name] = 'type ${name}_cell = { mutable ${name}_v : ${type(t.type)} }\n'
         '  val $name : ${name}_cell';
-    return '$name.${name}_v';
+    // A change in place reads it first: one whose initializer may throw
+    // is not taken.
+    if (place) return firstRead(t, '') == '' ? '$name.${name}_v' : null;
+    return firstRead(t, '$name.${name}_v');
   }
 
   /// The end of a non-void body the translation reaches: null where the
@@ -225,10 +232,55 @@ extension Core on Translator {
       (a.target.name.text == 'min' || a.target.name.text == 'max') &&
       a.arguments.positional.every((x) => _isInt(typeOf(x)));
 
+  /// `s.replaceAllMapped(p, f)`: [f] run on each match of `p` in `s`, in
+  /// order, the string it makes unknown.
+  String? replaceMapped(InstanceInvocation e, Class owner) {
+    if (!specFree || term || !_isCore(owner, 'String') || e.name.text != 'replaceAllMapped') return null;
+    final [pattern, f] = e.arguments.positional;
+    if (f is! FunctionExpression || f.function.positionalParameters.length != 1) return null;
+    final r = typeOf(pattern);
+    final String all;
+    if (r is InterfaceType && _isCore(r.classNode, 'RegExp')) {
+      all = 're_all_matches';
+    } else if (r is InterfaceType && _isCore(r.classNode, 'String')) {
+      all = 'str_all_matches';
+    } else {
+      return null;
+    }
+    final n = temps++;
+    final v = f.function.positionalParameters.single;
+    final s = expr(e.receiver);
+    final p = expr(pattern);
+    return '(let rs_$n = $s in let rm_$n = $all $p rs_$n in '
+        'for ri_$n = 0 to S.length rm_$n - 1 do '
+        'let ${varName(v)} = S.get rm_$n ri_$n in let _ = ${closureBody(f.function)} in () done; '
+        'any ${type(typeOf(e))})';
+  }
+
   /// A call on dart:convert's `utf8` or `base64`, or null. A decode of
   /// malformed input throws.
   String? codecCall(InstanceInvocation e, Class owner) {
     if (digestCall(e) case final d?) return d;
+    if (replaceMapped(e, owner) case final d?) return d;
+    // A line splitter's lines; an HTML escape's text, which never throws.
+    if (specFree &&
+        e.name.text == 'convert' &&
+        e.arguments.positional.length == 1 &&
+        '${owner.enclosingLibrary.importUri}' == 'dart:convert') {
+      final x = expr(e.arguments.positional.single);
+      // A constant converter runs nothing to be read.
+      final r = switch (e.receiver) {
+        ConstantExpression() => '()',
+        StaticGet(:final Field target) when target.isConst => '()',
+        final o => expr(o),
+      };
+      switch (owner.name) {
+        case 'LineSplitter':
+          return '(let _ = $r in str_lines $x)';
+        case 'HtmlEscape':
+          return '(let _ = $r in let _ = $x in any dstring)';
+      }
+    }
     if (_isCore(owner, 'Pattern') && e.name.text == 'allMatches' && e.arguments.positional.length == 1) {
       // A pattern's matches, by what the pattern is.
       final r = typeOf(e.receiver);
@@ -242,9 +294,15 @@ extension Core on Translator {
       return null;
     }
     if (typeOf(e.receiver) case InterfaceType(classNode: final c)) owner = c;
+    // `allowMalformed: true` reads what it cannot decode as U+FFFD.
+    final lenient = switch (e.arguments.named) {
+      [] => false,
+      [NamedExpression(name: 'allowMalformed', value: BoolLiteral(value: true))] => true,
+      _ => null,
+    };
     if (owner.enclosingLibrary.importUri.toString() != 'dart:convert' ||
         e.arguments.positional.length != 1 ||
-        e.arguments.named.isNotEmpty) {
+        lenient == null) {
       return null;
     }
     final codec = switch (owner.name) {
@@ -255,8 +313,9 @@ extension Core on Translator {
       'AsciiCodec' || 'AsciiEncoder' || 'AsciiDecoder' => 'ascii',
       _ => null,
     };
-    if (codec == null) return null;
+    if (codec == null || lenient && codec != 'utf8') return null;
     final x = expr(e.arguments.positional.single);
+    if (lenient) return '(utf8_decode $x)';
     final decodes = e.name.text == 'decode' || owner.name.endsWith('Decoder');
     if (codec == 'ascii') {
       if (term) throw Unsupported('an ASCII codec in a closure');
@@ -341,6 +400,13 @@ extension Core on Translator {
       return rounded('dbl_truncate', '(dbl_div $r ${dbl(args.single)})');
     }
     if (args.isNotEmpty) {
+      // clamp: an ArgumentError where the bounds compare out of order, else
+      // some double (NaN compares above every bound).
+      if (op == 'clamp' && args.length == 2 && specFree && !term) {
+        final n = temps++;
+        return '(let _ = $r in let lo_$n = ${dbl(args[0])} in let hi_$n = ${dbl(args[1])} in '
+            'if B.sgt (dbl_compare lo_$n hi_$n) B.zeros then raise DartThrow else any ddouble)';
+      }
       if (op == 'toStringAsFixed' && args.length == 1) {
         return '(dbl_show_fixed $r ${expr(args.single)})';
       }
@@ -378,6 +444,12 @@ extension Core on Translator {
     final at = '$lib::${t.enclosingClass?.name ?? ''}.${t.name.text}';
     final pos = e.arguments.positional;
     switch (at) {
+      // Iterable.generate(n): 0 to n - 1, a RangeError for a negative n.
+      case 'dart:core::Iterable.generate' when specFree && pos.length == 1:
+        final n = temps++;
+        return '(let gn_$n = ${expr(pos.single)} in if B.slt gn_$n B.zeros '
+            "then raise DartThrow else let ref gs_$n = S.empty in for i_ = 0 to B.to_uint gn_$n - 1 do "
+            'gs_$n <- S.snoc gs_$n (B.of_int i_) done; gs_$n)';
       case 'dart:async::Timer.' || 'dart:async::Timer.periodic' || 'dart:async::Future.delayed' ||
               'dart:async::Future.value' || 'dart:async::Future.microtask'
           when specFree && !term:
@@ -395,6 +467,18 @@ extension Core on Translator {
         return '(show ${expr(pos.single)})';
       case 'dart:core::RegExp.escape' when pos.length == 1:
         return '(regexp_escape ${expr(pos.single)})';
+      case 'dart:core::.EnumByName|asNameMap' when specFree && !term && pos.length == 1:
+        // The values by name: some map of the enum's values.
+        return '(let _ = ${expr(pos.single)} in any ${type(typeOf(e))})';
+      case 'dart:core::.EnumByName|byName' when specFree && !term && pos.length == 2:
+        return '(let _ = ${expr(pos[0])} in let _ = ${expr(pos[1])} in '
+            'if any bool then raise DartThrow else any ${type(typeOf(e))})';
+      case 'dart:core::.identityHashCode' when specFree && !term && pos.length == 1:
+        return '(let _ = ${expr(pos.single)} in any B.t)';
+      case 'dart:convert::.base64Encode' when pos.length == 1:
+        return '(base64_encode ${expr(pos.single)})';
+      case 'dart:convert::.base64Decode' when pos.length == 1 && !term:
+        return '(let dc_ = ${expr(pos.single)} in if any bool then raise DartThrow else base64_decode dc_)';
       case 'dart:core::.identical' when specFree && pos.length == 2:
         return '(let _ = ${expr(pos[0])} in let _ = ${expr(pos[1])} in any bool)';
       case 'dart:core::int.tryParse' when pos.length == 1 &&
@@ -699,6 +783,15 @@ extension Core on Translator {
       from.classNode != to.classNode &&
       env.isSubtypeOf(to.withDeclaredNullability(Nullability.nonNullable),
           from.withDeclaredNullability(Nullability.nonNullable));
+
+  /// An app object where a handle of the SDK's is asked for: a handle too.
+  bool _asHandle(DartType from, DartType to) =>
+      from is InterfaceType &&
+      to is InterfaceType &&
+      !_opaque(from.classNode) &&
+      _opaque(to.classNode) &&
+      env.isSubtypeOf(from.withDeclaredNullability(Nullability.nonNullable),
+          to.withDeclaredNullability(Nullability.nonNullable));
 
   /// `x as T`, checked or the front end's own.
   String cast(AsExpression e) {

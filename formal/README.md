@@ -577,12 +577,12 @@ written as code over the methods). Nothing generated is committed; it is written
   tree's order, moves, drops, closes and reopens as well as its checks. Dart's
   `int` is a 64-bit vector, so overflow wraps as on the VM; maps, sets, lists (as
   sequences), nullable types (as `option`) and loops (with invariants from the spec) are
-  taken. The check prints how many methods of the pure engines' classes the translator
-  takes (263 of 675 across 56 engines), and leaves `coverage.txt` naming what blocks the
-  rest, by count.
+  taken. The check prints how many methods of the classes of the libraries plain Dart
+  compiles the translator takes, and leaves `coverage.txt` naming what blocks the rest,
+  by count.
 - **With no contract.** `kernel2why.dart safety` translates every method it takes of every
-  library of the app the pure engines reach (each `lib/**/*_engine.dart` plain Dart
-  compiles, and what it imports, each named by its file's name, which the translator holds
+  library of the app plain Dart compiles (each under `lib/` that no import takes to
+  Flutter, and what it imports, each named by its file's name, which the translator holds
   unique), each in a file with what it calls, and the check proves them with no
   spec at all: only what Dart itself obliges, no null unwrapped, no index out of range, no
   division by zero, no negative shift, every assert. What the code says stands in for a
@@ -601,7 +601,8 @@ written as code over the methods). Nothing generated is committed; it is written
   safe as written and open in a copy with the mistake: an index past a list, a class
   invariant dropped, a substring cut too short, a null unwrapped, a constructor whose
   kind is left without the value it goes with (`settle_kind_without_its_time`,
-  `settle_time_may_be_absent`).
+  `settle_time_may_be_absent`), a package's header length used though it may be missing
+  (`crx3_header_read_unchecked`).
   Safe means none of those can happen on any input its assumptions allow; it does not mean
   the method returns (a loop is `diverges`, and termination is not proved), that its
   arithmetic does not wrap, or that it throws nothing: a `throw` the code writes is allowed.
@@ -619,7 +620,9 @@ written as code over the methods). Nothing generated is committed; it is written
   not seen through another. A cascade (`xs..add(1)`) and a final local that only names
   another local or a field of its class never assigned anew are read and written in that
   place, as is an entry made and added to (`(m[k] ??= []).add(x)`); any other second name
-  of a collection that changes in place while the name is in scope, a collection walked
+  of a collection that changes in place while the name is in scope (unless every other
+  name it had as it was bound is a local of the method not read again, so only the new
+  name shows a change; planted: `alias_emptied_read_by_first_name`), a collection walked
   while the walk changes it, or one kept by another (a field, a collection, a record, a
   callee that keeps what it is given) and read again by its own name once anything may
   have changed it, refuses the method (`kernel_alias.dart`) rather than prove it from a
@@ -650,7 +653,27 @@ written as code over the methods). Nothing generated is committed; it is written
   A class may hold a stream, a timer, a file or a native handle as a value nothing looks
   into; only the code that calls into one fails to translate, but for a few reads and acts
   that run none of the program's code (`Timer.isActive`, `Timer.cancel`,
-  `StreamController.isClosed`, `Completer.isCompleted`, a stopwatch's), each any value.
+  `StreamController.isClosed`, `Completer.isCompleted`, a stopwatch's) and the handle's
+  own fields, each any value. A handle tested for, cast to or given as another kind of
+  handle (a `FileSystemEntity` as a `Directory`, a `ZLibDecoder` as a `Converter`) is
+  some handle of that kind, and one the SDK makes once (`gzip`) is some handle too.
+  A global of a value type or a handle is any value of its type wherever it is read, a
+  write of one only works out what it writes, and its first read may throw unless its
+  initializer is a constant or a literal, as a static runs its initializer when first
+  read; so may that of any static the translation reads. A test of a class's type arguments, which the model erases, answers either
+  way, as does a checked cast to them; a `Map.from` at other types is a new map or a
+  throw. A call of a member whose leading asserts the logic can state is preceded by
+  those asserts on its arguments, so the caller proves them (`asked call outs`); an
+  assert the logic cannot state is left to the callee's own check. A constant object of
+  a class with read-only fields is a value with those fields' values, a one-field record
+  is its field, and `FutureOr<T>` is a future of `T`. A switch over a string, an int, a
+  bool or an object matched against constants of one of those is a chain of tests, a
+  method that calls itself is a `let rec` that may diverge, and methods that call each
+  other are one `let rec ... with` group, each of which may diverge and, where one may
+  throw, may throw. `replaceAllMapped` runs its function on every match of the pattern,
+  in order, and answers some string; `Map.addAll` binds what the map given binds, over
+  what the map held; `singleWhere` throws on a second match; `Iterable.generate(n)` is 0
+  to n - 1; `rethrow` throws again.
   Today 262 of the 311 methods it takes prove safe, 67 of them with an obligation to
   discharge (326 in all), 5 of them closed by proposed invariants, and none is vacuous;
   38 are open and 11 do not yet translate to well-typed WhyML.
