@@ -480,10 +480,12 @@ extension Calls on Translator {
       usedProcs
         ..clear()
         ..addAll(outerCalls);
-      // What calls a function it is given runs code a later caller chose.
+      // A function it is given is a function of its arguments only where no
+      // code not seen runs between its calls: else the member is translated
+      // again with each such call as code not seen ([withHavoc]).
       final given = _ParamCalls({...caps.captured, ...f.positionalParameters, ...named});
       f.body!.accept(given);
-      if (given.found) throw Unsupported('a kept closure calling a function it is given');
+      if (given.found && body.contains(havocMark) && !_paramsUnseen) throw _ParamsUnseen();
       // What it captures and is given are objects their constructors made.
       final held = [
         if (caps.self && target != null) classInvariant(target!, receiver: 'self'),
@@ -589,7 +591,8 @@ extension Calls on Translator {
     final name = 'cl_${method}_${lifted.length}';
     final args = [
       if (caps.self) '(self: ${recordName(target!)})',
-      for (final c in caps.captured) '(${varName(c)}: ${declared(c.type)})',
+      // A top-level function generalizes the type variables it names.
+      for (final c in caps.captured) '(${varName(c)}: ${type(c.type)})',
       ...params,
     ];
     final asserts = body.contains('raise DartAssert') ? '  raises { DartAssert -> false }\n' : '';

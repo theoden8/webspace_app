@@ -158,6 +158,7 @@ extension TranslateProcedure on Translator {
     } on _ParamsUnseen {
       if (!specFree) rethrow;
       lifted.length = mark;
+      liftedCalls.length = mark;
       _paramsUnseen = true;
       try {
         return procedureOnce(p, clauses);
