@@ -76,6 +76,17 @@ extension Collections on Translator {
               '${exprAs(args[1], mapType.typeArguments[1])})');
         case 'containsKey':
           return '(map_contains_key $self ${key(args.single)})';
+        case 'containsValue' when specFree:
+          // Some answer; a value class's own `==` may throw.
+          final base = type((typeOf(e.receiver) as InterfaceType).typeArguments[1]
+              .withDeclaredNullability(Nullability.nonNullable));
+          final plain = const {'B.t', 'bool', 'dstring'}.contains(base) || enums.containsValue(base);
+          return '(let _ = $self in let _ = ${expr(args.single)} in '
+              '${plain ? '' : 'if any bool then raise DartThrow else '}any bool)';
+        case 'cast' when specFree && args.isEmpty && type(typeOf(e)) == type(typeOf(e.receiver)):
+          return self;
+        case 'addAll' when specFree && type(typeOf(args.single)) == type(typeOf(e.receiver)):
+          return write('(map_add_all $self ${expr(args.single)})');
         case 'remove':
           final p = place(e.receiver);
           if (p == null) throw Unsupported('change to a collection not owned');
@@ -276,7 +287,33 @@ extension Collections on Translator {
   /// `l.sort(compare)`: the same elements, each pair in the order the
   /// comparator allows, as List.sort leaves a list for a comparator that
   /// is a total preorder (DateTime.compareTo is, by dart.mlw's axioms).
-  String sorted(String list, Expression fn) {
+  String sorted(String list, Expression fn, {DartType? item}) {
+    if (fn is! FunctionExpression && specFree && !term && item != null) {
+      // A static function or a stable receiver's method as the comparator
+      // that calls it on each pair.
+      final Procedure p;
+      final Expression Function(VariableDeclaration, VariableDeclaration) call;
+      switch (fn) {
+        case StaticTearOff(:final target) ||
+              ConstantExpression(constant: StaticTearOffConstant(:final target)):
+          p = target;
+          call = (a, b) => StaticInvocation(p, Arguments([VariableGet(a), VariableGet(b)]));
+        case InstanceTearOff(:final receiver, :final name, :final interfaceTarget) when _stable(receiver):
+          p = interfaceTarget;
+          call = (a, b) => InstanceInvocation(InstanceAccessKind.Instance, receiver, name,
+              Arguments([VariableGet(a), VariableGet(b)]),
+              interfaceTarget: p, functionType: p.function.computeFunctionType(Nullability.nonNullable));
+        default:
+          throw Unsupported('sort by a tear-off');
+      }
+      if (p.function.typeParameters.isNotEmpty || p.function.requiredParameterCount != 2) {
+        throw Unsupported('sort by a tear-off');
+      }
+      final a = VariableDeclaration('x_sa', type: item, isFinal: true);
+      final b = VariableDeclaration('x_sb', type: item, isFinal: true);
+      return sortedBy(list, FunctionNode(Block([ReturnStatement(call(a, b))]),
+          positionalParameters: [a, b], returnType: p.function.returnType));
+    }
     if (fn is! FunctionExpression) throw Unsupported('sort by a tear-off');
     final f = fn.function;
     final body = f.body;
@@ -327,7 +364,10 @@ extension Collections on Translator {
   String sortedCopy(String list, DartType lt, InstanceInvocation sort) {
     if (term) throw Unsupported('sort in a closure');
     final by = sort.arguments.positional;
-    if (by.isNotEmpty) return sorted(list, by.single);
+    if (by.isNotEmpty) {
+      return sorted(list, by.single,
+          item: lt is InterfaceType && lt.typeArguments.length == 1 ? lt.typeArguments.single : null);
+    }
     if (!specFree || lt is! InterfaceType || lt.typeArguments.length != 1) {
       throw Unsupported('a sort by natural order');
     }
@@ -343,7 +383,7 @@ extension Collections on Translator {
     if (lt is! InterfaceType || lt.typeArguments.length != 1) return null;
     final now = args.isEmpty
         ? '(${permutation(type(lt.typeArguments.single))} $p)'
-        : sorted(p, args.single);
+        : sorted(p, args.single, item: lt.typeArguments.single);
     return '($p <- $now)';
   }
 
@@ -650,6 +690,11 @@ extension Collections on Translator {
           'match $r with None -> if $at then $r <- Some (S.get $s $i) | Some _ -> () end'
         ),
       'last_where' => ('(None : option $elem)', 'if $at then $r <- Some (S.get $s $i)'),
+      // A second match throws as it is found.
+      'single_where' => (
+          '(None : option $elem)',
+          'if $at then match $r with None -> $r <- Some (S.get $s $i) | Some _ -> raise DartThrow end'
+        ),
       'expand' => (
           '(S.empty : ${type(f.returnType)})',
           '$r <- S.(++) $r $at'

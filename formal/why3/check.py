@@ -590,7 +590,7 @@ def prover_config(out):
 
 RESULT = re.compile(GOAL.pattern + r"[^\n]*")
 MODULE = re.compile(r"^module (\w+)", re.M)
-DECL = re.compile(r"^\s*(?:let|lemma|goal)\s+(?:(?:rec|ghost|lemma|function)\s+)*(\w+)", re.M)
+DECL = re.compile(r"^\s*(?:let|lemma|goal|with)\s+(?:(?:rec|ghost|lemma|function)\s+)*(\w+)", re.M)
 # The first prover gives up at LIMITS[0]; a module with a goal it left open
 # is run again under the next prover's, so a goal either proves is proved.
 # CVC5 last: Z3 4.8.12 times out on a congruence over a record's BV64 field
@@ -746,9 +746,58 @@ def library_file(root, name):
     return found[0]
 
 
+_DIRECTIVE = re.compile(
+    r"^\s*(?:import|export|part)\s+'([^']+)'(?:\s+if\s*\([^)]*\)\s*'([^']+)')*", re.M)
+_NEEDS_FLUTTER = ("package:flutter/", "package:flutter_", "dart:ui")
+
+
+def plain_dart(lib):
+    """Each library under [lib] that no import, export or part, followed
+    through the app's own files on every branch of a conditional one, takes
+    to Flutter: those plain Dart may compile. A part is no library of its
+    own."""
+    files = sorted(os.path.relpath(p, lib) for p in
+                   glob.glob(os.path.join(lib, "**", "*.dart"), recursive=True)
+                   if os.sep + "gen" + os.sep not in p)
+    deps, parts = {}, set()
+    for name in files:
+        with open(os.path.join(lib, name), encoding="utf-8") as f:
+            text = f.read()
+        if re.search(r"^\s*part\s+of\b", text, re.M):
+            parts.add(name)
+        out = []
+        for m in _DIRECTIVE.finditer(text):
+            for u in m.groups():
+                if not u:
+                    continue
+                if u.startswith("package:webspace/"):
+                    out.append(os.path.normpath(u[len("package:webspace/"):]))
+                elif ":" in u:
+                    out.append(u)
+                else:
+                    out.append(os.path.normpath(os.path.join(os.path.dirname(name), u)))
+        deps[name] = out
+    flutter = {}
+
+    def reaches(name, seen):
+        if name in flutter:
+            return flutter[name]
+        if name.startswith(_NEEDS_FLUTTER):
+            return True
+        if name not in deps or name in seen:
+            return False
+        seen.add(name)
+        r = any(reaches(d, seen) for d in deps[name])
+        if r:
+            flutter[name] = True
+        return r
+
+    return [n for n in files if n not in parts and not reaches(n, set())]
+
+
 def coverage(dart, config, app, root, work):
-    """Methods of the libraries the pure engines reach the translator takes,
-    as `kernel2why.dart coverage` counts them: every lib/**/*_engine.dart
+    """Methods of the app's plain Dart the translator takes, as
+    `kernel2why.dart coverage` counts them: every library under lib/ that
     plain Dart compiles, with every library of the app it imports."""
     os.makedirs(work, exist_ok=True)
 
@@ -763,8 +812,7 @@ def coverage(dart, config, app, root, work):
                                os.path.join(one, "main.dill"), main_dart]).returncode
 
     lib = os.path.join(root, "lib")
-    names = sorted(os.path.relpath(p, lib) for p in
-                   glob.glob(os.path.join(lib, "**", "*_engine.dart"), recursive=True))
+    names = plain_dart(lib)
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
         engines = ["package:webspace/" + n
                    for n, ok in zip(names, pool.map(compiles, names)) if ok]
@@ -775,7 +823,7 @@ def coverage(dart, config, app, root, work):
     dill = os.path.join(work, "main.dill")
     r = run(dart + ["compile", "kernel", "--packages=" + app, "-o", dill, main_dart])
     if r.returncode:
-        sys.exit("why3: the pure engines do not compile together:\n%s" % (r.stdout + r.stderr))
+        sys.exit("why3: the plain Dart libraries do not compile together:\n%s" % (r.stdout + r.stderr))
     r = run(dart + ["--packages=" + config, os.path.join(HERE, "kernel2why.dart"),
                     "coverage", dill, APP])
     if r.returncode:
@@ -945,6 +993,15 @@ SAFETY_MISTAKES = {
         "dns_level_mask_engine.dart", "DnsLevelSetsBuilder", "startLevel",
         "    if (level < 1 || level > kDnsMaxLevel) {",
         "    if (level < 0 || level > kDnsMaxLevel) {"),
+    "loop_element_emptied_read_through_list": (
+        "a list's element emptied by the loop's name and read through the "
+        "list, which a copy per name proves safe",
+        "passkey_engine.dart", "PasskeyEngine", "equalBytes",
+        "    if (a.length != b.length) return false;\n    var diff = 0;",
+        "    if (a.length != b.length) return false;\n    final rows = [[...a]];\n"
+        "    for (final row in rows) {\n      row.clear();\n    }\n"
+        "    var diff = rows.first.first;",
+        "REFUSED"),
     "alias_emptied_before_read": (
         "a list emptied through one name and read through another, which a "
         "copy per name proves safe",
@@ -1247,7 +1304,7 @@ def main():
             caught += 1
     engines, translated, methods, dill = coverage(dart, config, app, a.root,
                                                   os.path.join(a.out, "coverage"))
-    print("  translator takes %d of %d methods across %d pure engines (%s)" % (
+    print("  translator takes %d of %d methods across %d plain Dart libraries (%s)" % (
         translated, methods, engines, os.path.join(a.out, "coverage", "coverage.txt")))
     outcomes = safety(dart, config, dill, APP,
                       os.path.join(a.out, "safety", "methods"))

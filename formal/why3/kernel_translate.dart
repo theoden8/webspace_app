@@ -33,9 +33,23 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
   final vals = <Procedure, String>{};
   final callees = <Procedure, Set<Procedure>>{};
   final order = <Procedure>[];
+  // Methods that call each other, each group one `let rec` with no contract.
+  final cycles = <Set<Procedure>>[];
+  final vacuities = <Procedure, String>{};
   void visit(Procedure p, Set<Procedure> stack) {
     if (bodies.containsKey(p)) return;
-    if (!stack.add(p)) throw Unsupported('recursion');
+    if (stack.contains(p)) {
+      if (!specFree) throw Unsupported('recursion');
+      final on = stack.toList();
+      final cycle = on.sublist(on.indexOf(p)).toSet();
+      for (final c in [...cycles.where((c) => c.any(cycle.contains))]) {
+        cycles.remove(c);
+        cycle.addAll(c);
+      }
+      cycles.add(cycle);
+      return;
+    }
+    stack.add(p);
     final before = tr.usedProcs.toSet(), beforeLifted = tr.closureCalls.toSet();
     tr.usedProcs.clear();
     tr.closureCalls.clear();
@@ -44,7 +58,9 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
       tr.procedure(p, spec[specKey(p)] ?? ''),
       ...tr.applies.sublist(applied),
     ].join('\n');
+    // A call of itself is the `let rec` of its own body ([procedure]).
     final calls = tr.usedProcs.toSet(), lifted = tr.closureCalls.toSet();
+    if (specFree) calls.remove(p);
     tr.usedProcs
       ..clear()
       ..addAll(before);
@@ -55,8 +71,12 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
       visit(q, stack);
     }
     stack.remove(p);
+    if (tr.applies.length != applied && cycles.any((c) => c.contains(p))) {
+      throw Unsupported('recursion through a returned closure');
+    }
+    vacuities[p] = tr.lastVacuity;
     bodies[p] = body;
-    vals[p] = 'val ${body.split('\n= ').first.substring('let '.length)}';
+    vals[p] = 'val ${body.split('\n= ').first.replaceFirst(RegExp(r'^let (rec )?'), '')}';
     callees[p] = calls;
     order.add(p);
   }
@@ -96,7 +116,7 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
     ..writeln();
   final lits = tr.strings.entries.toList();
   for (final l in lits) {
-    out.writeln('val constant ${l.value} : dstring  (* "${l.key}" *)');
+    out.writeln('val constant ${l.value} : dstring  (* "${l.key.replaceAll('*)', '* )').replaceAll('(*', '( *')}" *)');
   }
   if (specFree) {
     for (final l in lits) {
@@ -291,6 +311,40 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
       '  raises { DartThrow }': {},
     };
     for (final p in order) {
+      final cycle = cycles.where((c) => c.contains(p)).firstOrNull;
+      if (cycle != null) {
+        // Written where the last of them is, after all they call besides.
+        if (order.lastWhere(cycle.contains) != p) continue;
+        final members = order.where(cycle.contains).toList();
+        final checks = StringBuffer();
+        final fns = <String>[];
+        // Each reaches the others, so one that may throw makes them all.
+        final given = {
+          for (final MapEntry(key: clause, value: doing) in spread.entries)
+            if (clause.contains('diverges') ||
+                members.any((m) => bodies[m]!.contains('\n$clause\n') || callees[m]!.any(doing.contains)))
+              clause,
+        };
+        for (final m in members) {
+          var fn = bodies[m]!;
+          final v = vacuities[m]!;
+          fn = fn.substring(0, fn.length - v.length).replaceFirst(RegExp(r'^let (rec )?'), '');
+          checks.write(v);
+          for (final MapEntry(key: clause, value: doing) in spread.entries) {
+            if (!given.contains(clause)) continue;
+            doing.add(m);
+            if (!fn.contains('\n$clause\n')) {
+              final cut = fn.indexOf('\n');
+              fn = '${fn.substring(0, cut)}\n$clause${fn.substring(cut)}';
+            }
+          }
+          fns.add(fn);
+        }
+        out
+          ..write('let rec ${fns.join('with ')}')
+          ..write(checks);
+        continue;
+      }
       var body = bodies[p]!;
       for (final MapEntry(key: clause, value: doing) in spread.entries) {
         if (body.contains('\n$clause\n') || callees[p]!.any(doing.contains)) {

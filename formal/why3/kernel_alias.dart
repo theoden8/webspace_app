@@ -219,6 +219,11 @@ bool _changedAlone(Procedure p, VariableDeclaration v) {
 
 bool _changeable(DartType t) => t is InterfaceType && _changeableClass(t.classNode);
 
+bool _isIteratorClass(Class? c) =>
+    c != null && c.name == 'Iterator' && c.enclosingLibrary.importUri.isScheme('dart');
+
+bool _isIterator(DartType t) => t is InterfaceType && _isIteratorClass(t.classNode);
+
 /// Whether objects of [c] can be changed in place, and so what its members
 /// answer can be a view of the receiver.
 bool _changeableClass(Class? c) {
@@ -246,6 +251,9 @@ Set<Object> _rootsOf(Expression e, Map<VariableDeclaration, Set<Object>> aliases
       return {target};
     case InstanceGet(:final interfaceTarget, :final receiver):
       if (interfaceTarget is Field) return {interfaceTarget};
+      if (interfaceTarget.name.text == 'current' && _isIteratorClass(interfaceTarget.enclosingClass)) {
+        return _rootsOf(receiver, aliases);
+      }
       return _sdk(interfaceTarget) && _changeableClass(interfaceTarget.enclosingClass)
           ? _rootsOf(receiver, aliases)
           : {};
@@ -1180,8 +1188,9 @@ class _AliasHazard extends RecursiveVisitor {
   final Map<VariableDeclaration, Set<Object>> heldBy = {};
   String? found;
 
+  // An iterator names what it walks, as its current element does.
   Set<Object> _named(Expression e, DartType t) =>
-      _changeable(t) ? _rootsOf(e, aliases) : const {};
+      _changeable(t) || _isIterator(t) ? _rootsOf(e, aliases) : const {};
 
   void _bind(VariableDeclaration v, Expression e, {required TreeNode at}) {
     final roots = _named(e, v.type);
@@ -1283,7 +1292,8 @@ class _AliasHazard extends RecursiveVisitor {
   /// then shows only where [v] is read, as the translation keeps it.
   bool _aloneAfter(VariableDeclaration v, TreeNode at) {
     if (at != v || order.readInClosures.contains(v)) return false;
-    final from = order.end[v.initializer!];
+    final init = v.initializer;
+    final from = init == null ? null : order.end[init];
     final roots = aliases[v] ?? const <Object>{};
     if (from == null || roots.isEmpty) return false;
     for (final r in roots) {
@@ -1461,6 +1471,8 @@ class _AliasHazard extends RecursiveVisitor {
     if (_changesWithin(node.body, _rootsOf(node.iterable, aliases))) {
       found ??= 'a collection changed while it is walked';
     }
+    // Each element is the collection's own, not a copy.
+    _bind(node.variable, node.iterable, at: node.variable);
     super.visitForInStatement(node);
   }
 

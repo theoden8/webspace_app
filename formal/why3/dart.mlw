@@ -126,6 +126,10 @@ module Core
                 let (k, v) = S.get result i in m[k] = Some v }
     ensures { forall k v. m[k] = Some v ->
                 exists i. 0 <= i < S.length result /\ S.get result i = (k, v) }
+  (* Map.addAll: what [o] binds wins. *)
+  val map_add_all (m o: map 'k (option 'v)) : map 'k (option 'v)
+    ensures { forall k. result[k] = match o[k] with Some v -> Some v | None -> m[k] end }
+    ensures { mcard m <= mcard result /\ mcard o <= mcard result <= mcard m + mcard o }
   val map_contains_key (m: map 'k (option 'v)) (k: 'k) : bool
     ensures { result <-> m[k] <> None }
   val map_is_empty (m: map 'k (option 'v)) : bool
@@ -138,6 +142,9 @@ module Core
      list the VM holds has fewer than 2^62 elements (its length is a Smi),
      so an index one past it is an int that does not wrap. *)
   axiom list_small: forall s: S.seq 'a [S.length s]. S.length s < 0x4000000000000000
+  (* So a map whose keys the proofs do not know still has a length an int
+     holds. *)
+  axiom map_small: forall m: map 'k (option 'v) [mcard m]. 0 <= mcard m < 0x4000000000000000
 
   val list_length (s: S.seq 'a) : B.t
     ensures { B.t'int result = S.length s }
