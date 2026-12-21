@@ -224,9 +224,43 @@ class WebspacesController {
   /// drawer's selector opens, which stays where it is. Over a site it only
   /// relists, as a reveal does: a switch's unloads run from the webspaces
   /// alone (WEBSPACE-013).
-  Future<void> pick(Webspace webspace) => _sites.shown == null
-      ? _switchTo(webspace, shown: () {})
-      : _list(webspace.id);
+  Future<void> pick(Webspace webspace) async {
+    final shown = _sites.shown;
+    if (shown == null) return _switchTo(webspace, shown: () {});
+    final selected = _sites.selectedWebspaceId;
+    if (selected != null &&
+        WebspaceSelectionEngine.holdsSite(
+          site: shown.siteId,
+          webspace: selected,
+          webspaces: _sites.webspaces,
+        )) {
+      _heldShown = (site: shown.siteId, webspace: selected);
+    }
+    await _list(webspace.id);
+  }
+
+  /// The latest webspace the list showed while it held the site on
+  /// screen, before a pick moved it away.
+  ({SiteId site, WebspaceId webspace})? _heldShown;
+
+  /// WEBSPACE-021: the sidebar folded, so the list goes back to the latest
+  /// webspace it showed that holds the site on screen, with no snackbar:
+  /// the user moved it away in the sidebar themselves.
+  Future<void> backToShown() async {
+    final shown = _sites.shown;
+    if (shown == null) return;
+    final held = _heldShown;
+    final to = WebspaceSelectionEngine.backToSite(
+      site: shown.siteId,
+      selected: _sites.selectedWebspaceId,
+      recent: [
+        if (held != null && held.site == shown.siteId) held.webspace,
+        shown.openedFrom,
+      ],
+      webspaces: _sites.webspaces,
+    );
+    if (to != null) await _list(to);
+  }
 
   /// The list shows [webspace], with nothing unloaded.
   Future<void> _list(WebspaceId webspace) async {

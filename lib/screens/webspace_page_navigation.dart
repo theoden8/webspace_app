@@ -337,7 +337,10 @@ extension _PageNavigation on _WebSpacePageState {
       onSettle: (to) => _sidebar.settle(to, wide: _wideNavigation),
       onReveal: (shown) =>
           shown ? _fullscreen.revealNavigation() : _fullscreen.hideNavigation(),
-      onDismissFloat: _putFloatAway,
+      onDismissFloat: () {
+        _sidebarFolded();
+        _putFloatAway();
+      },
       edgeBack: edgeSwipeGoesBack(
         screenEdgeBack: hostIsIOS,
         dock: surfaces.dock,
@@ -442,7 +445,10 @@ extension _PageNavigation on _WebSpacePageState {
       onCollapse: !sidebarPutAwayButton(place: place, narrowRail: _narrowRail)
           ? null
           : floating
-          ? _putFloatAway
+          ? () {
+              _sidebarFolded();
+              _putFloatAway();
+            }
           : _sidebar.collapse,
       collapseTooltip: floating ? loc.sidebarPutAway : loc.sidebarCollapse,
       onResize: floating ? null : (dx) => _frame.currentState?.resizeBy(dx),

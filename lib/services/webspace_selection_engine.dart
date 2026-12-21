@@ -102,6 +102,27 @@ class WebspaceSelectionEngine {
     return target == selected ? null : target;
   }
 
+  /// Where the list goes back to when the sidebar folds over [site] on
+  /// screen (WEBSPACE-021), or null to stay: a selected webspace holding it
+  /// stays; else the first of [recent], latest first, that holds it; else
+  /// as [followSite] picks with none remembered.
+  static WebspaceId? backToSite({
+    required SiteId site,
+    required WebspaceId? selected,
+    required List<WebspaceId?> recent,
+    required List<Webspace> webspaces,
+  }) {
+    bool holds(WebspaceId? id) =>
+        holdsSite(site: site, webspace: id, webspaces: webspaces);
+    if (holds(selected)) return null;
+    return followSite(
+      site: site,
+      selected: selected,
+      openedFrom: recent.where(holds).firstOrNull,
+      webspaces: webspaces,
+    );
+  }
+
   /// The indices displayed for `selectedWebspaceId`:
   ///
   ///   * `null`                        → empty list (home screen shows nothing)

@@ -867,7 +867,15 @@ class _WebSpacePageState extends State<WebSpacePage>
   /// The sidebar's state, one for the app, and its frame; the window width
   /// and the navigation the last build saw, so a narrowing window or a
   /// switch to the sidebar on a phone starts at the rail.
-  final SidebarController _sidebar = SidebarController();
+  late final SidebarController _sidebar =
+      SidebarController(onFold: _sidebarFolded);
+
+  /// The sidebar folds back onto the site on screen: its webspace's sites,
+  /// not the picker or a webspace that left the site out.
+  void _sidebarFolded() {
+    _pickingWebspace = false;
+    unawaited(_webspaces.backToShown());
+  }
 
   void _onSidebarChanged() {
     if (mounted) setState(() {});
