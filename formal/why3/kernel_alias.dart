@@ -1111,6 +1111,10 @@ class _AliasHazard extends RecursiveVisitor {
     final h = _AliasHazard(m, env);
     final f = m.function;
     if (f == null) return null;
+    // A method whose answer may be its object would alias its argument.
+    if (m is Procedure && !m.isStatic && f.body != null && _answersThis(f.body!)) {
+      return 'its own object answered';
+    }
     m.accept(h.order);
     m.accept(h);
     for (final (v, at) in h.bound) {
@@ -1500,4 +1504,33 @@ class _AliasHazard extends RecursiveVisitor {
     };
     return roots.any(reached.contains);
   }
+}
+
+/// Whether a return in [body], outside any closure, may answer `this`.
+bool _answersThis(Statement body) {
+  bool yields(Expression? e) => switch (e) {
+        ThisExpression() => true,
+        ConditionalExpression(:final then, :final otherwise) => yields(then) || yields(otherwise),
+        Let(:final body) => yields(body),
+        BlockExpression(:final value) => yields(value),
+        AsExpression(:final operand) || NullCheck(:final operand) => yields(operand),
+        _ => false,
+      };
+  final returns = _ReturnsAll();
+  body.accept(returns);
+  return returns.found.any((r) => yields(r.expression));
+}
+
+class _ReturnsAll extends RecursiveVisitor {
+  final List<ReturnStatement> found = [];
+  @override
+  void visitReturnStatement(ReturnStatement node) {
+    found.add(node);
+    super.visitReturnStatement(node);
+  }
+
+  @override
+  void visitFunctionExpression(FunctionExpression node) {}
+  @override
+  void visitFunctionDeclaration(FunctionDeclaration node) {}
 }

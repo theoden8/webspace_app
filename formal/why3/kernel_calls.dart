@@ -138,15 +138,17 @@ extension Calls on Translator {
   /// order, a missing one taking its default value.
   List<String> arguments(FunctionNode fn, Arguments a) {
     final given = {for (final n in a.named) n.name: n.value};
+    // A generic method's type parameter is its bound, which its translation takes.
+    final bounds = Substitution.fromPairs(fn.typeParameters, [for (final p in fn.typeParameters) p.bound]);
     return [
       for (var i = 0; i < a.positional.length; i++)
-        exprAs(a.positional[i], fn.positionalParameters[i].type),
+        exprAs(a.positional[i], bounds.substituteType(fn.positionalParameters[i].type)),
       for (final p in fn.namedParameters)
         given[p.name] == null && p.initializer == null
             ? (p.type.nullability == Nullability.nullable
                 ? 'None'
                 : throw Unsupported('missing named argument'))
-            : exprAs(given[p.name] ?? p.initializer!, p.type),
+            : exprAs(given[p.name] ?? p.initializer!, bounds.substituteType(p.type)),
     ];
   }
 
@@ -405,6 +407,21 @@ extension Calls on Translator {
     return '(${binds.join(' ')} ${closureBody(f)})';
   }
 
+  /// A local function read as a value, as the literal it is.
+  String localAsValue(VariableGet e) {
+    final f = localFunctions[e.variable];
+    if (f == null) throw Unsupported('a variable read outside its binding');
+    if (!inlining.add(e.variable)) throw Unsupported('a local function that names itself');
+    final at = f.parent;
+    final fe = FunctionExpression(f)..parent = e.parent;
+    try {
+      return lambda(fe);
+    } finally {
+      f.parent = at;
+      inlining.remove(e.variable);
+    }
+  }
+
   /// A function literal passed on, whose body is one expression: a pure
   /// function of its parameters and what it captures, which a closure that
   /// changes a variable cannot be.
@@ -498,7 +515,7 @@ extension Calls on Translator {
       // again with each such call as code not seen ([withHavoc]).
       final given = _ParamCalls({...caps.captured, ...f.positionalParameters, ...named});
       f.body!.accept(given);
-      if (given.found && body.contains(havocMark) && !_paramsUnseen) throw _ParamsUnseen();
+      if (given.found && !_paramsUnseen && (body.contains(havocMark) || (specFree && mayChange(f)))) throw _ParamsUnseen();
       // What it captures and is given are objects their constructors made.
       final held = [
         if (caps.self && target != null) classInvariant(target!, receiver: 'self'),
@@ -541,6 +558,15 @@ extension Calls on Translator {
     final args = named == null ? fe.parent : fe.parent!.parent;
     if (args is! Arguments) return false;
     final call = args.parent;
+    // Given to a call on another package's object: code not seen runs it.
+    if (specFree) {
+      final owner = switch (call) {
+        InstanceInvocation(:final interfaceTarget) => interfaceTarget.enclosingClass,
+        ConstructorInvocation(:final target) => target.enclosingClass,
+        _ => null,
+      };
+      if (owner != null && _opaque(owner)) return true;
+    }
     if (call is! ConstructorInvocation) return false;
     final f = call.target.function;
     final param = named == null
@@ -646,6 +672,11 @@ extension Calls on Translator {
     } finally {
       term = wasTerm;
     }
+    // A field of an object read through the heap is state a function value
+    // cannot read.
+    if (heap.values.any((fs) => fs.keys.any((h) => RegExp('\\b$h\\b').hasMatch(t)))) {
+      throw Unsupported('a closure reading an object the code changes');
+    }
     final params = [
       for (final p in [...f.positionalParameters, ...named]) '(${varName(p)}: ${type(p.type)})',
     ];
@@ -653,9 +684,10 @@ extension Calls on Translator {
     // WhyML keeps non-ghost and whose calls' preconditions it checks, unless
     // its term names what only the logic has.
     final head = 'fun ${params.isEmpty ? '(_: unit)' : params.join(' ')} -> $t';
-    // The logic's `=`, which a program reads as int.Int's, makes it one
-    // too.
-    final fun = specFree && !_logicOnly.hasMatch(t) && !t.contains(' = ') ? '($head)' : '(pure { $head })';
+    // The logic's `=`, which a program reads as int.Int's, and its `/\`
+    // and `\/`, which a program cannot parse, make it one too.
+    final logic = _logicOnly.hasMatch(t) || t.contains(' = ') || t.contains('/\\') || t.contains('\\/');
+    final fun = specFree && !logic ? '($head)' : '(pure { $head })';
     if (fixed.isEmpty) return fun;
     return '(${fixed.map((c) => 'let ${varName(c)} = ${varName(c)} in').join(' ')} $fun)';
   }
@@ -667,8 +699,10 @@ extension Calls on Translator {
     final t = closureType;
     if (t == null) throw Unsupported('a closure not returned');
     final f = fe.function;
-    final (_, args) = captures(f, [...f.positionalParameters]);
-    final caps = _Captures()..declared.addAll(f.positionalParameters);
+    // Its parameters, named ones too, are the apply function's.
+    final own = [...f.positionalParameters, ...[...f.namedParameters]..sort((a, b) => a.name!.compareTo(b.name!))];
+    final (_, args) = captures(f, own);
+    final caps = _Captures()..declared.addAll(own);
     f.body!.accept(caps);
     if (caps.self) throw Unsupported('a closure reading this');
     final fields = [for (final c in caps.captured) '${method}_${varName(c)}'];
@@ -681,9 +715,7 @@ extension Calls on Translator {
     ];
     final body = seq([f.body!], end: () => '()');
     returnType = savedReturn;
-    final params = [
-      for (final p in f.positionalParameters) '(${varName(p)}: ${type(p.type)})',
-    ];
+    final params = [for (final p in own) '(${varName(p)}: ${type(p.type)})'];
     closureTypes.add('type $t = { ${[
       for (var i = 0; i < fields.length; i++) '${fields[i]} : ${types[i]}',
     ].join('; ')} }\n');
@@ -708,20 +740,17 @@ extension Calls on Translator {
             typeOf(x) is FunctionType)) {
       throw Unsupported('a function value passed on');
     }
-    final args = [
-      if (self) 'self',
-      for (var i = 0; i < a.positional.length; i++)
-        exprAs(a.positional[i], t.function.positionalParameters[i].type),
-      // Named arguments in declaration order; a missing one takes its
-      // default value.
-      for (final p in t.function.namedParameters)
-        exprAs(
-            given[p.name] ??
-                p.initializer ??
-                (throw Unsupported('missing named argument')),
-            p.type),
-    ];
-    return '(${procName(t)}${args.isEmpty ? ' ()' : ' ${args.join(' ')}'})';
+    final args = [if (self) 'self', ...arguments(t.function, a)];
+    final made = '(${procName(t)}${args.isEmpty ? ' ()' : ' ${args.join(' ')}'})';
+    // An async function's translation runs its body and answers what it
+    // completes with; its call answers a future of that, which an await
+    // reads as any value.
+    if (specFree && t.function.asyncMarker == AsyncMarker.Async) {
+      if (a.parent case final Expression call) {
+        return '(let _ = $made in any ${type(typeOf(call))})';
+      }
+    }
+    return made;
   }
 
   /// A procedure's WhyML name: its own for the target's and the library's

@@ -36,14 +36,50 @@ bool _opaque(Class c) {
     return !const {'webspace', 'crypto', 'meta'}.contains(lib.pathSegments.first);
   }
   if (!lib.isScheme('dart')) return false;
-  if (const {'async', 'ffi', 'io', 'isolate', '_http'}.contains(lib.path)) return true;
+  if (const {'async', 'ffi', 'io', 'isolate', '_http', 'ui'}.contains(lib.path)) return true;
   if (lib.path == 'math' && c.name == 'Random') return true;
   if (lib.path == 'convert' && c.name == 'Converter') return true;
+  // Objects the code holds and hands on but reads nothing modeled of: what
+  // is thrown, a function of no known type, a queue, a list of floats.
+  if (lib.path == 'collection' && const {'Queue', 'ListQueue'}.contains(c.name)) return true;
+  if (lib.path == 'typed_data' && c.name == 'Float64List') return true;
   return lib.path == 'core' &&
-      const {'Type', 'StackTrace', 'Expando', 'WeakReference', 'Stopwatch', 'Symbol', 'Enum'}.contains(c.name);
+      const {
+        'Type', 'StackTrace', 'Expando', 'WeakReference', 'Stopwatch', 'Symbol', 'Enum', //
+        'Function', 'Record', 'Exception', 'Error', 'RangeError', 'StateError', 'UnsupportedError',
+        'ArgumentError', 'FormatException', 'UriData',
+      }.contains(c.name);
 }
 
 final _frozen = Expando<bool>();
+
+/// A collection made where it is given, which no other name holds: what
+/// code not seen does to it, nothing of the program reads.
+bool _unnamed(Expression a) => switch (a) {
+      ListLiteral() || SetLiteral() || MapLiteral() || ConstantExpression() => true,
+      // A literal as the VM's lowering writes it.
+      StaticInvocation(:final target) => target.enclosingClass?.name == '_GrowableList' &&
+          (target.name.text.startsWith('_literal') || target.name.text.isEmpty),
+      // A literal with collection elements, which the front end builds in a
+      // block from a fresh one.
+      BlockExpression(value: VariableGet(:final variable), :final body) =>
+        body.statements.firstOrNull == variable && _unnamed(variable.initializer ?? NullLiteral()),
+      // A fresh one the front end names once to keep the order arguments
+      // are evaluated in (the call of a function a field holds).
+      VariableGet(variable: VariableDeclaration(parent: final Let let) && final variable) =>
+        variable.isFinal && _unnamed(variable.initializer ?? NullLiteral()) && _getsOf(let.body, variable) == 1,
+      _ => false,
+    };
+
+int _getsOf(TreeNode node, VariableDeclaration v) {
+  var n = 0;
+  node.accept(_Visit((x) {
+    if (x is VariableGet && x.variable == v) n++;
+  }));
+  return n;
+}
+final _onlyRead = Expando<bool>();
+final _neverSet = Expando<bool>();
 final _subclasses = Expando<Map<Class, List<Class>>>();
 
 /// The classes that extend, implement or mix in [c] directly.
@@ -425,13 +461,13 @@ extension Values on Translator {
         'let r_$n = any B.t in if B.sle st_$n r_$n && B.sle r_$n (str_length s_$n) then r_$n else B.ones)';
   }
 
-  /// A new object of another package's: code not seen, given no function.
+  /// A new object of another package's: code not seen.
   String? handleNew(ConstructorInvocation e, Class cls) {
     if (!specFree || term || !_opaque(cls) || !cls.enclosingLibrary.importUri.isScheme('package')) return null;
     final given = [...e.arguments.positional, for (final n in e.arguments.named) n.value];
-    if (given.any((a) => a is FunctionExpression || typeOf(a) is FunctionType)) return null;
-    if (given.any((a) => _changeable(typeOf(a)))) throw Unsupported('a collection given to code not seen');
-    final evals = given.map((x) => 'let _ = ${expr(x)} in ').join();
+    if (given.any((a) => _changeable(typeOf(a)) && !_unnamed(a))) throw Unsupported('a collection given to code not seen');
+    // A closure it is given runs whenever its code does: proved apart.
+    final evals = given.map((x) => 'let _ = ${x is FunctionExpression ? lambda(x) : expr(x)} in ').join();
     return '($evals let _ = $havocMark in if any bool then raise DartThrow else any ${type(typeOf(e))})';
   }
 
@@ -444,8 +480,11 @@ extension Values on Translator {
       ...e.arguments.positional,
       for (final n in e.arguments.named) n.value,
     ];
-    if (given.any((a) => a is FunctionExpression || typeOf(a) is FunctionType)) return null;
-    return unseenCall(given, answer: typeOf(e));
+    // A closure it is given runs whenever that code runs it, so its body is
+    // proved apart, in any state ([lambda] lifts it).
+    final closures = given.whereType<FunctionExpression>().map((fe) => 'let _ = ${lambda(fe)} in ').join();
+    final call = unseenCall(given, answer: typeOf(e));
+    return closures.isEmpty ? call : '($closures$call)';
   }
 
   /// Whether what [m] of view class [c] answers can change while the code
@@ -569,11 +608,17 @@ extension Values on Translator {
     final bound = <Expression, String>{};
     final self = 'cr_${temps++}';
     final lets = StringBuffer('let $self = ${expr(_beforeRun(e.receiver))} in ');
+    final f0 = t.function!;
+    final at = {
+      for (final (i, a) in pos.indexed) a: f0.positionalParameters[i].type,
+      for (final MapEntry(:key, :value) in named.entries) value: f0.namedParameters.firstWhere((p) => p.name == key).type,
+    };
     for (final a in [...pos, ...named.values]) {
       if (a is FunctionExpression) continue;
       final n = 'ca_${temps++}';
       bound[a] = n;
-      lets.write('let $n = ${expr(_beforeRun(a))} in ');
+      // Each at the type the member takes it as, which its asserts read.
+      lets.write('let $n = ${exprAs(_beforeRun(a), at[a]!)} in ');
     }
     final asks = <String>[];
     for (final m in [t, if (t.enclosingClass case final c?) ..._overrides(c, t.name)]) {
@@ -654,8 +699,58 @@ extension Values on Translator {
   /// Code not seen run with [given] evaluated first: what an await may
   /// change has changed, and it answers any value or throws. A collection
   /// given to it could be changed in place, which a value cannot show.
+  /// A getter of another class of the app's, whose answer may move: code
+  /// not seen, its own body proved apart. One that answers a collection is
+  /// refused, as the object would hold what the caller changes.
+  String otherGet(InstanceGet e, Class? owner, Member t) {
+    if (specFree && !term && owner != null && t is Procedure && t.isGetter &&
+        !owner.enclosingLibrary.importUri.isScheme('dart') &&
+        !_changeable(typeOf(e))) {
+      return unseenCall([e.receiver], answer: typeOf(e));
+    }
+    throw Unsupported('get of ${owner?.name}.${t.name.text}');
+  }
+
+  /// A static function of Flutter's framework: code not seen. Its asserts
+  /// check the framework's own state (a ScaffoldMessenger above the
+  /// context), which the app cannot name, and it reaches the engine.
+  String? frameworkCall(StaticInvocation e) {
+    final lib = e.target.enclosingLibrary.importUri;
+    if (!specFree || !lib.isScheme('package')) return null;
+    final package = lib.pathSegments.first;
+    if (package != 'flutter' && !package.startsWith('flutter_')) return null;
+    final given = [NullLiteral(), ...e.arguments.positional, for (final n in e.arguments.named) n.value];
+    final closures = given.whereType<FunctionExpression>().map((fe) => 'let _ = ${lambda(fe)} in ').join();
+    return '($closures${unseenCall(given, answer: typeOf(e))})';
+  }
+
+  /// A call of a superclass's member another package wrote (a State's
+  /// `initState`): code not seen, given this.
+  String otherExpr(Expression e) {
+    if (e is SuperMethodInvocation && specFree && !term) {
+      if (e.interfaceTarget.enclosingClass case final c? when _opaque(c)) {
+        final given = [ThisExpression(), ...e.arguments.positional, for (final n in e.arguments.named) n.value];
+        final closures = given.whereType<FunctionExpression>().map((fe) => 'let _ = ${lambda(fe)} in ').join();
+        return '($closures${unseenCall(given, answer: typeOf(e))})';
+      }
+    }
+    throw Unsupported('expression ${e.runtimeType}');
+  }
+
+  /// A static of another package's object, or of its library, is code not
+  /// seen: it may throw, and answers any value of its type.
+  String staticElse(Member t) {
+    final c = t.enclosingClass;
+    final lib = t.enclosingLibrary.importUri;
+    final foreign = c != null
+        ? _opaque(c)
+        : lib.isScheme('package') && !const {'webspace', 'crypto', 'meta'}.contains(lib.pathSegments.first);
+    if (!specFree || term || !foreign) throw Unsupported('static get ${t.name.text}');
+    return unseenCall(const [], answer: t.getterType);
+  }
+
   String unseenCall(List<Expression> given, {required DartType answer, bool kept = false}) {
-    if (!kept && given.skip(1).any((a) => _changeable(typeOf(a)))) {
+    if (!kept && given.skip(1).any((a) => _changeable(typeOf(a)) && !_unnamed(a))) {
       throw Unsupported('a collection given to code not seen');
     }
     final t = type(answer);
@@ -668,15 +763,17 @@ extension Values on Translator {
   }
 
   /// [p]'s body with the writes [havocMark] stands for. A function parameter
-  /// is called as a function of its arguments; where code not seen runs
-  /// before, what a closure given for it reads may have moved, so that is
-  /// refused.
+  /// is called as a function of its arguments; where code not seen runs, or
+  /// [p] changes what a closure given for it may read ([mayChange]), that
+  /// is refused.
   String withHavoc(Procedure p, String body) {
-    if (!body.contains(havocMark)) return body;
     final params = {...p.function.positionalParameters, ...p.function.namedParameters};
     final calls = _ParamCalls(params);
     p.function.body?.accept(calls);
-    if (calls.found && !_paramsUnseen) throw _ParamsUnseen();
+    if (calls.found && !_paramsUnseen && (body.contains(havocMark) || (specFree && mayChange(p)))) {
+      throw _ParamsUnseen();
+    }
+    if (!body.contains(havocMark)) return body;
     return body.replaceAll(havocMark, awaitHavoc(self: !p.isStatic));
   }
 
@@ -706,7 +803,7 @@ extension Values on Translator {
     // A void function's arrow body: its value is dropped.
     if (r is VoidType &&
         t is! VoidType &&
-        (v is StaticInvocation || (v is InstanceInvocation && v.name.text != '[]='))) {
+        (v is StaticInvocation || v is Let || (v is InstanceInvocation && v.name.text != '[]='))) {
       return '(let _ = ${expr(v)} in ())';
     }
     return exprAs(v, r);
@@ -750,6 +847,19 @@ extension Values on Translator {
       return '(let _ = ${firstRead(f, '()')} in ${unseenCall([NullLiteral(), ...given], answer: typeOf(e))})';
     }
     return unseenCall([e.receiver, ...given], answer: typeOf(e));
+  }
+
+  /// An assignment whose value is read, as the front end's pattern lowering
+  /// reads one: the value assigned, at its own type, which the variable's
+  /// may hold another way (an object).
+  String setRead(VariableSet e) {
+    final x = varName(e.variable);
+    final vt = typeOf(e.value);
+    if (type(vt) == type(e.variable.type)) return '(begin $x <- ${exprAs(e.value, e.variable.type)}; $x end)';
+    final v = VariableDeclaration(null, type: vt);
+    final n = names[v] = 'vs_${temps++}';
+    final get = VariableGet(v)..parent = e;
+    return '(let $n = ${expr(e.value)} in begin $x <- ${exprAs(get, e.variable.type)}; $n end)';
   }
 
   /// What a catch clause reads of what was thrown: with no contract, any
@@ -961,6 +1071,13 @@ extension Values on Translator {
   /// nullable one as `Some`.
   String equality(Expression left, Expression right) {
     final lt = typeOf(left), rt = typeOf(right);
+    // An int against a double compares their numeric values, which the
+    // model's two types do not share: some answer.
+    final kinds = {for (final t in [lt, rt]) type(t.withDeclaredNullability(Nullability.nonNullable))};
+    if (kinds.length == 2 && kinds.containsAll(const {'B.t', 'ddouble'})) {
+      if (term) throw Unsupported('an int compared with a double');
+      return '(let _ = ${expr(left)} in let _ = ${expr(right)} in any bool)';
+    }
     final nullable = lt.nullability == Nullability.nullable ||
         rt.nullability == Nullability.nullable;
     final to = nullable
@@ -1084,7 +1201,10 @@ extension Finally on Translator {
       throw Unsupported('statement TryFinally');
     }
     final ex = 'Fin_${returnExceptions.length}';
-    returnExceptions.add('exception $ex ${type(returnType!)}');
+    final held = type(returnType!);
+    // An exception's type is one type: a generic method's answer is none.
+    if (held.contains("'")) throw Unsupported('a return through finally of a generic type');
+    returnExceptions.add('exception $ex $held');
     final outer = returnRaise;
     returnRaise = ex;
     final body = seq([s.body], end: () => '()');
