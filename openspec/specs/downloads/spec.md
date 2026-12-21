@@ -112,7 +112,8 @@ the webview decides to download.
 
 ### Requirement: DL-003 — HTTP(S) downloads
 
-`DownloadEngine.fetch` MUST stream the body via `http.Client.send`,
+Where the webview keeps no download of its own (Android; elsewhere see
+DL-009), `DownloadEngine.fetch` MUST stream the body via `http.Client.send`,
 forwarding the webview's cookies and the request's `userAgent` so
 authenticated downloads succeed.
 
@@ -167,7 +168,7 @@ the jar the same way for both. Enforced structurally by
 
 ### Requirement: DL-007 — Redirects are followed by hand
 
-`DownloadEngine.fetch` SHALL send every request with `followRedirects =
+Where DL-003 fetches the download again, `DownloadEngine.fetch` SHALL send every request with `followRedirects =
 false` and follow up to `maxRedirects` (5) redirects itself. `dart:io` copies
 every header of the previous request onto the `Location` target with no
 origin comparison, so an authenticated download that 302s to another host
@@ -363,6 +364,49 @@ task list is empty.
 
 ---
 
+### Requirement: DL-009 — WebKit keeps the download it started
+
+On iOS, macOS and Linux the app SHALL NOT fetch a download a second time.
+The webview has already started it in the site's own data store or network
+session, with the page's own request: its cookies, its proxy or Tor route,
+a POST body, a link that answers only once, a `blob:` or `data:` URL. The
+flutter_inappwebview fork's `DownloadManager` (one per platform, at the
+plugin's level, so a download outlives the webview that started it) holds
+the download until `onDownloadStarting` answers, and WebKit writes it to the
+`resultFilePath` the answer names.
+
+[`KeptDownloads`](../../../lib/services/kept_downloads.dart) SHALL answer
+with a path no other download holds, in a folder of its own under the
+platform's temporary directory, list a `DownloadTask` for it, follow the
+fork's `WebKitDownloads` events for that path into the task, offer the whole
+file to save once WebKit reports it finished, and remove the file whatever
+the outcome. A download it cannot place is answered with `CANCEL` and listed
+as failed. On Linux only the webview that started a download answers for it,
+though every webview of the network session hears `download-started`.
+
+#### Scenario: A signed-in download that answers once
+
+**Given** a site whose download link is a POST, or a signed URL valid for one
+  request
+**When** the user starts the download on iOS, macOS or Linux
+**Then** WebKit downloads it in the site's session with the one request the
+  page made
+**And** the app makes no request of its own for it
+
+#### Scenario: The user declines to save
+
+**Given** a kept download WebKit reports finished
+**When** the user dismisses the save dialog
+**Then** the task is cancelled and the downloaded file is removed
+
+#### Scenario: Two tabs of one site on Linux
+
+**Given** two webviews share a site's network session
+**When** a page in one starts a download
+**Then** only that webview asks the app, so one task is listed
+
+---
+
 ### Requirement: DL-008 — A page reports a download only for its own view
 
 A `blob:` download's progress, completion and failure are reported by the page
@@ -427,6 +471,10 @@ the type has no public constructor
   derivation + sanitization, scheme rejection, status/network-error
   mapping, `data:` + base64 decoding, streamed progress with and
   without `Content-Length`.
+- `test/kept_downloads_test.dart` — DL-009 at the boundary: the answer
+  names a fresh path, the fork's progress, finished and failed events for it
+  move the task, the finished file is offered whole and removed, a declined
+  save cancels, a failure to place cancels the download.
 - `test/download_manager_test.dart` — task lifecycle (start /
   updateProgress / complete / fail / cancel / dismiss / clearCompleted),
   listener notification, unknown-id no-ops.
@@ -514,5 +562,7 @@ the type has no public constructor
   not parse the `download` attribute in `DownloadListener`). The engine
   falls through to a mime-based `download.<ext>` fallback; the user can
   rename in the save dialog.
+- A kept download (DL-009) is read whole into memory for the save dialog,
+  which file_picker takes as bytes on every platform.
 - Download history is in-memory and resets on app restart (matches the
   behavior the user signed off on — no persisted stats).
