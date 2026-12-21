@@ -333,13 +333,33 @@ Object? _changedRoot(Expression e) => switch (e) {
 /// What a member's code changes in place, and the members of the app it
 /// calls.
 class _InPlaceChanges extends RecursiveVisitor {
+  _InPlaceChanges(this.context, {this.member});
+
+  final Member? member;
+
+  final StaticTypeContext? context;
   final Set<Object> roots = {};
   final Set<Member> calls = {};
+
+  /// The type of each collection changed in place, as its code names it,
+  /// its type parameters erased: whatever the name it was reached by.
+  final List<DartType> changedTypes = [];
+
+  /// The member's own parameters of a generic type it changes in place:
+  /// what each changes is what its callers give it.
+  final Set<VariableDeclaration> changedGiven = {};
 
   @override
   void visitInstanceInvocation(InstanceInvocation node) {
     if (_inPlace.contains(node.name.text) && _sdk(node.interfaceTarget)) {
       roots.addAll(_changedRoots(node.receiver));
+      final at = context;
+      final given = _givenParameter(node.receiver, member);
+      if (given != null) {
+        changedGiven.add(given);
+      } else if (!_madeHereAlone(node.receiver, member)) {
+        changedTypes.add(at == null ? const DynamicType() : _erased(node.receiver.getStaticType(at)));
+      }
     }
     if (!_sdk(node.interfaceTarget)) calls.add(node.interfaceTarget);
     super.visitInstanceInvocation(node);
@@ -403,7 +423,8 @@ final _libraryChanges = Expando<Set<Object>>();
 _InPlaceChanges _changesOf(Member m) {
   final known = _directChanges[m];
   if (known != null) return known;
-  final v = _InPlaceChanges();
+  final env = _aliasEnv;
+  final v = _InPlaceChanges(env == null ? null : StaticTypeContext(m, env), member: m);
   m.accept(v);
   return _directChanges[m] = v;
 }
@@ -450,6 +471,315 @@ List<Member> _overrides(Class c, Name name) => [
         ..._overrides(k, name),
       ],
     ];
+
+/// The parameter of [m] of a type naming a type parameter that [receiver]
+/// reads, through the front end's own lets.
+VariableDeclaration? _givenParameter(Expression receiver, Member? m) {
+  final f = m?.function;
+  if (f == null) return null;
+  var e = receiver;
+  for (;;) {
+    switch (e) {
+      case NullCheck(:final operand) || AsExpression(:final operand):
+        e = operand;
+      case VariableGet(variable: VariableDeclaration(isFinal: true, name: null, initializer: final init?)):
+        e = init;
+      case VariableGet(variable: final v)
+          when (f.positionalParameters.contains(v) || f.namedParameters.contains(v)) && _namesTypeParameter(v.type):
+        return v;
+      default:
+        return null;
+    }
+  }
+}
+
+bool _namesTypeParameter(DartType t) => switch (t) {
+      TypeParameterType() || StructuralParameterType() || IntersectionType() => true,
+      InterfaceType(:final typeArguments) => typeArguments.any(_namesTypeParameter),
+      _ => false,
+    };
+
+/// The types of the collections [lib]'s code changes in place, by
+/// whatever name: a parameter of a generic type by what each of the app's
+/// calls gives it, a tear-off of its member by the parameter's type.
+List<DartType> _changedThrough(Library lib) => _throughTypes[lib] ??= () {
+      final given = _changedGivenIn(lib);
+      final c = lib.enclosingComponent;
+      if (given.isEmpty || c == null) return _changedTypesIn(lib);
+      final members = [
+        for (final l in c.libraries)
+          if (!l.importUri.isScheme('dart')) ...[...l.members, for (final k in l.classes) ...k.members],
+      ];
+      // A call that gives such a parameter one of its own member's makes
+      // that one given too, until no call adds one.
+      for (var size = -1; size != given.length;) {
+        size = given.length;
+        for (final m in members) {
+          _givenAt(m, given);
+        }
+      }
+      return [..._changedTypesIn(lib), for (final m in members) ..._givenAt(m, given)];
+    }();
+final _throughTypes = Expando<List<DartType>>();
+
+Set<VariableDeclaration> _changedGivenIn(Library lib) => {
+      for (final m in [...lib.members, for (final c in lib.classes) ...c.members])
+        ..._changesOf(m).changedGiven,
+    };
+
+/// What [m]'s calls give to the parameters in [given], by type.
+List<DartType> _givenAt(Member m, Set<VariableDeclaration> given) {
+  final env = _aliasEnv;
+  if (env == null) return const [DynamicType()];
+  final at = StaticTypeContext(m, env);
+  final out = <DartType>[];
+  // What an argument gives: a parameter of [m]'s own of a generic type is
+  // given in turn, a collection [m] makes and gives only here is changed
+  // by no other name, anything else is changed as its type says.
+  void give(Expression e, Member target, VariableDeclaration p) {
+    final own = _givenParameter(e, m);
+    if (own != null) {
+      given.add(own);
+    } else if (!_madeToGive(e, m) || (_keepsGiven(target, env) && !_onlyChangedThere(target, p))) {
+      out.add(_erased(e.getStaticType(at)));
+    }
+  }
+  void args(Member target, Arguments a) {
+    final f = target.function;
+    if (f == null) return;
+    for (final (i, p) in f.positionalParameters.indexed) {
+      if (given.contains(p) && i < a.positional.length) give(a.positional[i], target, p);
+    }
+    for (final p in f.namedParameters) {
+      if (!given.contains(p)) continue;
+      for (final n in a.named) {
+        if (n.name == p.name) give(n.value, target, p);
+      }
+    }
+  }
+  void torn(Member target) {
+    final f = target.function;
+    for (final p in [...?f?.positionalParameters, ...?f?.namedParameters]) {
+      if (given.contains(p)) out.add(const DynamicType());
+    }
+  }
+  m.accept(_Visit((n) {
+    switch (n) {
+      case StaticInvocation(:final target, :final arguments):
+        args(target, arguments);
+      case ConstructorInvocation(:final target, :final arguments):
+        args(target, arguments);
+      case InstanceInvocation(:final interfaceTarget, :final arguments):
+        for (final t in [interfaceTarget, if (interfaceTarget.enclosingClass case final k?) ..._overrides(k, interfaceTarget.name)]) {
+          args(t, arguments);
+        }
+      case SuperMethodInvocation(:final interfaceTarget, :final arguments):
+        args(interfaceTarget, arguments);
+      case StaticTearOff(:final target):
+        torn(target);
+      case InstanceTearOff(:final interfaceTarget):
+        torn(interfaceTarget);
+      case ConstructorTearOff(:final target):
+        torn(target);
+    }
+  }));
+  if (m case Constructor(:final initializers)) {
+    for (final i in initializers) {
+      if (i case SuperInitializer(:final target, :final arguments)) args(target, arguments);
+      if (i case RedirectingInitializer(:final target, :final arguments)) args(target, arguments);
+    }
+  }
+  return out;
+}
+
+/// The types of what any member of [lib] changes in place.
+List<DartType> _changedTypesIn(Library lib) => _libraryTypes[lib] ??= [
+      for (final m in [...lib.members, for (final c in lib.classes) ...c.members])
+        ..._changesOf(m).changedTypes,
+    ];
+final _libraryTypes = Expando<List<DartType>>();
+
+/// Whether [receiver] names a collection [m] makes itself and hands to no
+/// other code while it changes: a local made by a literal or a factory of
+/// the SDK, never set again, read only as the receiver of the SDK's members
+/// that answer no view of it, the collection a loop runs over, or the value
+/// of the block a collection literal is lowered to. No other name can reach it, so a change to it is no
+/// change to a collection kept anywhere.
+bool _madeHereAlone(Expression receiver, Member? m) {
+  var e = receiver;
+  for (;;) {
+    if (e case NullCheck(:final operand) || AsExpression(:final operand)) {
+      e = operand;
+    } else {
+      break;
+    }
+  }
+  if (e is! VariableGet || m == null) return false;
+  final v = e.variable;
+  if (!_madeHereInit(v.initializer)) return false;
+  var alone = true;
+  var returned = false;
+  // Whether code may run after the member answers: a closure that reads
+  // the collection, or a finally block.
+  var inClosure = false;
+  m.accept(_Visit((n) {
+    switch (n) {
+      case TryFinally():
+        inClosure = true;
+      case VariableSet(:final variable) when variable == v:
+        alone = false;
+      case VariableGet(:final variable) when variable == v:
+        if (_inClosureOf(n, m)) inClosure = true;
+        final used = switch (n.parent) {
+          InstanceInvocation(:final receiver, :final interfaceTarget, :final name) =>
+            receiver == n && _sdk(interfaceTarget) && _noView(name.text),
+          InstanceGet(:final receiver, :final interfaceTarget, :final name) =>
+            receiver == n && _sdk(interfaceTarget) && _noView(name.text),
+          ForInStatement(:final iterable) => iterable == n,
+          // A collection literal's lowering: changed by the block's own
+          // statements, then answered once, so no other name sees a change.
+          BlockExpression(:final value, :final body) => value == n && v.parent == body,
+          _ => false,
+        };
+        if (used) break;
+        // Else handed on only as the member answers, so long as no change of
+        // it follows in what it answers.
+        final answered = _returnedIn(n);
+        if (answered == null) {
+          alone = false;
+          break;
+        }
+        returned = true;
+        answered.accept(_Visit((x) {
+          if (x case InstanceInvocation(:final name, :final receiver)
+              when _inPlace.contains(name.text) && _changedRoot(receiver) == v) {
+            alone = false;
+          }
+        }));
+    }
+  }));
+  return alone && !(returned && inClosure);
+}
+
+/// The expression of the return statement [n] is in, outside any closure.
+Expression? _returnedIn(TreeNode n) {
+  for (TreeNode? p = n.parent; p != null; p = p.parent) {
+    if (p is FunctionNode) return null;
+    if (p is ReturnStatement) return p.expression;
+  }
+  return null;
+}
+
+bool _inClosureOf(TreeNode n, Member m) {
+  for (TreeNode? p = n.parent; p != null && p != m; p = p.parent) {
+    if (p is FunctionNode && p.parent is! Member) return true;
+  }
+  return false;
+}
+
+/// Whether the SDK's collection member [name] answers no view of its
+/// receiver: a value, an element, or a new collection.
+bool _noView(String name) =>
+    _inPlace.contains(name) || _fresh.contains(name) || _answersNoView.contains(name);
+
+const _answersNoView = {
+  'contains', 'containsKey', 'containsValue', 'length', 'isEmpty', 'isNotEmpty',
+  '[]', 'first', 'last', 'single', 'elementAt', 'indexOf', 'lastIndexOf',
+  'firstWhere', 'lastWhere', 'singleWhere', 'any', 'every', 'fold', 'reduce',
+  'forEach', 'difference', 'intersection', 'union', 'lookup', 'hashCode', '==',
+};
+
+/// Whether [callee] hands its parameter [p] to no other code: each read of
+/// it, in its closures too, is the receiver of the SDK's members that answer
+/// no view of it, or a cascade on it whose value is dropped.
+bool _onlyChangedThere(Member callee, VariableDeclaration p) {
+  final names = {p};
+  var stays = true;
+  callee.accept(_Visit((n) {
+    if (n case VariableGet(:final variable) when names.contains(variable)) {
+      stays = stays &&
+          switch (n.parent) {
+            InstanceInvocation(:final receiver, :final interfaceTarget, :final name) =>
+              receiver == n && _sdk(interfaceTarget) && _noView(name.text),
+            InstanceGet(:final receiver, :final interfaceTarget, :final name) =>
+              receiver == n && _sdk(interfaceTarget) && _noView(name.text),
+            final VariableDeclaration d when d.initializer == n && d.isFinal && d.name == null => names.add(d) || true,
+            final BlockExpression b when b.value == n => _dropped(b),
+            _ => false,
+          };
+    }
+  }));
+  return stays;
+}
+
+/// Whether the value of [e] goes nowhere: a statement's, or what a function
+/// that answers nothing answers.
+bool _dropped(Expression e) {
+  TreeNode at = e;
+  for (;;) {
+    final up = at.parent;
+    if ((up is Let && up.body == at) || (up is BlockExpression && up.value == at)) {
+      at = up!;
+    } else {
+      break;
+    }
+  }
+  return switch (at.parent) {
+    ExpressionStatement() => true,
+    ReturnStatement(parent: FunctionNode(returnType: VoidType())) => true,
+    _ => false,
+  };
+}
+
+/// Whether [e] is a collection [m] makes and reads nowhere else, so a call
+/// it is given to that hands it to no other code holds the only name for it.
+bool _madeToGive(Expression e, Member m) {
+  if (e is! VariableGet) return false;
+  final v = e.variable;
+  final made = switch (v.initializer) {
+    BlockExpression(value: VariableGet(:final variable), :final body) =>
+      body.statements.firstOrNull == variable && _madeHereInit(variable.initializer),
+    final init => _madeHereInit(init),
+  };
+  if (!made) return false;
+  var reads = 0;
+  var set = false;
+  m.accept(_Visit((n) {
+    if (n case VariableGet(:final variable) when variable == v) reads++;
+    if (n case VariableSet(:final variable) when variable == v) set = true;
+  }));
+  return reads == 1 && !set;
+}
+
+bool _madeHereInit(Expression? e) => switch (e) {
+      ListLiteral() || SetLiteral() || MapLiteral() => true,
+      ConstructorInvocation(:final target) => _sdk(target),
+      StaticInvocation(:final target) => _sdk(target) && target.isFactory,
+      _ => false,
+    };
+
+/// [t] with each type parameter read as any type: two classes' parameters
+/// may name one type when they run.
+DartType _erased(DartType t) => switch (t) {
+      InterfaceType(:final classNode, :final typeArguments, :final declaredNullability) =>
+        InterfaceType(classNode, declaredNullability, [for (final a in typeArguments) _erased(a)]),
+      TypeParameterType() || StructuralParameterType() || IntersectionType() => const DynamicType(),
+      _ => t,
+    };
+
+/// Whether a collection of type [held] may be one changed in place where
+/// its code names it at [changed].
+bool _mayBe(DartType changed, DartType held) {
+  final env = _aliasEnv;
+  if (env == null) return true;
+  final c = _erased(changed.extensionTypeErasure);
+  final h = _erased(held.extensionTypeErasure);
+  return switch ((c, h)) {
+    (NullType() || NeverType() || FunctionType(), _) || (_, NullType() || NeverType() || FunctionType()) => false,
+    (InterfaceType(), InterfaceType()) => env.isSubtypeOf(c, h) || env.isSubtypeOf(h, c),
+    _ => true,
+  };
+}
 
 /// What any member of [lib] changes in place.
 Set<Object> _changedInLibrary(Library lib) => _libraryChanges[lib] ??= {
@@ -880,8 +1210,11 @@ class _AliasHazard extends RecursiveVisitor {
     if (roots.isEmpty) return;
     // A field's collection shared with another holder: a copy shows it
     // while neither changes it in place.
-    final keeperChanges = keeper != null && _changedInLibrary(keeper).any((r) => r is Field);
-    if (roots.any((r) => r is Field && (library.contains(r) || keeperChanges))) {
+    // A change in place in either library to a collection of a type the
+    // field's could be, by whatever name it reaches it.
+    final changed = [..._changedThrough(member.enclosingLibrary), if (keeper != null) ..._changedThrough(keeper)];
+    bool shared(Field r) => changed.any((t) => _mayBe(t, r.type));
+    if (roots.any((r) => r is Field && shared(r))) {
       found ??= 'a collection of a field kept by another';
       return;
     }
@@ -1104,7 +1437,7 @@ class _AliasHazard extends RecursiveVisitor {
   /// the members it calls.
   bool _changesWithin(TreeNode? body, Set<Object> roots) {
     if (body == null || !roots.any(changed.contains)) return false;
-    final v = _InPlaceChanges();
+    final v = _InPlaceChanges(null);
     body.accept(v);
     final reached = {
       ...v.roots,
