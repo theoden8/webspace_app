@@ -511,7 +511,9 @@ extension Core on Translator {
     final given = [...pos, for (final n in e.arguments.named) n.value];
     if (specFree &&
         !term &&
-        !t.isFactory &&
+        // A factory makes a new object, unless of a handle whose every read
+        // answers any value, so a new one is any one.
+        (!t.isFactory || (t.enclosingClass != null && _opaque(t.enclosingClass!))) &&
         given.every((a) => a is! FunctionExpression && _sdkValue(typeOf(a))) &&
         (_readsOnly.contains(at) || !given.any((a) => _changeable(typeOf(a))))) {
       // A function of the SDK given no callback reaches none of the program's
@@ -669,6 +671,13 @@ extension Core on Translator {
     // A test the types cannot answer, as of the target's own object, which
     // is its record: either answer.
     if (specFree && !term && e.operand is ThisExpression) return 'any bool';
+    // A test of a class's type arguments, which the model erases: a value
+    // there, and either answer.
+    if (specFree && !term && _sameClass(from, to)) {
+      if (!nullableAt(from)) return 'any bool';
+      return '(if is_none ${expr(e.operand)} then '
+          '${to.nullability == Nullability.nullable} else any bool)';
+    }
     throw Unsupported('is test of $from as $to');
   }
 
@@ -692,6 +701,12 @@ extension Core on Translator {
     // A checked cast to the type the value has: the front end's check of a
     // covariant type parameter, which sound generics pass.
     if (specFree && !e.isUnchecked && from == to) return expr(e.operand);
+    // A checked cast to the class the value has, at other type arguments,
+    // which the model erases: the value, or a throw.
+    if (specFree && !term && !e.isUnchecked && _sameClass(from, to) &&
+        (to.nullability == Nullability.nullable || !nullableAt(from))) {
+      return '(if any bool then raise DartThrow else ${expr(e.operand)})';
+    }
     if (!e.isUnchecked) throw Unsupported('cast');
     final operand = e.operand;
     if (operand is VariableGet &&
@@ -706,6 +721,16 @@ extension Core on Translator {
     }
     return expr(e.operand);
   }
+
+  /// Whether [from] and [to] are one class at type arguments, and the
+  /// model types them alike.
+  bool _sameClass(DartType from, DartType to) =>
+      from is InterfaceType &&
+      to is InterfaceType &&
+      from.classNode == to.classNode &&
+      from.typeArguments.isNotEmpty &&
+      type(from.withDeclaredNullability(Nullability.nonNullable)) ==
+          type(to.withDeclaredNullability(Nullability.nonNullable));
 
   /// Whether [t] is `Object`, `Object?` or `dynamic` itself.
   bool isTop(DartType t) =>

@@ -204,7 +204,13 @@ extension Calls on Translator {
       if (i is FieldInitializer) {
         final v = i.value;
         final term = v is VariableGet ? given[v.variable] : null;
-        if (term != null) out[memberName(cls, i.field.name.text)] = term;
+        // A non-null parameter set to a nullable field: the field holds it.
+        final wrapped = v is VariableGet &&
+                nullableAt(i.field.type) &&
+                !nullableAt(v.variable.type)
+            ? '(Some $term)'
+            : term;
+        if (term != null) out[memberName(cls, i.field.name.text)] = wrapped!;
       } else if (i is RedirectingInitializer) {
         final target = i.target;
         final tf = target.function;
@@ -712,7 +718,7 @@ extension Calls on Translator {
   /// A procedure's WhyML name: its own for the target's and the library's
   /// functions, else led by its class or library, as another library's.
   String procName(Procedure t) {
-    final base = t.isGetter ? 'get_${ident(t.name.text)}' : ident(t.name.text);
+    final base = t.isGetter ? 'get_${memberIdent(t)}' : memberIdent(t);
     if (t.enclosingLibrary == library &&
         (t.enclosingClass == null || t.enclosingClass == target)) {
       return base;
