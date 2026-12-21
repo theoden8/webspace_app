@@ -494,10 +494,13 @@ written as code over the methods). Nothing generated is committed; it is written
     translate). With no contract a closure built here may run statements: it stays a
     WhyML function where it reads and changes only its own locals and asks no code not
     seen, which the translator checks over the finished module (`statefulClosure` in
-    `kernel_translate.dart`); one a constructor of the app's only keeps in a field is
-    proved apart as a function of its parameters and of any values of what it captures,
-    and is kept as some function, since a field's function is only ever called as code
-    not seen;
+    `kernel_translate.dart`); one a constructor of the app's only keeps in a field, one a
+    member answers whole, and one that may throw are each proved apart as a function of
+    its parameters and of any values of what it captures, each holding the class
+    invariant of what it captures and is given, and is kept as some function, since such
+    a function is only ever called as code not seen or as a parameter, whose call may
+    throw; a call of a function a member is given (other than inside a closure, whose
+    own call is where it throws) may throw, so the closure may;
   - that a `try` may leave by any of its `catch` clauses, or rethrow, wherever its body
     could throw: a clause is a choice the proof makes for every case, never a reading of
     what was thrown, and one that reads the exception does not translate.
@@ -583,8 +586,11 @@ written as code over the methods). Nothing generated is committed; it is written
   unique), each in a file with what it calls, and the check proves them with no
   spec at all: only what Dart itself obliges, no null unwrapped, no index out of range, no
   division by zero, no negative shift, every assert. What the code says stands in for a
-  contract: the asserts a method opens with are what it requires of its caller, the asserts
-  of a class's one constructor over the final fields it sets hold of every instance, a
+  contract: the asserts a method opens with are what it requires of its caller, what a
+  class's constructors make of its final fields holds of every instance as one
+  constructor's facts or another's (what each asserts of the fields it sets from its
+  parameters, which may hold null, and the constants it sets them to), an enum's fields
+  hold constants, a
   counting loop's counter stays at or above where it starts, a list a loop changes only by
   setting elements keeps its length, a string literal has its length, and a static function
   of another library the code calls is translated from its own Kernel. A method is safe when
@@ -593,7 +599,9 @@ written as code over the methods). Nothing generated is committed; it is written
   model of `dart:core` is too coarse to see it, and `safety.txt` under `build/formal/why3/safety/`
   names each with its open lines. Its planted mistakes are `SAFETY_MISTAKES`, each a method
   safe as written and open in a copy with the mistake: an index past a list, a class
-  invariant dropped, a substring cut too short, a null unwrapped.
+  invariant dropped, a substring cut too short, a null unwrapped, a constructor whose
+  kind is left without the value it goes with (`settle_kind_without_its_time`,
+  `settle_time_may_be_absent`).
   Safe means none of those can happen on any input its assumptions allow; it does not mean
   the method returns (a loop is `diverges`, and termination is not proved), that its
   arithmetic does not wrap, or that it throws nothing: a `throw` the code writes is allowed.

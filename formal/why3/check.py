@@ -1016,6 +1016,17 @@ SAFETY_MISTAKES = {
         "archive_membership_engine.dart", "ArchiveMembershipEngine", "record",
         "        if (!bucket.contains(sid)) bucket.add(sid);",
         "        if (bucket.first != sid && !bucket.contains(sid)) bucket.add(sid);"),
+    "settle_kind_without_its_time": (
+        "a constructor whose kind says loaded while it keeps no time, so the\n"
+        "loaded case unwraps a time that may be absent",
+        "background_wake_engine.dart", "WakeSettle", "describe",
+        "  const WakeSettle.neverLoaded()\n      : kind = WakeSettleKind.neverLoaded,",
+        "  const WakeSettle.neverLoaded()\n      : kind = WakeSettleKind.loaded,"),
+    "settle_time_may_be_absent": (
+        "the loaded constructor takes a time that may be absent",
+        "background_wake_engine.dart", "WakeSettle", "describe",
+        "  const WakeSettle.loaded(Duration this.after)",
+        "  const WakeSettle.loaded(Duration? this.after)"),
 }
 
 

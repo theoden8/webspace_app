@@ -811,7 +811,8 @@ final class Indexed<K, V, W> {
     required ModelConst? fixed,
     required V Function(W world, {required K at})? read,
     required void Function(W world, {required K at, required V to})? write,
-  }) : _variable = variable,
+  }) : assert((variable == null) != (fixed == null), 'names a variable or a constant'),
+       _variable = variable,
        _fixed = fixed,
        _read = read,
        _write = write;
