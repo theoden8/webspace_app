@@ -21,12 +21,14 @@ void main() {
   late WebViewModel? opened;
   late Webspace? selected;
   late Webspace? edited;
+  late ({int from, int newIndex})? moved;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     opened = null;
     selected = null;
     edited = null;
+    moved = null;
     addTearDown(
       () => AppPref.libraryWebspaceLayout.debugValue =
           AppPref.libraryWebspaceLayout.fallback,
@@ -53,7 +55,8 @@ void main() {
         onAddWebspace: () {},
         onEditWebspace: (ws) => edited = ws,
         onDeleteWebspace: (_) {},
-        onReorder: (from, {required newIndex}) {},
+        onReorder: (from, {required newIndex}) =>
+            moved = (from: from, newIndex: newIndex),
         onOpenSite: (site) => opened = site,
         onSiteMenu: (context, {required site, required position}) {},
       ),
@@ -122,6 +125,30 @@ void main() {
       expect(AppPref.libraryWebspaceLayout.value, LibraryLayout.list.name);
       expect(find.byType(DrawerWebspaceTile), findsNothing);
       expect(find.byType(WebspaceCard), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'WEBSPACE-023 a packed webspace held and dragged onto another takes its '
+    'place; held and let go in place it opens its menu',
+    (tester) async {
+      AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
+      await tester.pumpWidget(list(named: 30));
+      await tester.pumpAndSettle();
+      final from = find.widgetWithText(DrawerWebspaceTile, 'Space 3');
+      final onto = find.widgetWithText(DrawerWebspaceTile, 'Work');
+      final drag = await tester.startGesture(tester.getCenter(from));
+      await tester.pump(const Duration(milliseconds: 600));
+      await drag.moveTo(tester.getCenter(onto));
+      await tester.pump();
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(moved, (from: 4, newIndex: 1));
+      moved = null;
+      await tester.longPress(onto);
+      await tester.pumpAndSettle();
+      expect(find.text('Edit'), findsOneWidget);
+      expect(moved, isNull);
     },
   );
 

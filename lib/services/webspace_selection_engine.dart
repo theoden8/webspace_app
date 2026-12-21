@@ -28,6 +28,20 @@ class WebspaceSelectionEngine {
     }
   }
 
+  /// A launcher grid's drop of [id] onto the place [onto] holds, as the
+  /// [reorder] it asks for: both read in [webspaces]; null where nothing
+  /// moves, "All" or onto itself.
+  static ({int from, int to})? gridDrop(
+    List<Webspace> webspaces, {
+    required WebspaceId id,
+    required WebspaceId onto,
+  }) {
+    final from = webspaces.indexWhere((w) => w.id == id);
+    final target = webspaces.indexWhere((w) => w.id == onto);
+    if (from <= 0 || target <= 0 || from == target) return null;
+    return (from: from, to: target > from ? target + 1 : target);
+  }
+
   /// Moves the webspace at [from] to [to], as a `ReorderableListView`
   /// reports a drop: an index past the dragged item counts the item itself.
   /// "All" stays first, so a move from or to position 0 changes nothing.

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/services/reduced_motion.dart';
 import 'package:webspace/settings/app_prefs.dart';
+import 'package:webspace/services/webspace_selection_engine.dart';
 import 'package:webspace/settings/library_layout.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
@@ -12,6 +13,8 @@ import 'package:webspace/theme/app_theme.dart';
 import 'package:webspace/widgets/accent_logo.dart';
 import 'package:webspace/widgets/drawer_grid.dart';
 import 'package:webspace/widgets/drawer_webspace_tile.dart';
+import 'package:webspace/widgets/launcher_grid.dart';
+import 'package:webspace/widgets/launcher_slot.dart';
 import 'package:webspace/widgets/library_level.dart';
 import 'package:webspace/widgets/library_search.dart';
 import 'package:webspace/widgets/site_grid_tile.dart';
@@ -265,25 +268,52 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
     if (rows) {
       return [_cards(context, webspaces: webspaces, reorder: reorder)];
     }
+    final ids = [for (final ws in webspaces) ws.id];
     return [
       SliverPadding(
         padding: DrawerGrid.padding,
-        sliver: SliverGrid.builder(
-          gridDelegate: grid.delegate,
-          itemCount: webspaces.length,
-          itemBuilder: (context, index) {
-            final ws = webspaces[index];
-            return DrawerWebspaceTile(
-              key: Key(ws.id),
-              webspace: ws,
-              siteCount: _siteCount(ws),
-              selected: ws.id == widget.selectedWebspaceId,
-              onTap: () => widget.onSelectWebspace(ws),
-              onMenu: ws.isAll
-                  ? null
-                  : (position) => _webspaceMenu(ws, position: position),
-            );
-          },
+        sliver: LauncherGrid<WebspaceId>(
+          order: ids,
+          fixed: (id) => id == WebspaceId.all,
+          onMove: reorder == null
+              ? null
+              : (id, {required to}) {
+                  final drop = WebspaceSelectionEngine.gridDrop(
+                    widget.webspaces,
+                    id: id,
+                    onto: ids[to],
+                  );
+                  if (drop != null) reorder(drop.from, newIndex: drop.to);
+                },
+          builder: (context, {required places}) => SliverGrid.builder(
+            gridDelegate: grid.delegate,
+            itemCount: places.length,
+            findChildIndexCallback: (key) {
+              final at = key is ValueKey ? places.indexOf(key.value) : -1;
+              return at < 0 ? null : at;
+            },
+            itemBuilder: (context, index) {
+              final ws = webspaces.firstWhere((w) => w.id == places[index]);
+              return KeyedSubtree(
+                key: ValueKey(ws.id),
+                child: LauncherCell<WebspaceId>(
+                  index: index,
+                  child: LauncherSlot(
+                    child: DrawerWebspaceTile(
+                      key: Key(ws.id),
+                      webspace: ws,
+                      siteCount: _siteCount(ws),
+                      selected: ws.id == widget.selectedWebspaceId,
+                      onTap: () => widget.onSelectWebspace(ws),
+                      onMenu: ws.isAll
+                          ? null
+                          : (position) => _webspaceMenu(ws, position: position),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
         ),
       ),
     ];

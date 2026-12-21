@@ -1267,10 +1267,12 @@ class WebspaceLibraryState extends State<WebspaceLibrary>
     required List<WebspaceId> among,
     required void Function(int from, {required int newIndex}) reorder,
   }) {
-    final from = widget.webspaces.indexWhere((w) => w.id == id);
-    final target = widget.webspaces.indexWhere((w) => w.id == among[to]);
-    if (from <= 0 || target <= 0 || from == target) return;
-    reorder(from, newIndex: target > from ? target + 1 : target);
+    final drop = WebspaceSelectionEngine.gridDrop(
+      widget.webspaces,
+      id: id,
+      onto: among[to],
+    );
+    if (drop != null) reorder(drop.from, newIndex: drop.to);
   }
 
   Widget _searchHeading(BuildContext context, {required String label}) =>
