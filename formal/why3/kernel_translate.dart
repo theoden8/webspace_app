@@ -187,15 +187,18 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
           'map ${tr.recordName(v.key)} bool');
     }
   }
+  // A declaration that takes the target's object follows its type.
+  final ownType = cls == null || cls.isEnum ? null : RegExp('\\b${RegExp.escape(tr.recordName(cls))}\\b');
+  final afterOwn = [
+    for (final d in [...tr.foreignMethods.values, ...news])
+      if (ownType?.hasMatch(d) ?? false) d,
+  ];
   for (final f in tr.foreignMethods.values) {
-    out.writeln(f);
+    if (!afterOwn.contains(f)) out.writeln(f);
   }
   for (final t in tr.fieldless) {
     out.writeln('val constant k_$t : $t');
   }
-  // A constructor that takes the target's object follows its type.
-  final ownType = cls == null || cls.isEnum ? null : RegExp('\\b${RegExp.escape(tr.recordName(cls))}\\b');
-  final afterOwn = [for (final n in news) if (ownType?.hasMatch(n) ?? false) n];
   for (final n in news) {
     if (!afterOwn.contains(n)) out.writeln(n);
   }
