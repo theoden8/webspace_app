@@ -544,6 +544,14 @@ class Translator {
       }
       return t.nullability == Nullability.nullable ? '(option $n)' : n;
     }
+    if (t is FutureOrType && specFree) {
+      // A value or a future of it, which only an await reads: as a future.
+      final future = library.enclosingComponent!.libraries
+          .firstWhere((l) => l.importUri.toString() == 'dart:async')
+          .classes
+          .firstWhere((c) => c.name == 'Future');
+      return type(InterfaceType(future, t.declaredNullability, [t.typeArgument]));
+    }
     if (t is ExtensionType) {
       final rep = t.extensionTypeDeclaration.declaredRepresentationType;
       final inner = type(rep);
@@ -636,6 +644,11 @@ class Translator {
   String exprAs(Expression e, DartType to) {
     if (e is NullLiteral) return to is VoidType ? '()' : 'None';
     final from = typeOf(e);
+    if (specFree && !term && to is FutureOrType && type(from) != type(to)) {
+      // A value where a future of it may stand: some value of the union,
+      // which an await reads as any value anyway.
+      return '(let _ = ${expr(e)} in any ${type(to)})';
+    }
     if (from is FunctionType &&
         to is FunctionType &&
         type(from.withDeclaredNullability(Nullability.nonNullable)) !=
@@ -758,6 +771,11 @@ class Translator {
         type(e.variable.type);
         if (_isBuffer(e.variable.type) && !bufferWritten) {
           throw Unsupported('a StringBuffer passed on');
+        }
+        if (!names.containsKey(e.variable) && (e.variable.name?.startsWith('#') ?? true)) {
+          // The front end's variable read where no binding of it was
+          // translated (a library transformer's copy of one).
+          throw Unsupported('a variable read outside its binding');
         }
         final n = varName(e.variable);
         final promoted = e.promotedType;
@@ -1045,7 +1063,7 @@ class Translator {
           }
           if (owner == target && e.receiver is ThisExpression) {
             usedProcs.add(t);
-            return '(get_${ident(t.name.text)} self)';
+            return '(get_${memberIdent(t)} self)';
           }
         }
         if ((owner != null && !term ? opaqueMember(owner, t, e.receiver, answer: typeOf(e)) : null) case final d?) return d;
@@ -1536,6 +1554,7 @@ class Translator {
         return recordLiteral(e, e.recordType);
       case RecordIndexGet():
         final n = e.receiverType.positional.length;
+        if (n == 1) return expr(e.receiver);
         final names = [for (var i = 0; i < n; i++) i == e.index ? 'x_at' : '_'];
         return '(match ${expr(e.receiver)} with (${names.join(', ')}) -> x_at end)';
       case RecordNameGet():
@@ -1592,8 +1611,9 @@ class Translator {
         // A switch over an enum, each case its own arm with what follows
         // the switch, as an if's branches are.
         final on = typeOf(s.expression);
-        if (on is InterfaceType && _isCore(on.classNode, 'String')) {
-          return stringSwitch(s, on, rest, end);
+        if (on is InterfaceType &&
+            (_isCore(on.classNode, 'String') || _isCore(on.classNode, 'int') || _isCore(on.classNode, 'bool'))) {
+          return constantSwitch(s, on, rest, end);
         }
         if (on is! InterfaceType || !on.classNode.isEnum) {
           throw Unsupported('switch on ${on}');

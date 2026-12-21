@@ -545,10 +545,19 @@ Map<String, String> readSpec(String path) {
 }
 
 String specKey(Procedure p) {
-  if (p.enclosingClass == null) return 'function ${ident(p.name.text)}';
+  if (p.enclosingClass == null) return 'function ${memberIdent(p)}';
   return p.isGetter
-      ? 'method get_${ident(p.name.text)}'
-      : 'method ${ident(p.name.text)}';
+      ? 'method get_${memberIdent(p)}'
+      : 'method ${memberIdent(p)}';
+}
+
+/// [m]'s name in WhyML: its own, but a private one beside a public one of
+/// the same name in its class or library is marked, so the two stay two.
+String memberIdent(Member m) {
+  final n = ident(m.name.text);
+  if (!m.name.isPrivate) return n;
+  final Iterable<Member> beside = m.enclosingClass?.members ?? m.enclosingLibrary.members;
+  return beside.any((o) => !o.name.isPrivate && ident(o.name.text) == n) ? '${n}_p' : n;
 }
 
 /// The fields code reads of its own object, and whether it uses that

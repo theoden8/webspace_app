@@ -193,8 +193,11 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
   for (final t in tr.fieldless) {
     out.writeln('val constant k_$t : $t');
   }
+  // A constructor that takes the target's object follows its type.
+  final ownType = cls == null || cls.isEnum ? null : RegExp('\\b${RegExp.escape(tr.recordName(cls))}\\b');
+  final afterOwn = [for (final n in news) if (ownType?.hasMatch(n) ?? false) n];
   for (final n in news) {
-    out.writeln(n);
+    if (!afterOwn.contains(n)) out.writeln(n);
   }
   for (var n = 0; n < tr.labelsMade; n++) {
     out.writeln('exception Break_$n');
@@ -203,6 +206,9 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
     out.writeln(tr.recordDecl(cls, mutable: null));
   } else if (specFree && cls != null && !cls.isEnum) {
     out.writeln('type ${tr.recordName(cls)}');
+  }
+  for (final n in afterOwn) {
+    out.writeln(n);
   }
   for (final t in tr.objTags.entries) {
     final (tag, w) = (t.key, t.value);

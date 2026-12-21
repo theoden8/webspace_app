@@ -106,6 +106,25 @@ class _GlobalReads extends RecursiveVisitor {
   }
 }
 
+/// Whether an expression reads its member's object or a variable of the
+/// program's beyond its parameters.
+class _ReadsOwn extends RecursiveVisitor {
+  bool found = false;
+
+  @override
+  void visitThisExpression(ThisExpression node) => found = true;
+
+  @override
+  void visitStaticGet(StaticGet node) {
+    final t = node.target;
+    if (t is! Field || !(t.isConst || t.isFinal)) found = true;
+    super.visitStaticGet(node);
+  }
+
+  @override
+  void visitSuperPropertyGet(SuperPropertyGet node) => found = true;
+}
+
 bool _isUnawaited(Member t) =>
     t.name.text == 'unawaited' && t.enclosingLibrary.importUri == Uri.parse('dart:async');
 
@@ -450,11 +469,74 @@ extension Values on Translator {
       return null;
     }
     if (t is! Procedure || t.isSetter) return null;
-    if (_asksOfCaller(t)) throw Unsupported('a call out to a member that asks of its caller');
     // A collection given to the app's member is one the alias check holds
     // as kept: never read again by its own name once code not seen ran,
     // and a field's is given any value with this object's other fields.
+    if (_asksOfCaller(t)) return askedCallOut(e, t);
     return unseenCall([e.receiver, ...given], answer: typeOf(e), kept: true);
+  }
+
+  /// [callOut] of a member whose leading asserts, or those of a member
+  /// that overrides it, ask of its caller: each argument evaluated once in
+  /// order, then every such assert over the values it was given, as the
+  /// caller's to prove, then code not seen. An assert that reads more than
+  /// its member's parameters is refused.
+  String askedCallOut(InstanceInvocation e, Member t) {
+    const refused = 'a call out to a member that asks of its caller';
+    if (term) throw Unsupported(refused);
+    final pos = e.arguments.positional;
+    final named = {for (final n in e.arguments.named) n.name: n.value};
+    final bound = <Expression, String>{};
+    final lets = StringBuffer('let _ = ${expr(_beforeRun(e.receiver))} in ');
+    for (final a in [...pos, ...named.values]) {
+      if (a is FunctionExpression) continue;
+      final n = 'ca_${temps++}';
+      bound[a] = n;
+      lets.write('let $n = ${expr(_beforeRun(a))} in ');
+    }
+    final asks = <String>[];
+    for (final m in [t, if (t.enclosingClass case final c?) ..._overrides(c, t.name)]) {
+      final f = m.function;
+      if (f == null) continue;
+      final body = f.body;
+      final leading = (body is Block ? body.statements : [?body])
+          .takeWhile((st) => st is AssertStatement)
+          .cast<AssertStatement>()
+          .where((a) => !_ownedElsewhere(a.condition));
+      final given = <VariableDeclaration, Expression?>{
+        for (final (i, v) in f.positionalParameters.indexed) v: i < pos.length ? pos[i] : null,
+        for (final v in f.namedParameters) v: named[v.name],
+      };
+      for (final a in leading) {
+        final reads = _AllReads();
+        a.condition.accept(reads);
+        final own = _ReadsOwn();
+        a.condition.accept(own);
+        if (own.found ||
+            !reads.variables.every((v) =>
+                given[v] != null && bound.containsKey(given[v]) && typeOf(given[v]!) is! FunctionType)) {
+          throw Unsupported(refused);
+        }
+        final saved = {for (final v in reads.variables) v: names[v]};
+        final savedCtx = ctx;
+        for (final v in reads.variables) {
+          names[v] = bound[given[v]]!;
+        }
+        final wasTerm = term;
+        term = true;
+        try {
+          ctx = StaticTypeContext(m, env);
+          asks.add('assert { ${expr(a.condition)} }; ');
+        } finally {
+          term = wasTerm;
+          ctx = savedCtx;
+          saved.forEach((v, n) => n == null ? names.remove(v) : names[v] = n);
+        }
+      }
+    }
+    final ty = type(typeOf(e));
+    return '($lets${asks.join()}let _ = $havocMark in if any bool then raise DartThrow else '
+        '${ty == 'unit' ? '()' : 'any $ty'})';
   }
 
   /// A timer or a future made of [given]: a new handle, any of its type.
@@ -530,12 +612,19 @@ extension Values on Translator {
     final t = typeOf(v);
     final r = returnType!;
     if (specFree &&
-        t is InterfaceType &&
-        const {'Future', 'FutureOr'}.contains(t.classNode.name) &&
-        t.classNode.enclosingLibrary.importUri == Uri.parse('dart:async') &&
-        !(r is InterfaceType && r.classNode == t.classNode)) {
+        ((t is InterfaceType &&
+                const {'Future', 'FutureOr'}.contains(t.classNode.name) &&
+                t.classNode.enclosingLibrary.importUri == Uri.parse('dart:async') &&
+                !(r is InterfaceType && r.classNode == t.classNode)) ||
+            (t is FutureOrType && r is! FutureOrType))) {
       final w = type(r);
       return '(let _ = ${expr(v)} in let _ = $havocMark in ${w == 'unit' ? '()' : 'any $w'})';
+    }
+    // A void function's arrow body: its value is dropped.
+    if (r is VoidType &&
+        t is! VoidType &&
+        (v is StaticInvocation || (v is InstanceInvocation && v.name.text != '[]='))) {
+      return '(let _ = ${expr(v)} in ())';
     }
     return exprAs(v, r);
   }
@@ -683,6 +772,26 @@ extension Values on Translator {
         fieldless.add(t);
         return 'k_$t';
       }
+      if (specFree && !term && isView(cls) && !isFamily(cls) && cls.typeParameters.isEmpty) {
+        // A constant object of a class the code knows by its members: one
+        // of its type whose fields read as the constant's. A value the
+        // translation cannot state as a term is left unsaid.
+        final t = type(InterfaceType(cls, Nullability.nonNullable));
+        final facts = <String>[];
+        for (final MapEntry(key: ref, value: v) in c.fieldValues.entries) {
+          final m = viewMember(cls, ref.asField);
+          if (m.onHeap) throw Unsupported('constant ${cls.name}');
+          term = true;
+          try {
+            facts.add('${m.name} result = ${constantAs(v, ref.asField.type)}');
+          } on Unsupported {
+            // Not a value the translation states.
+          } finally {
+            term = false;
+          }
+        }
+        return facts.isEmpty ? '(any $t)' : '(any $t ensures { ${facts.join(' /\\ ')} })';
+      }
       if (!isDataClass(cls)) throw Unsupported('constant ${cls.name}');
       if (c.fieldValues.isEmpty) throw Unsupported('constant ${cls.name}');
       type(InterfaceType(cls, Nullability.nonNullable));
@@ -819,10 +928,9 @@ extension Values on Translator {
 
   String recordType(RecordType t) {
     if (t.positional.isNotEmpty) {
-      // A record of positional fields alone is a tuple.
-      if (t.named.isNotEmpty || t.positional.length < 2) {
-        throw Unsupported('positional record');
-      }
+      // A record of positional fields alone is a tuple, of one its field.
+      if (t.named.isNotEmpty) throw Unsupported('positional record');
+      if (t.positional.length == 1) return declared(t.positional.single);
       return '(${t.positional.map(declared).join(', ')})';
     }
     final names = t.named.map((f) => f.name).toList();

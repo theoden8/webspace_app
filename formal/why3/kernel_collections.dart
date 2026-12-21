@@ -743,9 +743,9 @@ extension Collections on Translator {
 }
 
 extension Loops on Translator {
-  /// A switch over a String: its cases tested in order, each by equality
+  /// A switch over a String, an int or a bool: its cases tested in order, each by equality
   /// with its constants, the default (or what follows the switch) last.
-  String stringSwitch(SwitchStatement s, InterfaceType on,
+  String constantSwitch(SwitchStatement s, InterfaceType on,
       List<Statement> rest, String Function() end) {
     final v = 'sw_${temps++}';
     final nullable = on.nullability == Nullability.nullable;
@@ -753,10 +753,15 @@ extension Loops on Translator {
       if (x is! ConstantExpression) throw Unsupported('case ${x.runtimeType}');
       final c = x.constant;
       if (c is NullConstant) return '(is_none $v)';
-      if (c is! StringConstant) throw Unsupported('case ${c.runtimeType}');
+      final String Function(String) eq = switch (c) {
+        StringConstant() => (x) => '(eq_str $x ${constant(c)})',
+        IntConstant() => (x) => '(B.eq $x ${constant(c)})',
+        BoolConstant(:final value) => (x) => value ? x : '(not $x)',
+        _ => throw Unsupported('case ${c.runtimeType}'),
+      };
       return nullable
-          ? '(match $v with None -> false | Some s_ -> eq_str s_ ${constant(c)} end)'
-          : '(eq_str $v ${constant(c)})';
+          ? '(match $v with None -> false | Some s_ -> ${eq('s_')} end)'
+          : eq(v);
     }
     final defaults = s.cases.where((c) => c.isDefault).toList();
     var out = defaults.isEmpty
