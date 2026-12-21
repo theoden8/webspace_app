@@ -235,6 +235,10 @@ that:
 2. Patches `HTMLAnchorElement.prototype.click` so the very common
    detached-anchor SaveAs idiom is also caught, because the event
    never bubbles to `document` for elements that are not in the DOM.
+   `HTMLAnchorElement.prototype.dispatchEvent` is patched for the same
+   reason, for a `click` event dispatched on a detached anchor (the
+   FileSaver.js form of the idiom); an anchor in the document is left
+   to the listener, so a click bridges once.
 3. Only intercepts when both the `download` attribute is present and
    the `href` starts with `blob:`. Other anchors fall through so HTTP
    downloads still reach `onDownloadStartRequest` and bare blob
@@ -298,7 +302,7 @@ to the user as a failed download even when our own IIFE never runs.
 **Given** a page on Android (System WebView) mints a Blob via
   `URL.createObjectURL` and exposes a `<a download href="blob:…">`
   link, or a script builds a detached anchor with `download` set and
-  calls `link.click()`
+  calls `link.click()` or `link.dispatchEvent(new MouseEvent('click'))`
 **When** the user (or the page script) activates the anchor
 **Then** the `blob_download_click_intercept` shim fires, calls
   `preventDefault`, and bridges through `_webspaceBlobDownloadStart`
@@ -446,7 +450,9 @@ the type has no public constructor
 - `test/js/blob_download_click_intercept.test.js` — jsdom behavioural
   test for the Android click interceptor: in-DOM click bridges with
   preventDefault, detached `link.click()` bridges via the prototype
-  patch, clicks on anchor children still resolve via parentNode walk,
+  patch, detached `dispatchEvent(click)` (FileSaver.js) bridges via the
+  dispatchEvent patch and an in-DOM one bridges once, clicks on anchor
+  children still resolve via parentNode walk,
   bare blob anchors and non-blob anchors fall through unchanged,
   re-eval is idempotent (no double-bridge), `__wsFnStubs` integration
   for `toString` hardening.

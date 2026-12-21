@@ -173,3 +173,77 @@ test('toString stub is registered with __wsFnStubs when available', () => {
     dom.window.HTMLAnchorElement.prototype.click);
   assert.equal(stub, 'function click() { [native code] }');
 });
+
+test('detached dispatchEvent(click) bridges (the FileSaver.js idiom)', () => {
+  // FileSaver.js and the apps that bundle it build a detached anchor and
+  // fire `a.dispatchEvent(new MouseEvent('click'))`, not `a.click()`. The
+  // event reaches neither document nor the click() patch, so without the
+  // dispatchEvent patch the download is dropped on Android.
+  const { dom, calls } = bootDom();
+  const a = dom.window.document.createElement('a');
+  a.href = 'blob:https://example.com/fs';
+  a.download = 'saved.png';
+  const ev = new dom.window.MouseEvent('click', { cancelable: true });
+  const result = a.dispatchEvent(ev);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].args, ['blob:https://example.com/fs', 'saved.png']);
+  assert.equal(result, false, 'the click is cancelled, so the engine never navigates to blob:');
+});
+
+test('in-DOM dispatchEvent(click) bridges once, not twice', () => {
+  const { dom, calls } = bootDom();
+  const a = dom.window.document.createElement('a');
+  a.href = 'blob:https://example.com/once';
+  a.download = 'once.bin';
+  dom.window.document.body.appendChild(a);
+  a.dispatchEvent(new dom.window.MouseEvent('click', {
+    bubbles: true,
+    cancelable: true,
+  }));
+  assert.equal(calls.length, 1);
+});
+
+test('detached dispatchEvent of a non-click event still reaches the anchor', () => {
+  const { dom, calls } = bootDom();
+  const a = dom.window.document.createElement('a');
+  a.href = 'blob:https://example.com/hover';
+  a.download = 'hover.bin';
+  let seen = 0;
+  a.addEventListener('mouseover', () => { seen += 1; });
+  a.dispatchEvent(new dom.window.MouseEvent('mouseover'));
+  assert.equal(seen, 1);
+  assert.equal(calls.length, 0);
+});
+
+test('detached dispatchEvent(click) on a non-blob anchor falls through', () => {
+  const { dom, calls } = bootDom();
+  const a = dom.window.document.createElement('a');
+  a.href = 'https://example.com/file.zip';
+  a.download = 'file.zip';
+  let seen = 0;
+  a.addEventListener('click', () => { seen += 1; });
+  a.dispatchEvent(new dom.window.MouseEvent('click', { cancelable: true }));
+  assert.equal(seen, 1);
+  assert.equal(calls.length, 0);
+});
+
+test('a click the page already cancelled is not bridged', () => {
+  const { dom, calls } = bootDom();
+  const a = dom.window.document.createElement('a');
+  a.href = 'blob:https://example.com/cancelled';
+  a.download = 'cancelled.bin';
+  const ev = new dom.window.MouseEvent('click', { cancelable: true });
+  ev.preventDefault();
+  a.dispatchEvent(ev);
+  assert.equal(calls.length, 0);
+});
+
+test('dispatchEvent patch reports native toString', () => {
+  const dom = makeDom();
+  dom.window.flutter_inappwebview = { callHandler() {} };
+  runInDom(dom, pageJs('blob_url_capture'));
+  runInDom(dom, pageJs('blob_download_click_intercept'));
+  const stub = dom.window.__wsFnStubs.get(
+    dom.window.HTMLAnchorElement.prototype.dispatchEvent);
+  assert.equal(stub, 'function dispatchEvent() { [native code] }');
+});
