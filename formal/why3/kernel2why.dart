@@ -164,8 +164,11 @@ class Translator {
   /// value is first named, so its write-back reads the same key.
   String? bucketKey;
 
-  /// The bodies of closures a constructor keeps, each proved apart.
+  /// The bodies of closures a constructor keeps, each proved apart, and
+  /// what each calls.
   final List<String> lifted = [];
+  final List<Set<Procedure>> liftedCalls = [];
+  final Set<Procedure> closureCalls = {};
   String? closureType;
   final Map<LabeledStatement, int> labels = {};
 
