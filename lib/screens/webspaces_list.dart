@@ -242,6 +242,12 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
         ),
       );
 
+  /// A grid's sides here line up with the search field and the cards.
+  static final _gridEdges = DrawerGrid.padding.copyWith(
+    left: Spacing.lg,
+    right: Spacing.lg,
+  );
+
   int _siteCount(Webspace webspace) =>
       webspace.isAll ? widget.sites.length : webspace.siteIndices.length;
 
@@ -260,6 +266,7 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
       width: width,
       height: height,
       entry: DrawerEntry.webspace,
+      edges: _gridEdges,
     );
     final rows = switch (_layout.mode) {
       LibraryLayout.list => true,
@@ -271,7 +278,7 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
     final ids = [for (final ws in webspaces) ws.id];
     return [
       SliverPadding(
-        padding: DrawerGrid.padding,
+        padding: grid.edges,
         sliver: LauncherGrid<WebspaceId>(
           order: ids,
           fixed: (id) => id == WebspaceId.all,
@@ -445,9 +452,10 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
       width: width,
       height: height,
       entry: DrawerEntry.site,
+      edges: _gridEdges,
     );
     return SliverPadding(
-      padding: DrawerGrid.padding,
+      padding: grid.edges,
       sliver: SliverGrid.builder(
         gridDelegate: grid.delegate,
         itemCount: sites.length,

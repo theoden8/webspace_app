@@ -1,6 +1,8 @@
 // WEBSPACE-023: the Drawer design's webspace list searches the webspaces and
 // the sites, and lays the webspaces out as a List or Automatic.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +14,7 @@ import 'package:webspace/theme/app_theme.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
 import 'package:webspace/widgets/drawer_webspace_tile.dart';
+import 'package:webspace/widgets/library_level.dart';
 import 'package:webspace/widgets/site_grid_tile.dart';
 import 'package:webspace/widgets/webspace_card.dart';
 
@@ -149,6 +152,26 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Edit'), findsOneWidget);
       expect(moved, isNull);
+    },
+  );
+
+  testWidgets(
+    'WEBSPACE-023 packed webspaces line up with the search field and the '
+    'layout switch',
+    (tester) async {
+      AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
+      await tester.pumpWidget(list(named: 30));
+      await tester.pumpAndSettle();
+      final tiles = [
+        for (final e in find.byType(DrawerWebspaceTile).evaluate())
+          tester.getRect(find.byElementPredicate((x) => x == e)),
+      ];
+      final field = tester.getRect(find.byType(TextField));
+      final toggle = tester.getRect(find.byType(LibraryLayoutSwitch));
+      final left = tiles.map((r) => r.left).reduce(math.min);
+      final right = tiles.map((r) => r.right).reduce(math.max);
+      expect(left, moreOrLessEquals(field.left));
+      expect(right, moreOrLessEquals(toggle.right));
     },
   );
 

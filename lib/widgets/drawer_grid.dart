@@ -19,9 +19,14 @@ enum DrawerEntry {
 }
 
 class DrawerGrid {
-  const DrawerGrid._({required this.columns, required this.extent});
+  const DrawerGrid._({
+    required this.columns,
+    required this.extent,
+    required this.edges,
+  });
 
-  /// The grid's [count] [entry]s in a drawer [width] wide and [height] tall.
+  /// The grid's [count] [entry]s in a drawer [width] wide and [height] tall,
+  /// laid out within [edges].
   /// Entries packed into columns wide enough for a row are rows as tall as
   /// one, so the grid keeps no room a tile would need (WEBSPACE-021).
   factory DrawerGrid.of(
@@ -30,13 +35,14 @@ class DrawerGrid {
     required double width,
     required double height,
     required DrawerEntry entry,
+    EdgeInsets edges = padding,
   }) {
     final scale = MediaQuery.textScalerOf(context);
     // 48 for the icon and padding, 40 for the name under it, which grow with
     // the system text size (A11Y-006).
     final tile = 48 + scale.scale(40);
     final tiles = _columns(count: count, height: height, extent: tile);
-    if (tiles == 1) return DrawerGrid._(columns: 1, extent: tile);
+    if (tiles == 1) return DrawerGrid._(columns: 1, extent: tile, edges: edges);
     final double row = switch (entry) {
       DrawerEntry.site => tile,
       // 8 for the row's inset, then a glyph 36 tall or its two lines.
@@ -47,11 +53,11 @@ class DrawerGrid {
       height: height,
       extent: row,
     ).clamp(2, 4).toInt();
-    final cell = (width - padding.horizontal - gap * (across - 1)) / across;
+    final cell = (width - edges.horizontal - gap * (across - 1)) / across;
     if (cell >= LibraryStyle.packedRowMinWidth && isWide(Size(cell, row))) {
-      return DrawerGrid._(columns: across, extent: row);
+      return DrawerGrid._(columns: across, extent: row, edges: edges);
     }
-    return DrawerGrid._(columns: tiles, extent: tile);
+    return DrawerGrid._(columns: tiles, extent: tile, edges: edges);
   }
 
   /// The fewest columns, up to four, in which [count] entries [extent] tall
@@ -75,6 +81,9 @@ class DrawerGrid {
 
   final int columns;
   final double extent;
+
+  /// The space around the grid, inside the [width] it was given.
+  final EdgeInsets edges;
 
   SliverGridDelegate get delegate => SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: columns,
