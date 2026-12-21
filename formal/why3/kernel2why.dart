@@ -1195,6 +1195,7 @@ class Translator {
               'str_contains', 'str_index_of', 'str_last_index_of',
             };
             final t = e.interfaceTarget;
+            if (ext == 'str_index_of' && pos.length == 2 && specFree && !term) return reIndexFrom(e);
             if (!re.contains(ext) ||
                 (t is Procedure && pos.length > t.function.requiredParameterCount)) {
               throw Unsupported('a String method given a pattern');

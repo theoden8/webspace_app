@@ -415,6 +415,16 @@ extension Values on Translator {
     return _handleCall(e);
   }
 
+  /// `s.indexOf(re, start)`: a RangeError for a start outside the string,
+  /// else no match or an index from the start on.
+  String reIndexFrom(InstanceInvocation e) {
+    final n = temps++;
+    final pos = e.arguments.positional;
+    return '(let s_$n = ${expr(e.receiver)} in let _ = ${expr(pos[0])} in let st_$n = ${expr(pos[1])} in '
+        'if B.slt st_$n B.zeros || B.sgt st_$n (str_length s_$n) then raise DartThrow else '
+        'let r_$n = any B.t in if B.sle st_$n r_$n && B.sle r_$n (str_length s_$n) then r_$n else B.ones)';
+  }
+
   /// A new object of another package's: code not seen, given no function.
   String? handleNew(ConstructorInvocation e, Class cls) {
     if (!specFree || term || !_opaque(cls) || !cls.enclosingLibrary.importUri.isScheme('package')) return null;
@@ -733,6 +743,11 @@ extension Values on Translator {
       final args = given.map(expr);
       final call = '(${expr(r)} ${args.isEmpty ? '()' : args.join(' ')})';
       return inClosure ? call : '(if any bool then raise DartThrow else $call)';
+    }
+    // A function a static holds (a test's seam): code not seen, its first
+    // read run first.
+    if (r case StaticGet(target: final Field f) when f.type is FunctionType) {
+      return '(let _ = ${firstRead(f, '()')} in ${unseenCall([NullLiteral(), ...given], answer: typeOf(e))})';
     }
     return unseenCall([e.receiver, ...given], answer: typeOf(e));
   }
