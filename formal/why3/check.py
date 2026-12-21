@@ -954,6 +954,15 @@ SAFETY_MISTAKES = {
         "    var view = kept;\n    kept.clear();\n"
         "    var diff = b.isEmpty ? 0 : view.first;",
         "REFUSED"),
+    "kept_list_sorted_by_another_name": (
+        "a list two configurations hold, sorted in place through a local "
+        "name for it, which a copy per holder shows unsorted",
+        "tor_bridges.dart", "TorBridgeConfig", "copyWith",
+        "    if (!enabled) return true;\n    if (transport.worksWithoutBridgeLine)",
+        "    if (!enabled) return true;\n    final shown = lines;\n"
+        "    shown.sort((a, b) => a.raw.compareTo(b.raw));\n"
+        "    if (transport.worksWithoutBridgeLine)",
+        "REFUSED"),
     "state_kept_across_await": (
         "a field assumed unchanged across an await, which other code may set "
         "while it waits",

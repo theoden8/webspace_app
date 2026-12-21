@@ -615,7 +615,13 @@ written as code over the methods). Nothing generated is committed; it is written
   while the walk changes it, or one kept by another (a field, a collection, a record, a
   callee that keeps what it is given) and read again by its own name once anything may
   have changed it, refuses the method (`kernel_alias.dart`) rather than prove it from a
-  copy (planted: `alias_emptied_before_read`, safe from a copy). A collection kept by an
+  copy (planted: `alias_emptied_before_read`, safe from a copy). A field's collection kept
+  by another holder is refused where the field's library or the holder's changes in place
+  a collection of a type it could be, by whatever name: a parameter of a generic type by
+  what each call gives it. A collection the code makes and hands on only as it answers,
+  or gives once to a call that hands it to no other code, is no field's (planted:
+  `kept_list_sorted_by_another_name`). Code in a third library is taken not to change a
+  field's collection in place. A collection kept by an
   object and changed by that object's method is refused too, though the translator does
   not yet call another object's methods, so no planted mistake reaches that rule.
   An async method is taken as its body with each `await` a point where any other code may
