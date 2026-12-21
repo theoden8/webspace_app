@@ -210,7 +210,9 @@ class _WebspacePickerState extends State<WebspacePicker>
       final grid = DrawerGrid.of(
         context,
         count: webspaces.length,
+        width: box.maxWidth,
         height: box.maxHeight,
+        entry: DrawerEntry.webspace,
       );
       return GridView.builder(
         padding: DrawerGrid.padding,

@@ -773,7 +773,9 @@ Automatic and List but not Grid. The switch SHALL set the same pref as the
 library's home (`libraryWebspaceLayout`), a stored Grid read as Automatic.
 List SHALL show the webspaces as cards, a row each, as before. Automatic
 SHALL keep a row each while they fit the screen's height, and else pack
-them into tiles as the drawer packs its sites (WEBSPACE-021), a tap opening
+them into tiles as the drawer packs its sites (WEBSPACE-021), or, where
+their columns are wide enough for a row, into rows no taller than a row,
+a glyph beside its name and count, a tap opening
 the webspace and a hold or a secondary click its menu, Edit and Delete, All
 having none. A search SHALL show the webspaces whose names hold it and,
 under a Sites heading, the sites whose names or addresses do, laid out as

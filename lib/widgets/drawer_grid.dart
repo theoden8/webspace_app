@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:webspace/theme/accent_theme.dart';
 import 'package:webspace/theme/design_tokens.dart';
@@ -6,26 +8,64 @@ import 'package:webspace/theme/design_tokens.dart';
 /// webspaces: one column of wide rows while they fit its height, else the
 /// fewest columns of tiles, each an icon over its name, they fit in, up to
 /// four, past which they scroll.
+/// What a drawer grid lists, which decides how tall a row packed beside
+/// others is.
+enum DrawerEntry {
+  /// A site keeps a tile's height in a row: its grants wrap under its name.
+  site,
+
+  /// A webspace's row is its glyph beside its name and count, no taller.
+  webspace,
+}
+
 class DrawerGrid {
   const DrawerGrid._({required this.columns, required this.extent});
 
-  /// The grid's [count] entries in a drawer [height] tall.
+  /// The grid's [count] [entry]s in a drawer [width] wide and [height] tall.
+  /// Entries packed into columns wide enough for a row are rows as tall as
+  /// one, so the grid keeps no room a tile would need (WEBSPACE-021).
   factory DrawerGrid.of(
     BuildContext context, {
     required int count,
+    required double width,
     required double height,
+    required DrawerEntry entry,
   }) {
+    final scale = MediaQuery.textScalerOf(context);
     // 48 for the icon and padding, 40 for the name under it, which grow with
     // the system text size (A11Y-006).
-    final extent = 48 + MediaQuery.textScalerOf(context).scale(40);
+    final tile = 48 + scale.scale(40);
+    final tiles = _columns(count: count, height: height, extent: tile);
+    if (tiles == 1) return DrawerGrid._(columns: 1, extent: tile);
+    final double row = switch (entry) {
+      DrawerEntry.site => tile,
+      // 8 for the row's inset, then a glyph 36 tall or its two lines.
+      DrawerEntry.webspace => 8 + math.max(36.0, scale.scale(32)),
+    };
+    final across = _columns(
+      count: count,
+      height: height,
+      extent: row,
+    ).clamp(2, 4).toInt();
+    final cell = (width - padding.horizontal - gap * (across - 1)) / across;
+    if (cell >= LibraryStyle.packedRowMinWidth && isWide(Size(cell, row))) {
+      return DrawerGrid._(columns: across, extent: row);
+    }
+    return DrawerGrid._(columns: tiles, extent: tile);
+  }
+
+  /// The fewest columns, up to four, in which [count] entries [extent] tall
+  /// fit [height].
+  static int _columns({
+    required int count,
+    required double height,
+    required double extent,
+  }) {
     final most = count < 1 ? 1 : count;
     final rows = ((height - padding.vertical + gap) / (extent + gap))
         .floor()
         .clamp(1, most);
-    return DrawerGrid._(
-      columns: most > rows ? (most / rows).ceil().clamp(1, 4) : 1,
-      extent: extent,
-    );
+    return most > rows ? (most / rows).ceil().clamp(1, 4).toInt() : 1;
   }
 
   static const padding = EdgeInsets.only(left: 8, right: 8, bottom: 8, top: 4);
