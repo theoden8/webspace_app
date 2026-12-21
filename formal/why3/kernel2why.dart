@@ -531,7 +531,8 @@ class Translator {
   }
 
   String type(DartType t) {
-    if (t is VoidType) return 'unit';
+    // What never answers: a call of it throws, so no value is read.
+    if (t is VoidType || (specFree && t is NeverType && t.nullability == Nullability.nonNullable)) return 'unit';
     // Null's one value is None.
     if (t is NullType) return '(option unit)';
     if (t is DynamicType) return '(option dobject)';
@@ -657,6 +658,9 @@ class Translator {
   String exprAs(Expression e, DartType to) {
     if (e is NullLiteral) return to is VoidType ? '()' : 'None';
     final from = typeOf(e);
+    if (specFree && !term && from is NeverType && to is! NeverType && to is! VoidType) {
+      return '(let _ = ${expr(e)} in any ${type(to)})';
+    }
     if (specFree && !term && to is FutureOrType && type(from) != type(to)) {
       // A value where a future of it may stand: some value of the union,
       // which an await reads as any value anyway.
