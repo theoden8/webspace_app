@@ -993,6 +993,12 @@ SAFETY_MISTAKES = {
         "dns_level_mask_engine.dart", "DnsLevelSetsBuilder", "startLevel",
         "    if (level < 1 || level > kDnsMaxLevel) {",
         "    if (level < 0 || level > kDnsMaxLevel) {"),
+    "pattern_search_from_past_the_end": (
+        "a search for a pattern from one past where the parser stands, "
+        "which may be past the end of the text",
+        "icu_message.dart", "_Parser", "nextBrace",
+        "source.indexOf(_brace, _at);",
+        "source.indexOf(_brace, _at + 1);"),
     "loop_element_emptied_read_through_list": (
         "a list's element emptied by the loop's name and read through the "
         "list, which a copy per name proves safe",
