@@ -106,13 +106,10 @@ class _GlobalReads extends RecursiveVisitor {
   }
 }
 
-/// Whether an expression reads its member's object or a variable of the
-/// program's beyond its parameters.
-class _ReadsOwn extends RecursiveVisitor {
+/// Whether an expression reads a variable of the program's other than its
+/// member's object and parameters.
+class _ReadsGlobal extends RecursiveVisitor {
   bool found = false;
-
-  @override
-  void visitThisExpression(ThisExpression node) => found = true;
 
   @override
   void visitStaticGet(StaticGet node) {
@@ -478,16 +475,17 @@ extension Values on Translator {
 
   /// [callOut] of a member whose leading asserts, or those of a member
   /// that overrides it, ask of its caller: each argument evaluated once in
-  /// order, then every such assert over the values it was given, as the
-  /// caller's to prove, then code not seen. An assert that reads more than
-  /// its member's parameters is refused.
+  /// order, then every such assert over the values it was given and the
+  /// object it was called on, as the caller's to prove, then code not seen.
+  /// An assert that reads more than those is refused.
   String askedCallOut(InstanceInvocation e, Member t) {
     const refused = 'a call out to a member that asks of its caller';
     if (term) throw Unsupported(refused);
     final pos = e.arguments.positional;
     final named = {for (final n in e.arguments.named) n.name: n.value};
     final bound = <Expression, String>{};
-    final lets = StringBuffer('let _ = ${expr(_beforeRun(e.receiver))} in ');
+    final self = 'cr_${temps++}';
+    final lets = StringBuffer('let $self = ${expr(_beforeRun(e.receiver))} in ');
     for (final a in [...pos, ...named.values]) {
       if (a is FunctionExpression) continue;
       final n = 'ca_${temps++}';
@@ -510,7 +508,7 @@ extension Values on Translator {
       for (final a in leading) {
         final reads = _AllReads();
         a.condition.accept(reads);
-        final own = _ReadsOwn();
+        final own = _ReadsGlobal();
         a.condition.accept(own);
         if (own.found ||
             !reads.variables.every((v) =>
@@ -524,11 +522,13 @@ extension Values on Translator {
         }
         final wasTerm = term;
         term = true;
+        thisName = self;
         try {
           ctx = StaticTypeContext(m, env);
           asks.add('assert { ${expr(a.condition)} }; ');
         } finally {
           term = wasTerm;
+          thisName = null;
           ctx = savedCtx;
           saved.forEach((v, n) => n == null ? names.remove(v) : names[v] = n);
         }
@@ -790,7 +790,12 @@ extension Values on Translator {
             term = false;
           }
         }
-        return facts.isEmpty ? '(any $t)' : '(any $t ensures { ${facts.join(' /\\ ')} })';
+        if (facts.isEmpty) return '(any $t)';
+        // Declared, not made: the program made the object, so no proof
+        // that one exists is owed.
+        final name = 'konst_${ident(cls.name).toLowerCase()}_${foreignMethods.length}';
+        foreignMethods[name] = 'val $name () : $t ensures { ${facts.join(' /\\ ')} }';
+        return '($name ())';
       }
       if (!isDataClass(cls)) throw Unsupported('constant ${cls.name}');
       if (c.fieldValues.isEmpty) throw Unsupported('constant ${cls.name}');

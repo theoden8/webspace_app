@@ -646,7 +646,9 @@ extension Calls on Translator {
     // WhyML keeps non-ghost and whose calls' preconditions it checks, unless
     // its term names what only the logic has.
     final head = 'fun ${params.isEmpty ? '(_: unit)' : params.join(' ')} -> $t';
-    final fun = specFree && !_logicOnly.hasMatch(t) ? '($head)' : '(pure { $head })';
+    // The logic's `=`, which a program reads as int.Int's, makes it one
+    // too.
+    final fun = specFree && !_logicOnly.hasMatch(t) && !t.contains(' = ') ? '($head)' : '(pure { $head })';
     if (fixed.isEmpty) return fun;
     return '(${fixed.map((c) => 'let ${varName(c)} = ${varName(c)} in').join(' ')} $fun)';
   }

@@ -181,6 +181,9 @@ class Translator {
   final Map<String, String> spec;
   static TypeEnvironment? _env;
   StaticTypeContext? ctx;
+
+  /// What `this` names where another member's code is read at a call.
+  String? thisName;
   DartType? returnType;
   String method = '';
   int loops = 0;
@@ -745,7 +748,7 @@ class Translator {
       case NullLiteral():
         return 'None';
       case ThisExpression():
-        return 'self';
+        return thisName ?? 'self';
       case AwaitExpression(:final operand) when specFree:
         return awaited(e, operand);
       case IntLiteral():

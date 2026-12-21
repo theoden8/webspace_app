@@ -1027,6 +1027,12 @@ SAFETY_MISTAKES = {
         "background_wake_engine.dart", "WakeSettle", "describe",
         "  const WakeSettle.loaded(Duration this.after)",
         "  const WakeSettle.loaded(Duration? this.after)"),
+    "crx3_header_read_unchecked": (
+        "a version 3 package's header length is used though it may be missing",
+        "web_extension_package_engine.dart", "_", "envelopeOf",
+        "        if (header == null) return const NoArchive(Truncated());\n"
+        "        return _archiveAt(b, format: PackageFormat.crx3, offset: 12 + header);",
+        "        return _archiveAt(b, format: PackageFormat.crx3, offset: 12 + header!);"),
 }
 
 
