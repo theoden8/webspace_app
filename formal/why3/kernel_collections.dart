@@ -643,7 +643,7 @@ extension Collections on Translator {
         ),
       'indexWhere' => (
           '(0xffffffffffffffff:B.t)',
-          'if $r = (0xffffffffffffffff:B.t) then if $at then $r <- B.of_int $i'
+          'if B.eq $r (0xffffffffffffffff:B.t) then if $at then $r <- B.of_int $i'
         ),
       'first_where' => (
           '(None : option $elem)',

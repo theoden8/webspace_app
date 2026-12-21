@@ -403,9 +403,13 @@ extension Calls on Translator {
       throw Unsupported('a closure not returned');
     }
     if (specFree && !term) {
+      final calls = {...usedProcs};
       try {
         return _termClosure(fe);
       } on Unsupported {
+        usedProcs
+          ..clear()
+          ..addAll(calls);
         return programClosure(fe);
       }
     }
@@ -432,7 +436,7 @@ extension Calls on Translator {
       if (!c.isFinal || c.isLate) throw Unsupported('a closure over a changed variable');
       fixed.add(c);
     }
-    final stored = _stored(fe);
+    final stored = _stored(fe) || _answered(fe);
     if (!stored && caps.self && (target?.fields ?? const <Field>[]).any((x) => !x.isFinal && !x.isStatic)) {
       throw Unsupported('a closure reading this while it changes');
     }
@@ -446,10 +450,19 @@ extension Calls on Translator {
     loopDepth = 1;
     mutable.removeAll(fixed);
     final ret = type(f.returnType);
+    final outerCalls = {...usedProcs};
+    if (stored) usedProcs.clear();
     final String body;
+    final Set<Procedure> calls;
     try {
       body = seq([f.body!], end: () => ret == 'unit' ? '()' : fallOff(ret));
     } finally {
+      calls = {...usedProcs};
+      if (stored) {
+        usedProcs
+          ..clear()
+          ..addAll(outerCalls);
+      }
       returnType = savedReturn;
       loopDepth = savedDepth;
       returnBreaks = savedBreaks;
@@ -467,7 +480,8 @@ extension Calls on Translator {
       final given = _ParamCalls({...caps.captured, ...f.positionalParameters, ...named});
       f.body!.accept(given);
       if (given.found) throw Unsupported('a kept closure calling a function it is given');
-      return _lifted(caps, params: params, ret: ret, body: body.replaceAll(havocMark, awaitHavoc(self: caps.self)));
+      return _lifted(caps,
+          params: params, ret: ret, calls: calls, body: body.replaceAll(havocMark, awaitHavoc(self: caps.self)));
     }
     if (body.contains('raise DartThrow')) throw Unsupported('a closure that may throw');
     if (body.contains('while ') || body.contains('let rec ')) {
@@ -508,6 +522,15 @@ extension Calls on Translator {
     return param != null && _onlyKept(call.target, param);
   }
 
+  /// Whether [fe] is what the member answers, whole: its callers get a
+  /// function value, whose code they call as code not seen.
+  bool _answered(FunctionExpression fe) {
+    final ret = fe.parent;
+    if (ret is! ReturnStatement) return false;
+    final up = ret.parent is FunctionNode ? ret.parent : ret.parent?.parent;
+    return up is FunctionNode && up.parent is Member;
+  }
+
   /// Whether constructor [c] of the program's only keeps [param] in a
   /// field, or passes it on to a constructor that does, and never calls it.
   bool _onlyKept(Constructor c, VariableDeclaration param) {
@@ -546,7 +569,10 @@ extension Calls on Translator {
   /// some function of its type, and its body proved apart, a function of
   /// what it captures, any values of their types, and of its parameters.
   String _lifted(_Captures caps,
-      {required List<String> params, required String ret, required String body}) {
+      {required List<String> params,
+      required String ret,
+      required Set<Procedure> calls,
+      required String body}) {
     final name = 'cl_${method}_${lifted.length}';
     final args = [
       if (caps.self) '(self: ${recordName(target!)})',
@@ -554,6 +580,8 @@ extension Calls on Translator {
       ...params,
     ];
     final asserts = body.contains('raise DartAssert') ? '  raises { DartAssert -> false }\n' : '';
+    liftedCalls.add(calls);
+    closureCalls.addAll(calls);
     lifted.add('let $name ${args.isEmpty ? '()' : args.join(' ')} : $ret\n'
         '${freeClauses(body)}$asserts= $body\n');
     final types = [for (final p in params) p.substring(p.indexOf(': ') + 2, p.length - 1)];
@@ -701,7 +729,9 @@ extension Calls on Translator {
     // read fields, the fields it does not read are none of its business.
     final reads = _SelfReads();
     body.accept(reads);
-    for (Class? k = c; k != null && !k.enclosingLibrary.importUri.isScheme('dart');
+    // An enum's fields hold constants, which nothing can change.
+    for (Class? k = c.isEnum ? null : c;
+        k != null && !k.enclosingLibrary.importUri.isScheme('dart');
         k = k.superclass) {
       for (final f in k.fields.where((f) =>
           !f.isStatic && (reads.other || reads.fields.contains(f)))) {

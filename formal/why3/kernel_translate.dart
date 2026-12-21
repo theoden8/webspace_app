@@ -36,18 +36,22 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
   void visit(Procedure p, Set<Procedure> stack) {
     if (bodies.containsKey(p)) return;
     if (!stack.add(p)) throw Unsupported('recursion');
-    final before = tr.usedProcs.toSet();
+    final before = tr.usedProcs.toSet(), beforeLifted = tr.closureCalls.toSet();
     tr.usedProcs.clear();
+    tr.closureCalls.clear();
     final applied = tr.applies.length;
     final body = [
       tr.procedure(p, spec[specKey(p)] ?? ''),
       ...tr.applies.sublist(applied),
     ].join('\n');
-    final calls = tr.usedProcs.toSet();
+    final calls = tr.usedProcs.toSet(), lifted = tr.closureCalls.toSet();
     tr.usedProcs
       ..clear()
       ..addAll(before);
-    for (final q in calls) {
+    tr.closureCalls
+      ..clear()
+      ..addAll(beforeLifted);
+    for (final q in {...calls, ...lifted}) {
       visit(q, stack);
     }
     stack.remove(p);
@@ -290,7 +294,16 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
       }
       out.writeln(body);
     }
-    tr.lifted.forEach(out.writeln);
+    for (final (i, body0) in tr.lifted.indexed) {
+      var body = body0;
+      for (final MapEntry(key: clause, value: doing) in spread.entries) {
+        if (!body.contains('\n$clause\n') && tr.liftedCalls[i].any(doing.contains)) {
+          final cut = body.indexOf('\n');
+          body = '${body.substring(0, cut)}\n$clause${body.substring(cut)}';
+        }
+      }
+      out.writeln(body);
+    }
     out.writeln('end');
     usedProposals?.addAll(tr.usedProposals);
     final text = out.toString();
