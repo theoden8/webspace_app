@@ -650,11 +650,14 @@ written as code over the methods). Nothing generated is committed; it is written
   SDK's, or an object of the app whose fields are frozen and below which every class in
   the program is), and no read of what moves. That rule has probe coverage only, as no
   translated method yet calls such a method across a point where code runs.
-  A class may hold a stream, a timer, a file or a native handle as a value nothing looks
-  into; only the code that calls into one fails to translate, but for a few reads and acts
-  that run none of the program's code (`Timer.isActive`, `Timer.cancel`,
+  A class may hold a stream, a timer, a file, a native handle or an object of another
+  package (`Enum` among them) as a value nothing looks into. A few reads and acts run
+  none of the program's code (`Timer.isActive`, `Timer.cancel`,
   `StreamController.isClosed`, `Completer.isCompleted`, a stopwatch's) and the handle's
-  own fields, each any value. A handle tested for, cast to or given as another kind of
+  own fields, each any value; any other getter, call or constructor of one is code not
+  seen given no function, which may run what the app registered with it (a sync
+  controller's listener), so it changes what an await changes, may throw, and answers
+  any value, and a collection given to it is refused. A handle tested for, cast to or given as another kind of
   handle (a `FileSystemEntity` as a `Directory`, a `ZLibDecoder` as a `Converter`) is
   some handle of that kind, and one the SDK makes once (`gzip`) is some handle too.
   A global of a value type or a handle is any value of its type wherever it is read, a
@@ -673,7 +676,9 @@ written as code over the methods). Nothing generated is committed; it is written
   throw, may throw. `replaceAllMapped` runs its function on every match of the pattern,
   in order, and answers some string; `Map.addAll` binds what the map given binds, over
   what the map held; `singleWhere` throws on a second match; `Iterable.generate(n)` is 0
-  to n - 1; `rethrow` throws again.
+  to n - 1; `rethrow` throws again; `setAll` replaces the elements from its index or
+  throws; a call that answers `Never` throws. A loop's element is the collection's own,
+  so a change of it in place is one of the collection it came from.
   Today 262 of the 311 methods it takes prove safe, 67 of them with an obligation to
   discharge (326 in all), 5 of them closed by proposed invariants, and none is vacuous;
   38 are open and 11 do not yet translate to well-typed WhyML.
