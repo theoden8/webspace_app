@@ -33,6 +33,7 @@ bool _opaque(Class c) {
   if (!lib.isScheme('dart')) return false;
   if (const {'async', 'ffi', 'io', 'isolate', '_http'}.contains(lib.path)) return true;
   if (lib.path == 'math' && c.name == 'Random') return true;
+  if (lib.path == 'convert' && c.name == 'Converter') return true;
   return lib.path == 'core' &&
       const {'Type', 'StackTrace', 'Expando', 'WeakReference', 'Stopwatch', 'Symbol'}.contains(c.name);
 }
@@ -336,7 +337,8 @@ extension Values on Translator {
   String? opaqueMember(Class owner, Member t, Expression receiver, {required DartType answer}) {
     if (!specFree || !_opaque(owner)) return null;
     final name = t.name.text;
-    final reads = _opaqueReads[owner.name]?.contains(name) ?? false;
+    // A field of a handle's own runs no code of the program to read.
+    final reads = (t is Field && !t.isStatic) || (_opaqueReads[owner.name]?.contains(name) ?? false);
     final acts = _opaqueActs[owner.name]?.contains(name) ?? false;
     if (!reads && !acts) return null;
     final r = expr(receiver);
@@ -756,6 +758,9 @@ extension Values on Translator {
         }
         throw Unsupported('enum constant without a name');
       }
+      // A handle the SDK makes once (`gzip`): one of its kind, of which
+      // every read answers any value.
+      if (specFree && !term && _opaque(cls)) return '(any ${opaqueType(cls)})';
       if (_isCore(cls, 'Duration')) {
         final us = c.fieldValues.values.single;
         if (us is IntConstant) return bv(us.value);

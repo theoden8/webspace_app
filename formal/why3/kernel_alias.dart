@@ -1106,7 +1106,7 @@ class _AliasHazard extends RecursiveVisitor {
     m.accept(h.order);
     m.accept(h);
     for (final (v, at) in h.bound) {
-      if (h._changedAfter(v, at)) {
+      if (h._changedAfter(v, at) && !h._aloneAfter(v, at)) {
         return 'a collection named twice while it changes in place';
       }
     }
@@ -1122,6 +1122,20 @@ class _AliasHazard extends RecursiveVisitor {
 
   /// Each alias bound, and where.
   final List<(VariableDeclaration, TreeNode)> bound = [];
+
+  /// The other names of what a declaration binds, as it binds it; a name
+  /// that takes it later is checked where it does.
+  final Map<VariableDeclaration, Set<VariableDeclaration>> _holdersAt = {};
+
+  /// Each store that made a local hold a collection, and what it holds.
+  final Map<VariableDeclaration, List<(TreeNode, Set<Object>)>> _storesInto = {};
+
+  static bool _encloses(TreeNode outer, TreeNode inner) {
+    for (TreeNode? n = inner.parent; n != null; n = n.parent) {
+      if (n == outer) return true;
+    }
+    return false;
+  }
 
   /// Whether what [v] names may change in place while [v] still names it:
   /// [v] itself anywhere, its roots after [at] within [v]'s scope, or
@@ -1186,6 +1200,15 @@ class _AliasHazard extends RecursiveVisitor {
     if (v.name?.startsWith(':sync-for-iterator') ?? false) return;
     // A map's value changed through its own name, written back at its key.
     if (at == v && bucketOf(v) != null) return;
+    // A holder whose store takes the value [v]'s whole scope is part of
+    // takes it once [v] is gone, as the translation does.
+    bool storedAfter(VariableDeclaration u) =>
+        (heldBy[u] ?? const {}).containsAll(aliases[u]!.intersection(roots)) &&
+        (_storesInto[u] ?? const []).every((st) => !st.$2.any(roots.contains) || _encloses(st.$1, v));
+    _holdersAt[v] = {
+      for (final MapEntry(:key, :value) in aliases.entries)
+        if (key != v && value.any(roots.contains) && !storedAfter(key)) key,
+    };
     bound.add((v, at));
   }
 
@@ -1255,6 +1278,24 @@ class _AliasHazard extends RecursiveVisitor {
   }
 
   /// Whether a loop between [at] and [scope] runs [at] again.
+  /// Whether [v], bound at [at] to collections only this body's own locals
+  /// name, is the one name of them read from there on: a change through it
+  /// then shows only where [v] is read, as the translation keeps it.
+  bool _aloneAfter(VariableDeclaration v, TreeNode at) {
+    if (at != v || order.readInClosures.contains(v)) return false;
+    final from = order.end[v.initializer!];
+    final roots = aliases[v] ?? const <Object>{};
+    if (from == null || roots.isEmpty) return false;
+    for (final r in roots) {
+      if (r is! VariableDeclaration || r.parent is FunctionNode) return false;
+      if (order.readInClosures.contains(r) || _inLoop(at, r.parent)) return false;
+    }
+    final holders = _holdersAt[v] ?? const <VariableDeclaration>{};
+    bool names(VariableDeclaration u) => u != v && (roots.contains(u) || holders.contains(u));
+    if (order.readInClosures.any(names)) return false;
+    return !order.reads.any((read) => read.$1 >= from && names(read.$2));
+  }
+
   bool _inLoop(TreeNode at, TreeNode? scope) {
     for (TreeNode? n = at.parent; n != null && n != scope; n = n.parent) {
       if (n is ForStatement || n is ForInStatement || n is WhileStatement || n is DoStatement) {
@@ -1339,6 +1380,7 @@ class _AliasHazard extends RecursiveVisitor {
               if (x is VariableDeclaration && !(heldBy[holder]?.contains(x) ?? false)) x,
           };
           for (final n in names) {
+            (_storesInto[n] ??= []).add((node, now));
             final had = aliases[n] ?? const {};
             (heldBy[n] ??= {}).addAll(now.difference(had));
             aliases[n] = {...had, ...now};

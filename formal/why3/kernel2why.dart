@@ -609,6 +609,7 @@ class Translator {
       if (_isHmac(c)) return 'hmac';
       if (_isList(c)) return '(S.seq ${type(t.typeArguments[0])})';
       if (c.isEnum) return enums[c] = ident(c.name);
+      if (specFree && _opaque(c)) return opaqueType(c);
       if (isFamily(c)) return 'dobject';
       if (isDataClass(c)) {
         dataClasses[c] = recordName(c);
@@ -622,7 +623,6 @@ class Translator {
         views.putIfAbsent(c, () => {});
         return recordName(c);
       }
-      if (specFree && _opaque(c)) return opaqueType(c);
       throw Unsupported('type ${c.name}');
     }
     throw Unsupported('type ${t.runtimeType}');
@@ -650,6 +650,11 @@ class Translator {
     if (specFree && !term && to is FutureOrType && type(from) != type(to)) {
       // A value where a future of it may stand: some value of the union,
       // which an await reads as any value anyway.
+      return '(let _ = ${expr(e)} in any ${type(to)})';
+    }
+    // A handle where another kind of handle is asked for: some handle,
+    // of which every read answers any value too.
+    if (specFree && !term && (_handleBelow(from, to) || _handleBelow(to, from))) {
       return '(let _ = ${expr(e)} in any ${type(to)})';
     }
     if (from is FunctionType &&
@@ -788,6 +793,12 @@ class Translator {
           }
           final inner = nullableAt(e.variable.type) ? '(unwrap $n)' : n;
           return '(as_${objTag(promoted)} $inner)';
+        }
+        if (promoted != null && specFree && _handleBelow(e.variable.type, promoted)) {
+          // A handle known to be of a kind of its own: another handle, of
+          // which every read answers any value too.
+          if (term) throw Unsupported('a handle promoted in a closure');
+          return 'any ${type(promoted)}';
         }
         if (promoted != null &&
             e.variable.type.nullability == Nullability.nullable &&
@@ -1002,6 +1013,9 @@ class Translator {
         }
         if (t is Field && owner != null && owner.isEnum && !t.isStatic) {
           return '(${enumField(owner, t)} ${expr(e.receiver)})';
+        }
+        if (t is Field && owner != null && !term && !t.isStatic && _opaque(owner)) {
+          return opaqueMember(owner, t, e.receiver, answer: typeOf(e))!;
         }
         if (t is Field) {
           if (isCollection(t.type) && !t.isFinal) {
@@ -1451,25 +1465,7 @@ class Translator {
           return '(list_filled ${expr(e.arguments.positional[0])} '
               '${exprAs(e.arguments.positional[1], e.arguments.types.single)})';
         }
-        final copied = t.enclosingClass;
-        if (copied != null &&
-            const {'List', 'Map', 'LinkedHashMap', 'Set', 'LinkedHashSet'}
-                .contains(copied.name) &&
-            {'dart:core', 'dart:collection'}
-                .contains(copied.enclosingLibrary.importUri.toString()) &&
-            const {'of', 'from', 'unmodifiable'}.contains(t.name.text) &&
-            e.arguments.named.isEmpty) {
-          // A copy of a value is itself; a set's elements in some order, a
-          // list's as a set.
-          final x = e.arguments.positional.single;
-          final toSet = copied.name.endsWith('Set');
-          final fromSet = isSet(typeOf(x));
-          if (toSet && !fromSet) return '(set_add_seq (set_empty ()) ${expr(x)})';
-          if (!toSet && fromSet && _isList(copied)) return '(set_to_list ${expr(x)})';
-          if (_isList(copied) && !toSet) return listAs(x, e.arguments.types.single);
-          if (!sameArgs(typeOf(x), e.arguments.types)) throw Unsupported('a collection copied at another type');
-          return expr(x);
-        }
+        if (sdkCopy(e, t) case final c?) return c;
         return coreStatic(e, t);
       case ConstructorInvocation():
         if (hmacNew(e) case final d?) return d;
@@ -1615,7 +1611,13 @@ class Translator {
         // the switch, as an if's branches are.
         final on = typeOf(s.expression);
         if (on is InterfaceType &&
-            (_isCore(on.classNode, 'String') || _isCore(on.classNode, 'int') || _isCore(on.classNode, 'bool'))) {
+            (_isCore(on.classNode, 'String') ||
+                _isCore(on.classNode, 'int') ||
+                _isCore(on.classNode, 'bool') ||
+                (isTop(on) &&
+                    s.cases.every((c) => c.expressions.every((x) =>
+                        x is ConstantExpression &&
+                        (x.constant is StringConstant || x.constant is IntConstant || x.constant is BoolConstant)))))) {
           return constantSwitch(s, on, rest, end);
         }
         if (on is! InterfaceType || !on.classNode.isEnum) {
