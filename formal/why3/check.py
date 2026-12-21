@@ -954,6 +954,15 @@ SAFETY_MISTAKES = {
         "    var view = kept;\n    kept.clear();\n"
         "    var diff = b.isEmpty ? 0 : view.first;",
         "REFUSED"),
+    "alias_emptied_read_by_first_name": (
+        "a list emptied through a second name and read through the first, "
+        "which a copy per name proves safe",
+        "passkey_engine.dart", "PasskeyEngine", "equalBytes",
+        "    if (a.length != b.length) return false;\n    var diff = 0;",
+        "    if (a.length != b.length) return false;\n    final kept = [...a];\n"
+        "    final view = kept;\n    view.clear();\n"
+        "    var diff = b.isEmpty ? 0 : kept.first;",
+        "REFUSED"),
     "kept_list_sorted_by_another_name": (
         "a list two configurations hold, sorted in place through a local "
         "name for it, which a copy per holder shows unsorted",

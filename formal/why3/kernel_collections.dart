@@ -649,6 +649,7 @@ extension Collections on Translator {
           '(None : option $elem)',
           'match $r with None -> if $at then $r <- Some (S.get $s $i) | Some _ -> () end'
         ),
+      'last_where' => ('(None : option $elem)', 'if $at then $r <- Some (S.get $s $i)'),
       'expand' => (
           '(S.empty : ${type(f.returnType)})',
           '$r <- S.(++) $r $at'
@@ -749,7 +750,8 @@ extension Loops on Translator {
       List<Statement> rest, String Function() end) {
     final v = 'sw_${temps++}';
     final nullable = on.nullability == Nullability.nullable;
-    String test(Expression x) {
+    String test(Expression e) {
+      final x = e;
       if (x is! ConstantExpression) throw Unsupported('case ${x.runtimeType}');
       final c = x.constant;
       if (c is NullConstant) return '(is_none $v)';
@@ -759,9 +761,14 @@ extension Loops on Translator {
         BoolConstant(:final value) => (x) => value ? x : '(not $x)',
         _ => throw Unsupported('case ${c.runtimeType}'),
       };
+      // A constant's `==` over an object: true of one of its own kind
+      // alone.
+      String of(String x) => isTop(on)
+          ? '(is_${testTag(typeOf(e))} $x && ${eq('(as_${objTag(typeOf(e))} $x)')})'
+          : eq(x);
       return nullable
-          ? '(match $v with None -> false | Some s_ -> ${eq('s_')} end)'
-          : eq(v);
+          ? '(match $v with None -> false | Some s_ -> ${of('s_')} end)'
+          : of(v);
     }
     final defaults = s.cases.where((c) => c.isDefault).toList();
     var out = defaults.isEmpty
@@ -823,5 +830,35 @@ extension Loops on Translator {
         '    let $x = ${at('S.get s_$n i_$n')} in $code\n'
         '  done);\n'
         '  ${after()})';
+  }
+
+  /// `List.of`, `Map.from`, `Set.unmodifiable` and the like: a copy of a
+  /// value is itself; a set's elements in some order, a list's as a set.
+  /// Null where [t] is no such copy.
+  String? sdkCopy(StaticInvocation e, Procedure t) {
+    final copied = t.enclosingClass;
+    if (copied == null ||
+        !const {'List', 'Map', 'LinkedHashMap', 'Set', 'LinkedHashSet'}.contains(copied.name) ||
+        !{'dart:core', 'dart:collection'}.contains(copied.enclosingLibrary.importUri.toString()) ||
+        !const {'of', 'from', 'unmodifiable'}.contains(t.name.text) ||
+        e.arguments.named.isNotEmpty) {
+      return null;
+    }
+    final x = e.arguments.positional.single;
+    final toSet = copied.name.endsWith('Set');
+    final fromSet = isSet(typeOf(x));
+    if (toSet && !fromSet) return '(set_add_seq (set_empty ()) ${expr(x)})';
+    if (!toSet && fromSet && _isList(copied)) return '(set_to_list ${expr(x)})';
+    if (_isList(copied) && !toSet) return listAs(x, e.arguments.types.single);
+    if (!sameArgs(typeOf(x), e.arguments.types)) {
+      // `from` casts each element, a throw where one is not of its type: a
+      // new collection, or that throw.
+      if (!specFree || term || t.name.text != 'from') throw Unsupported('a collection copied at another type');
+      final ct = env.coreTypes;
+      final kind = copied.name.endsWith('Map') ? ct.mapClass : ct.setClass;
+      return '(let _ = ${expr(x)} in if any bool then raise DartThrow else '
+          'any ${type(InterfaceType(kind, Nullability.nonNullable, e.arguments.types))})';
+    }
+    return expr(x);
   }
 }

@@ -67,7 +67,7 @@ extension Core on Translator {
         return loopCall('take_while', e.receiver, closure(args.single));
       case 'skipWhile' when args.length == 1:
         return loopCall('skip_while', e.receiver, closure(args.single));
-      case 'firstWhere' when args.length == 1 && e.arguments.named.length <= 1:
+      case 'firstWhere' || 'lastWhere' when args.length == 1 && e.arguments.named.length <= 1:
         final orElse = e.arguments.named.firstOrNull;
         final String none;
         if (orElse == null) {
@@ -75,9 +75,10 @@ extension Core on Translator {
         } else if (orElse.name == 'orElse' && orElse.value is FunctionExpression) {
           none = closureBody((orElse.value as FunctionExpression).function);
         } else {
-          throw Unsupported('firstWhere with another argument');
+          throw Unsupported('${e.name.text} with another argument');
         }
-        return '(match ${loopCall('first_where', e.receiver, closure(args.single))} '
+        final op = e.name.text == 'firstWhere' ? 'first_where' : 'last_where';
+        return '(match ${loopCall(op, e.receiver, closure(args.single))} '
             'with Some v_fw -> v_fw | None -> $none end)';
       case 'remove' when args.length == 1:
         final x = exprAs(args.single,
@@ -678,8 +679,26 @@ extension Core on Translator {
       return '(if is_none ${expr(e.operand)} then '
           '${to.nullability == Nullability.nullable} else any bool)';
     }
+    // A handle tested for a kind of its own, of which every read answers
+    // any value: either answer.
+    if (specFree && !term && _handleBelow(from, to)) {
+      if (!nullableAt(from)) return '(let _ = ${expr(e.operand)} in any bool)';
+      return '(if is_none ${expr(e.operand)} then '
+          '${to.nullability == Nullability.nullable} else any bool)';
+    }
     throw Unsupported('is test of $from as $to');
   }
+
+  /// Whether [to] is a kind of the handle [from] is, both handles of the
+  /// SDK's that answer any value to every read ([_opaque]).
+  bool _handleBelow(DartType from, DartType to) =>
+      from is InterfaceType &&
+      to is InterfaceType &&
+      _opaque(from.classNode) &&
+      _opaque(to.classNode) &&
+      from.classNode != to.classNode &&
+      env.isSubtypeOf(to.withDeclaredNullability(Nullability.nonNullable),
+          from.withDeclaredNullability(Nullability.nonNullable));
 
   /// `x as T`, checked or the front end's own.
   String cast(AsExpression e) {
@@ -706,6 +725,12 @@ extension Core on Translator {
     if (specFree && !term && !e.isUnchecked && _sameClass(from, to) &&
         (to.nullability == Nullability.nullable || !nullableAt(from))) {
       return '(if any bool then raise DartThrow else ${expr(e.operand)})';
+    }
+    if (specFree && !term && _handleBelow(from, to)) {
+      final h = 'any ${type(to)}';
+      return e.isUnchecked
+          ? '(let _ = ${expr(e.operand)} in $h)'
+          : '(let _ = ${expr(e.operand)} in if any bool then raise DartThrow else $h)';
     }
     if (!e.isUnchecked) throw Unsupported('cast');
     final operand = e.operand;
