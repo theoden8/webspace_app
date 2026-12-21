@@ -721,12 +721,15 @@ extension Core on Translator {
     return nullableAt(to) ? '(Some (obj_$tag $s))' : '(obj_$tag $s)';
   }
 
-  /// [e], a function, where one answering a class's type parameter is asked
-  /// for, or the other way: the same function, its answer held as an object
-  /// or read as its kind. Dart's generics are sound, so an object such a
-  /// function answers is one of the kind it is read as.
+  /// [e], a function, where one taking or answering a class's type
+  /// parameter is asked for, or the other way: the same function, each
+  /// argument and its answer held as an object or read as its kind. Dart's
+  /// generics are sound, so an object passed through such a position is
+  /// one of the kind it is read as. Where only a method's own type
+  /// parameter differs, WhyML instantiates its type variable at the call.
   String functionAs(Expression e, {required FunctionType from, required FunctionType to}) {
     bool held(DartType t) => t is TypeParameterType && t.parameter.declaration is Class;
+    bool instantiated(DartType t) => t is TypeParameterType && t.parameter.declaration is! Class;
     final ins = [...from.positionalParameters, for (final n in from.namedParameters) n.type];
     final outs = [...to.positionalParameters, for (final n in to.namedParameters) n.type];
     if (!specFree ||
@@ -734,22 +737,43 @@ extension Core on Translator {
         from.nullability == Nullability.nullable ||
         to.nullability == Nullability.nullable ||
         from.namedParameters.map((n) => n.name).join(',') != to.namedParameters.map((n) => n.name).join(',') ||
-        ins.length != outs.length ||
-        [for (var i = 0; i < ins.length; i++) type(ins[i]) == type(outs[i])].contains(false) ||
-        held(from.returnType) == held(to.returnType)) {
+        ins.length != outs.length) {
+      throw Unsupported('a function given at another type');
+    }
+    bool same(DartType a, DartType b) => type(a) == type(b);
+    if ([for (var i = 0; i < ins.length; i++) same(ins[i], outs[i]) || instantiated(outs[i])].every((x) => x) &&
+        (same(from.returnType, to.returnType) || instantiated(to.returnType))) {
+      return expr(e);
+    }
+    // [s], of type [a], where [b] is wanted.
+    String across(String s, {required DartType a, required DartType b}) {
+      if (same(a, b)) return s;
+      if (held(b) && !held(a)) return boxed(s, from: a, to: b);
+      if (held(a) && !held(b)) return readAsArgument(a, at: b, read: s);
       throw Unsupported('a function given at another type');
     }
     final n = temps++;
     final args = [for (var i = 0; i < ins.length; i++) 'fa_${n}_$i'];
-    final call = '(fv_$n ${args.isEmpty ? '()' : args.join(' ')})';
-    final body = held(to.returnType)
-        ? upcast(call, from: from.returnType, to: to.returnType)
-        : readAsArgument(from.returnType, at: to.returnType, read: call);
+    final given = [for (var i = 0; i < ins.length; i++) across(args[i], a: outs[i], b: ins[i])];
+    final call = '(fv_$n ${given.isEmpty ? '()' : given.join(' ')})';
+    final body = across(call, a: from.returnType, b: to.returnType);
     final params = [for (var i = 0; i < ins.length; i++) '(${args[i]}: ${type(outs[i])})'];
     // A function of the program's, not a `pure` term, which WhyML holds as
     // ghost wherever it is not a function's name alone.
     return '(let fv_$n = ${expr(e)} in '
         '(fun ${params.isEmpty ? '(_: unit)' : params.join(' ')} -> $body))';
+  }
+
+  /// [s], a value of type [from], held as an object of a class's type
+  /// parameter [to]: a value of a method's own type parameter through
+  /// `obj_poly`, any other by its tag.
+  String boxed(String s, {required DartType from, required DartType to}) {
+    if (!type(from).contains("'")) return upcast(s, from: from, to: to);
+    if (nullableAt(from)) {
+      if (!nullableAt(to)) throw Unsupported('a nullable value as an Object');
+      return '(match $s with None -> None | Some v_up -> Some (obj_poly v_up) end)';
+    }
+    return nullableAt(to) ? '(Some (obj_poly $s))' : '(obj_poly $s)';
   }
 
   /// [x], a list, as a list of [elem]: each element held as an object

@@ -451,18 +451,17 @@ extension Calls on Translator {
     mutable.removeAll(fixed);
     final ret = type(f.returnType);
     final outerCalls = {...usedProcs};
-    if (stored) usedProcs.clear();
+    usedProcs.clear();
+    final wasInClosure = inClosure;
+    inClosure = true;
     final String body;
     final Set<Procedure> calls;
     try {
       body = seq([f.body!], end: () => ret == 'unit' ? '()' : fallOff(ret));
     } finally {
+      inClosure = wasInClosure;
       calls = {...usedProcs};
-      if (stored) {
-        usedProcs
-          ..clear()
-          ..addAll(outerCalls);
-      }
+      usedProcs.addAll(outerCalls);
       returnType = savedReturn;
       loopDepth = savedDepth;
       returnBreaks = savedBreaks;
@@ -475,15 +474,28 @@ extension Calls on Translator {
     final params = [
       for (final p in [...f.positionalParameters, ...named]) '(${varName(p)}: ${type(p.type)})',
     ];
-    if (stored) {
+    // A closure that may throw is proved apart too, and its callee calls
+    // it as one that may throw ([callbackCall]).
+    if (stored || body.contains('raise DartThrow')) {
+      usedProcs
+        ..clear()
+        ..addAll(outerCalls);
       // What calls a function it is given runs code a later caller chose.
       final given = _ParamCalls({...caps.captured, ...f.positionalParameters, ...named});
       f.body!.accept(given);
       if (given.found) throw Unsupported('a kept closure calling a function it is given');
+      // What it captures and is given are objects their constructors made.
+      final held = [
+        if (caps.self && target != null) classInvariant(target!, receiver: 'self'),
+        for (final v in [...caps.captured, ...f.positionalParameters, ...named]) heldInvariant(v),
+      ].join();
       return _lifted(caps,
-          params: params, ret: ret, calls: calls, body: body.replaceAll(havocMark, awaitHavoc(self: caps.self)));
+          params: params,
+          ret: ret,
+          calls: calls,
+          held: held,
+          body: body.replaceAll(havocMark, awaitHavoc(self: caps.self)));
     }
-    if (body.contains('raise DartThrow')) throw Unsupported('a closure that may throw');
     if (body.contains('while ') || body.contains('let rec ')) {
       throw Unsupported('a closure that may run forever');
     }
@@ -572,6 +584,7 @@ extension Calls on Translator {
       {required List<String> params,
       required String ret,
       required Set<Procedure> calls,
+      required String held,
       required String body}) {
     final name = 'cl_${method}_${lifted.length}';
     final args = [
@@ -583,7 +596,7 @@ extension Calls on Translator {
     liftedCalls.add(calls);
     closureCalls.addAll(calls);
     lifted.add('let $name ${args.isEmpty ? '()' : args.join(' ')} : $ret\n'
-        '${freeClauses(body)}$asserts= $body\n');
+        '$held${freeClauses(body)}$asserts= $body\n');
     final types = [for (final p in params) p.substring(p.indexOf(': ') + 2, p.length - 1)];
     return '(any (${[...(types.isEmpty ? ['unit'] : types), ret].join(' -> ')}))';
   }

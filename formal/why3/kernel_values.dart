@@ -211,6 +211,109 @@ const _opaqueActs = {
 };
 
 extension Values on Translator {
+  /// With no contract, what a class's constructors make of its final
+  /// fields holds of every instance, one constructor's facts or another's:
+  /// each method requires it of `self`, and of a parameter whose class no
+  /// other class may implement (final or base), or an extension's object,
+  /// which is its own type's.
+  String classInvariants(Procedure p) {
+    final f = p.function;
+    final out = StringBuffer();
+    if (!p.isStatic && target != null) out.write(classInvariant(target!, receiver: 'self'));
+    f.positionalParameters.forEach((v) => out.write(heldInvariant(v)));
+    return out.toString();
+  }
+
+  /// The class invariant of [v]'s object, where its class is one no other
+  /// class may implement (final or base) or [v] is an extension's object.
+  String heldInvariant(VariableDeclaration v) {
+    final extensionObject = switch (v.parent) {
+      FunctionNode(parent: Procedure(isExtensionMember: true), :final positionalParameters) =>
+        positionalParameters.firstOrNull == v,
+      _ => false,
+    };
+    if (v.type case InterfaceType(classNode: final k, nullability: Nullability.nonNullable)
+        when k.isFinal || k.isBase || extensionObject) {
+      return classInvariant(k, receiver: varName(v));
+    }
+    return '';
+  }
+
+  String classInvariant(Class cls, {required String receiver}) {
+    // A constructor that redirects runs another's initializers.
+    final ctors = [
+      for (final c in cls.constructors)
+        if (!c.initializers.any((i) => i is RedirectingInitializer)) c,
+    ];
+    if (ctors.isEmpty || ctors.any((c) => c.isSynthetic)) return '';
+    // Only a class held as a record of its fields has them to state.
+    if (cls != target && !dataClasses.containsKey(cls)) return '';
+    final each = [for (final c in ctors) constructed(c, receiver: receiver)];
+    if (each.length == 1) return [for (final f in each.single) '  requires { $f }\n'].join();
+    if (each.any((facts) => facts.isEmpty)) return '';
+    return '  requires { ${each.map((facts) => '(${facts.join(' /\\ ')})').join(' \\/ ')} }\n';
+  }
+
+  /// What constructor [c] makes true of [receiver]'s final fields: what it
+  /// asserts of those it sets from its parameters, and whether each it sets
+  /// that may hold null does.
+  List<String> constructed(Constructor c, {required String receiver}) {
+    final fieldOf = <VariableDeclaration, Field>{
+      for (final i in c.initializers.whereType<FieldInitializer>())
+        if (i.value case VariableGet(:final variable) when i.field.isFinal)
+          variable: i.field,
+    };
+    final out = <String>[];
+    for (final i in c.initializers.whereType<FieldInitializer>()) {
+      final f = i.field;
+      if (!f.isFinal || f.isLate) continue;
+      final read = '($receiver.${fieldName(f)})';
+      if (!nullableAt(f.type)) {
+        // A constant it sets, an enum's value among them, it holds.
+        if (i.value case ConstantExpression(
+            constant: IntConstant() || BoolConstant() || InstanceConstant(classNode: Class(isEnum: true)))) {
+          final wasTerm = term;
+          term = true;
+          try {
+            out.add('($read = ${expr(i.value)})');
+          } on Unsupported {
+            // Not a value the translation states.
+          } finally {
+            term = wasTerm;
+          }
+        }
+        continue;
+      }
+      switch (i.value) {
+        case NullLiteral():
+          out.add('(is_none $read)');
+        case VariableGet(:final variable) when !nullableAt(variable.type):
+          out.add('(not (is_none $read))');
+        case ConstantExpression(:final constant) when constant is! NullConstant:
+          out.add('(not (is_none $read))');
+        default:
+      }
+    }
+    for (final a in c.initializers.whereType<AssertInitializer>()) {
+      final saved = {for (final v in fieldOf.keys) v: names[v]};
+      fieldOf.forEach((v, f) => names[v] = '($receiver.${fieldName(f)})');
+      final wasTerm = term;
+      term = true;
+      try {
+        final reads = _AllReads();
+        a.statement.condition.accept(reads);
+        if (!reads.variables.every(fieldOf.containsKey)) continue;
+        out.add(expr(a.statement.condition));
+      } on Unsupported {
+        continue;
+      } finally {
+        term = wasTerm;
+        saved.forEach((v, n) => n == null ? names.remove(v) : names[v] = n);
+      }
+    }
+    return out;
+  }
+
   /// A read of an opaque handle answers any value of its type; an act on
   /// one answers nothing. Both evaluate the receiver first.
   String? opaqueMember(Class owner, Member t, Expression receiver, {required DartType answer}) {
@@ -462,8 +565,11 @@ extension Values on Translator {
     if (term) throw Unsupported('a call of a callback in a closure');
     final r = e.receiver;
     if (r is VariableGet && r.variable.parent is FunctionNode && !_paramsUnseen) {
+      // The function given may be a closure that throws; within a closure,
+      // the call of that closure is where it does.
       final args = given.map(expr);
-      return '(${expr(r)} ${args.isEmpty ? '()' : args.join(' ')})';
+      final call = '(${expr(r)} ${args.isEmpty ? '()' : args.join(' ')})';
+      return inClosure ? call : '(if any bool then raise DartThrow else $call)';
     }
     return unseenCall([e.receiver, ...given], answer: typeOf(e));
   }

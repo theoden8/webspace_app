@@ -503,6 +503,22 @@ class _Captures extends RecursiveVisitor {
 
   @override
   void visitThisExpression(ThisExpression node) => self = true;
+
+  /// A local function declared outside, inlined where it is called: what
+  /// it captures, the closure does.
+  final Set<FunctionDeclaration> _entered = {};
+
+  @override
+  void visitLocalFunctionInvocation(LocalFunctionInvocation node) {
+    if (node.variable.parent case final FunctionDeclaration d
+        when !declared.contains(node.variable) && _entered.add(d)) {
+      declared
+        ..addAll(d.function.positionalParameters)
+        ..addAll(d.function.namedParameters);
+      d.function.body?.accept(this);
+    }
+    node.visitChildren(this);
+  }
 }
 
 Map<String, String> readSpec(String path) {

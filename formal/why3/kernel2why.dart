@@ -169,6 +169,9 @@ class Translator {
   final List<String> lifted = [];
   final List<Set<Procedure>> liftedCalls = [];
   final Set<Procedure> closureCalls = {};
+
+  /// Whether a closure's body is being translated.
+  bool inClosure = false;
   String? closureType;
   final Map<LabeledStatement, int> labels = {};
 
@@ -227,54 +230,6 @@ class Translator {
         out.writeln('  requires { ${expr(st.condition)} }');
       } finally {
         term = wasTerm;
-      }
-    }
-    return out.toString();
-  }
-
-  /// With no contract, what a class's one constructor asserts of the final
-  /// fields it sets from its parameters holds of every instance: each
-  /// method requires it of `self`, and of a parameter whose class no other
-  /// class may implement (final or base), or an extension's object, which
-  /// is its own type's.
-  String classInvariants(Procedure p) {
-    final f = p.function;
-    final out = StringBuffer();
-    if (!p.isStatic && target != null) out.write(classInvariant(target!, receiver: 'self'));
-    for (final (i, v) in f.positionalParameters.indexed) {
-      if (v.type case InterfaceType(classNode: final k, nullability: Nullability.nonNullable)
-          when k.isFinal || k.isBase || (i == 0 && p.isExtensionMember)) {
-        out.write(classInvariant(k, receiver: varName(v)));
-      }
-    }
-    return out.toString();
-  }
-
-  String classInvariant(Class cls, {required String receiver}) {
-    final ctors = cls.constructors.where((c) => !c.isSynthetic).toList();
-    if (ctors.length != 1) return '';
-    final c = ctors.single;
-    final fieldOf = <VariableDeclaration, Field>{
-      for (final i in c.initializers.whereType<FieldInitializer>())
-        if (i.value case VariableGet(:final variable) when i.field.isFinal)
-          variable: i.field,
-    };
-    final out = StringBuffer();
-    for (final a in c.initializers.whereType<AssertInitializer>()) {
-      final saved = {for (final v in fieldOf.keys) v: names[v]};
-      fieldOf.forEach((v, f) => names[v] = '($receiver.${fieldName(f)})');
-      final wasTerm = term;
-      term = true;
-      try {
-        final reads = _AllReads();
-        a.statement.condition.accept(reads);
-        if (!reads.variables.every(fieldOf.containsKey)) continue;
-        out.writeln('  requires { ${expr(a.statement.condition)} }');
-      } on Unsupported {
-        continue;
-      } finally {
-        term = wasTerm;
-        saved.forEach((v, n) => n == null ? names.remove(v) : names[v] = n);
       }
     }
     return out.toString();
