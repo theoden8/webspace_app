@@ -229,12 +229,25 @@ class Translator {
     return out.toString();
   }
 
-  /// With no contract, what the target's one constructor asserts of the
-  /// final fields it sets from its parameters holds of every instance: each
-  /// method requires it of `self`.
-  String classInvariant() {
-    final cls = target;
-    if (cls == null) return '';
+  /// With no contract, what a class's one constructor asserts of the final
+  /// fields it sets from its parameters holds of every instance: each
+  /// method requires it of `self`, and of a parameter whose class no other
+  /// class may implement (final or base), or an extension's object, which
+  /// is its own type's.
+  String classInvariants(Procedure p) {
+    final f = p.function;
+    final out = StringBuffer();
+    if (!p.isStatic && target != null) out.write(classInvariant(target!, receiver: 'self'));
+    for (final (i, v) in f.positionalParameters.indexed) {
+      if (v.type case InterfaceType(classNode: final k, nullability: Nullability.nonNullable)
+          when k.isFinal || k.isBase || (i == 0 && p.isExtensionMember)) {
+        out.write(classInvariant(k, receiver: varName(v)));
+      }
+    }
+    return out.toString();
+  }
+
+  String classInvariant(Class cls, {required String receiver}) {
     final ctors = cls.constructors.where((c) => !c.isSynthetic).toList();
     if (ctors.length != 1) return '';
     final c = ctors.single;
@@ -246,7 +259,7 @@ class Translator {
     final out = StringBuffer();
     for (final a in c.initializers.whereType<AssertInitializer>()) {
       final saved = {for (final v in fieldOf.keys) v: names[v]};
-      fieldOf.forEach((v, f) => names[v] = '(self.${fieldName(f)})');
+      fieldOf.forEach((v, f) => names[v] = '($receiver.${fieldName(f)})');
       final wasTerm = term;
       term = true;
       try {
@@ -1918,7 +1931,7 @@ class Translator {
     final raises =
         code.contains('raise DartAssert') ? '  raises { DartAssert -> false }\n' : '';
     final assumed = specFree
-        ? '${entryAsserts(body)}${p.isStatic ? '' : classInvariant()}'
+        ? '${entryAsserts(body)}${classInvariants(p)}'
         : '';
     final args = params.isEmpty ? '()' : params.join(' ');
     // Assumptions that contradict each other prove every goal: false must

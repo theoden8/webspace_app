@@ -138,7 +138,8 @@ final class Expr<T, W> {
     this.kinds,
     this.exactKinds = false,
     List<({Set<Need> needs, String tla})>? cases,
-  }) : _cases = cases;
+  }) : assert(!exactKinds || kinds != null, 'exact kinds are kinds named'),
+       _cases = cases;
 
   final T Function(StepView<W> c) run;
   final String tla;
