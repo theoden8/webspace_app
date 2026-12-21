@@ -100,6 +100,13 @@ extension Core on Translator {
             'list_remove_range $cur ri_$n (B.add ri_$n ${bv(1)}) end)');
         if (set == null) throw Unsupported('change to a collection not owned');
         return '(let ri_$n = ${expr(args.single)} in let ref rv_$n = None in begin $set; unwrap rv_$n end)';
+      // setAll: the elements from the index on replaced by the source's, a
+      // RangeError where they do not fit.
+      case 'setAll' when args.length == 2 && type(typeOf(args[1])) == type(typeOf(e.receiver)):
+        final i = expr(args[0]), src = expr(args[1]);
+        change = (cur) => '(let ii_ = B.to_int $i in let s_ = $src in '
+            'if ii_ < 0 || ii_ + S.length s_ > S.length $cur then raise DartThrow else '
+            'S.(++) (S.(++) $cur[0 .. ii_] s_) $cur[ii_ + S.length s_ .. S.length $cur])';
       case 'removeRange' when args.length == 2:
         final a = expr(args[0]), b = expr(args[1]);
         change = (cur) => '(list_remove_range $cur $a $b)';

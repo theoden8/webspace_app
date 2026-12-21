@@ -98,6 +98,13 @@ final Set<String> _logicExterns = {
     m.group(1)!,
 };
 
+/// Every name dart.mlw declares, which a string constant's must not take.
+final Set<String> _preludeNames = {
+  for (final m in RegExp(r'^\s*(?:val |let |function |predicate |constant )+(?:function |ghost )?(\w+)', multiLine: true)
+      .allMatches(File.fromUri(Platform.script.resolve('dart.mlw')).readAsStringSync()))
+    m.group(1)!,
+};
+
 /// The functions and predicates of dart.mlw that only the logic has.
 final RegExp _logicOnly = RegExp(r'\b(?:' +
     RegExp(r'^\s*(?:function|predicate) (\w+)', multiLine: true)

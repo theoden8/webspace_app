@@ -30,12 +30,17 @@ const havocMark = '(havoc_await_ ())';
 /// hold: streams, timers, isolates, files, native handles, types.
 bool _opaque(Class c) {
   final lib = c.enclosingLibrary.importUri;
+  // Another package's object: its code is not seen, and package:crypto's
+  // hashes are values of their own.
+  if (lib.isScheme('package')) {
+    return !const {'webspace', 'crypto', 'meta'}.contains(lib.pathSegments.first);
+  }
   if (!lib.isScheme('dart')) return false;
   if (const {'async', 'ffi', 'io', 'isolate', '_http'}.contains(lib.path)) return true;
   if (lib.path == 'math' && c.name == 'Random') return true;
   if (lib.path == 'convert' && c.name == 'Converter') return true;
   return lib.path == 'core' &&
-      const {'Type', 'StackTrace', 'Expando', 'WeakReference', 'Stopwatch', 'Symbol'}.contains(c.name);
+      const {'Type', 'StackTrace', 'Expando', 'WeakReference', 'Stopwatch', 'Symbol', 'Enum'}.contains(c.name);
 }
 
 final _frozen = Expando<bool>();
@@ -380,7 +385,8 @@ extension Values on Translator {
     // A field of a handle's own runs no code of the program to read.
     final reads = (t is Field && !t.isStatic) || (_opaqueReads[owner.name]?.contains(name) ?? false);
     final acts = _opaqueActs[owner.name]?.contains(name) ?? false;
-    if (!reads && !acts) return null;
+    // Any other getter is code not seen, as a call on a handle is.
+    if (!reads && !acts) return t is Procedure && t.isGetter ? unseenCall([receiver], answer: answer) : null;
     final r = expr(receiver);
     if (acts) return '(let _ = $r in ())';
     return '(let _ = $r in any ${type(answer)})';
@@ -390,9 +396,11 @@ extension Values on Translator {
   /// code of the program: a zone's value, or a random int below its bound,
   /// which throws a RangeError where the bound is not in 1 to 2^32.
   String? opaqueCall(Class owner, InstanceInvocation e) {
-    if (!specFree || !_opaque(owner) || e.arguments.named.isNotEmpty) return null;
+    if (!specFree || !_opaque(owner)) return null;
     final pos = e.arguments.positional;
-    if (pos.length != 1 || !Core._sdkValue(typeOf(pos.single))) return null;
+    if (e.arguments.named.isNotEmpty || pos.length != 1 || !Core._sdkValue(typeOf(pos.single))) {
+      return _handleCall(e);
+    }
     final r = expr(e.receiver);
     final a = expr(pos.single);
     switch ((owner.name, e.name.text)) {
@@ -404,7 +412,30 @@ extension Values on Translator {
             'if B.sle max_$n B.zeros || B.sgt max_$n ${bv(1 << 32)} then raise DartThrow '
             'else any B.t ensures { B.sle B.zeros result /\\ B.slt result max_$n })';
     }
-    return null;
+    return _handleCall(e);
+  }
+
+  /// A new object of another package's: code not seen, given no function.
+  String? handleNew(ConstructorInvocation e, Class cls) {
+    if (!specFree || term || !_opaque(cls) || !cls.enclosingLibrary.importUri.isScheme('package')) return null;
+    final given = [...e.arguments.positional, for (final n in e.arguments.named) n.value];
+    if (given.any((a) => a is FunctionExpression || typeOf(a) is FunctionType)) return null;
+    if (given.any((a) => _changeable(typeOf(a)))) throw Unsupported('a collection given to code not seen');
+    final evals = given.map((x) => 'let _ = ${expr(x)} in ').join();
+    return '($evals let _ = $havocMark in if any bool then raise DartThrow else any ${type(typeOf(e))})';
+  }
+
+  /// Any other call on a handle: code not seen, given no function, which
+  /// may run code the app registered with it (a listener of a sync
+  /// controller), so what an await may change has changed.
+  String? _handleCall(InstanceInvocation e) {
+    final given = [
+      e.receiver,
+      ...e.arguments.positional,
+      for (final n in e.arguments.named) n.value,
+    ];
+    if (given.any((a) => a is FunctionExpression || typeOf(a) is FunctionType)) return null;
+    return unseenCall(given, answer: typeOf(e));
   }
 
   /// Whether what [m] of view class [c] answers can change while the code

@@ -472,7 +472,8 @@ class Translator {
             .replaceAll(RegExp(r'^_|_$'), '');
         final named = value.isNotEmpty &&
             RegExp(r'^[A-Za-z0-9_]+$').hasMatch(spelled) &&
-            !strings.values.contains('str_$spelled');
+            !strings.values.contains('str_$spelled') &&
+            !_preludeNames.contains('str_$spelled');
         return named ? 'str_$spelled' : 'str_${strings.length}';
       });
 
@@ -488,7 +489,8 @@ class Translator {
       c != target &&
       !c.isEnum &&
       (!isDataClass(c) || isFamily(c)) &&
-      !c.enclosingLibrary.importUri.isScheme('dart');
+      !c.enclosingLibrary.importUri.isScheme('dart') &&
+      !(specFree && _opaque(c));
 
   /// A view member as the code reads it: the function of the object, or
   /// for a field the library assigns, its heap map; a getter that returns a
@@ -1088,6 +1090,7 @@ class Translator {
             }
           }
           if (owner == target && e.receiver is ThisExpression) {
+            if (term && specFree) throw Unsupported('getter call in a closure');
             usedProcs.add(t);
             return '(get_${memberIdent(t)} self)';
           }
@@ -1509,7 +1512,7 @@ class Translator {
           ];
           return parts.isEmpty ? 'B.zeros' : parts.reduce((a, b) => '(B.add $a $b)');
         }
-        final made = coreNew(e, cls);
+        final made = coreNew(e, cls) ?? handleNew(e, cls);
         if (made != null) return made;
         if (!isDataClass(cls) &&
             !(cls == target && (specFree || cls.typeParameters.isEmpty) && _dataShaped(cls, own: true))) {
