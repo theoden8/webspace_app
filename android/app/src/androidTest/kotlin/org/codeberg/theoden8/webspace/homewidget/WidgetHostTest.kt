@@ -88,6 +88,22 @@ class WidgetHostTest {
     }
 
     @Test
+    fun aLayoutChangeShowsTheOtherFilledGridInPlace() {
+        var before: ViewGroup? = null
+        instrumentation.runOnMainSync { before = view.findViewById<View>(R.id.w_grid).parent as ViewGroup }
+        WidgetPrefs(context, id).layout = WidgetLayout.list
+        draw()
+        awaitNames(R.id.w_grid_rows, listOf("All", "Social"))
+        instrumentation.runOnMainSync {
+            val rows = view.findViewById<View>(R.id.w_grid_rows)
+            assertTrue("the host swapped the grids in place, so their parent's transition ran", rows.parent === before)
+            assertTrue("that parent animates layout changes", before!!.layoutTransition != null)
+            assertEquals(View.VISIBLE, rows.visibility)
+            assertEquals(View.INVISIBLE, view.findViewById<View>(R.id.w_grid).visibility)
+        }
+    }
+
+    @Test
     fun aFolderOpenedAgainAfterItsSitesChangeShowsTheNewSites() {
         open("w-social")
         awaitNames(R.id.w_sites, listOf("Mastodon"))

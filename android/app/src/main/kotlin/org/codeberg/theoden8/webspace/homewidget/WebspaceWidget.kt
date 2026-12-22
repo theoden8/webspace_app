@@ -58,8 +58,9 @@ class WebspaceWidget : AppWidgetProvider() {
         val prefs = WidgetPrefs(app, id)
         val look = WidgetLook.of(app, prefs.style, snapshot)
         manager.updateAppWidget(id, render(app, id, snapshot, prefs, look))
-        manager.notifyAppWidgetViewDataChanged(id, R.id.w_grid)
-        manager.notifyAppWidgetViewDataChanged(id, R.id.w_sites)
+        for (shows in HomeWidgetListService.Shows.entries) {
+            for (form in WidgetForm.entries) manager.notifyAppWidgetViewDataChanged(id, gridOf(shows, form))
+        }
     }
 
     private fun code(id: Int, purpose: Int) = id * 16 + purpose
@@ -145,10 +146,12 @@ class WebspaceWidget : AppWidgetProvider() {
             v.setImageViewResource(R.id.w_layout, iconOf(prefs.layout))
             v.setContentDescription(R.id.w_layout, context.getString(R.string.home_widget_layout_now, context.getString(labelOf(prefs.layout))))
             v.setOnClickPendingIntent(R.id.w_layout, WidgetIntents.broadcast(context, code(id, 6), layoutNext(context, id)))
-            val folders = placement(context, id, HomeWidgetListService.Shows.folders, snapshot.spaces.size, prefs.layout)
-            v.setInt(R.id.w_grid, "setNumColumns", folders.columns)
-            v.setRemoteAdapter(R.id.w_grid, HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.folders))
-            v.setPendingIntentTemplate(R.id.w_grid, WidgetIntents.activity(context, code(id, 2), folderTap(context, id), mutable = true))
+            bindList(
+                v, context, id, HomeWidgetListService.Shows.folders,
+                place = placement(context, id, HomeWidgetListService.Shows.folders, snapshot.spaces.size, prefs.layout),
+                space = null,
+                tap = WidgetIntents.activity(context, code(id, 2), folderTap(context, id), mutable = true),
+            )
             if (opened != null) {
                 val close = WidgetIntents.broadcast(context, code(id, 4), back(context, id))
                 look.tint(v, R.id.w_card) { it.surface }
@@ -157,11 +160,33 @@ class WebspaceWidget : AppWidgetProvider() {
                 v.setTextViewText(R.id.w_title, opened.name)
                 v.setOnClickPendingIntent(R.id.w_head, close)
                 v.setOnClickPendingIntent(R.id.w_scrim, close)
-                val sites = placement(context, id, HomeWidgetListService.Shows.sites, snapshot.sitesOf(opened).size, prefs.layout)
-                v.setInt(R.id.w_sites, "setNumColumns", sites.columns)
-                v.setRemoteAdapter(R.id.w_sites, HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.sites, space = opened.id))
-                v.setPendingIntentTemplate(R.id.w_sites, WidgetIntents.activity(context, code(id, 5), WidgetIntents.linkTemplate(context), mutable = true))
+                bindList(
+                    v, context, id, HomeWidgetListService.Shows.sites,
+                    place = placement(context, id, HomeWidgetListService.Shows.sites, snapshot.sitesOf(opened).size, prefs.layout),
+                    space = opened.id,
+                    tap = WidgetIntents.activity(context, code(id, 5), WidgetIntents.linkTemplate(context), mutable = true),
+                )
             }
+        }
+    }
+
+    /** A list is drawn by a grid per form, the other kept laid out but invisible, so a change of
+     * layout is a change of visibility the host animates in place, with both lists already filled. */
+    private fun bindList(
+        v: RemoteViews,
+        context: Context,
+        id: Int,
+        shows: HomeWidgetListService.Shows,
+        place: WidgetPlacement,
+        space: String?,
+        tap: android.app.PendingIntent,
+    ) {
+        for (form in WidgetForm.entries) {
+            val grid = gridOf(shows, form)
+            v.setViewVisibility(grid, if (form == place.form) View.VISIBLE else View.INVISIBLE)
+            v.setInt(grid, "setNumColumns", place.columns)
+            v.setRemoteAdapter(grid, HomeWidgetListService.adapter(context, id, shows, form = form, space = space))
+            v.setPendingIntentTemplate(grid, tap)
         }
     }
 
@@ -216,6 +241,17 @@ class WebspaceWidget : AppWidgetProvider() {
             val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: face.minHeightDp.toInt()
             val above = ABOVE_FOLDERS_DP + if (shows == HomeWidgetListService.Shows.sites) HEAD_DP else 0
             return WidgetRoom.of(widthDp = width - 16, heightDp = maxOf(1, height - above))
+        }
+
+        fun gridOf(shows: HomeWidgetListService.Shows, form: WidgetForm): Int = when (shows) {
+            HomeWidgetListService.Shows.folders -> when (form) {
+                WidgetForm.icons -> R.id.w_grid
+                WidgetForm.rows -> R.id.w_grid_rows
+            }
+            HomeWidgetListService.Shows.sites -> when (form) {
+                WidgetForm.icons -> R.id.w_sites
+                WidgetForm.rows -> R.id.w_sites_rows
+            }
         }
 
         fun placement(context: Context, id: Int, shows: HomeWidgetListService.Shows, count: Int, layout: WidgetLayout): WidgetPlacement =
