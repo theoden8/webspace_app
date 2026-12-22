@@ -978,6 +978,31 @@ extension Core on Translator {
     return nullableAt(to) ? '(Some (obj_poly $s))' : '(obj_poly $s)';
   }
 
+  /// The class of a handle [receiver] is, whose member [t] a class of
+  /// another kind declares (a queue's length, Iterable's): read as the
+  /// handle's own, which answers any value.
+  Class? handleOwner(Expression receiver, Member t) {
+    if (!specFree || term) return null;
+    final rt = typeOf(receiver);
+    if (rt is! InterfaceType || !_opaque(rt.classNode)) return null;
+    final decl = t.enclosingClass;
+    return decl == null || _opaque(decl) ? null : rt.classNode;
+  }
+
+  /// [e], a queue or a list of floats, which are handles, where a list is
+  /// asked for: some list of its elements.
+  String? handleAsList(Expression e, DartType from, DartType to) {
+    if (from is! InterfaceType || to is! InterfaceType || !_isList(to.classNode) || !_opaque(from.classNode)) return null;
+    final elem = switch (from.typeArguments) {
+      [final a] => a,
+      [] when from.classNode.name == 'Float64List' => env.coreTypes.doubleNonNullableRawType,
+      _ => null,
+    };
+    if (elem == null) return null;
+    final list = '(S.seq ${type(elem)})';
+    return '(let _ = ${expr(e)} in ${nullableAt(to) ? 'Some (any $list)' : 'any $list'})';
+  }
+
   /// [x], a list, as a list of [elem]: each element held as an object
   /// where [elem] is one and [x]'s elements are not.
   String listAs(Expression x, DartType elem) {
@@ -1210,6 +1235,8 @@ extension Core on Translator {
     final f = from.typeArguments.single, t = to.typeArguments.single;
     // A class's type parameter is held as an object too.
     if (!(isObject(t) || (t is TypeParameterType && type(t).endsWith('dobject'))) || type(f) == type(t)) return null;
+    // A list of a kind of its own stays one where its elements are compared as objects.
+    if (!type(f).contains("'") && !isSet(from)) return null;
     if (nullableAt(f) && !nullableAt(t)) return null;
     return t;
   }

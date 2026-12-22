@@ -861,6 +861,9 @@ extension Values on Translator {
     final viewed = e.receiverType.named.firstWhere((f) => f.name == e.name).type;
     final own = records[r]?['${r}_${ident(e.name)}'];
     if (!specFree || !isObject(viewed) || own == null || own == type(viewed)) return read;
+    // Cast back at once to the record's own field type: that value.
+    final p = e.parent;
+    if (p is AsExpression && type(p.type) == own) return read;
     if (!nullableAt(viewed)) return '(obj_poly $read)';
     return own.startsWith('(option ') || own.startsWith('option ')
         ? '(match $read with None -> None | Some v_up -> Some (obj_poly v_up) end)'
@@ -1061,10 +1064,19 @@ extension Values on Translator {
   /// [c] where a value of type [to] is expected: a non-null value in a
   /// nullable place is `Some`.
   String constantAs(Constant c, DartType to) {
+    // A record constant where a record of a class's type parameters is
+    // asked for: made at that type, each field held as an object.
+    if (specFree && c is RecordConstant && to is RecordType && to.nullability == Nullability.nonNullable &&
+        recordType(to) != recordType(c.recordType)) {
+      return recordConstant(c, to);
+    }
     var s = constant(c);
     if (c is NullConstant) return s;
+    if (specFree && to is TypeParameterType && to.parameter.declaration is Class && ctx != null) {
+      return boxed(s, from: c.getType(ctx!), to: to);
+    }
     if (c is InstanceConstant &&
-        !c.classNode.isEnum &&
+        (!c.classNode.isEnum || specFree) &&
         isObject(to) &&
         !isFamily(c.classNode)) {
       // A constant of one of the app's classes where its family or Object
@@ -1201,6 +1213,8 @@ extension Values on Translator {
     }
     bool app(Class c) => !c.enclosingLibrary.importUri.isScheme('dart');
     if (!app(f) || !app(t) || f == t) return false;
+    // A handle where another is asked for is some handle ([_handleBelow]).
+    if (specFree && _opaque(f) && _opaque(t)) return false;
     const non = Nullability.nonNullable;
     return type(from.withDeclaredNullability(non)) != type(to.withDeclaredNullability(non));
   }

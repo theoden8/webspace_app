@@ -668,6 +668,7 @@ class Translator {
     }
     // A handle where another kind of handle is asked for: some handle,
     // of which every read answers any value too.
+    if ((specFree && !term ? handleAsList(e, from, to) : null) case final s?) return s;
     if (specFree && !term && (_handleBelow(from, to) || _handleBelow(to, from) || _asHandle(from, to))) {
       return '(let _ = ${expr(e)} in any ${type(to)})';
     }
@@ -938,7 +939,7 @@ class Translator {
         return equality(e.left, e.right);
       case InstanceGet():
         final t = e.interfaceTarget;
-        final owner = t.enclosingClass;
+        final owner = handleOwner(e.receiver, t) ?? t.enclosingClass;
         final rt = typeOf(e.receiver);
         if (owner != null &&
             owner.name == '_Enum' &&
@@ -1118,7 +1119,7 @@ class Translator {
         throw Unsupported('set of ${t.name.text}');
       case InstanceInvocation():
         final t = e.interfaceTarget;
-        final owner = t.enclosingClass;
+        final owner = handleOwner(e.receiver, t) ?? t.enclosingClass;
         if (owner != null && _isCore(owner, 'StringBuffer') && specFree) {
           return bufferCall(e);
         }
@@ -1325,7 +1326,7 @@ class Translator {
             throw Unsupported('a value of a subtype');
           }
           // An element of a family's list is held as an object, and a record's fields as theirs.
-          final v = elem != null && (isObject(elem) || elem is RecordType) ? exprAs(x, elem) : expr(x);
+          final v = elem != null && (isObject(elem) || elem is RecordType || (specFree && elem is InterfaceType && _opaque(elem.classNode))) ? exprAs(x, elem) : expr(x);
           final p = place(e.receiver);
           if (p != null) return '($p <- S.snoc $p $v)';
           final set = specFree
@@ -1426,7 +1427,7 @@ class Translator {
         final wt = w == null ? null : typeOf(w);
         if (wt is InterfaceType && _isList(wt.classNode) && !isSet(wt)) {
           // A nullable element is already the answer's option.
-          final some = wt.typeArguments.single.nullability == Nullability.nullable ? '' : 'Some ';
+          final some = wt.typeArguments.length == 1 && wt.typeArguments.single.nullability == Nullability.nullable ? '' : 'Some ';
           switch (t.name.text) {
             case 'IterableExtensions|get#firstOrNull':
               return '(let l_ = ${expr(w!)} in if S.length l_ = 0 then None else ${some}(S.get l_ 0))';

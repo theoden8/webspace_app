@@ -852,9 +852,9 @@ extension Loops on Translator {
     final lt = typeOf(list);
     final s = isSet(lt)
         ? '(set_to_list ${collection(list)})'
-        : lt is InterfaceType && !lt.classNode.enclosingLibrary.importUri.isScheme('dart')
+        : lt is InterfaceType && (!lt.classNode.enclosingLibrary.importUri.isScheme('dart') || (specFree && _opaque(lt.classNode)))
             ? specFree
-                // A class's own iterable: elements nothing is known of.
+                // A class's own iterable, or a handle (a queue): elements nothing is known of.
                 ? '(let _ = ${expr(list)} in any (S.seq ${type(first.type)}))'
                 : throw Unsupported('a for loop over a class')
             : expr(list);
@@ -898,6 +898,8 @@ extension Loops on Translator {
     final fromSet = isSet(typeOf(x));
     if (toSet && !fromSet) return '(set_add_seq (set_empty ()) ${expr(x)})';
     if (!toSet && fromSet && _isList(copied)) return '(set_to_list ${expr(x)})';
+    final listed = InterfaceType(env.coreTypes.listClass, Nullability.nonNullable, e.arguments.types);
+    if ((_isList(copied) && specFree && !term ? handleAsList(x, typeOf(x), listed) : null) case final h?) return h;
     if (_isList(copied) && !toSet) return listAs(x, e.arguments.types.single);
     if (!sameArgs(typeOf(x), e.arguments.types)) {
       // `from` casts each element, a throw where one is not of its type: a

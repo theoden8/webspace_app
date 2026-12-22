@@ -138,8 +138,10 @@ extension Calls on Translator {
   /// order, a missing one taking its default value.
   List<String> arguments(FunctionNode fn, Arguments a) {
     final given = {for (final n in a.named) n.name: n.value};
-    // A generic method's type parameter is its bound, which its translation takes.
-    final bounds = Substitution.fromPairs(fn.typeParameters, [for (final p in fn.typeParameters) p.bound]);
+    // A generic method's type parameter bounded by a class is that class, as
+    // its translation takes it; one bounded by Object stays a type variable.
+    final bound = [for (final p in fn.typeParameters) if (p.bound case InterfaceType(:final classNode) when !_isCore(classNode, 'Object')) p];
+    final bounds = Substitution.fromPairs(bound, [for (final p in bound) p.bound]);
     return [
       for (var i = 0; i < a.positional.length; i++)
         exprAs(a.positional[i], bounds.substituteType(fn.positionalParameters[i].type)),
