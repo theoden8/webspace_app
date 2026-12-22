@@ -15,12 +15,27 @@ import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
 import 'package:webspace/widgets/corner_menu.dart';
-import 'package:webspace/widgets/drawer_webspace_tile.dart';
+import 'package:webspace/widgets/launcher_slot.dart';
 import 'package:webspace/widgets/library_level.dart';
 import 'package:webspace/widgets/site_grid_tile.dart';
 import 'package:webspace/widgets/webspace_card.dart';
 
 import 'helpers/localized.dart';
+
+/// Whether two webspace cards share a row: Automatic has packed them.
+/// The corner dots of the packed webspace named [name].
+Finder dotsOf(String name) => find.descendant(
+  of: find.ancestor(of: find.text(name), matching: find.byType(LauncherSlot)),
+  matching: find.byType(CornerMenu),
+);
+
+bool sideBySide(WidgetTester tester) {
+  final tops = [
+    for (final e in find.byType(Card).evaluate())
+      tester.getTopLeft(find.byElementPredicate((x) => x == e)).dy,
+  ];
+  return tops.toSet().length < tops.length;
+}
 
 void main() {
   late WebViewModel? opened;
@@ -111,8 +126,8 @@ void main() {
   });
 
   testWidgets(
-    'WEBSPACE-023 Automatic keeps a row each while they fit and packs them '
-    'into tiles past that; List keeps cards',
+    'WEBSPACE-023 Automatic keeps a card a row while they fit and packs the '
+    'same cards side by side past that; List keeps a row each',
     (tester) async {
       tester.view
         ..physicalSize = const Size(800, 1000)
@@ -122,18 +137,16 @@ void main() {
       await tester.pumpWidget(list());
       await tester.pumpAndSettle();
       expect(find.byType(WebspaceCard), findsNWidgets(4));
-      expect(find.byType(DrawerWebspaceTile), findsNothing);
+      expect(sideBySide(tester), isFalse);
 
       await tester.pumpWidget(list(named: 30));
       await tester.pumpAndSettle();
-      expect(find.byType(WebspaceCard), findsNothing);
-      expect(find.byType(DrawerWebspaceTile), findsWidgets);
+      expect(sideBySide(tester), isTrue);
 
       await tester.tap(find.byTooltip('List view'));
       await tester.pumpAndSettle();
       expect(AppPref.libraryWebspaceLayout.value, LibraryLayout.list.name);
-      expect(find.byType(DrawerWebspaceTile), findsNothing);
-      expect(find.byType(WebspaceCard), findsWidgets);
+      expect(sideBySide(tester), isFalse);
     },
   );
 
@@ -145,8 +158,8 @@ void main() {
       AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
       await tester.pumpWidget(list(named: 30));
       await tester.pumpAndSettle();
-      final from = find.widgetWithText(DrawerWebspaceTile, 'Space 3');
-      final onto = find.widgetWithText(DrawerWebspaceTile, 'Work');
+      final from = find.widgetWithText(WebspaceCard, 'Space 3');
+      final onto = find.widgetWithText(WebspaceCard, 'Work');
       final drag = await tester.startGesture(tester.getCenter(from));
       await tester.pump(const Duration(milliseconds: 600));
       await drag.moveTo(tester.getCenter(onto));
@@ -160,7 +173,7 @@ void main() {
       expect(find.text('Edit'), findsNothing);
       expect(moved, isNull);
       await tester.tap(
-        find.descendant(of: onto, matching: find.byType(CornerMenu)),
+        dotsOf('Work'),
       );
       await tester.pumpAndSettle();
       expect(find.text('Edit'), findsOneWidget);
@@ -175,7 +188,7 @@ void main() {
       await tester.pumpWidget(list(named: 30));
       await tester.pumpAndSettle();
       final tiles = [
-        for (final e in find.byType(DrawerWebspaceTile).evaluate())
+        for (final e in find.byType(ListTile).evaluate())
           tester.getRect(find.byElementPredicate((x) => x == e)),
       ];
       final field = tester.getRect(find.byType(TextField));
@@ -207,15 +220,15 @@ void main() {
       await tester.pumpWidget(list(named: 30));
       await tester.pumpAndSettle();
       Offset work() => tester.getTopLeft(
-        find.widgetWithText(DrawerWebspaceTile, 'Work'),
+        find.widgetWithText(WebspaceCard, 'Work'),
       );
       final before = work();
       final drag = await tester.startGesture(
-        tester.getCenter(find.widgetWithText(DrawerWebspaceTile, 'Space 3')),
+        tester.getCenter(find.widgetWithText(WebspaceCard, 'Space 3')),
       );
       await tester.pump(const Duration(milliseconds: 600));
       await drag.moveTo(tester.getCenter(
-        find.widgetWithText(DrawerWebspaceTile, 'Work'),
+        find.widgetWithText(WebspaceCard, 'Work'),
       ));
       final path = <Offset>[];
       for (var i = 0; i < 8; i++) {
@@ -234,18 +247,29 @@ void main() {
   );
 
   testWidgets(
-    'WEBSPACE-023 a packed webspace is filled as a List card is',
+    'WEBSPACE-023 a card is as tall packed in Automatic as in List, at any '
+    'text size, and Automatic scrolls to the last',
     (tester) async {
-      AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
-      await tester.pumpWidget(list(named: 30));
-      await tester.pumpAndSettle();
-      final tile = find.widgetWithText(DrawerWebspaceTile, 'Space 3');
-      final box = tester.widget<Container>(
-        find.descendant(of: tile, matching: find.byType(Container)).first,
+      for (final scale in [1.0, 1.6]) {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.list.name;
+        await tester.pumpWidget(list(named: 30));
+        await tester.pumpAndSettle();
+        final inList = tester.getSize(find.byType(Card).first).height;
+        AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
+        await tester.pumpWidget(list(named: 30));
+        await tester.pumpAndSettle();
+        expect(sideBySide(tester), isTrue);
+        final packed = tester.getSize(find.byType(Card).first).height;
+        expect(packed, moreOrLessEquals(inList), reason: 'at text size $scale');
+      }
+      await tester.scrollUntilVisible(
+        find.text('Space 29'),
+        200,
+        scrollable: find.byType(Scrollable).first,
       );
-      final fill = (box.decoration as BoxDecoration?)?.color;
-      expect(fill, isNotNull);
-      expect(fill!.a, greaterThan(0));
+      expect(find.text('Space 29'), findsOneWidget);
     },
   );
 
@@ -253,7 +277,7 @@ void main() {
     AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.grid.name;
     await tester.pumpWidget(list(named: 30));
     await tester.pumpAndSettle();
-    expect(find.byType(DrawerWebspaceTile), findsWidgets);
+    expect(sideBySide(tester), isTrue);
     bool chosen(IconData icon) => tester
         .widgetList<Semantics>(
           find.ancestor(of: find.byIcon(icon), matching: find.byType(Semantics)),
@@ -274,10 +298,7 @@ void main() {
       expect(selected?.name, 'Work');
 
       await tester.tap(
-        find.descendant(
-          of: find.widgetWithText(DrawerWebspaceTile, 'Work'),
-          matching: find.byType(CornerMenu),
-        ),
+        dotsOf('Work'),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Edit'));

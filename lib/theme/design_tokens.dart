@@ -156,6 +156,10 @@ abstract final class LibraryStyle {
   /// may be once rows take more columns to hold every item, and the most
   /// columns it takes before the items scroll, as the drawer's four.
   static const double packedRowMinWidth = 150;
+
+  /// The narrowest a webspace card packs to in the Drawer design's
+  /// Automatic layout: its glyph, a short name and its corner dots.
+  static const double packedCardMinWidth = 170;
   static const int packedColumns = 4;
 
   /// The share of a level's height Automatic fills before it takes another

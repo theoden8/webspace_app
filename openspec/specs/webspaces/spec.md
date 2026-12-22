@@ -768,20 +768,20 @@ existed SHALL import it off (BACKUP-012).
 ### Requirement: WEBSPACE-023 - The Drawer Design's Webspaces Search and Pack
 
 In the Drawer design (WEBSPACE-019) the webspace list SHALL hold the
-library's search field and, beside it, its layout switch, offering
-Automatic and List but not Grid. The switch SHALL set the same pref as the
+library's search field and its layout switch, the switch beside the
+title at the field's right end so it adds no height above the field,
+offering Automatic and List but not Grid. The switch SHALL set the same pref as the
 library's home (`libraryWebspaceLayout`), a stored Grid read as Automatic.
 List SHALL show the webspaces as cards, a row each, as before. Automatic
-SHALL keep a row each while they fit the screen's height, and else pack
-them into tiles as the drawer packs its sites (WEBSPACE-021), or, where
-their columns are wide enough for a row, into rows no taller than a row,
-each filled as a List card is, a glyph beside its name and count, a tap opening
-the webspace, a hold lifting it as the library's icons lift, moved onto
-another to take its place while the others slide aside, and three dots
-at its top right opening its menu, Edit and Delete, where they fit (a
-hold let go in place then going back, else opening the menu), and a
-secondary click its menu too; All having none and never
-moving. A search SHALL show the webspaces whose names hold it and,
+SHALL keep a card a row while they fit the screen's height, and else pack
+the same cards side by side, as many across as the width takes (two to
+four), scrolling past the screen: a card SHALL be as tall packed as in
+List at any text size, so a layout moves cards and never resizes them. A
+packed card opens its webspace with a tap; a hold lifts it as the
+library's icons lift, moved onto another to take its place while the
+others slide aside and let go in place going back; three dots at its top
+right open its menu, Edit and Delete, as a secondary click does; All has
+none and never moves. A search SHALL show the webspaces whose names hold it and,
 under a Sites heading, the sites whose names or addresses do, laid out as
 the drawer lays out sites, each opening with a tap; while it shows results
 no webspace moves.
