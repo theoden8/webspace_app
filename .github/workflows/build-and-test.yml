@@ -477,6 +477,9 @@ jobs:
       #     the sign-in prompt and from a saved sign-in, with the page's image
       #     and fetch() behind the same htpasswd;
       #   INTEG-011/012 lifecycle + background refresh, adb-driven;
+      #   HSW-002 the home screen widget in a real AppWidgetHost, whose
+      #     list caching Robolectric lacks; a connected test uninstalls the
+      #     app as it ends, so it runs before the bundle is installed;
       #   PASSKEY-012 passkeys: the Credential Manager bridge against
       #     @simplewebauthn/server and a test credential provider that checks
       #     the caller against a privileged allowlist.
@@ -515,6 +518,7 @@ jobs:
             adb wait-for-device
             adb shell input keyevent 82
             adb shell settings put global hide_error_dialogs 1
+            bash scripts/run_android_widget_tests.sh
             bash scripts/integration_bundle.sh build android integration_test/*_test.dart
             bash scripts/run_android_integration_tests.sh
             bash scripts/run_android_shortcut_tests.sh

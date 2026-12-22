@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
+import org.codeberg.theoden8.webspace.AppLog
 import org.codeberg.theoden8.webspace.R
 
 /** What the webspace widget shows at a size: a webspace's folder in one
@@ -56,9 +57,9 @@ class WebspaceWidget : AppWidgetProvider() {
         val manager = AppWidgetManager.getInstance(app)
         val prefs = WidgetPrefs(app, id)
         val look = WidgetLook.of(app, prefs.style, snapshot)
+        manager.updateAppWidget(id, render(app, id, snapshot, prefs, look))
         manager.notifyAppWidgetViewDataChanged(id, R.id.w_grid)
         manager.notifyAppWidgetViewDataChanged(id, R.id.w_sites)
-        manager.updateAppWidget(id, render(app, id, snapshot, prefs, look))
     }
 
     private fun code(id: Int, purpose: Int) = id * 16 + purpose
@@ -158,7 +159,7 @@ class WebspaceWidget : AppWidgetProvider() {
                 v.setOnClickPendingIntent(R.id.w_scrim, close)
                 val sites = placement(context, id, HomeWidgetListService.Shows.sites, snapshot.sitesOf(opened).size, prefs.layout)
                 v.setInt(R.id.w_sites, "setNumColumns", sites.columns)
-                v.setRemoteAdapter(R.id.w_sites, HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.sites))
+                v.setRemoteAdapter(R.id.w_sites, HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.sites, space = opened.id))
                 v.setPendingIntentTemplate(R.id.w_sites, WidgetIntents.activity(context, code(id, 5), WidgetIntents.linkTemplate(context), mutable = true))
             }
         }
@@ -234,9 +235,18 @@ class WebspaceWidget : AppWidgetProvider() {
         fun tapFolder(context: Context, id: Int, space: String): FolderTap {
             if (!isPlaced(context, id)) return FolderTap.gone
             val snapshot = HomeWidgetStore.read(context)
-            val target = snapshot.space(space) ?: return FolderTap.panel
+            val target = snapshot.space(space)
+            if (target == null) {
+                AppLog.info(AppLog.Tag.homeWidget, "widget $id: a tapped folder is not in the snapshot; opening the panel")
+                return FolderTap.panel
+            }
             val prefs = WidgetPrefs(context, id)
-            if (!fits(context, id, snapshot.sitesOf(target).size, prefs.layout)) return FolderTap.panel
+            val count = snapshot.sitesOf(target).size
+            if (!fits(context, id, count, prefs.layout)) {
+                AppLog.info(AppLog.Tag.homeWidget, "widget $id: a tapped folder's $count site(s) do not fit; opening the panel")
+                return FolderTap.panel
+            }
+            AppLog.info(AppLog.Tag.homeWidget, "widget $id: a tapped folder with $count site(s) opens in the widget")
             val columns = placement(context, id, HomeWidgetListService.Shows.folders, snapshot.spaces.size, prefs.layout).columns
             prefs.from = Origin.of(index = snapshot.spaces.indexOf(target), columns = columns).name
             prefs.opened = space

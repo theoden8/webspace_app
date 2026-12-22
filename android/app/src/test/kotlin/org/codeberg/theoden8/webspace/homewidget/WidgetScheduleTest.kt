@@ -218,7 +218,7 @@ class WidgetScheduleTest {
         GridView::class.java.getDeclaredField("mRequestedNumColumns").apply { isAccessible = true }.getInt(grid)
 
     private fun filled(shows: HomeWidgetListService.Shows): HomeWidgetListService.Factory =
-        HomeWidgetListService.Factory(context, worldId, shows = shows).also { it.onDataSetChanged() }
+        HomeWidgetListService.Factory(context, worldId, shows = shows, space = WidgetPrefs(context, worldId).opened).also { it.onDataSetChanged() }
 
     private fun names(f: HomeWidgetListService.Factory): List<String> = (0 until f.count).map {
         f.getViewAt(it)!!.apply(context, FrameLayout(context)).contentDescription.toString()
