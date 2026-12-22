@@ -1306,9 +1306,11 @@ The open sidebar SHALL show **Squares** (the default) or the **Tab tree**
 (`sidebarStyle`), switched by a toggle in its own title row, beside its
 collapse button, named for the view it switches to; App Settings SHALL not
 offer the choice. Squares SHALL be the webspace's sites in a
-grid two wide while the squares and the open site's tabs fit the sidebar's
-height and three wide past that, scrolling beyond, each square's icon and
-name centred in it, an open site's
+grid of the fewest columns, one, two or three, in which the sites and the
+open site's tabs fit the sidebar's height, scrolling beyond three; a site
+alone in its row SHALL show its icon beside its name, from the row's start,
+with its tab count and arrow at the end, and a square beside others its icon
+and name centred in it; an open site's
 tabs as chips in a panel under its row, one to a line and as wide as the
 panel, then a + that adds one, the panel pointing at its square, opening as the strip's do (TAB-031)
 except that one site's tabs show at a time on any window: opening a site's
@@ -1327,13 +1329,13 @@ delete, archive, move) and close nothing.
 - **GIVEN** the sidebar open with Squares and Docs on screen
 - **THEN** Docs' tabs show as chips under its row
 
-#### Scenario: Squares take two to a row while they fit
+#### Scenario: Squares take the fewest columns that fit
 
 - **GIVEN** the sidebar open with Squares and nine sites
-- **WHEN** every square fits the sidebar's height two to a row
-- **THEN** they go two to a row
-- **WHEN** a site's tabs open and the list no longer fits, or the sidebar is short
-- **THEN** they go three to a row, and back to two when the tabs fold
+- **WHEN** every site fits the sidebar's height one to a row
+- **THEN** each is a row, its icon beside its name
+- **WHEN** a site's tabs open and the list no longer fits, or the sidebar is shorter
+- **THEN** they go two to a row, then three, and back as the tabs fold
 - **AND** `test/sidebar_squares_test.dart` holds it
 
 #### Scenario: Squares show one site's tabs at a time

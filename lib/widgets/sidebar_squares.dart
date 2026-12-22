@@ -11,10 +11,11 @@ import 'package:webspace/widgets/fold.dart';
 import 'package:webspace/widgets/tab_chips.dart';
 import 'package:webspace/widgets/tab_count_pill.dart';
 
-/// The open sidebar's squares: the sites as a grid, two to a row while
-/// everything it lists fits its height and three past that, and an open
-/// site's tabs as chips in a panel under its row, pointing at its square,
-/// opening the way the site strip's chips do.
+/// The open sidebar's squares: the sites as a grid of the fewest columns,
+/// one, two or three, in which everything it lists fits its height (a site
+/// alone in its row shows its icon beside its name), and an open site's tabs
+/// as chips in a panel under its row, pointing at its square, opening the
+/// way the site strip's chips do.
 class SidebarSquares extends StatefulWidget {
   const SidebarSquares({
     super.key,
@@ -54,20 +55,23 @@ class SidebarSquares extends StatefulWidget {
   /// there (LIR-025); null where tabs do not move.
   final TabChipMove? move;
 
-  /// The columns, two or three, that [count] squares take where a layout at
-  /// [laidOut] columns came to [content], each row of squares [row] tall:
-  /// two while that fits [room]. A square is as tall in either and an open
-  /// site's tabs as tall, so the height at two columns is known exactly.
+  /// The fewest columns, one to three, that [count] sites fit [room] in,
+  /// where a layout at [laidOut] columns came to [content] and a row of
+  /// sites at a given number of columns is [rowOf] tall. An open site's tabs
+  /// span the width at any number, so only the sites' rows change.
   static int fit({
     required int count,
     required int laidOut,
     required double content,
-    required double row,
+    required double Function(int columns) rowOf,
     required double room,
   }) {
     int rows(int columns) => (count / columns).ceil();
-    final rest = content - rows(laidOut) * row;
-    return rest + rows(2) * row <= room + 0.5 ? 2 : 3;
+    final rest = content - rows(laidOut) * rowOf(laidOut);
+    for (var columns = 1; columns < 3; columns++) {
+      if (rest + rows(columns) * rowOf(columns) <= room + 0.5) return columns;
+    }
+    return 3;
   }
 
   @override
@@ -77,8 +81,12 @@ class SidebarSquares extends StatefulWidget {
 class _SidebarSquaresState extends State<SidebarSquares> {
   final _content = GlobalKey();
   final _firstRow = GlobalKey();
-  int _columns = 2;
+  int _columns = 1;
   double _room = double.infinity;
+
+  /// How tall a row was found to be, alone in it (a row) or beside others
+  /// (a square); until seen, a row's least and a square's usual height.
+  final _rowHeight = <bool, double>{true: 56, false: 72};
 
   List<WebViewModel> get sites => widget.sites;
   WebViewModel? get current => widget.current;
@@ -95,11 +103,12 @@ class _SidebarSquaresState extends State<SidebarSquares> {
     final row = _firstRow.currentContext?.findRenderObject();
     if (content is! RenderBox || !content.hasSize) return;
     if (row is! RenderBox || !row.hasSize) return;
+    _rowHeight[_columns == 1] = row.size.height;
     final columns = SidebarSquares.fit(
       count: sites.length,
       laidOut: _columns,
       content: content.size.height,
-      row: row.size.height,
+      rowOf: (columns) => _rowHeight[columns == 1]!,
       room: _room,
     );
     if (columns != _columns) setState(() => _columns = columns);
@@ -124,16 +133,17 @@ class _SidebarSquaresState extends State<SidebarSquares> {
                         child: _landing(
                           row[c],
                           child: _Square(
+                            wide: columns == 1,
                             site: row[c],
                             on: identical(row[c], current),
                             opened: _isOpen(row[c]),
                             onTap: () => widget.onSquare(row[c]),
                             onMenu: (context, {required position}) =>
                                 widget.onMenu(
-                              context,
-                              site: row[c],
-                              position: position,
-                            ),
+                                  context,
+                                  site: row[c],
+                                  position: position,
+                                ),
                             onToggle: row[c].effectiveTabsEnabled
                                 ? () => widget.onToggleOpen(row[c])
                                 : null,
@@ -224,6 +234,7 @@ class _SidebarSquaresState extends State<SidebarSquares> {
 
 class _Square extends StatelessWidget {
   const _Square({
+    required this.wide,
     required this.site,
     required this.on,
     required this.opened,
@@ -232,6 +243,8 @@ class _Square extends StatelessWidget {
     required this.onToggle,
   });
 
+  /// Alone in its row: the icon beside the name, rather than over it.
+  final bool wide;
   final WebViewModel site;
   final bool on;
   final bool opened;
@@ -239,12 +252,65 @@ class _Square extends StatelessWidget {
   final void Function(BuildContext context, {required Offset position}) onMenu;
   final VoidCallback? onToggle;
 
+  int get _count => site.effectiveTabsEnabled ? site.tabs.length : 1;
+
+  Widget _name(BuildContext context, {required TextAlign align}) => Text(
+    site.getDisplayName(),
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    textAlign: align,
+    style: Theme.of(
+      context,
+    ).textTheme.labelMedium?.copyWith(fontWeight: on ? FontWeight.w600 : null),
+  );
+
+  /// The arrow that opens or folds the site's tabs; none where it has none.
+  Widget? _toggle(BuildContext context) {
+    final toggle = onToggle;
+    if (toggle == null) return null;
+    final loc = AppLocalizations.of(context);
+    return IconButton(
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 24, height: 24),
+      iconSize: IconSizes.inline,
+      tooltip: opened
+          ? loc.stripHideSiteTabs(site.getDisplayName())
+          : loc.stripShowSiteTabs(site.getDisplayName()),
+      icon: Icon(opened ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down),
+      onPressed: toggle,
+    );
+  }
+
+  /// Alone in its row: the icon, the name from the start, then the count
+  /// and the arrow at the end, as the drawer's rows are.
+  Widget _row(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
+      child: Row(
+        children: [
+          UnifiedFaviconImage.site(site, size: 28),
+          const SizedBox(width: Spacing.sm),
+          Expanded(child: _name(context, align: TextAlign.start)),
+          if (_count > 1 && !opened) ...[
+            const SizedBox(width: Spacing.xs),
+            TabCountPill(count: _count, active: on),
+          ],
+          if (_toggle(context) case final toggle?) ...[
+            const SizedBox(width: Spacing.xs),
+            toggle,
+          ],
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final loc = AppLocalizations.of(context);
-    final count = site.effectiveTabsEnabled ? site.tabs.length : 1;
     return Material(
       color: on ? scheme.secondaryContainer : scheme.surface,
       shape: RoundedRectangleBorder(
@@ -274,62 +340,35 @@ class _Square extends StatelessWidget {
                 );
               },
             },
-            child: Stack(
-              alignment: AlignmentDirectional.topCenter,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: Spacing.sm,
-                    horizontal: Spacing.xs,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+            child: wide
+                ? _row(context)
+                : Stack(
+                    alignment: AlignmentDirectional.topCenter,
                     children: [
-                      UnifiedFaviconImage.site(site, size: 28),
-                      const SizedBox(height: Spacing.xs),
-                      Text(
-                        site.getDisplayName(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          fontWeight: on ? FontWeight.w600 : null,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: Spacing.sm,
+                          horizontal: Spacing.xs,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            UnifiedFaviconImage.site(site, size: 28),
+                            const SizedBox(height: Spacing.xs),
+                            _name(context, align: TextAlign.center),
+                          ],
                         ),
                       ),
+                      if (_toggle(context) case final toggle?)
+                        PositionedDirectional(top: 0, start: 0, child: toggle),
+                      if (_count > 1 && !opened)
+                        PositionedDirectional(
+                          top: Spacing.xs,
+                          end: Spacing.xs,
+                          child: TabCountPill(count: _count, active: on),
+                        ),
                     ],
                   ),
-                ),
-                if (onToggle case final toggle?)
-                  PositionedDirectional(
-                    top: 0,
-                    start: 0,
-                    child: IconButton(
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 24,
-                        height: 24,
-                      ),
-                      iconSize: IconSizes.inline,
-                      tooltip: opened
-                          ? loc.stripHideSiteTabs(site.getDisplayName())
-                          : loc.stripShowSiteTabs(site.getDisplayName()),
-                      icon: Icon(
-                        opened
-                            ? Icons.keyboard_arrow_up
-                            : Icons.keyboard_arrow_down,
-                      ),
-                      onPressed: toggle,
-                    ),
-                  ),
-                if (count > 1 && !opened)
-                  PositionedDirectional(
-                    top: Spacing.xs,
-                    end: Spacing.xs,
-                    child: TabCountPill(count: count, active: on),
-                  ),
-              ],
-            ),
           ),
         ),
       ),

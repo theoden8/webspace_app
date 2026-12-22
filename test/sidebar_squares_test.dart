@@ -19,9 +19,13 @@ void main() {
         alignment: Alignment.topLeft,
         child: SizedBox(
           width: 300,
-          height: 400,
+          height: 100,
           child: SidebarSquares(
-            sites: [WebViewModel(initUrl: 'https://a.test', name: 'A')],
+            sites: [
+              WebViewModel(initUrl: 'https://a.test', name: 'A'),
+              WebViewModel(initUrl: 'https://b.test', name: 'Bravo'),
+              WebViewModel(initUrl: 'https://c.test', name: 'Charlie'),
+            ],
             current: null,
             open: const OpenSites(),
             onSquare: (_) {},
@@ -36,7 +40,8 @@ void main() {
         ),
       ),
     )));
-    final icon = find.byType(UnifiedFaviconImage);
+    await tester.pumpAndSettle();
+    final icon = find.byType(UnifiedFaviconImage).first;
     final square = find.ancestor(of: icon, matching: find.byType(Material)).first;
     final middle = tester.getCenter(square).dx;
     expect(tester.getCenter(icon).dx, closeTo(middle, 0.5));
@@ -169,9 +174,9 @@ void main() {
     }
   });
 
-  for (final (height, across) in [(800.0, 2), (300.0, 3)]) {
-    testWidgets('TAB-034 nine squares go $across to a row in a sidebar '
-        '${height.toInt()} tall: two while every row fits, three past that',
+  for (final (height, across) in [(800.0, 1), (420.0, 2), (300.0, 3)]) {
+    testWidgets('TAB-034 nine sites go $across to a row in a sidebar '
+        '${height.toInt()} tall: the fewest of one, two and three that fit',
         (tester) async {
       final names = [
         'GitHub', 'GitLab', 'Codeberg', 'Hugging Face', 'Google Play',
@@ -278,5 +283,50 @@ void main() {
     expect(top('GitLab'), top('GitHub'));
     expect(top('Codeberg'), greaterThan(top('GitHub')),
         reason: 'tabs shut: two a row');
+  });
+
+  testWidgets('TAB-034 a site alone in its row shows its icon beside its '
+      'name, the name from the start', (tester) async {
+    final names = ['GitHub', 'GitLab', 'Codeberg', 'Docs'];
+    await tester.pumpWidget(localizedApp(Scaffold(
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 300,
+          height: 640,
+          child: SidebarSquares(
+            sites: [
+              for (final name in names)
+                WebViewModel(
+                    initUrl: 'https://${name.toLowerCase()}.test', name: name),
+            ],
+            current: null,
+            open: const OpenSites(),
+            onSquare: (_) {},
+            onToggleOpen: (_) {},
+            actions: (
+              open: (_, {required tabId}) {},
+              close: (_, {required tabId}) {},
+              add: (_) {},
+            ),
+            onMenu: (_, {required site, required position}) {},
+          ),
+        ),
+      ),
+    )));
+    await tester.pumpAndSettle();
+    final square = tester.getRect(find
+        .ancestor(of: find.text('GitLab'), matching: find.byType(Material))
+        .first);
+    expect(square.width, greaterThan(270), reason: 'one to a row');
+    final icon = tester.getRect(find.descendant(
+        of: find
+            .ancestor(of: find.text('GitLab'), matching: find.byType(Material))
+            .first,
+        matching: find.byType(UnifiedFaviconImage)));
+    final name = tester.getRect(find.text('GitLab'));
+    expect(icon.center.dy, closeTo(name.center.dy, 1), reason: 'side by side');
+    expect(icon.right, lessThan(name.left));
+    expect(name.left, lessThan(square.center.dx), reason: 'from the start');
   });
 }
