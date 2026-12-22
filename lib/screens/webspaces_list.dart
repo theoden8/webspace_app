@@ -138,16 +138,14 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
                           horizontal: Spacing.lg,
                           vertical: Spacing.lg,
                         ),
-                        child: Row(
+                        child: Column(
                           children: [
-                            Expanded(
-                              child: LibrarySearchField(
-                                controller: _search,
-                                onChanged: () => setState(() {}),
-                              ),
-                            ),
-                            const SizedBox(width: Spacing.sm),
                             LibraryLayoutSwitch(layout: _layout),
+                            const SizedBox(height: Spacing.sm),
+                            LibrarySearchField(
+                              controller: _search,
+                              onChanged: () => setState(() {}),
+                            ),
                           ],
                         ),
                       ),

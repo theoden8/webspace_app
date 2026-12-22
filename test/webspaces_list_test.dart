@@ -156,7 +156,7 @@ void main() {
   );
 
   testWidgets(
-    'WEBSPACE-023 packed webspaces line up with the search field and the '
+    'WEBSPACE-023 packed webspaces line up with the search field, under the '
     'layout switch',
     (tester) async {
       AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
@@ -171,7 +171,8 @@ void main() {
       final left = tiles.map((r) => r.left).reduce(math.min);
       final right = tiles.map((r) => r.right).reduce(math.max);
       expect(left, moreOrLessEquals(field.left));
-      expect(right, moreOrLessEquals(toggle.right));
+      expect(right, moreOrLessEquals(field.right));
+      expect(toggle.bottom, lessThan(field.top));
     },
   );
 
