@@ -38,7 +38,9 @@ class DrawerWebspaceTile extends StatelessWidget {
       builder: (context, box) {
         final wide = DrawerGrid.isWide(box.biggest);
         return Container(
-          decoration: selected ? DrawerGrid.selected(theme) : null,
+          decoration: selected
+              ? DrawerGrid.selected(theme)
+              : DrawerGrid.card(theme),
           padding: DrawerGrid.inset(wide: wide),
           child: wide
               ? Row(

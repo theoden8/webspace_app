@@ -106,6 +106,13 @@ class DrawerGrid {
     ),
   );
 
+  /// An entry that is a button with no picture of its own (a webspace),
+  /// filled as the List's cards are.
+  static BoxDecoration card(ThemeData theme) => BoxDecoration(
+    borderRadius: BorderRadius.circular(Radii.xl),
+    color: theme.cardTheme.color ?? theme.colorScheme.surfaceContainerLow,
+  );
+
   /// The padding inside a row, or inside a tile.
   static EdgeInsets inset({required bool wide}) => wide
       ? const EdgeInsets.symmetric(vertical: 4, horizontal: 12)

@@ -175,6 +175,56 @@ void main() {
     },
   );
 
+  testWidgets(
+    'WEBSPACE-023 packed webspaces slide aside to make room for one dragged '
+    'over them, not jump',
+    (tester) async {
+      AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
+      await tester.pumpWidget(list(named: 30));
+      await tester.pumpAndSettle();
+      Offset work() => tester.getTopLeft(
+        find.widgetWithText(DrawerWebspaceTile, 'Work'),
+      );
+      final before = work();
+      final drag = await tester.startGesture(
+        tester.getCenter(find.widgetWithText(DrawerWebspaceTile, 'Space 3')),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await drag.moveTo(tester.getCenter(
+        find.widgetWithText(DrawerWebspaceTile, 'Work'),
+      ));
+      final path = <Offset>[];
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        path.add(work());
+      }
+      final midway = path[4];
+      await tester.pumpAndSettle();
+      final after = work();
+      expect(after, isNot(before));
+      expect(midway, isNot(before), reason: 'the slide has started');
+      expect(midway, isNot(after), reason: 'and has not ended yet');
+      await drag.up();
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'WEBSPACE-023 a packed webspace is filled as a List card is',
+    (tester) async {
+      AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
+      await tester.pumpWidget(list(named: 30));
+      await tester.pumpAndSettle();
+      final tile = find.widgetWithText(DrawerWebspaceTile, 'Space 3');
+      final box = tester.widget<Container>(
+        find.descendant(of: tile, matching: find.byType(Container)).first,
+      );
+      final fill = (box.decoration as BoxDecoration?)?.color;
+      expect(fill, isNotNull);
+      expect(fill!.a, greaterThan(0));
+    },
+  );
+
   testWidgets('WEBSPACE-023 a stored Grid reads as Automatic', (tester) async {
     AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.grid.name;
     await tester.pumpWidget(list(named: 30));
