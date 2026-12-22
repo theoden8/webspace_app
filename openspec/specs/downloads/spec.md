@@ -399,6 +399,15 @@ though every webview of the network session hears `download-started`.
 **When** the user dismisses the save dialog
 **Then** the task is cancelled and the downloaded file is removed
 
+#### Scenario: A link marked as a download on iOS or macOS
+
+**Given** a page whose link carries the `download` attribute, clicked by the
+  user or by script (a generated video saved from a `blob:` URL)
+**When** the app's navigation decision allows it
+**Then** WebKit starts it as a download rather than loading it as a page
+**And** the fork's `DownloadManager` keeps it as it keeps a response that
+  became a download
+
 #### Scenario: Two tabs of one site on Linux
 
 **Given** two webviews share a site's network session
