@@ -11,6 +11,7 @@ import 'package:webspace/settings/app_prefs.dart';
 import 'package:webspace/settings/library_layout.dart';
 import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/theme/app_theme.dart';
+import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
 import 'package:webspace/widgets/corner_menu.dart';
@@ -185,6 +186,16 @@ void main() {
       expect(right, moreOrLessEquals(field.right));
       expect(toggle.bottom, lessThan(field.top));
       expect(toggle.right, moreOrLessEquals(field.right));
+      final subtitle = tester.getRect(find.text('No webspace selected'));
+      expect(
+        field.top - subtitle.bottom,
+        moreOrLessEquals(Spacing.lg),
+        reason: 'the switch adds no height above the search field',
+      );
+      expect(
+        toggle.left,
+        greaterThan(tester.getRect(find.text('Select Webspace')).right),
+      );
     },
   );
 

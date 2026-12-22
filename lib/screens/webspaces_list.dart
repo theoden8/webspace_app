@@ -122,32 +122,50 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
                         brightness: theme.brightness,
                       ),
                       SizedBox(height: 24),
-                      Text(
-                        loc.webspacesListSelectTitle,
-                        style: theme.textTheme.headlineMedium,
-                      ),
-                      SizedBox(height: 8),
-                      Text(
-                        _selectedName(loc),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                      // The switch sits beside the title's last lines, at
+                      // the search field's right end, so it adds no height;
+                      // the title keeps clear of it on both sides.
+                      Stack(
+                        children: [
+                          SizedBox(
+                            width: double.infinity,
+                            child: Column(
+                              children: [
+                                Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: _switchClearance,
+                                  ),
+                                  child: Text(
+                                    loc.webspacesListSelectTitle,
+                                    style: theme.textTheme.headlineMedium,
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                                SizedBox(height: 8),
+                                Text(
+                                  _selectedName(loc),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          PositionedDirectional(
+                            end: Spacing.lg,
+                            bottom: 0,
+                            child: LibraryLayoutSwitch(layout: _layout),
+                          ),
+                        ],
                       ),
                       Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: Spacing.lg,
                           vertical: Spacing.lg,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            LibraryLayoutSwitch(layout: _layout),
-                            const SizedBox(height: Spacing.sm),
-                            LibrarySearchField(
-                              controller: _search,
-                              onChanged: () => setState(() {}),
-                            ),
-                          ],
+                        child: LibrarySearchField(
+                          controller: _search,
+                          onChanged: () => setState(() {}),
                         ),
                       ),
                       if (widget.webspaces.isEmpty)
@@ -240,6 +258,13 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
           child: Text(text, style: Theme.of(context).textTheme.titleSmall),
         ),
       );
+
+  /// How far the title keeps from each side, clear of the layout switch.
+  static final _switchClearance =
+      Spacing.lg +
+      LibraryStyle.layoutSwitchSegment.width * 2 +
+      LibraryStyle.layoutSwitchInset * 2 +
+      Spacing.sm;
 
   /// A grid's sides here line up with the search field and the cards.
   static final _gridEdges = DrawerGrid.padding.copyWith(
