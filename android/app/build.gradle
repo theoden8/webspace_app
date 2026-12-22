@@ -41,6 +41,8 @@ android {
         main.java.srcDirs += 'src/main/kotlin'
         debug.java.srcDirs += 'src/debug/kotlin'
         test.java.srcDirs += 'src/test/kotlin'
+        androidTest.java.srcDirs += 'src/androidTest/kotlin'
+        androidTest.assets.srcDirs += '../../test/fixtures'
     }
 
     testOptions {
@@ -63,6 +65,7 @@ android {
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
         resValue "string", "app_name", "Webspace"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -313,6 +316,13 @@ dependencies {
     testImplementation "org.json:json:20240303"
     testImplementation "org.mockito:mockito-core:5.14.2"
     testImplementation "org.mockito.kotlin:mockito-kotlin:5.4.0"
+
+    // The home screen widget against a real AppWidgetHost on the emulator
+    // (scripts/run_android_widget_tests.sh): the list caching that only a
+    // launcher's host does. The versions are integration_test's, which the
+    // debug app already links, since the test APK resolves against it.
+    androidTestImplementation "junit:junit:4.12"
+    androidTestImplementation "androidx.test:runner:1.3.0"
 }
 
 // The Maven artifacts the app links, with their POMs' licences, for the

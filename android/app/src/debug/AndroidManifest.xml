@@ -14,5 +14,13 @@
         <receiver
             android:name=".NotificationRefreshDebugReceiver"
             android:exported="true"/>
+        <!-- Debug builds only: the home screen widget's host test
+             (WidgetHostTest) lays its AppWidgetHostView out here. An
+             activity the test APK declares runs in another process than the
+             instrumentation, which cannot start it. -->
+        <activity
+            android:name=".homewidget.WidgetHostActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"/>
     </application>
 </manifest>
