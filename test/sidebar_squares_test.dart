@@ -19,9 +19,13 @@ void main() {
         alignment: Alignment.topLeft,
         child: SizedBox(
           width: 300,
-          height: 400,
+          height: 100,
           child: SidebarSquares(
-            sites: [WebViewModel(initUrl: 'https://a.test', name: 'A')],
+            sites: [
+              WebViewModel(initUrl: 'https://a.test', name: 'A'),
+              WebViewModel(initUrl: 'https://b.test', name: 'Bravo'),
+              WebViewModel(initUrl: 'https://c.test', name: 'Charlie'),
+            ],
             current: null,
             open: const OpenSites(),
             onSquare: (_) {},
@@ -36,7 +40,8 @@ void main() {
         ),
       ),
     )));
-    final icon = find.byType(UnifiedFaviconImage);
+    await tester.pumpAndSettle();
+    final icon = find.byType(UnifiedFaviconImage).first;
     final square = find.ancestor(of: icon, matching: find.byType(Material)).first;
     final middle = tester.getCenter(square).dx;
     expect(tester.getCenter(icon).dx, closeTo(middle, 0.5));
@@ -167,5 +172,161 @@ void main() {
       expect(chips[i].top - chips[i - 1].bottom, lessThanOrEqualTo(0),
           reason: 'the tap targets meet, so the drawn chips sit close');
     }
+  });
+
+  for (final (height, across) in [(800.0, 1), (420.0, 2), (300.0, 3)]) {
+    testWidgets('TAB-034 nine sites go $across to a row in a sidebar '
+        '${height.toInt()} tall: the fewest of one, two and three that fit',
+        (tester) async {
+      final names = [
+        'GitHub', 'GitLab', 'Codeberg', 'Hugging Face', 'Google Play',
+        'Snapcraft', 'Apple', 'Crypto', 'Docs',
+      ];
+      await tester.pumpWidget(localizedApp(Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 300,
+            height: height,
+            child: SidebarSquares(
+              sites: [
+                for (final name in names)
+                  WebViewModel(
+                      initUrl: 'https://${name.toLowerCase().replaceAll(' ', '')}.test',
+                      name: name),
+              ],
+              current: null,
+              open: const OpenSites(),
+              onSquare: (_) {},
+              onToggleOpen: (_) {},
+              actions: (
+                open: (_, {required tabId}) {},
+                close: (_, {required tabId}) {},
+                add: (_) {},
+              ),
+              onMenu: (_, {required site, required position}) {},
+            ),
+          ),
+        ),
+      )));
+      await tester.pumpAndSettle();
+      final squares = [
+        for (final name in names.take(across + 1))
+          tester.getRect(find
+              .ancestor(of: find.text(name), matching: find.byType(Material))
+              .first),
+      ];
+      for (final square in squares.take(across)) {
+        expect(square.top, squares.first.top, reason: 'one row');
+      }
+      expect(squares.last.top, greaterThan(squares.first.bottom),
+          reason: 'square ${across + 1} starts the next row');
+      expect(squares.first.width, closeTo((300 - 4 * 2) / across - 8, 1));
+    });
+  }
+
+  testWidgets('TAB-034 an open site\'s tabs count toward the room: eight '
+      'tabs open push nine squares to three a row, and shut, back to two',
+      (tester) async {
+    final names = [
+      'GitHub', 'GitLab', 'Codeberg', 'Hugging Face', 'Google Play',
+      'Snapcraft', 'Apple', 'Crypto', 'Docs',
+    ];
+    final sites = [
+      for (final name in names)
+        WebViewModel(
+            initUrl: 'https://${name.toLowerCase().replaceAll(' ', '')}.test',
+            name: name),
+    ];
+    final github = sites.first;
+    github.setTabs([
+      SiteTab(id: github.activeTabId, url: github.initUrl, title: 'Tab 0'),
+      for (var i = 1; i < 8; i++)
+        SiteTab(
+            id: TabId('Gt$i'), url: '${github.initUrl}/$i', title: 'Tab $i'),
+    ]);
+    Future<void> pump({required OpenSites open}) =>
+        tester.pumpWidget(localizedApp(Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 300,
+              height: 450,
+              child: SidebarSquares(
+                sites: sites,
+                current: github,
+                open: open,
+                onSquare: (_) {},
+                onToggleOpen: (_) {},
+                actions: (
+                  open: (_, {required tabId}) {},
+                  close: (_, {required tabId}) {},
+                  add: (_) {},
+                ),
+                onMenu: (_, {required site, required position}) {},
+              ),
+            ),
+          ),
+        )));
+    double top(String name) => tester
+        .getRect(find
+            .ancestor(of: find.text(name), matching: find.byType(Material))
+            .first)
+        .top;
+
+    await pump(open: const OpenSites());
+    await tester.pumpAndSettle();
+    expect(top('Codeberg'), top('GitHub'), reason: 'tabs open: three a row');
+
+    await pump(open: OpenSites(shut: {github.siteId}));
+    await tester.pumpAndSettle();
+    expect(top('GitLab'), top('GitHub'));
+    expect(top('Codeberg'), greaterThan(top('GitHub')),
+        reason: 'tabs shut: two a row');
+  });
+
+  testWidgets('TAB-034 a site alone in its row shows its icon beside its '
+      'name, the name from the start', (tester) async {
+    final names = ['GitHub', 'GitLab', 'Codeberg', 'Docs'];
+    await tester.pumpWidget(localizedApp(Scaffold(
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 300,
+          height: 640,
+          child: SidebarSquares(
+            sites: [
+              for (final name in names)
+                WebViewModel(
+                    initUrl: 'https://${name.toLowerCase()}.test', name: name),
+            ],
+            current: null,
+            open: const OpenSites(),
+            onSquare: (_) {},
+            onToggleOpen: (_) {},
+            actions: (
+              open: (_, {required tabId}) {},
+              close: (_, {required tabId}) {},
+              add: (_) {},
+            ),
+            onMenu: (_, {required site, required position}) {},
+          ),
+        ),
+      ),
+    )));
+    await tester.pumpAndSettle();
+    final square = tester.getRect(find
+        .ancestor(of: find.text('GitLab'), matching: find.byType(Material))
+        .first);
+    expect(square.width, greaterThan(270), reason: 'one to a row');
+    final icon = tester.getRect(find.descendant(
+        of: find
+            .ancestor(of: find.text('GitLab'), matching: find.byType(Material))
+            .first,
+        matching: find.byType(UnifiedFaviconImage)));
+    final name = tester.getRect(find.text('GitLab'));
+    expect(icon.center.dy, closeTo(name.center.dy, 1), reason: 'side by side');
+    expect(icon.right, lessThan(name.left));
+    expect(name.left, lessThan(square.center.dx), reason: 'from the start');
   });
 }
