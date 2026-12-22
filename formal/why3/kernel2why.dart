@@ -750,6 +750,7 @@ class Translator {
     if (_subclassAt(from, to)) {
       // A subclass, or a list of one, is another WhyML type.
       if (to case InterfaceType(classNode: final c, typeArguments: [final elem]) when _isList(c)) return listAs(e, elem);
+      if ((specFree && !term ? asFixedBase(e, to) : null) case final s?) return s;
       throw Unsupported('a value of a subtype');
     }
     if ((specFree ? listOfPoly(from, to) : null) case final elem?) return polyListAs(e, elem);
@@ -1322,7 +1323,7 @@ class Translator {
           final x = e.arguments.positional.single;
           final rt = typeOf(e.receiver);
           final elem = rt is InterfaceType && rt.typeArguments.length == 1 ? rt.typeArguments.single : null;
-          if (elem != null && _subclassAt(typeOf(x), elem) && !isObject(elem)) {
+          if (elem != null && _subclassAt(typeOf(x), elem) && !isObject(elem) && !(specFree && elem is InterfaceType && _opaque(elem.classNode))) {
             throw Unsupported('a value of a subtype');
           }
           // An element of a family's list is held as an object, and a record's fields as theirs.

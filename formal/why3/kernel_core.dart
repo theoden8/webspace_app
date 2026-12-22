@@ -1003,6 +1003,19 @@ extension Core on Translator {
     return '(let _ = ${expr(e)} in ${nullableAt(to) ? 'Some (any $list)' : 'any $list'})';
   }
 
+  /// [e], of a subclass, where its base class is asked for and nothing of
+  /// the base changes (every field final and no collection): some value of
+  /// the base, which a read of it, any value, covers, and which no change
+  /// through it can tell from the object itself.
+  String? asFixedBase(Expression e, DartType to) {
+    if (to is! InterfaceType || to.nullability == Nullability.nullable || to.classNode == target) return null;
+    final c = to.classNode;
+    for (Class? k = c; k != null; k = k.superclass) {
+      if (k.fields.any((f) => !f.isStatic && (!f.isFinal || f.isLate || isCollection(f.type)))) return null;
+    }
+    return '(let _ = ${expr(e)} in any ${type(to)})';
+  }
+
   /// [x], a list, as a list of [elem]: each element held as an object
   /// where [elem] is one and [x]'s elements are not.
   String listAs(Expression x, DartType elem) {
