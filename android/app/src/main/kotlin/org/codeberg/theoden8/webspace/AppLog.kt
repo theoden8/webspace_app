@@ -33,6 +33,7 @@ internal object AppLog {
         backgroundLog(false),
         backgroundTask(false),
         contentBlocker(false),
+        homeWidget(false),
         htmlImport(true),
         location(false),
         mediaSession(true),

@@ -8,6 +8,7 @@ import android.os.Build
 import android.net.Uri
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
+import org.codeberg.theoden8.webspace.AppLog
 import org.codeberg.theoden8.webspace.R
 
 /** The grid under a search widget's bar: every webspace's folder in the
@@ -52,6 +53,12 @@ class HomeWidgetListService : RemoteViewsService() {
             val items = when (shows) {
                 Shows.folders -> snapshot.spaces.map { Item.Folder(it, snapshot.sitesOf(it, room = SiteArt.TILE_ROOM)) }
                 Shows.sites -> space?.let { snapshot.space(it) }?.let { opened -> snapshot.sitesOf(opened).map { Item.Site(it) } }.orEmpty()
+            }
+            if (shows == Shows.sites) {
+                val known = space?.let { snapshot.space(it) } != null
+                AppLog.info(AppLog.Tag.homeWidget, "widget $id: an open folder's list filled with ${items.size} site(s); " +
+                    "${if (space == null) "its list names no folder" else if (known) "its folder is in the snapshot" else "its folder is not in the snapshot"}, " +
+                    "${if (space != null && space == prefs.opened) "the open one" else "not the open one"}; snapshot written ${HomeWidgetStore.age(context)}")
             }
             val form = WebspaceWidget.placement(context, id, shows, items.size, prefs.layout).form
             val look = WidgetLook.of(context, prefs.style, snapshot)

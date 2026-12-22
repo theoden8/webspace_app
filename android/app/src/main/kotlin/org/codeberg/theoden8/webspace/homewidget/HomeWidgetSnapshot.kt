@@ -166,6 +166,13 @@ object HomeWidgetStore {
     private fun iconDir(context: Context) = File(dir(context), "icons")
     private fun snapshotFile(context: Context) = File(dir(context), "snapshot.json")
 
+    /** How long ago the app last wrote the snapshot, for the widget's log. */
+    fun age(context: Context): String {
+        val f = snapshotFile(context)
+        if (!f.exists()) return "never"
+        return "${(System.currentTimeMillis() - f.lastModified()) / 1000} s ago"
+    }
+
     fun read(context: Context): HomeWidgetSnapshot {
         val f = snapshotFile(context)
         if (!f.exists()) return HomeWidgetSnapshot.EMPTY

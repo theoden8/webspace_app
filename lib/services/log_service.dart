@@ -19,6 +19,7 @@ enum LogTag {
   backgroundTask('BackgroundTask'),
   blockBloom('BlockBloom'),
   blockStats('BlockStats'),
+  homeWidget('HomeWidget'),
   boot('Boot'),
   camera('Camera'),
   clearUrls('ClearURLs'),
