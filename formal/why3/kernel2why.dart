@@ -473,7 +473,7 @@ class Translator {
             RegExp(r'^[A-Za-z0-9_]+$').hasMatch(spelled) &&
             !strings.values.contains('str_$spelled') &&
             !_preludeNames.contains('str_$spelled');
-        return named ? 'str_$spelled' : 'str_${strings.length}';
+        return named ? 'str_$spelled' : Iterable.generate(1 << 20, (k) => 'str_${strings.length + k}').firstWhere((n) => !strings.values.contains(n));
       });
 
   bool isCollection(DartType t) =>
@@ -607,6 +607,7 @@ class Translator {
       // A buffer is the string it has built, read only where it is written.
       if (_isCore(c, 'StringBuffer') && specFree) return 'dstring';
       if (_isCore(c, 'Duration')) return 'B.t';
+      if (_isList(c) || const ['Map', 'Set', 'MapEntry'].any((n) => _isCore(c, n))) heldIn(t.typeArguments);
       if (_isCore(c, 'Map')) {
         return '(map ${type(t.typeArguments[0])} '
             '(option ${type(t.typeArguments[1])}))';
@@ -685,9 +686,10 @@ class Translator {
         _isList(to.classNode) &&
         !_isBytes(to.classNode) &&
         isSet(from) &&
-        from.nullability == Nullability.nonNullable) {
+        (from.nullability == Nullability.nonNullable || to.nullability == Nullability.nullable) && (!specFree || listOfPoly(from, to) == null)) {
       // A set where an iterable is asked for: its elements in some order.
-      return '(set_to_list ${expr(e)})';
+      if (from.nullability == Nullability.nonNullable) return to.nullability == Nullability.nullable ? '(Some (set_to_list ${expr(e)}))' : '(set_to_list ${expr(e)})';
+      return '(match ${expr(e)} with None -> None | Some s_ -> Some (set_to_list s_) end)';
     }
     if ((_isInt(from) || _numIsInt(e)) && to is InterfaceType && _isCore(to.classNode, 'num')) {
       return to.nullability == Nullability.nullable ? '(Some (dbl_of_int ${expr(e)}))' : '(dbl_of_int ${expr(e)})';
@@ -1258,7 +1260,7 @@ class Translator {
           }
           final more = e.arguments.positional.single;
           final into = switch (typeOf(e.receiver)) { InterfaceType(typeArguments: [final a]) => a, _ => null };
-          return '($p <- S.(++) $p ${into == null ? expr(more) : listAs(more, into)})';
+          return '($p <- S.(++) $p ${isSet(typeOf(more)) ? exprAs(more, typeOf(e.receiver)) : into == null ? expr(more) : listAs(more, into)})';
         }
         if (owner != null &&
             _isList(owner) &&
@@ -1572,8 +1574,7 @@ class Translator {
         final names = [for (var i = 0; i < n; i++) i == e.index ? 'x_at' : '_'];
         return '(match ${expr(e.receiver)} with (${names.join(', ')}) -> x_at end)';
       case RecordNameGet():
-        final r = recordType(e.receiverType);
-        return '(${expr(e.receiver)}).${r}_${ident(e.name)}';
+        return recordField(e);
       case IsExpression():
         return isTest(e);
       case AsExpression():

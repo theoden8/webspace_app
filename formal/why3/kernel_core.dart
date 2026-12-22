@@ -839,12 +839,18 @@ extension Core on Translator {
           type(from) != type(to) &&
           env.isSubtypeOf(from.parameter.bound.withDeclaredNullability(Nullability.nonNullable),
               to.withDeclaredNullability(Nullability.nonNullable))) ||
-      from is InterfaceType &&
+      // A record where the SDK's Record is asked for.
+      (from is RecordType &&
+          to is InterfaceType &&
+          _opaque(to.classNode) &&
+          env.isSubtypeOf(from.withDeclaredNullability(Nullability.nonNullable),
+              to.withDeclaredNullability(Nullability.nonNullable))) ||
+      (from is InterfaceType &&
       to is InterfaceType &&
       !_opaque(from.classNode) &&
       _opaque(to.classNode) &&
       env.isSubtypeOf(from.withDeclaredNullability(Nullability.nonNullable),
-          to.withDeclaredNullability(Nullability.nonNullable));
+          to.withDeclaredNullability(Nullability.nonNullable)));
 
   /// `x as T`, checked or the front end's own.
   String cast(AsExpression e) {
@@ -1134,11 +1140,16 @@ extension Core on Translator {
   /// The tag of [t], a type that is not `Object`, made non-nullable.
   /// Refuses a function type over this object where it changes: WhyML's
   /// functions take and answer only values that do not.
-  void heldInFunction(FunctionType t) {
+  void heldInFunction(FunctionType t) =>
+      heldIn([t.returnType, ...t.positionalParameters, for (final n in t.namedParameters) n.type]);
+
+  /// Refuses this object, where it changes, among [types]: a function's or a
+  /// collection's, whose WhyML types hold only values that do not change.
+  void heldIn(Iterable<DartType> types) {
     final c = target;
     if (c == null || !c.fields.any((f) => !f.isStatic && (!f.isFinal || f.isLate || isCollection(f.type)))) return;
-    for (final x in [t.returnType, ...t.positionalParameters, for (final n in t.namedParameters) n.type]) {
-      if (x is InterfaceType && x.classNode == c) throw Unsupported('a function of an object that changes');
+    for (final x in types) {
+      if (x is InterfaceType && x.classNode == c) throw Unsupported('a function or collection of an object that changes');
     }
   }
 
@@ -1192,17 +1203,19 @@ extension Core on Translator {
   /// The element type of [to] where [from] is a list of a method's type
   /// parameter and [to] a list of objects, or null.
   DartType? listOfPoly(DartType from, DartType to) {
-    if (from is! InterfaceType || to is! InterfaceType || isSet(from) || isSet(to)) return null;
-    if (!_isList(from.classNode) || !_isList(to.classNode)) return null;
+    if (from is! InterfaceType || to is! InterfaceType || isSet(to)) return null;
+    if (!(_isList(from.classNode) || isSet(from)) || !_isList(to.classNode)) return null;
     if (from.typeArguments.length != 1 || to.typeArguments.length != 1) return null;
+    if (from.nullability == Nullability.nullable) return null;
     final f = from.typeArguments.single, t = to.typeArguments.single;
-    if (!type(f).contains("'") || !isObject(t) || type(f) == type(t)) return null;
+    // A class's type parameter is held as an object too.
+    if (!(isObject(t) || (t is TypeParameterType && type(t).endsWith('dobject'))) || type(f) == type(t)) return null;
     if (nullableAt(f) && !nullableAt(t)) return null;
     return t;
   }
 
-  /// [x], a list of a method's type parameter, as a list of objects: each
-  /// some object, one for each value.
+  /// [x], a list or set of values of another type, as a list of objects:
+  /// each some object, one for each value.
   String polyListAs(Expression x, DartType elem) {
     if (term) throw Unsupported('a list of a type parameter in a closure');
     final fe = ((typeOf(x) as InterfaceType).typeArguments.single);
@@ -1212,7 +1225,8 @@ extension Core on Translator {
         : nullableAt(elem)
             ? '(Some (obj_poly (S.get lu_$n li_$n)))'
             : '(obj_poly (S.get lu_$n li_$n))';
-    return '(let lu_$n = ${expr(x)} in let ref lr_$n = (S.empty : S.seq ${type(elem)}) in '
+    final xs = isSet(typeOf(x)) ? '(set_to_list ${expr(x)})' : expr(x);
+    return '(let lu_$n = $xs in let ref lr_$n = (S.empty : S.seq ${type(elem)}) in '
         'for li_$n = 0 to S.length lu_$n - 1 do lr_$n <- S.snoc lr_$n $one done; lr_$n)';
   }
 

@@ -143,6 +143,13 @@ extension Calls on Translator {
     return [
       for (var i = 0; i < a.positional.length; i++)
         exprAs(a.positional[i], bounds.substituteType(fn.positionalParameters[i].type)),
+      // An optional positional parameter not given: its default, else none.
+      for (final p in fn.positionalParameters.skip(a.positional.length))
+        p.initializer != null
+            ? exprAs(p.initializer!, bounds.substituteType(p.type))
+            : p.type.nullability == Nullability.nullable
+                ? 'None'
+                : throw Unsupported('missing positional argument'),
       for (final p in fn.namedParameters)
         given[p.name] == null && p.initializer == null
             ? (p.type.nullability == Nullability.nullable

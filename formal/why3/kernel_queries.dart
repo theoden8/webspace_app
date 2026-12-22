@@ -558,6 +558,8 @@ String specKey(Procedure p) {
 /// the same name in its class or library is marked, so the two stay two.
 String memberIdent(Member m) {
   final n = ident(m.name.text);
+  // A method named as one of dart.mlw's functions would hide it.
+  if (_preludeNames.contains(n)) return '${n}_m';
   if (!m.name.isPrivate) return n;
   // A class's private member is told apart from the library's functions too, which share its scope.
   final Iterable<Member> beside = [...?m.enclosingClass?.members, ...m.enclosingLibrary.members];

@@ -803,7 +803,7 @@ extension Values on Translator {
     // A void function's arrow body: its value is dropped.
     if (r is VoidType &&
         t is! VoidType &&
-        (v is StaticInvocation || v is Let || (v is InstanceInvocation && v.name.text != '[]='))) {
+        (v is StaticInvocation || v is StaticSet || v is Let || (v is InstanceInvocation && v.name.text != '[]='))) {
       return '(let _ = ${expr(v)} in ())';
     }
     return exprAs(v, r);
@@ -852,10 +852,25 @@ extension Values on Translator {
   /// An assignment whose value is read, as the front end's pattern lowering
   /// reads one: the value assigned, at its own type, which the variable's
   /// may hold another way (an object).
+  /// A record's named field. A field a view of the record leaves an object
+  /// (a pattern's match) is typed by the record it was made as, the WhyML
+  /// type both share ([recordType]): its value held as that object.
+  String recordField(RecordNameGet e) {
+    final r = recordType(e.receiverType);
+    final read = '(${expr(e.receiver)}).${r}_${ident(e.name)}';
+    final viewed = e.receiverType.named.firstWhere((f) => f.name == e.name).type;
+    final own = records[r]?['${r}_${ident(e.name)}'];
+    if (!specFree || !isObject(viewed) || own == null || own == type(viewed)) return read;
+    if (!nullableAt(viewed)) return '(obj_poly $read)';
+    return own.startsWith('(option ') || own.startsWith('option ')
+        ? '(match $read with None -> None | Some v_up -> Some (obj_poly v_up) end)'
+        : '(Some (obj_poly $read))';
+  }
+
   String setRead(VariableSet e) {
     final x = varName(e.variable);
     final vt = typeOf(e.value);
-    if (type(vt) == type(e.variable.type)) return '(begin $x <- ${exprAs(e.value, e.variable.type)}; $x end)';
+    if (!specFree || type(vt) == type(e.variable.type)) return '(begin $x <- ${exprAs(e.value, e.variable.type)}; $x end)';
     final v = VariableDeclaration(null, type: vt);
     final n = names[v] = 'vs_${temps++}';
     final get = VariableGet(v)..parent = e;
