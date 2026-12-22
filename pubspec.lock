@@ -359,7 +359,7 @@ packages:
     dependency: "direct main"
     description:
       path: flutter_inappwebview
-      ref: "14d68d3975dfb6710ce24737f36cd60d556b0aef"
+      ref: "v6.2.0-beta.3-privacy-v14.25"
       resolved-ref: "14d68d3975dfb6710ce24737f36cd60d556b0aef"
       url: "https://github.com/theoden8/flutter_inappwebview"
     source: git
@@ -368,7 +368,7 @@ packages:
     dependency: "direct dev"
     description:
       path: flutter_inappwebview_android
-      ref: "14d68d3975dfb6710ce24737f36cd60d556b0aef"
+      ref: "v6.2.0-beta.3-privacy-v14.25"
       resolved-ref: "14d68d3975dfb6710ce24737f36cd60d556b0aef"
       url: "https://github.com/theoden8/flutter_inappwebview"
     source: git
@@ -385,7 +385,7 @@ packages:
     dependency: "direct overridden"
     description:
       path: flutter_inappwebview_ios
-      ref: "14d68d3975dfb6710ce24737f36cd60d556b0aef"
+      ref: "v6.2.0-beta.3-privacy-v14.25"
       resolved-ref: "14d68d3975dfb6710ce24737f36cd60d556b0aef"
       url: "https://github.com/theoden8/flutter_inappwebview"
     source: git
@@ -394,7 +394,7 @@ packages:
     dependency: "direct overridden"
     description:
       path: flutter_inappwebview_linux
-      ref: "14d68d3975dfb6710ce24737f36cd60d556b0aef"
+      ref: "v6.2.0-beta.3-privacy-v14.25"
       resolved-ref: "14d68d3975dfb6710ce24737f36cd60d556b0aef"
       url: "https://github.com/theoden8/flutter_inappwebview"
     source: git
@@ -403,7 +403,7 @@ packages:
     dependency: "direct dev"
     description:
       path: flutter_inappwebview_macos
-      ref: "14d68d3975dfb6710ce24737f36cd60d556b0aef"
+      ref: "v6.2.0-beta.3-privacy-v14.25"
       resolved-ref: "14d68d3975dfb6710ce24737f36cd60d556b0aef"
       url: "https://github.com/theoden8/flutter_inappwebview"
     source: git
@@ -412,7 +412,7 @@ packages:
     dependency: "direct overridden"
     description:
       path: flutter_inappwebview_platform_interface
-      ref: "14d68d3975dfb6710ce24737f36cd60d556b0aef"
+      ref: "v6.2.0-beta.3-privacy-v14.25"
       resolved-ref: "14d68d3975dfb6710ce24737f36cd60d556b0aef"
       url: "https://github.com/theoden8/flutter_inappwebview"
     source: git
