@@ -139,6 +139,7 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
                           vertical: Spacing.lg,
                         ),
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             LibraryLayoutSwitch(layout: _layout),
                             const SizedBox(height: Spacing.sm),

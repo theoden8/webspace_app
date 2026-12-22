@@ -112,6 +112,10 @@ void main() {
     'WEBSPACE-023 Automatic keeps a row each while they fit and packs them '
     'into tiles past that; List keeps cards',
     (tester) async {
+      tester.view
+        ..physicalSize = const Size(800, 1000)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
       await tester.pumpWidget(list());
       await tester.pumpAndSettle();
@@ -156,8 +160,8 @@ void main() {
   );
 
   testWidgets(
-    'WEBSPACE-023 packed webspaces line up with the search field, under the '
-    'layout switch',
+    'WEBSPACE-023 packed webspaces line up with the search field, the layout '
+    'switch above its right end',
     (tester) async {
       AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
       await tester.pumpWidget(list(named: 30));
@@ -173,6 +177,7 @@ void main() {
       expect(left, moreOrLessEquals(field.left));
       expect(right, moreOrLessEquals(field.right));
       expect(toggle.bottom, lessThan(field.top));
+      expect(toggle.right, moreOrLessEquals(field.right));
     },
   );
 
