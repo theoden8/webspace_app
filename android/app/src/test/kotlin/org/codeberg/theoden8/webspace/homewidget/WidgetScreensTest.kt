@@ -237,7 +237,7 @@ class WidgetScreensTest {
     private fun sites(id: Int): HomeWidgetListService.Factory = grid(id, HomeWidgetListService.Shows.sites)
 
     private fun grid(id: Int, shows: HomeWidgetListService.Shows): HomeWidgetListService.Factory =
-        HomeWidgetListService.Factory(context, id, shows = shows).also { it.onDataSetChanged() }
+        HomeWidgetListService.Factory(context, id, shows = shows, space = WidgetPrefs(context, id).opened).also { it.onDataSetChanged() }
 
     private fun page(id: Int): Int {
         val snapshot = HomeWidgetStore.read(context)
@@ -271,6 +271,21 @@ class WidgetScreensTest {
         WidgetPrefs(context, id).opened = "w-gone"
         assertEquals("a deleted webspace shows the folders", 0, page(id))
         assertEquals(emptyList<String>(), sites(id).names())
+    }
+
+    @Test
+    fun eachFoldersSitesHaveAListOfTheirOwn() {
+        val id = place(R.layout.widget_search_folders)
+        val all = HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.sites, space = "w-all")
+        val social = HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.sites, space = "w-social")
+        assertFalse("a launcher keeps a list by its intent, so two folders' lists differ", all.filterEquals(social))
+        val service = Robolectric.setupService(HomeWidgetListService::class.java)
+        val kept = service.onGetViewFactory(social).also { it.onDataSetChanged() }
+        WidgetPrefs(context, id).opened = "w-all"
+        kept.onDataSetChanged()
+        assertEquals("a list kept for Social shows Social after All opens", listOf("Mastodon"), (0 until kept.count).map {
+            kept.getViewAt(it)!!.apply(context, android.widget.FrameLayout(context)).contentDescription.toString()
+        })
     }
 
     @Test

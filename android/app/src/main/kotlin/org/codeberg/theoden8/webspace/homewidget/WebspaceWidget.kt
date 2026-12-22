@@ -56,9 +56,9 @@ class WebspaceWidget : AppWidgetProvider() {
         val manager = AppWidgetManager.getInstance(app)
         val prefs = WidgetPrefs(app, id)
         val look = WidgetLook.of(app, prefs.style, snapshot)
+        manager.updateAppWidget(id, render(app, id, snapshot, prefs, look))
         manager.notifyAppWidgetViewDataChanged(id, R.id.w_grid)
         manager.notifyAppWidgetViewDataChanged(id, R.id.w_sites)
-        manager.updateAppWidget(id, render(app, id, snapshot, prefs, look))
     }
 
     private fun code(id: Int, purpose: Int) = id * 16 + purpose
@@ -158,7 +158,7 @@ class WebspaceWidget : AppWidgetProvider() {
                 v.setOnClickPendingIntent(R.id.w_scrim, close)
                 val sites = placement(context, id, HomeWidgetListService.Shows.sites, snapshot.sitesOf(opened).size, prefs.layout)
                 v.setInt(R.id.w_sites, "setNumColumns", sites.columns)
-                v.setRemoteAdapter(R.id.w_sites, HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.sites))
+                v.setRemoteAdapter(R.id.w_sites, HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.sites, space = opened.id))
                 v.setPendingIntentTemplate(R.id.w_sites, WidgetIntents.activity(context, code(id, 5), WidgetIntents.linkTemplate(context), mutable = true))
             }
         }

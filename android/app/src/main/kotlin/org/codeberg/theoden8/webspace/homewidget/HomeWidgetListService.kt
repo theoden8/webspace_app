@@ -17,6 +17,7 @@ class HomeWidgetListService : RemoteViewsService() {
         applicationContext,
         intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID),
         shows = Shows.entries.getOrElse(intent.getIntExtra(EXTRA_SHOWS, 0)) { Shows.folders },
+        space = intent.getStringExtra(EXTRA_SPACE),
     )
 
     enum class Shows { folders, sites }
@@ -30,7 +31,7 @@ class HomeWidgetListService : RemoteViewsService() {
      * on the binder thread that asks, and read there. */
     private class Shown(val items: List<Item>, val views: List<RemoteViews>)
 
-    internal class Factory(val context: Context, val id: Int, val shows: Shows) : RemoteViewsFactory {
+    internal class Factory(val context: Context, val id: Int, val shows: Shows, val space: String? = null) : RemoteViewsFactory {
         @Volatile private var shown: Shown? = null
 
         override fun onCreate() = Unit
@@ -50,7 +51,7 @@ class HomeWidgetListService : RemoteViewsService() {
             val prefs = WidgetPrefs(context, id)
             val items = when (shows) {
                 Shows.folders -> snapshot.spaces.map { Item.Folder(it, snapshot.sitesOf(it, room = SiteArt.TILE_ROOM)) }
-                Shows.sites -> WebspaceWidget.openedIn(snapshot, prefs)?.let { opened -> snapshot.sitesOf(opened).map { Item.Site(it) } }.orEmpty()
+                Shows.sites -> space?.let { snapshot.space(it) }?.let { opened -> snapshot.sitesOf(opened).map { Item.Site(it) } }.orEmpty()
             }
             val form = WebspaceWidget.placement(context, id, shows, items.size, prefs.layout).form
             val look = WidgetLook.of(context, prefs.style, snapshot)
@@ -86,6 +87,7 @@ class HomeWidgetListService : RemoteViewsService() {
 
     companion object {
         private const val EXTRA_SHOWS = "shows"
+        private const val EXTRA_SPACE = "space"
 
         // An item's bitmap is looked up by its index in a cache some launchers
         // resolve against the widget's own, showing the bar's search dot in
@@ -98,10 +100,13 @@ class HomeWidgetListService : RemoteViewsService() {
             }
         }
 
-        fun adapter(context: Context, id: Int, shows: Shows): Intent =
+        /** A launcher keeps a list's items by its intent after the list leaves
+         * the screen, so each folder's sites have an intent of their own. */
+        fun adapter(context: Context, id: Int, shows: Shows, space: String? = null): Intent =
             Intent(context, HomeWidgetListService::class.java)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                 .putExtra(EXTRA_SHOWS, shows.ordinal)
+                .also { if (space != null) it.putExtra(EXTRA_SPACE, space) }
                 .also { it.data = Uri.parse(it.toUri(Intent.URI_INTENT_SCHEME)) }
     }
 }
