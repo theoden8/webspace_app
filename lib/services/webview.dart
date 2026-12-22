@@ -68,6 +68,7 @@ import 'package:webspace/services/webview_controller.dart';
 import 'package:webspace/services/file_import_document.dart';
 import 'package:webspace/services/frame_origin.dart';
 import 'package:webspace/services/webview_tls.dart';
+import 'package:webspace/services/kept_downloads.dart';
 import 'package:webspace/services/webview_downloads.dart';
 import 'package:webspace/services/page_scripts.dart';
 import 'package:webspace/services/page_backdrop.dart';
@@ -1857,21 +1858,28 @@ class WebViewFactory {
             'main-frame HTTP ${errorResponse.statusCode} '
             'headers=[${headerNames.join(',')}] ${ProxyManager.stateForLogs}');
       },
-      onDownloadStartRequest: (controller, downloadStartRequest) async {
+      onDownloadStarting: (controller, downloadStartRequest) async {
         // onUrlChanged / onUpdateVisitedHistory has likely already fired
         // with the download URL (e.g. "data:application/pdf;..."), which
         // would otherwise be persisted as the site's "current URL" and
         // tried again on next launch. Resolve the revert target BEFORE
         // awaiting the download so a nested callback can't clobber it,
-        // then roll the URL bar back after stopLoading().
+        // then roll the URL bar back once the download is under way.
         final revert = DownloadUrlRevertEngine.pickRevertTarget(
           lastStableUrl: lastStableUrl,
           initialUrl: config.initialUrl,
         );
-        // Abort the main-frame navigation to this URL. Without this the
-        // webview tries to render the attachment response as a page and ends
-        // up on a "net::ERR_UNKNOWN_URL_SCHEME" / "invalid request" error
-        // page while the URL bar is stuck on the download URL.
+        // WebKit holds the download it started, in the site's own session,
+        // until this answer names where it goes (DL-009).
+        if (KeptDownloads.offered) {
+          final kept = await KeptDownloads.instance
+              .keep(downloadStartRequest, view: ViewKey.of(controller));
+          if (revert != null) config.onUrlChanged?.call(revert);
+          return kept;
+        }
+        // Android hands over only the URL. Abort the main-frame navigation
+        // to it, or the webview renders the attachment as a page and lands
+        // on an "ERR_UNKNOWN_URL_SCHEME" page with the download URL shown.
         await view?.stopLoading();
         await WebViewDownloads.handleDownloadRequest(
           controller,
@@ -1879,9 +1887,8 @@ class WebViewFactory {
           referer: lastStableUrl ?? config.initialUrl,
           proxy: config.posture.container.proxy,
         );
-        if (revert != null) {
-          config.onUrlChanged?.call(revert);
-        }
+        if (revert != null) config.onUrlChanged?.call(revert);
+        return null;
       },
       onReceivedServerTrustAuthRequest: (controller, challenge) =>
           WebViewTls.handleServerTrust(view, challenge: challenge, hooks: config.hooks),
