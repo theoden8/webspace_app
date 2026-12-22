@@ -11,10 +11,11 @@ import 'package:webspace/widgets/fold.dart';
 import 'package:webspace/widgets/tab_chips.dart';
 import 'package:webspace/widgets/tab_count_pill.dart';
 
-/// The open sidebar's squares: the sites as a grid, three to a row, and an
-/// open site's tabs as chips in a panel under its row, pointing at its
-/// square, opening the way the site strip's chips do.
-class SidebarSquares extends StatelessWidget {
+/// The open sidebar's squares: the sites as a grid, two to a row while
+/// everything it lists fits its height and three past that, and an open
+/// site's tabs as chips in a panel under its row, pointing at its square,
+/// opening the way the site strip's chips do.
+class SidebarSquares extends StatefulWidget {
   const SidebarSquares({
     super.key,
     required this.sites,
@@ -26,8 +27,6 @@ class SidebarSquares extends StatelessWidget {
     required this.onMenu,
     this.move,
   });
-
-  static const int columns = 3;
 
   final List<WebViewModel> sites;
   final WebViewModel? current;
@@ -55,17 +54,67 @@ class SidebarSquares extends StatelessWidget {
   /// there (LIR-025); null where tabs do not move.
   final TabChipMove? move;
 
+  /// The columns, two or three, that [count] squares take where a layout at
+  /// [laidOut] columns came to [content], each row of squares [row] tall:
+  /// two while that fits [room]. A square is as tall in either and an open
+  /// site's tabs as tall, so the height at two columns is known exactly.
+  static int fit({
+    required int count,
+    required int laidOut,
+    required double content,
+    required double row,
+    required double room,
+  }) {
+    int rows(int columns) => (count / columns).ceil();
+    final rest = content - rows(laidOut) * row;
+    return rest + rows(2) * row <= room + 0.5 ? 2 : 3;
+  }
+
+  @override
+  State<SidebarSquares> createState() => _SidebarSquaresState();
+}
+
+class _SidebarSquaresState extends State<SidebarSquares> {
+  final _content = GlobalKey();
+  final _firstRow = GlobalKey();
+  int _columns = 2;
+  double _room = double.infinity;
+
+  List<WebViewModel> get sites => widget.sites;
+  WebViewModel? get current => widget.current;
+  TabChipMove? get move => widget.move;
+
   bool _isOpen(WebViewModel site) =>
       site.effectiveTabsEnabled &&
-      open.isOpen(site.siteId, current: current?.siteId);
+      widget.open.isOpen(site.siteId, current: current?.siteId);
+
+  /// Measured after layout, and again as a fold grows or shrinks the list.
+  void _refit() {
+    if (!mounted) return;
+    final content = _content.currentContext?.findRenderObject();
+    final row = _firstRow.currentContext?.findRenderObject();
+    if (content is! RenderBox || !content.hasSize) return;
+    if (row is! RenderBox || !row.hasSize) return;
+    final columns = SidebarSquares.fit(
+      count: sites.length,
+      laidOut: _columns,
+      content: content.size.height,
+      row: row.size.height,
+      room: _room,
+    );
+    if (columns != _columns) setState(() => _columns = columns);
+  }
 
   @override
   Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refit());
+    final columns = _columns;
     final rows = <Widget>[];
     for (var r = 0; r < sites.length; r += columns) {
       final row = sites.sublist(r, (r + columns).clamp(0, sites.length));
       rows.add(
         Row(
+          key: r == 0 ? _firstRow : null,
           children: [
             for (var c = 0; c < columns; c++)
               Expanded(
@@ -78,14 +127,15 @@ class SidebarSquares extends StatelessWidget {
                             site: row[c],
                             on: identical(row[c], current),
                             opened: _isOpen(row[c]),
-                            onTap: () => onSquare(row[c]),
-                            onMenu: (context, {required position}) => onMenu(
+                            onTap: () => widget.onSquare(row[c]),
+                            onMenu: (context, {required position}) =>
+                                widget.onMenu(
                               context,
                               site: row[c],
                               position: position,
                             ),
                             onToggle: row[c].effectiveTabsEnabled
-                                ? () => onToggleOpen(row[c])
+                                ? () => widget.onToggleOpen(row[c])
                                 : null,
                           ),
                         ),
@@ -107,7 +157,7 @@ class SidebarSquares extends StatelessWidget {
                 child: TabChips(
                   site: row[c],
                   isCurrent: identical(row[c], current),
-                  actions: actions,
+                  actions: widget.actions,
                   stacked: true,
                   move: move,
                 ),
@@ -117,9 +167,22 @@ class SidebarSquares extends StatelessWidget {
         );
       }
     }
-    return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
-      children: rows,
+    return LayoutBuilder(
+      builder: (context, box) {
+        _room = box.maxHeight;
+        return NotificationListener<SizeChangedLayoutNotification>(
+          onNotification: (_) {
+            WidgetsBinding.instance.addPostFrameCallback((_) => _refit());
+            return true;
+          },
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
+            child: SizeChangedLayoutNotifier(
+              child: Column(key: _content, children: rows),
+            ),
+          ),
+        );
+      },
     );
   }
 

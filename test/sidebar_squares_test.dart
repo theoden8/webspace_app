@@ -168,4 +168,115 @@ void main() {
           reason: 'the tap targets meet, so the drawn chips sit close');
     }
   });
+
+  for (final (height, across) in [(800.0, 2), (300.0, 3)]) {
+    testWidgets('TAB-034 nine squares go $across to a row in a sidebar '
+        '${height.toInt()} tall: two while every row fits, three past that',
+        (tester) async {
+      final names = [
+        'GitHub', 'GitLab', 'Codeberg', 'Hugging Face', 'Google Play',
+        'Snapcraft', 'Apple', 'Crypto', 'Docs',
+      ];
+      await tester.pumpWidget(localizedApp(Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 300,
+            height: height,
+            child: SidebarSquares(
+              sites: [
+                for (final name in names)
+                  WebViewModel(
+                      initUrl: 'https://${name.toLowerCase().replaceAll(' ', '')}.test',
+                      name: name),
+              ],
+              current: null,
+              open: const OpenSites(),
+              onSquare: (_) {},
+              onToggleOpen: (_) {},
+              actions: (
+                open: (_, {required tabId}) {},
+                close: (_, {required tabId}) {},
+                add: (_) {},
+              ),
+              onMenu: (_, {required site, required position}) {},
+            ),
+          ),
+        ),
+      )));
+      await tester.pumpAndSettle();
+      final squares = [
+        for (final name in names.take(across + 1))
+          tester.getRect(find
+              .ancestor(of: find.text(name), matching: find.byType(Material))
+              .first),
+      ];
+      for (final square in squares.take(across)) {
+        expect(square.top, squares.first.top, reason: 'one row');
+      }
+      expect(squares.last.top, greaterThan(squares.first.bottom),
+          reason: 'square ${across + 1} starts the next row');
+      expect(squares.first.width, closeTo((300 - 4 * 2) / across - 8, 1));
+    });
+  }
+
+  testWidgets('TAB-034 an open site\'s tabs count toward the room: eight '
+      'tabs open push nine squares to three a row, and shut, back to two',
+      (tester) async {
+    final names = [
+      'GitHub', 'GitLab', 'Codeberg', 'Hugging Face', 'Google Play',
+      'Snapcraft', 'Apple', 'Crypto', 'Docs',
+    ];
+    final sites = [
+      for (final name in names)
+        WebViewModel(
+            initUrl: 'https://${name.toLowerCase().replaceAll(' ', '')}.test',
+            name: name),
+    ];
+    final github = sites.first;
+    github.setTabs([
+      SiteTab(id: github.activeTabId, url: github.initUrl, title: 'Tab 0'),
+      for (var i = 1; i < 8; i++)
+        SiteTab(
+            id: TabId('Gt$i'), url: '${github.initUrl}/$i', title: 'Tab $i'),
+    ]);
+    Future<void> pump({required OpenSites open}) =>
+        tester.pumpWidget(localizedApp(Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 300,
+              height: 450,
+              child: SidebarSquares(
+                sites: sites,
+                current: github,
+                open: open,
+                onSquare: (_) {},
+                onToggleOpen: (_) {},
+                actions: (
+                  open: (_, {required tabId}) {},
+                  close: (_, {required tabId}) {},
+                  add: (_) {},
+                ),
+                onMenu: (_, {required site, required position}) {},
+              ),
+            ),
+          ),
+        )));
+    double top(String name) => tester
+        .getRect(find
+            .ancestor(of: find.text(name), matching: find.byType(Material))
+            .first)
+        .top;
+
+    await pump(open: const OpenSites());
+    await tester.pumpAndSettle();
+    expect(top('Codeberg'), top('GitHub'), reason: 'tabs open: three a row');
+
+    await pump(open: OpenSites(shut: {github.siteId}));
+    await tester.pumpAndSettle();
+    expect(top('GitLab'), top('GitHub'));
+    expect(top('Codeberg'), greaterThan(top('GitHub')),
+        reason: 'tabs shut: two a row');
+  });
 }
