@@ -1,6 +1,8 @@
 // WEBSPACE-023: the Drawer design's webspace list searches the webspaces and
 // the sites, and lays the webspaces out as a List or Automatic.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,7 +13,9 @@ import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/theme/app_theme.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
+import 'package:webspace/widgets/corner_menu.dart';
 import 'package:webspace/widgets/drawer_webspace_tile.dart';
+import 'package:webspace/widgets/library_level.dart';
 import 'package:webspace/widgets/site_grid_tile.dart';
 import 'package:webspace/widgets/webspace_card.dart';
 
@@ -21,12 +25,14 @@ void main() {
   late WebViewModel? opened;
   late Webspace? selected;
   late Webspace? edited;
+  late ({int from, int newIndex})? moved;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     opened = null;
     selected = null;
     edited = null;
+    moved = null;
     addTearDown(
       () => AppPref.libraryWebspaceLayout.debugValue =
           AppPref.libraryWebspaceLayout.fallback,
@@ -53,7 +59,8 @@ void main() {
         onAddWebspace: () {},
         onEditWebspace: (ws) => edited = ws,
         onDeleteWebspace: (_) {},
-        onReorder: (from, {required newIndex}) {},
+        onReorder: (from, {required newIndex}) =>
+            moved = (from: from, newIndex: newIndex),
         onOpenSite: (site) => opened = site,
         onSiteMenu: (context, {required site, required position}) {},
       ),
@@ -106,6 +113,10 @@ void main() {
     'WEBSPACE-023 Automatic keeps a row each while they fit and packs them '
     'into tiles past that; List keeps cards',
     (tester) async {
+      tester.view
+        ..physicalSize = const Size(800, 1000)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
       await tester.pumpWidget(list());
       await tester.pumpAndSettle();
@@ -125,6 +136,108 @@ void main() {
     },
   );
 
+  testWidgets(
+    'WEBSPACE-023 a packed webspace held and dragged onto another takes its '
+    'place; held and let go in place it goes back, and its corner dots open '
+    'its menu',
+    (tester) async {
+      AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
+      await tester.pumpWidget(list(named: 30));
+      await tester.pumpAndSettle();
+      final from = find.widgetWithText(DrawerWebspaceTile, 'Space 3');
+      final onto = find.widgetWithText(DrawerWebspaceTile, 'Work');
+      final drag = await tester.startGesture(tester.getCenter(from));
+      await tester.pump(const Duration(milliseconds: 600));
+      await drag.moveTo(tester.getCenter(onto));
+      await tester.pump();
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(moved, (from: 4, newIndex: 1));
+      moved = null;
+      await tester.longPress(onto);
+      await tester.pumpAndSettle();
+      expect(find.text('Edit'), findsNothing);
+      expect(moved, isNull);
+      await tester.tap(
+        find.descendant(of: onto, matching: find.byType(CornerMenu)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Edit'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'WEBSPACE-023 packed webspaces line up with the search field, the layout '
+    'switch above its right end',
+    (tester) async {
+      AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
+      await tester.pumpWidget(list(named: 30));
+      await tester.pumpAndSettle();
+      final tiles = [
+        for (final e in find.byType(DrawerWebspaceTile).evaluate())
+          tester.getRect(find.byElementPredicate((x) => x == e)),
+      ];
+      final field = tester.getRect(find.byType(TextField));
+      final toggle = tester.getRect(find.byType(LibraryLayoutSwitch));
+      final left = tiles.map((r) => r.left).reduce(math.min);
+      final right = tiles.map((r) => r.right).reduce(math.max);
+      expect(left, moreOrLessEquals(field.left));
+      expect(right, moreOrLessEquals(field.right));
+      expect(toggle.bottom, lessThan(field.top));
+      expect(toggle.right, moreOrLessEquals(field.right));
+    },
+  );
+
+  testWidgets(
+    'WEBSPACE-023 packed webspaces slide aside to make room for one dragged '
+    'over them, not jump',
+    (tester) async {
+      AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
+      await tester.pumpWidget(list(named: 30));
+      await tester.pumpAndSettle();
+      Offset work() => tester.getTopLeft(
+        find.widgetWithText(DrawerWebspaceTile, 'Work'),
+      );
+      final before = work();
+      final drag = await tester.startGesture(
+        tester.getCenter(find.widgetWithText(DrawerWebspaceTile, 'Space 3')),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await drag.moveTo(tester.getCenter(
+        find.widgetWithText(DrawerWebspaceTile, 'Work'),
+      ));
+      final path = <Offset>[];
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        path.add(work());
+      }
+      final midway = path[4];
+      await tester.pumpAndSettle();
+      final after = work();
+      expect(after, isNot(before));
+      expect(midway, isNot(before), reason: 'the slide has started');
+      expect(midway, isNot(after), reason: 'and has not ended yet');
+      await drag.up();
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'WEBSPACE-023 a packed webspace is filled as a List card is',
+    (tester) async {
+      AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
+      await tester.pumpWidget(list(named: 30));
+      await tester.pumpAndSettle();
+      final tile = find.widgetWithText(DrawerWebspaceTile, 'Space 3');
+      final box = tester.widget<Container>(
+        find.descendant(of: tile, matching: find.byType(Container)).first,
+      );
+      final fill = (box.decoration as BoxDecoration?)?.color;
+      expect(fill, isNotNull);
+      expect(fill!.a, greaterThan(0));
+    },
+  );
+
   testWidgets('WEBSPACE-023 a stored Grid reads as Automatic', (tester) async {
     AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.grid.name;
     await tester.pumpWidget(list(named: 30));
@@ -141,7 +254,7 @@ void main() {
 
   testWidgets(
     'WEBSPACE-023 a packed tile opens its webspace with a tap and its menu '
-    'with a hold',
+    'with its corner dots',
     (tester) async {
       AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
       await tester.pumpWidget(list(named: 30));
@@ -149,7 +262,12 @@ void main() {
       await tester.tap(find.text('Work'));
       expect(selected?.name, 'Work');
 
-      await tester.longPress(find.text('Work'));
+      await tester.tap(
+        find.descendant(
+          of: find.widgetWithText(DrawerWebspaceTile, 'Work'),
+          matching: find.byType(CornerMenu),
+        ),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();

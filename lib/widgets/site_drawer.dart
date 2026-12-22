@@ -110,7 +110,9 @@ class SiteDrawer extends StatelessWidget {
                         final grid = DrawerGrid.of(
                           context,
                           count: itemCount,
+                          width: constraints.maxWidth,
                           height: constraints.maxHeight,
+                          entry: DrawerEntry.site,
                         );
 
                         final reorder = onReorder;

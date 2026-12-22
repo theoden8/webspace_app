@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/services/reduced_motion.dart';
 import 'package:webspace/settings/app_prefs.dart';
+import 'package:webspace/services/webspace_selection_engine.dart';
 import 'package:webspace/settings/library_layout.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
@@ -10,6 +13,8 @@ import 'package:webspace/theme/app_theme.dart';
 import 'package:webspace/widgets/accent_logo.dart';
 import 'package:webspace/widgets/drawer_grid.dart';
 import 'package:webspace/widgets/drawer_webspace_tile.dart';
+import 'package:webspace/widgets/launcher_grid.dart';
+import 'package:webspace/widgets/launcher_slot.dart';
 import 'package:webspace/widgets/library_level.dart';
 import 'package:webspace/widgets/library_search.dart';
 import 'package:webspace/widgets/site_grid_tile.dart';
@@ -93,10 +98,13 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
     final sites = query.isEmpty
         ? const <WebViewModel>[]
         : widget.sites.where(query.finds).toList();
+    const maxWidth = 600.0;
     return LayoutBuilder(
-      builder: (context, box) => Center(
+      builder: (context, box) {
+        final width = math.min(box.maxWidth, maxWidth);
+        return Center(
         child: Container(
-          constraints: BoxConstraints(maxWidth: 600),
+          constraints: BoxConstraints(maxWidth: maxWidth),
           child: ListenableBuilder(
             listenable: Listenable.merge([
               _layout.animation,
@@ -130,16 +138,15 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
                           horizontal: Spacing.lg,
                           vertical: Spacing.lg,
                         ),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Expanded(
-                              child: LibrarySearchField(
-                                controller: _search,
-                                onChanged: () => setState(() {}),
-                              ),
-                            ),
-                            const SizedBox(width: Spacing.sm),
                             LibraryLayoutSwitch(layout: _layout),
+                            const SizedBox(height: Spacing.sm),
+                            LibrarySearchField(
+                              controller: _search,
+                              onChanged: () => setState(() {}),
+                            ),
                           ],
                         ),
                       ),
@@ -157,12 +164,18 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
                   ..._webspaces(
                     context,
                     webspaces: webspaces,
+                    width: width,
                     height: box.maxHeight,
                     reorder: query.isEmpty ? widget.onReorder : null,
                   ),
                 if (sites.isNotEmpty) ...[
                   _heading(context, text: loc.librarySites),
-                  _sites(context, sites: sites, height: box.maxHeight),
+                  _sites(
+                    context,
+                    sites: sites,
+                    width: width,
+                    height: box.maxHeight,
+                  ),
                 ],
                 SliverToBoxAdapter(
                   child: Column(
@@ -192,7 +205,8 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
             ),
           ),
         ),
-      ),
+      );
+      },
     );
   }
 
@@ -227,6 +241,12 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
         ),
       );
 
+  /// A grid's sides here line up with the search field and the cards.
+  static final _gridEdges = DrawerGrid.padding.copyWith(
+    left: Spacing.lg,
+    right: Spacing.lg,
+  );
+
   int _siteCount(Webspace webspace) =>
       webspace.isAll ? widget.sites.length : webspace.siteIndices.length;
 
@@ -235,13 +255,17 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
   List<Widget> _webspaces(
     BuildContext context, {
     required List<Webspace> webspaces,
+    required double width,
     required double height,
     required void Function(int oldIndex, {required int newIndex})? reorder,
   }) {
     final grid = DrawerGrid.of(
       context,
       count: webspaces.length,
+      width: width,
       height: height,
+      entry: DrawerEntry.webspace,
+      edges: _gridEdges,
     );
     final rows = switch (_layout.mode) {
       LibraryLayout.list => true,
@@ -250,25 +274,52 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
     if (rows) {
       return [_cards(context, webspaces: webspaces, reorder: reorder)];
     }
+    final ids = [for (final ws in webspaces) ws.id];
     return [
       SliverPadding(
-        padding: DrawerGrid.padding,
-        sliver: SliverGrid.builder(
-          gridDelegate: grid.delegate,
-          itemCount: webspaces.length,
-          itemBuilder: (context, index) {
-            final ws = webspaces[index];
-            return DrawerWebspaceTile(
-              key: Key(ws.id),
-              webspace: ws,
-              siteCount: _siteCount(ws),
-              selected: ws.id == widget.selectedWebspaceId,
-              onTap: () => widget.onSelectWebspace(ws),
-              onMenu: ws.isAll
-                  ? null
-                  : (position) => _webspaceMenu(ws, position: position),
-            );
-          },
+        padding: grid.edges,
+        sliver: LauncherGrid<WebspaceId>(
+          order: ids,
+          fixed: (id) => id == WebspaceId.all,
+          onMove: reorder == null
+              ? null
+              : (id, {required to}) {
+                  final drop = WebspaceSelectionEngine.gridDrop(
+                    widget.webspaces,
+                    id: id,
+                    onto: ids[to],
+                  );
+                  if (drop != null) reorder(drop.from, newIndex: drop.to);
+                },
+          builder: (context, {required places}) => SliverGrid.builder(
+            gridDelegate: grid.delegate,
+            itemCount: places.length,
+            findChildIndexCallback: (key) {
+              final at = key is ValueKey ? places.indexOf(key.value) : -1;
+              return at < 0 ? null : at;
+            },
+            itemBuilder: (context, index) {
+              final ws = webspaces.firstWhere((w) => w.id == places[index]);
+              return KeyedSubtree(
+                key: ValueKey(ws.id),
+                child: LauncherCell<WebspaceId>(
+                  index: index,
+                  child: LauncherSlot(
+                    child: DrawerWebspaceTile(
+                      key: Key(ws.id),
+                      webspace: ws,
+                      siteCount: _siteCount(ws),
+                      selected: ws.id == widget.selectedWebspaceId,
+                      onTap: () => widget.onSelectWebspace(ws),
+                      onMenu: ws.isAll
+                          ? null
+                          : (position) => _webspaceMenu(ws, position: position),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
         ),
       ),
     ];
@@ -391,11 +442,19 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
   Widget _sites(
     BuildContext context, {
     required List<WebViewModel> sites,
+    required double width,
     required double height,
   }) {
-    final grid = DrawerGrid.of(context, count: sites.length, height: height);
+    final grid = DrawerGrid.of(
+      context,
+      count: sites.length,
+      width: width,
+      height: height,
+      entry: DrawerEntry.site,
+      edges: _gridEdges,
+    );
     return SliverPadding(
-      padding: DrawerGrid.padding,
+      padding: grid.edges,
       sliver: SliverGrid.builder(
         gridDelegate: grid.delegate,
         itemCount: sites.length,
