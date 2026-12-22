@@ -12,8 +12,9 @@ import 'package:webspace/webspace_model.dart';
 import 'package:webspace/theme/app_theme.dart';
 import 'package:webspace/widgets/accent_logo.dart';
 import 'package:webspace/widgets/drawer_grid.dart';
-import 'package:webspace/widgets/drawer_webspace_tile.dart';
+import 'package:webspace/widgets/corner_menu.dart';
 import 'package:webspace/widgets/launcher_grid.dart';
+import 'package:webspace/widgets/launcher_lift.dart';
 import 'package:webspace/widgets/launcher_slot.dart';
 import 'package:webspace/widgets/library_level.dart';
 import 'package:webspace/widgets/library_search.dart';
@@ -122,32 +123,50 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
                         brightness: theme.brightness,
                       ),
                       SizedBox(height: 24),
-                      Text(
-                        loc.webspacesListSelectTitle,
-                        style: theme.textTheme.headlineMedium,
-                      ),
-                      SizedBox(height: 8),
-                      Text(
-                        _selectedName(loc),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                      // The switch sits beside the title's last lines, at
+                      // the search field's right end, so it adds no height;
+                      // the title keeps clear of it on both sides.
+                      Stack(
+                        children: [
+                          SizedBox(
+                            width: double.infinity,
+                            child: Column(
+                              children: [
+                                Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: _switchClearance,
+                                  ),
+                                  child: Text(
+                                    loc.webspacesListSelectTitle,
+                                    style: theme.textTheme.headlineMedium,
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                                SizedBox(height: 8),
+                                Text(
+                                  _selectedName(loc),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          PositionedDirectional(
+                            end: Spacing.lg,
+                            bottom: 0,
+                            child: LibraryLayoutSwitch(layout: _layout),
+                          ),
+                        ],
                       ),
                       Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: Spacing.lg,
                           vertical: Spacing.lg,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            LibraryLayoutSwitch(layout: _layout),
-                            const SizedBox(height: Spacing.sm),
-                            LibrarySearchField(
-                              controller: _search,
-                              onChanged: () => setState(() {}),
-                            ),
-                          ],
+                        child: LibrarySearchField(
+                          controller: _search,
+                          onChanged: () => setState(() {}),
                         ),
                       ),
                       if (widget.webspaces.isEmpty)
@@ -241,6 +260,13 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
         ),
       );
 
+  /// How far the title keeps from each side, clear of the layout switch.
+  static final _switchClearance =
+      Spacing.lg +
+      LibraryStyle.layoutSwitchSegment.width * 2 +
+      LibraryStyle.layoutSwitchInset * 2 +
+      Spacing.sm;
+
   /// A grid's sides here line up with the search field and the cards.
   static final _gridEdges = DrawerGrid.padding.copyWith(
     left: Spacing.lg,
@@ -259,17 +285,17 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
     required double height,
     required void Function(int oldIndex, {required int newIndex})? reorder,
   }) {
-    final grid = DrawerGrid.of(
-      context,
-      count: webspaces.length,
-      width: width,
-      height: height,
-      entry: DrawerEntry.webspace,
-      edges: _gridEdges,
-    );
+    // Automatic keeps a card a row while they all fit, then packs the same
+    // cards side by side, as many as the width takes, and scrolls.
+    final extent = WebspaceCard.extentOf(context);
+    final across = ((width - _packedEdge * 2) / _packedCardMinWidth)
+        .floor()
+        .clamp(2, 4)
+        .toInt();
     final rows = switch (_layout.mode) {
       LibraryLayout.list => true,
-      LibraryLayout.auto || LibraryLayout.grid => grid.columns == 1,
+      LibraryLayout.auto || LibraryLayout.grid =>
+        webspaces.length * extent <= height,
     };
     if (rows) {
       return [_cards(context, webspaces: webspaces, reorder: reorder)];
@@ -277,7 +303,7 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
     final ids = [for (final ws in webspaces) ws.id];
     return [
       SliverPadding(
-        padding: grid.edges,
+        padding: const EdgeInsets.symmetric(horizontal: _packedEdge),
         sliver: LauncherGrid<WebspaceId>(
           order: ids,
           fixed: (id) => id == WebspaceId.all,
@@ -292,7 +318,10 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
                   if (drop != null) reorder(drop.from, newIndex: drop.to);
                 },
           builder: (context, {required places}) => SliverGrid.builder(
-            gridDelegate: grid.delegate,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: across,
+              mainAxisExtent: extent,
+            ),
             itemCount: places.length,
             findChildIndexCallback: (key) {
               final at = key is ValueKey ? places.indexOf(key.value) : -1;
@@ -304,18 +333,7 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
                 key: ValueKey(ws.id),
                 child: LauncherCell<WebspaceId>(
                   index: index,
-                  child: LauncherSlot(
-                    child: DrawerWebspaceTile(
-                      key: Key(ws.id),
-                      webspace: ws,
-                      siteCount: _siteCount(ws),
-                      selected: ws.id == widget.selectedWebspaceId,
-                      onTap: () => widget.onSelectWebspace(ws),
-                      onMenu: ws.isAll
-                          ? null
-                          : (position) => _webspaceMenu(ws, position: position),
-                    ),
-                  ),
+                  child: LauncherSlot(child: _packedCard(ws)),
                 ),
               );
             },
@@ -324,6 +342,56 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
       ),
     ];
   }
+
+  /// A packed webspace: the List's card, its Edit and Delete behind the
+  /// corner dots, a hold moving it (WEBSPACE-023).
+  Widget _packedCard(Webspace ws) {
+    final selected = ws.id == widget.selectedWebspaceId;
+    void open() => widget.onSelectWebspace(ws);
+    if (ws.isAll) {
+      return WebspaceCard(
+        key: Key(ws.id),
+        webspace: ws,
+        siteCount: _siteCount(ws),
+        selected: selected,
+        onTap: open,
+        margin: _packedMargin,
+      );
+    }
+    void menu(Offset at) => _webspaceMenu(ws, position: at);
+    return Stack(
+      children: [
+        LauncherLift<WebspaceId>(
+          data: ws.id,
+          onOpen: open,
+          onMenu: menu,
+          inPlace: LiftInPlace.goesBack,
+          child: WebspaceCard(
+            key: Key(ws.id),
+            webspace: ws,
+            siteCount: _siteCount(ws),
+            selected: selected,
+            onTap: null,
+            margin: _packedMargin,
+          ),
+        ),
+        PositionedDirectional(
+          top: _packedMargin.top,
+          end: _packedMargin.right,
+          child: CornerMenu(onMenu: menu),
+        ),
+      ],
+    );
+  }
+
+  /// Packed cards line up with the search field and the List's cards, with
+  /// the List's space between them down and half of it across.
+  static const _packedMargin = EdgeInsets.symmetric(
+    horizontal: Spacing.xs,
+    vertical: Spacing.sm,
+  );
+  static const _packedEdge = Spacing.md;
+  static const _packedCardMinWidth = LibraryStyle.packedCardMinWidth;
 
   Future<void> _webspaceMenu(
     Webspace webspace, {
