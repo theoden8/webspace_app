@@ -777,8 +777,10 @@ them into tiles as the drawer packs its sites (WEBSPACE-021), or, where
 their columns are wide enough for a row, into rows no taller than a row,
 each filled as a List card is, a glyph beside its name and count, a tap opening
 the webspace, a hold lifting it as the library's icons lift, moved onto
-another to take its place while the others slide aside, and let go in place for its menu, Edit and
-Delete, and a secondary click its menu too; All having none and never
+another to take its place while the others slide aside, and three dots
+at its top right opening its menu, Edit and Delete, where they fit (a
+hold let go in place then going back, else opening the menu), and a
+secondary click its menu too; All having none and never
 moving. A search SHALL show the webspaces whose names hold it and,
 under a Sites heading, the sites whose names or addresses do, laid out as
 the drawer lays out sites, each opening with a tap; while it shows results

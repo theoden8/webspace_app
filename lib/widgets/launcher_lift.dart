@@ -24,6 +24,7 @@ class LauncherLift<T extends Object> extends StatefulWidget {
     required this.data,
     required this.onOpen,
     required this.onMenu,
+    this.inPlace = LiftInPlace.opensMenu,
     required this.child,
   });
 
@@ -34,6 +35,9 @@ class LauncherLift<T extends Object> extends StatefulWidget {
 
   /// The icon's menu, at a global position.
   final ValueChanged<Offset> onMenu;
+
+  /// What a lift let go where it was does.
+  final LiftInPlace inPlace;
   final Widget child;
 
   @override
@@ -247,7 +251,9 @@ class _LauncherLiftState<T extends Object> extends State<LauncherLift<T>> {
     final lifted = _lifted;
     _lifted = null;
     if (lifted == null || !mounted) return;
-    if (!_wandered && (at - lifted.corner).distance < kTouchSlop) {
+    if (!_wandered &&
+        (at - lifted.corner).distance < kTouchSlop &&
+        widget.inPlace == LiftInPlace.opensMenu) {
       widget.onMenu(lifted.finger + (at - lifted.corner));
       return;
     }
@@ -256,6 +262,10 @@ class _LauncherLiftState<T extends Object> extends State<LauncherLift<T>> {
     if (data != null) LauncherGrid.dragEnded<T>(context, id: data);
   }
 }
+
+/// What a lifted icon let go where it was does: open its menu, or, where
+/// the menu has a button of its own ([CornerMenu]), go back to its place.
+enum LiftInPlace { opensMenu, goesBack }
 
 class _MenuIntent extends Intent {
   const _MenuIntent();

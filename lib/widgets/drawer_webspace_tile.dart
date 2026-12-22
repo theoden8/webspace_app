@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/webspace_model.dart';
+import 'package:webspace/widgets/corner_menu.dart';
 import 'package:webspace/widgets/drawer_grid.dart';
 import 'package:webspace/widgets/launcher_lift.dart';
 import 'package:webspace/widgets/webspace_name.dart';
@@ -24,8 +25,9 @@ class DrawerWebspaceTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  /// The webspace's menu at a global position; a tile with one lifts as a
-  /// launcher's icon does, in its [LauncherGrid] (WEBSPACE-023).
+  /// The webspace's menu at a global position, from its corner dots, or
+  /// from a hold let go in place where the dots do not fit; a tile with one
+  /// lifts as a launcher's icon does, in its [LauncherGrid] (WEBSPACE-023).
   final ValueChanged<Offset>? onMenu;
 
   @override
@@ -95,11 +97,20 @@ class DrawerWebspaceTile extends StatelessWidget {
       selected: selected,
       label: '${webspace.name}, $count',
       child: switch (onMenu) {
-        final menu? => LauncherLift<WebspaceId>(
-          data: webspace.id,
-          onOpen: onTap,
-          onMenu: menu,
-          child: ExcludeSemantics(child: content),
+        final menu? => LayoutBuilder(
+          builder: (context, box) => CornerMenu.over(
+            LauncherLift<WebspaceId>(
+              data: webspace.id,
+              onOpen: onTap,
+              onMenu: menu,
+              inPlace: CornerMenu.fits(box.biggest)
+                  ? LiftInPlace.goesBack
+                  : LiftInPlace.opensMenu,
+              child: ExcludeSemantics(child: content),
+            ),
+            size: box.biggest,
+            onMenu: menu,
+          ),
         ),
         null => Semantics(
           button: true,

@@ -8,6 +8,7 @@ import 'package:webspace/screens/add_site.dart' show FaviconUrlCache;
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/widgets/container_mark.dart';
 import 'package:webspace/theme/accent_theme.dart';
+import 'package:webspace/widgets/corner_menu.dart';
 import 'package:webspace/widgets/site_grid_tile.dart';
 
 import 'helpers/localized.dart';
@@ -230,6 +231,41 @@ void main() {
       await mouse.up();
       await tester.pumpAndSettle();
       expect(menus, 2);
+    },
+  );
+
+  testWidgets(
+    'WEBSPACE-023 a drawer row with corner dots goes back when held in place; '
+    'its dots open the menu',
+    (tester) async {
+      var menus = 0;
+      await pumpLocalized(
+        tester,
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 300,
+              height: 56,
+              child: SiteGridTile(
+                site: WebViewModel(initUrl: 'https://example.test'),
+                listIndex: 0,
+                selected: false,
+                showTabCount: false,
+                layout: SiteGridTileLayout.compact,
+                onOpen: () {},
+                onMenu: (_, {required globalPosition}) => menus++,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.longPress(find.byType(SiteGridTile));
+      await tester.pumpAndSettle();
+      expect(menus, 0);
+      await tester.tap(find.byType(CornerMenu));
+      await tester.pumpAndSettle();
+      expect(menus, 1);
     },
   );
 }

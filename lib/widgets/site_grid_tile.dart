@@ -9,6 +9,7 @@ import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
 import 'package:webspace/widgets/drawer_grid.dart';
 import 'package:webspace/widgets/container_mark.dart';
+import 'package:webspace/widgets/corner_menu.dart';
 import 'package:webspace/widgets/launcher_lift.dart';
 import 'package:webspace/widgets/launcher_row.dart';
 import 'package:webspace/widgets/site_address.dart';
@@ -20,8 +21,9 @@ import 'package:webspace/services/reduced_motion.dart';
 enum SiteGridTileLayout { compact, library }
 
 /// A site in a launcher grid: the drawer's, or the library's. A long press
-/// lifts it, for its menu or a drag through its grid ([LauncherLift]); the
-/// drawer's smaller tiles also keep the menu behind a corner button.
+/// lifts it for a drag through its grid ([LauncherLift]); let go in place
+/// it opens its menu, except in the drawer where the menu has its corner
+/// dots ([CornerMenu]).
 class SiteGridTile extends StatelessWidget {
   const SiteGridTile({
     super.key,
@@ -66,14 +68,6 @@ class SiteGridTile extends StatelessWidget {
   /// Whether a drawer tile laid out in [size] puts its icon at the start of a
   /// row rather than over its name.
   static bool isWide(Size size) => DrawerGrid.isWide(size);
-
-  /// Whether a drawer tile laid out in [size] has room for its corner menu's
-  /// 48 target beside its icon (A11Y-014): beside the row's icon in a wide
-  /// tile, or on either side of the centred one in a tile three targets
-  /// across. A narrower tile has none; its long press and right-click open
-  /// the same menu.
-  static bool cornerMenuFits(Size size) =>
-      isWide(size) || size.width >= 3 * kMinInteractiveDimension;
 
   /// A library tile's height in a column [width] wide, under [webspaceCount]
   /// webspace labels.
@@ -211,7 +205,7 @@ class SiteGridTile extends StatelessWidget {
   Widget build(BuildContext context) {
     // The tile's state on the node it is pressed by: the corner menu beside
     // it is a node of its own.
-    final lift = Semantics(
+    Widget lift({required LiftInPlace inPlace}) => Semantics(
       selected: selected,
       // A library tile's webspaces are drawn, not read; the drawer's text
       // names the site itself.
@@ -222,6 +216,7 @@ class SiteGridTile extends StatelessWidget {
         data: listIndex,
         onOpen: onOpen,
         onMenu: (at) => onMenu(context, globalPosition: at),
+        inPlace: inPlace,
         child: _SiteGridTileContent(
           site: site,
           selected: selected,
@@ -233,54 +228,18 @@ class SiteGridTile extends StatelessWidget {
         ),
       ),
     );
-    if (layout == SiteGridTileLayout.library) return lift;
-    return LayoutBuilder(
-      builder: (context, tile) => Stack(
-        fit: StackFit.expand,
-        children: [
-          lift,
-          if (cornerMenuFits(tile.biggest))
-            Positioned(top: 0, right: 0, child: _cornerMenu(context)),
-        ],
-      ),
-    );
-  }
-
-  Widget _cornerMenu(BuildContext context) {
-    void open() {
-      final renderBox = context.findRenderObject()! as RenderBox;
-      onMenu(
-        context,
-        globalPosition: renderBox.localToGlobal(
-          Offset(renderBox.size.width - 8, 8),
-        ),
-      );
+    if (layout == SiteGridTileLayout.library) {
+      return lift(inPlace: LiftInPlace.opensMenu);
     }
-
-    return Semantics(
-      button: true,
-      label: AppLocalizations.of(context).homeMenuTooltip,
-      onTap: open,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: open,
-        child: SizedBox.square(
-          dimension: kMinInteractiveDimension,
-          child: Align(
-            alignment: Alignment.topRight,
-            child: Padding(
-              padding: const EdgeInsets.all(6.0),
-              child: Icon(
-                Icons.more_vert,
-                size: 16,
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurfaceVariant.withAlpha(150),
-              ),
-            ),
-          ),
+    return LayoutBuilder(
+      builder: (context, tile) => CornerMenu.over(
+        lift(
+          inPlace: CornerMenu.fits(tile.biggest)
+              ? LiftInPlace.goesBack
+              : LiftInPlace.opensMenu,
         ),
+        size: tile.biggest,
+        onMenu: (at) => onMenu(context, globalPosition: at),
       ),
     );
   }

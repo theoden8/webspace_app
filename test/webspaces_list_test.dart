@@ -13,6 +13,7 @@ import 'package:webspace/settings/site_ids.dart';
 import 'package:webspace/theme/app_theme.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/webspace_model.dart';
+import 'package:webspace/widgets/corner_menu.dart';
 import 'package:webspace/widgets/drawer_webspace_tile.dart';
 import 'package:webspace/widgets/library_level.dart';
 import 'package:webspace/widgets/site_grid_tile.dart';
@@ -137,7 +138,8 @@ void main() {
 
   testWidgets(
     'WEBSPACE-023 a packed webspace held and dragged onto another takes its '
-    'place; held and let go in place it opens its menu',
+    'place; held and let go in place it goes back, and its corner dots open '
+    'its menu',
     (tester) async {
       AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
       await tester.pumpWidget(list(named: 30));
@@ -154,8 +156,13 @@ void main() {
       moved = null;
       await tester.longPress(onto);
       await tester.pumpAndSettle();
-      expect(find.text('Edit'), findsOneWidget);
+      expect(find.text('Edit'), findsNothing);
       expect(moved, isNull);
+      await tester.tap(
+        find.descendant(of: onto, matching: find.byType(CornerMenu)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Edit'), findsOneWidget);
     },
   );
 
@@ -247,7 +254,7 @@ void main() {
 
   testWidgets(
     'WEBSPACE-023 a packed tile opens its webspace with a tap and its menu '
-    'with a hold',
+    'with its corner dots',
     (tester) async {
       AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.auto.name;
       await tester.pumpWidget(list(named: 30));
@@ -255,7 +262,12 @@ void main() {
       await tester.tap(find.text('Work'));
       expect(selected?.name, 'Work');
 
-      await tester.longPress(find.text('Work'));
+      await tester.tap(
+        find.descendant(
+          of: find.widgetWithText(DrawerWebspaceTile, 'Work'),
+          matching: find.byType(CornerMenu),
+        ),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
