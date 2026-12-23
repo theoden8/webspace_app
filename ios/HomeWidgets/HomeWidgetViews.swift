@@ -53,8 +53,8 @@ struct WidgetEntry: TimelineEntry {
   var page = 0
   /// The page of the open folder's sites.
   var openPage = 0
-  /// Whether the last page turn went forward, the side a new page comes in from.
-  var forward = true
+  /// The last change, if it turned a page: the side a new page comes in from.
+  var turn: PageTurn? = nil
   var layout = WidgetLayout.auto
   var searchOnly = false
 

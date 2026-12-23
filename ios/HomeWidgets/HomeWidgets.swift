@@ -19,7 +19,7 @@ struct WebspaceWidget: Widget {
 
   static func openPage() -> Int { AppGroup.defaults?.integer(forKey: AppGroup.libraryOpenPageKey) ?? 0 }
 
-  static func forward() -> Bool { AppGroup.defaults?.object(forKey: AppGroup.libraryForwardKey) as? Bool ?? true }
+  static func turn() -> PageTurn? { AppGroup.defaults?.string(forKey: AppGroup.libraryTurnKey).flatMap(PageTurn.init(rawValue:)) }
 
   static func layout() -> WidgetLayout {
     AppGroup.defaults?.string(forKey: AppGroup.libraryLayoutKey).flatMap(WidgetLayout.init(rawValue:)) ?? .auto
@@ -77,7 +77,7 @@ struct WebspaceProvider: AppIntentTimelineProvider {
     entry.opened = opened
     entry.page = page
     entry.openPage = openPage
-    entry.forward = WebspaceWidget.forward()
+    entry.turn = WebspaceWidget.turn()
     entry.searchOnly = configuration.shows == .search
     return entry
   }
@@ -179,7 +179,7 @@ struct FoldersView: View {
     ZStack(alignment: .top) {
       if let opened {
         let column = folders.items.firstIndex { $0.id == opened.id }.map { $0 % columns } ?? columns / 2
-        OpenFolder(space: opened, snapshot: s, icons: entry.icons, look: look, large: large, page: entry.openPage, forward: entry.forward, layout: entry.layout,
+        OpenFolder(space: opened, snapshot: s, icons: entry.icons, look: look, large: large, page: entry.openPage, turn: entry.turn, layout: entry.layout,
                    search: s.searchURL(query: nil, site: entry.search) ?? HomeWidgetLinks.search)
           .id(opened.id)
           .transition(
@@ -201,7 +201,7 @@ struct FoldersView: View {
             .buttonStyle(.plain)
           }
           .id(folders.page)
-          .transition(.turn(forward: entry.forward))
+          .transition(.turn(entry.turn))
         }
         .transition(.opacity)
       }
@@ -409,12 +409,20 @@ struct SiteMorphCell: View {
   }
 }
 
+/// Which way the widget's last page turn went.
+enum PageTurn: String {
+  case forward, back
+}
+
 extension AnyTransition {
   /// A new page comes in from the side it was turned toward. The page it
   /// replaces fades: its removal is the transition it was drawn with, which
   /// knows nothing of this turn's direction.
-  static func turn(forward: Bool) -> AnyTransition {
-    .asymmetric(insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity), removal: .opacity)
+  /// A view that appears for any other change (a folder opened or closed, a
+  /// layout turned) comes with its container and is not turned as well.
+  static func turn(_ turn: PageTurn?) -> AnyTransition {
+    guard let turn else { return .identity }
+    return .asymmetric(insertion: .move(edge: turn == .forward ? .trailing : .leading).combined(with: .opacity), removal: .opacity)
   }
 }
 
@@ -506,7 +514,7 @@ struct OpenFolder: View {
   let look: Look
   let large: Bool
   let page: Int
-  let forward: Bool
+  let turn: PageTurn?
   let layout: WidgetLayout
   /// Where the search goes: the search field gives way to the folder, so
   /// its header keeps a way to it.
@@ -548,7 +556,7 @@ struct OpenFolder: View {
           SiteMorphCell(site: site, icon: icons[site.id], look: look, form: placement.form, cell: cell)
         }
         .id(sites.page)
-        .transition(.turn(forward: forward))
+        .transition(.turn(turn))
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

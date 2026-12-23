@@ -132,6 +132,7 @@ struct OpenLibraryFolder: AppIntent {
   func perform() async throws -> some IntentResult {
     AppGroup.defaults?.set(webspaceId, forKey: AppGroup.libraryOpenedKey)
     AppGroup.defaults?.removeObject(forKey: AppGroup.libraryOpenPageKey)
+    AppGroup.defaults?.removeObject(forKey: AppGroup.libraryTurnKey)
     return .result()
   }
 }
@@ -144,6 +145,7 @@ struct CloseLibraryFolder: AppIntent {
   func perform() async throws -> some IntentResult {
     AppGroup.defaults?.removeObject(forKey: AppGroup.libraryOpenedKey)
     AppGroup.defaults?.removeObject(forKey: AppGroup.libraryOpenPageKey)
+    AppGroup.defaults?.removeObject(forKey: AppGroup.libraryTurnKey)
     return .result()
   }
 }
@@ -173,7 +175,7 @@ struct TurnLibraryPage: AppIntent {
 
   func perform() async throws -> some IntentResult {
     AppGroup.defaults?.set(max(0, page), forKey: inFolder ? AppGroup.libraryOpenPageKey : AppGroup.libraryPageKey)
-    AppGroup.defaults?.set(forward, forKey: AppGroup.libraryForwardKey)
+    AppGroup.defaults?.set((forward ? PageTurn.forward : .back).rawValue, forKey: AppGroup.libraryTurnKey)
     return .result()
   }
 }
@@ -190,6 +192,7 @@ struct CycleLibraryLayout: AppIntent {
     AppGroup.defaults?.set(WebspaceWidget.layout().next.rawValue, forKey: AppGroup.libraryLayoutKey)
     let showing = WebspaceWidget.opened() == nil ? AppGroup.libraryPageKey : AppGroup.libraryOpenPageKey
     AppGroup.defaults?.removeObject(forKey: showing)
+    AppGroup.defaults?.removeObject(forKey: AppGroup.libraryTurnKey)
     return .result()
   }
 }
