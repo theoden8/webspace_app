@@ -292,14 +292,26 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
         .floor()
         .clamp(2, 4)
         .toInt();
-    final rows = switch (_layout.mode) {
-      LibraryLayout.list => true,
+    int columns(LibraryLayout layout) => switch (layout) {
+      LibraryLayout.list => 1,
       LibraryLayout.auto || LibraryLayout.grid =>
-        webspaces.length * extent <= height,
+        webspaces.length * extent <= height ? 1 : across,
     };
-    if (rows) {
+    final to = columns(_layout.mode);
+    final from = columns(_layout.from);
+    final at = _layout.animation.value;
+    // A layout change glides each card from where the old layout put it to
+    // where the new one does, at the same height (WEBSPACE-024).
+    final moving = at < 1 && from != to;
+    if (!moving && to == 1) {
       return [_cards(context, webspaces: webspaces, reorder: reorder)];
     }
+    SliverGridDelegateWithFixedCrossAxisCount laidOut(int across) =>
+        SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: across,
+          mainAxisExtent: extent,
+        );
+    final listness = from == 1 ? 1 - at : at;
     final ids = [for (final ws in webspaces) ws.id];
     return [
       SliverPadding(
@@ -318,10 +330,9 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
                   if (drop != null) reorder(drop.from, newIndex: drop.to);
                 },
           builder: (context, {required places}) => SliverGrid.builder(
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: across,
-              mainAxisExtent: extent,
-            ),
+            gridDelegate: moving
+                ? LauncherMorph(from: laidOut(from), to: laidOut(to), at: at)
+                : laidOut(to),
             itemCount: places.length,
             findChildIndexCallback: (key) {
               final at = key is ValueKey ? places.indexOf(key.value) : -1;
@@ -333,7 +344,12 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
                 key: ValueKey(ws.id),
                 child: LauncherCell<WebspaceId>(
                   index: index,
-                  child: LauncherSlot(child: _packedCard(ws)),
+                  child: LauncherSlot(
+                    morphing: moving,
+                    child: moving
+                        ? _morphingCard(ws, listness: listness)
+                        : _packedCard(ws),
+                  ),
                 ),
               );
             },
@@ -381,6 +397,53 @@ class _WebspacesListScreenState extends State<WebspacesListScreen>
           child: CornerMenu(onMenu: menu),
         ),
       ],
+    );
+  }
+
+  /// A card on its way between List and Automatic: List's Edit and Delete
+  /// shown by [listness], the corner dots by the rest, neither taking taps
+  /// until it lands.
+  Widget _morphingCard(Webspace ws, {required double listness}) {
+    final loc = AppLocalizations.of(context);
+    Widget icon(IconData data, {required String label}) => SizedBox.square(
+      dimension: 40,
+      child: Icon(data, size: 20, semanticLabel: label),
+    );
+    return IgnorePointer(
+      child: Stack(
+        children: [
+          WebspaceCard(
+            key: Key(ws.id),
+            webspace: ws,
+            siteCount: _siteCount(ws),
+            selected: ws.id == widget.selectedWebspaceId,
+            onTap: null,
+            margin: _packedMargin,
+            actions: [
+              if (!ws.isAll)
+                Opacity(
+                  opacity: listness,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      icon(Icons.edit, label: loc.commonEdit),
+                      icon(Icons.delete, label: loc.commonDelete),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          if (!ws.isAll)
+            PositionedDirectional(
+              top: _packedMargin.top,
+              end: _packedMargin.right,
+              child: Opacity(
+                opacity: 1 - listness,
+                child: CornerMenu(onMenu: (_) {}),
+              ),
+            ),
+        ],
+      ),
     );
   }
 

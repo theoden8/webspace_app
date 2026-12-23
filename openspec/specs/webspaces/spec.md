@@ -798,6 +798,22 @@ no webspace moves.
 **When** the webspace list shows
 **Then** the webspaces show as tiles in columns, and choosing List shows them as cards again
 
+### Requirement: WEBSPACE-024 - The Drawer Design's Layout Change Glides
+
+In the Drawer design, choosing List or Automatic where the two lay the
+webspaces out differently SHALL move each card on a line from its place in
+the old layout to its place in the new one, all cards together, at their
+height in both, as the library's levels move between layouts (WEBSPACE-015):
+List's Edit and Delete fading as the corner dots come in, and back, and no
+card taking a tap until it lands. Where the OS asks for reduced motion the
+cards SHALL take their new places at once.
+
+#### Scenario: Switching to Automatic glides the cards
+
+**Given** the Drawer design in List, with more webspaces than fit as one card each
+**When** the user chooses Automatic
+**Then** halfway through, each card is between its List place and its packed place, as tall as before, and at the end the cards sit side by side
+
 ---
 
 ## Data Model

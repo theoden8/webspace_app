@@ -273,6 +273,35 @@ void main() {
     },
   );
 
+  testWidgets(
+    'WEBSPACE-024 a layout change glides each card from its place in one '
+    'layout to its place in the other, at the same height',
+    (tester) async {
+      AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.list.name;
+      await tester.pumpWidget(list(named: 30));
+      await tester.pumpAndSettle();
+      final work = find.text('Work');
+      final inList = tester.getTopLeft(work);
+      final height = tester.getSize(find.byType(Card).at(1)).height;
+
+      await tester.tap(find.byTooltip('Automatic layout'));
+      await tester.pump();
+      await tester.pump(Motion.layoutMorph ~/ 2);
+      final midway = tester.getTopLeft(work);
+      expect(
+        tester.getSize(find.byType(Card).at(1)).height,
+        moreOrLessEquals(height),
+      );
+
+      await tester.pumpAndSettle();
+      final packed = tester.getTopLeft(work);
+      expect(packed.dx, greaterThan(inList.dx), reason: 'Work packs right');
+      expect(midway.dx, greaterThan(inList.dx + 1), reason: 'it has left');
+      expect(midway.dx, lessThan(packed.dx - 1), reason: 'it has not landed');
+      expect(sideBySide(tester), isTrue);
+    },
+  );
+
   testWidgets('WEBSPACE-023 a stored Grid reads as Automatic', (tester) async {
     AppPref.libraryWebspaceLayout.debugValue = LibraryLayout.grid.name;
     await tester.pumpWidget(list(named: 30));
