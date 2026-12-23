@@ -1300,6 +1300,9 @@ extension Core on Translator {
     if (p == null || term) {
       throw Unsupported('change to a collection not owned');
     }
+    if (typeOf(e.receiver) case InterfaceType(typeArguments: [_, _, ...] || [])) {
+      throw Unsupported('change to a typed list');
+    }
     final args = e.arguments.positional;
     return switch (e.name.text) {
       'insert' when !specFree => '($p <- list_insert $p ${expr(args[0])} ${expr(args[1])})',
