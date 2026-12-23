@@ -194,23 +194,14 @@ struct FoldersView: View {
             LayoutButton(layout: entry.layout, look: look)
             PageArrows(paged: folders, inFolder: false, look: look)
           }
-          Group {
-            switch placement.form {
-            case .icons:
-              FolderGrid(folders: folders.items, snapshot: s, icons: entry.icons, look: look, columns: columns)
-            case .rows:
-              Placed(items: folders.items, placement: placement) { space in
-                Button(intent: OpenLibraryFolder(webspaceId: space.id)) {
-                  FolderRow(space: space, snapshot: s, icons: entry.icons, look: look)
-                }
-                .buttonStyle(.plain)
-              }
+          Morphing(items: folders.items, placement: placement) { space, cell in
+            Button(intent: OpenLibraryFolder(webspaceId: space.id)) {
+              FolderCell(space: space, snapshot: s, icons: entry.icons, look: look, form: placement.form, cell: cell)
             }
+            .buttonStyle(.plain)
           }
           .id(folders.page)
           .transition(.turn(forward: entry.forward))
-          .id(placement)
-          .transition(.opacity)
         }
         .transition(.opacity)
       }
@@ -291,30 +282,6 @@ struct Placement: Hashable {
   }
 }
 
-/// Items in a page's rows, `placement.columns` across.
-struct Placed<Item, Cell: View>: View {
-  let items: [Item]
-  let placement: Placement
-  @ViewBuilder let cell: (Item) -> Cell
-
-  var body: some View {
-    VStack(spacing: 6) {
-      ForEach(0..<max(1, (items.count + placement.columns - 1) / placement.columns), id: \.self) { row in
-        HStack(spacing: 10) {
-          ForEach(0..<placement.columns, id: \.self) { col in
-            let i = row * placement.columns + col
-            if i < items.count {
-              cell(items[i])
-            } else {
-              Color.clear.frame(maxWidth: .infinity, maxHeight: 32)
-            }
-          }
-        }
-      }
-    }
-  }
-}
-
 /// The button that turns the widget's layout: Automatic, Grid, List.
 struct LayoutButton: View {
   let layout: WidgetLayout
@@ -335,35 +302,89 @@ struct LayoutButton: View {
   }
 }
 
-/// A webspace in a row: its folder small, its name, how many sites it holds.
-struct FolderRow: View {
+extension HomeWidgetSnapshot.Space: Identifiable {}
+extension HomeWidgetSnapshot.Site: Identifiable {}
+
+/// Items placed by position and known by id, so a change of layout moves each
+/// one from its place in one to its place in the other, as the app's library
+/// morphs between its layouts, where a widget would otherwise swap two views.
+struct Morphing<Item: Identifiable, Cell: View>: View {
+  static var iconCell: CGFloat { 62 }
+  static var rowCell: CGFloat { 32 }
+
+  let items: [Item]
+  let placement: Placement
+  @ViewBuilder let cell: (Item, CGSize) -> Cell
+
+  var body: some View {
+    GeometryReader { geo in
+      let gap: CGFloat = placement.form == .icons ? 6 : 10
+      let width = (geo.size.width - gap * CGFloat(placement.columns - 1)) / CGFloat(placement.columns)
+      let height = placement.form == .icons ? Self.iconCell : Self.rowCell
+      let pitch = height + (placement.form == .icons ? 8 : 6)
+      ZStack(alignment: .topLeading) {
+        ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+          cell(item, CGSize(width: width, height: height))
+            .frame(width: width, height: height, alignment: .topLeading)
+            .offset(x: CGFloat(i % placement.columns) * (width + gap), y: CGFloat(i / placement.columns) * pitch)
+        }
+      }
+      .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+    }
+  }
+}
+
+/// A webspace's folder in either form: the plate, its name below it as an
+/// icon or beside it in a row, with its count; each part moves between them.
+struct FolderCell: View {
   let space: HomeWidgetSnapshot.Space
   let snapshot: HomeWidgetSnapshot
   let icons: [String: UIImage]
   let look: Look
+  let form: WidgetForm
+  let cell: CGSize
 
   var body: some View {
-    HStack(spacing: 8) {
-      FolderTile(space: space, snapshot: snapshot, icons: icons, look: look, size: 32, named: false)
-      Text(space.name).font(.subheadline.weight(.medium)).foregroundStyle(look.text).lineLimit(1)
-      Spacer(minLength: 0)
-      Text("\(snapshot.sites(of: space).count)").font(.caption.monospacedDigit()).foregroundStyle(look.subtext)
+    let icon = form == .icons
+    let plate: CGFloat = icon ? 44 : 32
+    ZStack(alignment: .topLeading) {
+      FolderTile(space: space, snapshot: snapshot, icons: icons, look: look, size: plate, named: false)
+        .frame(width: plate, height: plate)
+        .offset(x: icon ? (cell.width - plate) / 2 : 0)
+      Text(space.name)
+        .font(icon ? .caption2 : .subheadline.weight(.medium))
+        .foregroundStyle(look.text)
+        .lineLimit(1)
+        .frame(width: icon ? cell.width : max(0, cell.width - plate - 40), height: icon ? 14 : plate, alignment: icon ? .center : .leading)
+        .offset(x: icon ? 0 : plate + 8, y: icon ? plate + 4 : 0)
+      Text("\(snapshot.sites(of: space).count)")
+        .font(.caption.monospacedDigit())
+        .foregroundStyle(look.subtext)
+        .frame(width: 28, height: plate, alignment: .trailing)
+        .offset(x: cell.width - 28)
+        .opacity(icon ? 0 : 1)
     }
-    .frame(maxWidth: .infinity, minHeight: 32, maxHeight: 32)
+    .frame(width: cell.width, height: cell.height, alignment: .topLeading)
     .contentShape(Rectangle())
   }
 }
 
-/// A site in a row: its icon, its name, its unread count.
-struct SiteRow: View {
+/// A site in either form: its icon, its name below it or beside it, its
+/// unread count on the icon's corner or at the row's end.
+struct SiteMorphCell: View {
   let site: HomeWidgetSnapshot.Site
   let icon: UIImage?
   let look: Look
+  let form: WidgetForm
+  let cell: CGSize
 
   var body: some View {
+    let big = form == .icons
+    let side: CGFloat = big ? 44 : 32
+    let iconX = big ? (cell.width - side) / 2 : 0
     Link(destination: URL(string: site.link) ?? HomeWidgetLinks.search) {
-      HStack(spacing: 8) {
-        SiteIcon(site: site, icon: icon, size: 32)
+      ZStack(alignment: .topLeading) {
+        SiteIcon(site: site, icon: icon, size: side)
           .overlay(alignment: .bottomTrailing) {
             if site.running {
               Circle().fill(look.accent).frame(width: 8, height: 8)
@@ -371,13 +392,19 @@ struct SiteRow: View {
                 .offset(x: 2, y: 2)
             }
           }
-        Text(site.name).font(.subheadline.weight(.medium)).foregroundStyle(look.text).lineLimit(1)
-        Spacer(minLength: 0)
+          .offset(x: iconX)
+        Text(site.name)
+          .font(big ? .caption2 : .subheadline.weight(.medium))
+          .foregroundStyle(look.text)
+          .lineLimit(1)
+          .frame(width: big ? cell.width : max(0, cell.width - side - 44), height: big ? 14 : side, alignment: big ? .center : .leading)
+          .offset(x: big ? 0 : side + 8, y: big ? side + 4 : 0)
         if let unread = site.unread, unread > 0 {
           UnreadBadge(count: unread, look: look)
+            .offset(x: big ? iconX + side - 12 : cell.width - 30, y: big ? -6 : (side - 18) / 2)
         }
       }
-      .frame(maxWidth: .infinity, minHeight: 32, maxHeight: 32)
+      .frame(width: cell.width, height: cell.height, alignment: .topLeading)
     }
   }
 }
@@ -466,34 +493,6 @@ struct FolderTile: View {
   }
 }
 
-struct FolderGrid: View {
-  let folders: [HomeWidgetSnapshot.Space]
-  let snapshot: HomeWidgetSnapshot
-  let icons: [String: UIImage]
-  let look: Look
-  let columns: Int
-
-  var body: some View {
-    VStack(spacing: 8) {
-      ForEach(0..<max(1, (folders.count + columns - 1) / columns), id: \.self) { row in
-        HStack(spacing: 6) {
-          ForEach(0..<columns, id: \.self) { col in
-            let i = row * columns + col
-            if i < folders.count {
-              Button(intent: OpenLibraryFolder(webspaceId: folders[i].id)) {
-                FolderTile(space: folders[i], snapshot: snapshot, icons: icons, look: look, size: 44)
-              }
-              .buttonStyle(.plain)
-            } else {
-              Color.clear.frame(maxWidth: .infinity, maxHeight: 44)
-            }
-          }
-        }
-      }
-    }
-  }
-}
-
 /// An open folder: the widget given over to its sites, a page at a time,
 /// with a way back to the folders.
 struct OpenFolder: View {
@@ -545,20 +544,11 @@ struct OpenFolder: View {
       if sites.items.isEmpty {
         EmptyNote(look: look)
       } else {
-        Group {
-          switch placement.form {
-          case .icons:
-            SiteGrid(sites: sites.items, icons: icons, look: look, columns: placement.columns, rows: placement.rows, size: 44)
-          case .rows:
-            Placed(items: sites.items, placement: placement) { site in
-              SiteRow(site: site, icon: icons[site.id], look: look)
-            }
-          }
+        Morphing(items: sites.items, placement: placement) { site, cell in
+          SiteMorphCell(site: site, icon: icons[site.id], look: look, form: placement.form, cell: cell)
         }
         .id(sites.page)
         .transition(.turn(forward: forward))
-        .id(placement)
-        .transition(.opacity)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
