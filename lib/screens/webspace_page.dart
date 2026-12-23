@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:webspace/services/activation_step.dart' show FlowKind;
-import 'package:webspace/services/remote_input.dart';
 import 'package:webspace/services/site_tab.dart';
 import 'package:webspace/services/tab_lifecycle_engine.dart';
 import 'package:webspace/services/connectivity_service.dart';
