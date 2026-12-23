@@ -18,6 +18,8 @@ const fixtures = path.join(root, 'test', 'fixtures', 'backup_compat');
 // A key a release wrote that lib/ no longer reads, and why losing it is
 // intended. Removing a setting means adding it here, not deleting the read.
 const RETIRED = {
+  sidebarExpandOnHover:
+    'TAB-037: the rail always opens on hover where a pointer rests on it; there is no switch to restore',
   currentIndex:
     'written on every switch, never read since #134 made every launch open on the home screen',
   dns_block_downloaded_levels:

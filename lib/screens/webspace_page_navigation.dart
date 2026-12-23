@@ -339,7 +339,6 @@ extension _PageNavigation on _WebSpacePageState {
       rail: _sidebarRail(),
       handleFraction: AppPref.sidebarHandleY.value / 100,
       revealsOverlay: _revealsOverlay,
-      expandsOnHover: AppPref.sidebarExpandOnHover.value,
       onArrowTap: () =>
           _revealsOverlay
               ? _fullscreen.revealNavigation()

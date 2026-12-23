@@ -146,11 +146,10 @@ prompt.
 
 ### Requirement: APPSET-005 — Appearance holds the sidebar's and the strip's rows
 
-App Settings > Appearance SHALL hold a Sidebar group with Expand rail on hover
-(TAB-037), only where a pointer can hover (a desktop, or a mouse or trackpad
-connected), and a Site strip group with its position (FS-012) and its tab
-width limit. They SHALL be groups, not a choice: the one in use is set where
-its control rests (TAB-038). App Settings > Behaviour SHALL hold none of them,
+App Settings > Appearance SHALL hold a Site strip group with its position
+(FS-012) and its tab width limit, and no row for the sidebar, whose rail
+always opens on hover (TAB-037). It SHALL offer no choice between the sidebar
+and the strip: the one in use is set where its control rests (TAB-038). App Settings > Behaviour SHALL hold none of them,
 and its row of the index SHALL not name either.
 
 #### Scenario: The navigation rows

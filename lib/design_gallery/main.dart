@@ -1732,7 +1732,6 @@ Widget _sidebarFrame({
       ),
       handleFraction: 0.55,
       revealsOverlay: false,
-      expandsOnHover: false,
       onArrowTap: _noop,
       onSettle: (_) {},
       onReveal: (_) {},

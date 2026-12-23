@@ -54,7 +54,6 @@ enum AppPref<T extends Object> {
   sidebarState('sidebarState', section: PrefSection.appearance, fallback: 'hidden'),
   sidebarStyle('sidebarStyle', section: PrefSection.appearance, fallback: 'squares'),
   sidebarWidth('sidebarWidth', section: PrefSection.appearance, fallback: 260),
-  sidebarExpandOnHover('sidebarExpandOnHover', section: PrefSection.appearance, fallback: false),
   sidebarHandleY('sidebarHandleY', section: PrefSection.appearance, fallback: 55),
   // TAB-038: the site strip hidden behind its button, as the sidebar is
   // behind its arrow tab.

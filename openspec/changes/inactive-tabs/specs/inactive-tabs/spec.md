@@ -1438,8 +1438,9 @@ app where the platform lets it, so the gesture never stops answering.
 
 ### Requirement: TAB-037 - The rail opens on hover
 
-With **Expand rail on hover** on (`sidebarExpandOnHover`, off by default), a
-pointer resting on the rail SHALL open the sidebar over the page, which keeps
+The rail docks only where a pointer can rest on it (TAB-033), so a pointer
+resting on the rail SHALL always open the sidebar over the page, with no switch
+for it, which keeps
 its width, beside the rail rather than over it, so the rail's own controls
 (its expand button and its cross) stay where the pointer can reach them; it
 SHALL close once the pointer has left both the rail and the opened sidebar.
@@ -1448,7 +1449,7 @@ put it away, since the rail's stands beside it.
 
 #### Scenario: Hover opens, leaving closes
 
-- **GIVEN** the rail and Expand rail on hover on
+- **GIVEN** the rail, a mouse connected
 - **WHEN** the mouse rests on the rail
 - **THEN** the open sidebar shows over the page, beside the rail, with no
   button to collapse or put it away in its header

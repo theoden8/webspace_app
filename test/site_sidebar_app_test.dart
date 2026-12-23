@@ -79,7 +79,6 @@ Finder docked(Type type) => find.descendant(
 /// The frame alone, with reduced motion, its sidebar standing in boxes.
 Widget frame(
   SidebarDock dock, {
-  bool expandsOnHover = false,
   SidebarFloat float = SidebarFloat.none,
   VoidCallback? onDismissFloat,
   EdgeBack? edgeBack,
@@ -107,7 +106,6 @@ Widget frame(
         railWidth: 60,
         panel: (width, {required place}) =>
             SizedBox(key: const ValueKey('panel'), width: width),
-        expandsOnHover: expandsOnHover,
         rail: const SizedBox(width: 60),
         handleFraction: 0.5,
         revealsOverlay: false,
@@ -610,10 +608,10 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('TAB-037 the sidebar the rail opens on hover carries no button '
-      'to put it away: the rail beside it has its own', (tester) async {
-    await start(tester,
-        prefs: {'sidebarState': 'collapsed', 'sidebarExpandOnHover': true});
+  testWidgets('TAB-037 the rail always opens on hover, with no switch, and '
+      'the sidebar it opens carries no button to put it away: the rail beside '
+      'it has its own', (tester) async {
+    await start(tester, prefs: {'sidebarState': 'collapsed'});
     expect(find.byType(SiteSidebar), findsNothing);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);
@@ -630,7 +628,7 @@ void main() {
 
   testWidgets('TAB-037 expand on hover: the rail opens over the page while the '
       'pointer rests on it', (tester) async {
-    await tester.pumpWidget(frame(SidebarDock.rail, expandsOnHover: true));
+    await tester.pumpWidget(frame(SidebarDock.rail));
     expect(find.byKey(const ValueKey('panel')), findsNothing);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);

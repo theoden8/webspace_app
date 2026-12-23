@@ -35,7 +35,6 @@ class SiteNavigationFrame extends StatefulWidget {
     required this.rail,
     required this.handleFraction,
     required this.revealsOverlay,
-    required this.expandsOnHover,
     required this.onArrowTap,
     required this.onSettle,
     required this.onReveal,
@@ -68,9 +67,6 @@ class SiteNavigationFrame extends StatefulWidget {
   /// Whether the arrow tab reveals a sidebar over the page (full screen set
   /// to Button) rather than bringing the docked one back.
   final bool revealsOverlay;
-
-  /// Whether the rail opens over the page while a pointer rests on it.
-  final bool expandsOnHover;
 
   final VoidCallback onArrowTap;
 
@@ -158,7 +154,6 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
 
   bool get _flyout =>
       (_overRail || _overFlyout) &&
-      widget.expandsOnHover &&
       _content == _Content.rail;
 
   static _Content _contentOf(SidebarDock dock) => switch (dock) {
