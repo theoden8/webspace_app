@@ -852,20 +852,28 @@ def compile_kernel(dart, flutter, app, main_dart, dill):
 def coverage(dart, config, app, root, work):
     """Methods of the app the translator takes, as `kernel2why.dart
     coverage` counts them: with a Flutter SDK, every library a device build
-    compiles; else every library under lib/ that plain Dart compiles."""
-    os.makedirs(work, exist_ok=True)
+    compiles; else every library under lib/ that plain Dart compiles. With
+    the Kernel of the plain Dart libraries, which the proofs take: a cold
+    proof of every library of the app takes a day."""
+    plain = _plain_kernel(dart, app, root, os.path.join(work, "plain"))
     flutter = flutter_compiler(dart, work)
-    if flutter is not None:
-        engines = ["package:webspace/" + n for n in device_dart(os.path.join(root, "lib"))]
-        main_dart = os.path.join(work, "main.dart")
-        with open(main_dart, "w") as f:
-            f.write("".join("// ignore: unused_import\nimport '%s';\n" % u for u in engines)
-                    + "\nvoid main() {}\n")
-        dill = os.path.join(work, "main.dill")
-        failed = compile_kernel(dart, flutter, app, main_dart, dill)
-        if failed:
-            sys.exit("why3: the app's libraries do not compile together:\n%s" % failed[-4000:])
-        return _counted(dart, config, work, engines, dill)
+    if flutter is None:
+        return _counted(dart, config, work, *plain)
+    engines = ["package:webspace/" + n for n in device_dart(os.path.join(root, "lib"))]
+    main_dart = os.path.join(work, "main.dart")
+    with open(main_dart, "w") as f:
+        f.write("".join("// ignore: unused_import\nimport '%s';\n" % u for u in engines)
+                + "\nvoid main() {}\n")
+    dill = os.path.join(work, "main.dill")
+    failed = compile_kernel(dart, flutter, app, main_dart, dill)
+    if failed:
+        sys.exit("why3: the app's libraries do not compile together:\n%s" % failed[-4000:])
+    return _counted(dart, config, work, engines, dill)[:3] + (plain[1],)
+
+
+def _plain_kernel(dart, app, root, work):
+    """(the libraries under lib/ plain Dart compiles, their Kernel)."""
+    os.makedirs(work, exist_ok=True)
 
     def compiles(name):
         one = os.path.join(work, name[:-len(".dart")].replace("/", "__"))
@@ -890,7 +898,7 @@ def coverage(dart, config, app, root, work):
     r = run(dart + ["compile", "kernel", "--packages=" + app, "-o", dill, main_dart])
     if r.returncode:
         sys.exit("why3: the plain Dart libraries do not compile together:\n%s" % (r.stdout + r.stderr))
-    return _counted(dart, config, work, engines, dill)
+    return engines, dill
 
 
 def _counted(dart, config, work, engines, dill):
@@ -1406,7 +1414,7 @@ def main():
             caught += 1
     engines, translated, methods, dill = coverage(dart, config, app, a.root,
                                                   os.path.join(a.out, "coverage"))
-    print("  translator takes %d of %d methods across %d plain Dart libraries (%s)" % (
+    print("  translator takes %d of %d methods across %d libraries (%s)" % (
         translated, methods, engines, os.path.join(a.out, "coverage", "coverage.txt")))
     outcomes = safety(dart, config, dill, APP,
                       os.path.join(a.out, "safety", "methods"))

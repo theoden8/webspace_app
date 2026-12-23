@@ -577,9 +577,9 @@ written as code over the methods). Nothing generated is committed; it is written
   tree's order, moves, drops, closes and reopens as well as its checks. Dart's
   `int` is a 64-bit vector, so overflow wraps as on the VM; maps, sets, lists (as
   sequences), nullable types (as `option`) and loops (with invariants from the spec) are
-  taken. The check prints how many methods of the classes of the libraries plain Dart
-  compiles the translator takes, and leaves `coverage.txt` naming what blocks the rest,
-  by count.
+  taken. The check prints how many methods of the libraries a device build compiles the
+  translator takes (with a Flutter SDK; else those plain Dart compiles), and leaves
+  `coverage.txt` naming what blocks the rest, by count.
 - **With no contract.** `kernel2why.dart safety` translates every method it takes of every
   library of the app plain Dart compiles (each under `lib/` that no import takes to
   Flutter, and what it imports, each named by its file's name, which the translator holds
