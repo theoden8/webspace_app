@@ -225,6 +225,10 @@ final class LibraryLayoutMotion {
 
   LibraryLayout get mode => _to;
 
+  /// The layout this level last moved from: the start of the move
+  /// [animation] runs, and nothing once it ends.
+  LibraryLayout get from => _from;
+
   /// Where [count] items in [room] stand on the way from where the layout
   /// this level had puts them to where the one it has does.
   LibraryPlacing placing({required int count, required LibraryRoom room}) => LibraryPlacing(
