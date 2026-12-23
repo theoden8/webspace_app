@@ -1213,6 +1213,12 @@ Its controls SHALL be:
 - **WHEN** the user taps the arrow tab
 - **THEN** it is the rail again
 
+#### Scenario: A pull let go open on a wide window docks from where it was let go
+
+- **GIVEN** the sidebar hidden on a wide window (an iPad held sideways)
+- **WHEN** the user pulls the arrow tab past halfway and lets go
+- **THEN** the docked sidebar goes on from where the finger left it, one sidebar on screen, never a second one opening from the edge
+
 ### Requirement: TAB-033 - The sidebar on a phone
 
 On a window narrower than 840 that a pointer or a remote drives (a desktop,

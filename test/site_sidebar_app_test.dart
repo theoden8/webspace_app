@@ -261,6 +261,59 @@ void main() {
     expect(tester.getTopLeft(panel).dx, 0);
   });
 
+  testWidgets('TAB-032 wide: a pull let go past halfway docks the sidebar '
+      'from where the finger left it, one sidebar on screen, never a second '
+      'opening from the edge (a 9.7-inch iPad held sideways)', (tester) async {
+    var dock = SidebarDock.none;
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => frame(
+          dock,
+          still: false,
+          arrowTab: dock == SidebarDock.none,
+          onSettle: (to) {
+            if (to == SidebarState.open) {
+              setState(() => dock = SidebarDock.full);
+            }
+          },
+        ),
+      ),
+    );
+    final panel = find.byKey(const ValueKey('panel'));
+    // How far the sidebar reaches over the page: the docked box clips it.
+    double reach() {
+      final box = find.ancestor(
+          of: panel.last, matching: find.byType(AnimatedContainer));
+      return box.evaluate().isEmpty
+          ? tester.getTopRight(panel.last).dx
+          : tester.getSize(box.first).width;
+    }
+
+    final pull = await tester.startGesture(
+      tester.getCenter(find.byType(SidebarArrowTab)),
+    );
+    await pull.moveBy(const Offset(30, 0));
+    await tester.pump();
+    await pull.moveBy(const Offset(170, 0));
+    await tester.pump();
+    var edge = reach();
+    expect(edge, greaterThan(150), reason: 'the sidebar comes with the finger');
+
+    await pull.up();
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(panel, findsOneWidget, reason: 'frame $i: one sidebar');
+      final now = reach();
+      expect(now, greaterThanOrEqualTo(edge - 0.5),
+          reason: 'frame $i: the docked sidebar goes on from the pull, '
+              'not again from the edge');
+      edge = now;
+    }
+    await tester.pumpAndSettle();
+    expect(reach(), 260);
+    expect(tester.getTopLeft(panel).dx, 0);
+  });
+
   testWidgets('TAB-032 a pull ends with the arrow tab: hidden mid-pull, as '
       'the drawer opening hides it on an iPhone, no sliver of the sidebar is '
       'left when the tab is back', (tester) async {
