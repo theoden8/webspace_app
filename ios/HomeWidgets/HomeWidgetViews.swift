@@ -111,68 +111,6 @@ struct UnreadBadge: View {
   }
 }
 
-/// A site in a grid: its icon, its unread count, a dot while it runs, its name.
-struct SiteCell: View {
-  let site: HomeWidgetSnapshot.Site
-  let icon: UIImage?
-  let look: Look
-  let size: CGFloat
-  var named = true
-
-  var body: some View {
-    Link(destination: URL(string: site.link) ?? HomeWidgetLinks.search) {
-      VStack(spacing: 4) {
-        SiteIcon(site: site, icon: icon, size: size)
-          .overlay(alignment: .topTrailing) {
-            if let unread = site.unread, unread > 0 {
-              UnreadBadge(count: unread, look: look).offset(x: 6, y: -6)
-            }
-          }
-          .overlay(alignment: .bottomTrailing) {
-            if site.running {
-              Circle().fill(look.accent).frame(width: 8, height: 8)
-                .overlay(Circle().stroke(look.surface, lineWidth: 2))
-                .offset(x: 2, y: 2)
-            }
-          }
-        if named {
-          Text(site.name).font(.caption2).foregroundStyle(look.text).lineLimit(1)
-        }
-      }
-      .frame(maxWidth: .infinity)
-    }
-  }
-}
-
-/// Sites in rows of `columns`, at most `rows` of them, in the app's order.
-struct SiteGrid: View {
-  let sites: [HomeWidgetSnapshot.Site]
-  let icons: [String: UIImage]
-  let look: Look
-  let columns: Int
-  let rows: Int
-  let size: CGFloat
-  var named = true
-
-  var body: some View {
-    let shown = Array(sites.prefix(columns * rows))
-    VStack(spacing: 8) {
-      ForEach(0..<max(1, (shown.count + columns - 1) / columns), id: \.self) { row in
-        HStack(spacing: 6) {
-          ForEach(0..<columns, id: \.self) { col in
-            let i = row * columns + col
-            if i < shown.count {
-              SiteCell(site: shown[i], icon: icons[shown[i].id], look: look, size: size, named: named)
-            } else {
-              Color.clear.frame(maxWidth: .infinity, maxHeight: size)
-            }
-          }
-        }
-      }
-    }
-  }
-}
-
 struct EmptyNote: View {
   let look: Look
 
