@@ -749,6 +749,12 @@ def library_file(root, name):
 _DIRECTIVE = re.compile(
     r"^\s*(?:import|export|part)\s+'([^']+)'(?:\s+if\s*\([^)]*\)\s*'([^']+)')*", re.M)
 _NEEDS_FLUTTER = ("package:flutter/", "package:flutter_", "dart:ui")
+# What only a web build has, which a conditional import's first branch, the
+# one a device build takes, never reaches: a library that does is the web's.
+_NEEDS_WEB = ("dart:ui_web", "dart:js_interop", "dart:js_interop_unsafe", "dart:js_util",
+              "dart:html", "dart:js", "package:web/")
+# The design tools' entrypoints, which only a web build runs (DESIGN-001).
+_WEB_ENTRYPOINTS = ("design_app" + os.sep, "design_gallery" + os.sep)
 
 
 def plain_dart(lib):
@@ -756,6 +762,17 @@ def plain_dart(lib):
     through the app's own files on every branch of a conditional one, takes
     to Flutter: those plain Dart may compile. A part is no library of its
     own."""
+    return _libraries(lib, _NEEDS_FLUTTER, every_branch=True)
+
+
+def device_dart(lib):
+    """Each library under [lib] a device build compiles: every one but the
+    web's, following each conditional import's first branch."""
+    return [n for n in _libraries(lib, _NEEDS_WEB, every_branch=False)
+            if not n.startswith(_WEB_ENTRYPOINTS)]
+
+
+def _libraries(lib, needs, every_branch):
     files = sorted(os.path.relpath(p, lib) for p in
                    glob.glob(os.path.join(lib, "**", "*.dart"), recursive=True)
                    if os.sep + "gen" + os.sep not in p)
@@ -767,7 +784,7 @@ def plain_dart(lib):
             parts.add(name)
         out = []
         for m in _DIRECTIVE.finditer(text):
-            for u in m.groups():
+            for u in m.groups() if every_branch else m.groups()[:1]:
                 if not u:
                     continue
                 if u.startswith("package:webspace/"):
@@ -777,28 +794,85 @@ def plain_dart(lib):
                 else:
                     out.append(os.path.normpath(os.path.join(os.path.dirname(name), u)))
         deps[name] = out
-    flutter = {}
+    found = {}
 
     def reaches(name, seen):
-        if name in flutter:
-            return flutter[name]
-        if name.startswith(_NEEDS_FLUTTER):
+        if name in found:
+            return found[name]
+        if name.startswith(needs):
             return True
         if name not in deps or name in seen:
             return False
         seen.add(name)
         r = any(reaches(d, seen) for d in deps[name])
         if r:
-            flutter[name] = True
+            found[name] = True
         return r
 
     return [n for n in files if n not in parts and not reaches(n, set())]
 
 
+def flutter_compiler(dart, work):
+    """The command that compiles a library with Flutter's to Kernel, as
+    `flutter test` does: the front end server of the Flutter SDK whose Dart
+    [dart] runs, on its patched SDK. None where that Dart is no Flutter's."""
+    os.makedirs(work, exist_ok=True)
+    probe = os.path.join(work, "where.dart")
+    with open(probe, "w") as f:
+        f.write("import 'dart:io';\n\nvoid main() => print(Platform.resolvedExecutable);\n")
+    r = run(dart + [probe])
+    if r.returncode:
+        return None
+    sdk = os.path.dirname(os.path.dirname(os.path.realpath(r.stdout.strip().splitlines()[-1])))
+    flutter = os.path.dirname(os.path.dirname(os.path.dirname(sdk)))
+    runtime = os.path.join(sdk, "bin", "dartaotruntime")
+    server = os.path.join(sdk, "bin", "snapshots", "frontend_server_aot.dart.snapshot")
+    patched = os.path.join(flutter, "bin", "cache", "artifacts", "engine", "common",
+                           "flutter_patched_sdk")
+    if not all(os.path.exists(p) for p in (runtime, server, os.path.join(patched, "platform_strong.dill"))):
+        return None
+    return [runtime, server, "--sdk-root", patched + os.sep, "--target=flutter"]
+
+
+def compile_kernel(dart, flutter, app, main_dart, dill):
+    """[main_dart] compiled to [dill]: with Flutter's front end where there
+    is one, else plain Dart's. The error text, or None."""
+    if flutter is None:
+        r = run(dart + ["compile", "kernel", "--packages=" + app, "-o", dill, main_dart])
+        return (r.stdout + r.stderr) if r.returncode else None
+    r = run(flutter + ["--packages=" + app, "--output-dill", dill, main_dart])
+    # The server answers with a line naming the dill and its error count.
+    last = (r.stdout.strip().splitlines() or [""])[-1].split()
+    if r.returncode or len(last) < 3 or last[-1] != "0":
+        return "\n".join(l for l in (r.stdout + r.stderr).splitlines()
+                         if not l.startswith(("+file:", "-file:")))
+    return None
+
+
 def coverage(dart, config, app, root, work):
-    """Methods of the app's plain Dart the translator takes, as
-    `kernel2why.dart coverage` counts them: every library under lib/ that
-    plain Dart compiles, with every library of the app it imports."""
+    """Methods of the app the translator takes, as `kernel2why.dart
+    coverage` counts them: with a Flutter SDK, every library a device build
+    compiles; else every library under lib/ that plain Dart compiles. With
+    the Kernel of the plain Dart libraries, which the proofs take: a cold
+    proof of every library of the app takes a day."""
+    plain = _plain_kernel(dart, app, root, os.path.join(work, "plain"))
+    flutter = flutter_compiler(dart, work)
+    if flutter is None:
+        return _counted(dart, config, work, *plain)
+    engines = ["package:webspace/" + n for n in device_dart(os.path.join(root, "lib"))]
+    main_dart = os.path.join(work, "main.dart")
+    with open(main_dart, "w") as f:
+        f.write("".join("// ignore: unused_import\nimport '%s';\n" % u for u in engines)
+                + "\nvoid main() {}\n")
+    dill = os.path.join(work, "main.dill")
+    failed = compile_kernel(dart, flutter, app, main_dart, dill)
+    if failed:
+        sys.exit("why3: the app's libraries do not compile together:\n%s" % failed[-4000:])
+    return _counted(dart, config, work, engines, dill)[:3] + (plain[1],)
+
+
+def _plain_kernel(dart, app, root, work):
+    """(the libraries under lib/ plain Dart compiles, their Kernel)."""
     os.makedirs(work, exist_ok=True)
 
     def compiles(name):
@@ -824,6 +898,10 @@ def coverage(dart, config, app, root, work):
     r = run(dart + ["compile", "kernel", "--packages=" + app, "-o", dill, main_dart])
     if r.returncode:
         sys.exit("why3: the plain Dart libraries do not compile together:\n%s" % (r.stdout + r.stderr))
+    return engines, dill
+
+
+def _counted(dart, config, work, engines, dill):
     r = run(dart + ["--packages=" + config, os.path.join(HERE, "kernel2why.dart"),
                     "coverage", dill, APP])
     if r.returncode:
@@ -1017,6 +1095,15 @@ SAFETY_MISTAKES = {
         "    var view = kept;\n    kept.clear();\n"
         "    var diff = b.isEmpty ? 0 : view.first;",
         "REFUSED"),
+    "callback_assumed_to_leave_field": (
+        "a field read as it was before a callback given to the method ran, "
+        "which a callback read as a function of its arguments alone proves",
+        "tab_handling_gate.dart", "TabHandlingGate", "deferUntilIdle",
+        "  void deferUntilIdle(void Function() task) => _deferred = task;",
+        "  void deferUntilIdle(void Function() task) {\n    if (_deferred == null) {\n"
+        "      _deferred = task;\n      return;\n    }\n    task();\n"
+        "    _deferred = _deferred!;\n  }",
+        "OPEN"),
     "alias_emptied_read_by_first_name": (
         "a list emptied through a second name and read through the first, "
         "which a copy per name proves safe",
@@ -1025,7 +1112,7 @@ SAFETY_MISTAKES = {
         "    if (a.length != b.length) return false;\n    final kept = [...a];\n"
         "    final view = kept;\n    view.clear();\n"
         "    var diff = b.isEmpty ? 0 : kept.first;",
-        "REFUSED"),
+        "OPEN"),
     "kept_list_sorted_by_another_name": (
         "a list two configurations hold, sorted in place through a local "
         "name for it, which a copy per holder shows unsorted",
@@ -1111,6 +1198,10 @@ SAFETY_MISTAKES = {
 def planted_safety(dart, config, app, root, outcomes, work):
     """Each of SAFETY_MISTAKES: its method SAFE in [outcomes], the run over
     the unchanged code, and OPEN in a copy of its library with the mistake."""
+    lib_root = os.path.join(root, "lib")
+    plain = set(plain_dart(lib_root))
+    flutter = flutter_compiler(dart, work)
+
     def one(item):
         name, (why, path, cls, method, old, new, *want) = item
         want = want[0] if want else "OPEN"
@@ -1126,15 +1217,16 @@ def planted_safety(dart, config, app, root, outcomes, work):
         one_work = os.path.join(work, name)
         os.makedirs(one_work, exist_ok=True)
         lib = os.path.join(one_work, "engine.dart")
+        rel = os.path.relpath(library_file(root, path), lib_root)
         with open(lib, "w") as f:
-            f.write(original.replace(old, new))
+            f.write(_from_elsewhere(original.replace(old, new), rel))
         with open(os.path.join(one_work, "main.dart"), "w") as f:
             f.write("// ignore: unused_import\nimport 'engine.dart';\n\nvoid main() {}\n")
         dill = os.path.join(one_work, "main.dill")
-        r = run(dart + ["compile", "kernel", "--packages=" + app, "-o", dill,
-                        os.path.join(one_work, "main.dart")])
-        if r.returncode:
-            return "FAIL safety.%s: does not compile:\n%s" % (name, r.stdout + r.stderr)
+        failed = compile_kernel(dart, None if rel in plain else flutter, app,
+                                os.path.join(one_work, "main.dart"), dill)
+        if failed:
+            return "FAIL safety.%s: does not compile:\n%s" % (name, failed)
         moved = os.path.join(one_work, "proposals")
         os.makedirs(moved, exist_ok=True)
         mine = os.path.join(PROPOSALS, "%s__%s.mlw" % (stem, cls))
@@ -1160,6 +1252,18 @@ def planted_safety(dart, config, app, root, outcomes, work):
             sys.exit(line)
         print(line)
     return len(results)
+
+
+def _from_elsewhere(text, rel):
+    """[text], the library at lib/[rel], with each directive's relative URI
+    made the package's, so a copy of it compiles from another folder."""
+    def absolute(m):
+        u = m.group(2)
+        if ":" in u:
+            return m.group(0)
+        return "%s'package:webspace/%s'" % (m.group(1), os.path.normpath(
+            os.path.join(os.path.dirname(rel), u)).replace(os.sep, "/"))
+    return re.sub(r"(^\s*(?:import|export)\s+|\bif\s*\([^)]*\)\s*)'([^']+)'", absolute, text, flags=re.M)
 
 
 def proposed(proposals=PROPOSALS):
@@ -1310,7 +1414,7 @@ def main():
             caught += 1
     engines, translated, methods, dill = coverage(dart, config, app, a.root,
                                                   os.path.join(a.out, "coverage"))
-    print("  translator takes %d of %d methods across %d plain Dart libraries (%s)" % (
+    print("  translator takes %d of %d methods across %d libraries (%s)" % (
         translated, methods, engines, os.path.join(a.out, "coverage", "coverage.txt")))
     outcomes = safety(dart, config, dill, APP,
                       os.path.join(a.out, "safety", "methods"))
