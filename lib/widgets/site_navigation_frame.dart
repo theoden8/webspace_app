@@ -36,6 +36,7 @@ class SiteNavigationFrame extends StatefulWidget {
     required this.handleFraction,
     required this.revealsOverlay,
     required this.onArrowTap,
+    required this.onHide,
     required this.onSettle,
     required this.onReveal,
     required this.onDismissFloat,
@@ -69,6 +70,10 @@ class SiteNavigationFrame extends StatefulWidget {
   final bool revealsOverlay;
 
   final VoidCallback onArrowTap;
+
+  /// The close tab's tap, or a swipe that took the docked sidebar in past
+  /// half its width (TAB-033).
+  final VoidCallback onHide;
 
   /// Where a pull of the arrow tab let go.
   final ValueChanged<SidebarState> onSettle;
@@ -116,6 +121,15 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
   /// The width the docked box starts its growth at, for the one frame that
   /// places it there.
   double? _dockFrom;
+
+  /// How far a swipe left on the docked sidebar, or its close tab, has taken
+  /// it in, while it lasts (TAB-033).
+  double? _takeIn;
+
+  /// The page given the window's width while the sidebar beside it is taken
+  /// in, and gliding to its place once let go: resized at the start and the
+  /// end, never each frame (BUG-001).
+  bool _pageGlides = false;
 
   /// The arrow tab's travel along the edge, while a move lasts.
   double _moved = 0;
@@ -225,6 +239,24 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
     _dockSlides = false;
   });
 
+  void _takeInTo(double taken) => setState(() {
+    _takeIn = taken.clamp(0.0, widget.panelWidth);
+    _pageGlides = true;
+  });
+
+  /// A swipe taking the docked sidebar in let go: past half its width, or
+  /// flicked left, it goes on in; otherwise it springs back out.
+  void _endTakeIn({required double velocity}) {
+    final goes = (_takeIn ?? 0) > widget.panelWidth / 2 || velocity < -400;
+    setState(() {
+      _takeIn = null;
+      _dockSlides = !_still;
+      _pageGlides = !_still;
+      if (goes) _padding = 0;
+    });
+    if (goes) widget.onHide();
+  }
+
   Widget _contentWidget(_Content content) => switch (content) {
     _Content.none => const SizedBox.shrink(),
     _Content.rail => widget.rail,
@@ -303,14 +335,19 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
             // Moved, never resized, as the swipe pulls it: a resize each
             // frame is what BUG-001 warns of.
             AnimatedPositioned(
-              duration: _backSettling ? slide : Duration.zero,
+              duration: _takeIn == null && (_backSettling || _pageGlides)
+                  ? slide
+                  : Duration.zero,
               curve: Easing.emphasizedDecelerate,
-              left: _padding + _back,
+              left: _padding + _back - (_takeIn ?? 0),
               top: 0,
               bottom: 0,
-              width: box.maxWidth - _padding,
-              onEnd: _backSettling
-                  ? () => setState(() => _backSettling = false)
+              width: _pageGlides ? box.maxWidth : box.maxWidth - _padding,
+              onEnd: _backSettling || (_pageGlides && _takeIn == null)
+                  ? () => setState(() {
+                      _backSettling = false;
+                      _pageGlides = false;
+                    })
                   : null,
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -327,19 +364,36 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
                 onEnter: (_) => setState(() => _overRail = true),
                 onExit: (_) => setState(() => _overRail = false),
                 child: AnimatedContainer(
-                  duration: _dockFrom != null ? Duration.zero : morph,
+                  duration: _dockFrom != null || _takeIn != null
+                      ? Duration.zero
+                      : morph,
                   curve: Motion.layoutCurve,
-                  width: _dockFrom ?? dockTarget,
+                  width:
+                      _dockFrom ??
+                      (dockTarget - (_takeIn ?? 0)).clamp(0.0, dockTarget),
                   clipBehavior: Clip.hardEdge,
                   decoration: const BoxDecoration(),
-                  onEnd: _still || _dockFrom != null ? null : _landed,
-                  child: OverflowBox(
-                    alignment: _dockSlides
-                        ? AlignmentDirectional.centerEnd
-                        : AlignmentDirectional.centerStart,
-                    minWidth: _contentWidth(_content),
-                    maxWidth: _contentWidth(_content),
-                    child: _contentWidget(_content),
+                  onEnd: _still || _dockFrom != null || _takeIn != null
+                      ? null
+                      : _landed,
+                  // Where no rail docks, a swipe left anywhere on it takes
+                  // the sidebar in, as one does the drawer (TAB-033).
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onHorizontalDragUpdate: surfaces.closeTab
+                        ? (d) => _takeInTo((_takeIn ?? 0) - d.delta.dx)
+                        : null,
+                    onHorizontalDragEnd: surfaces.closeTab
+                        ? (d) => _endTakeIn(velocity: d.primaryVelocity ?? 0)
+                        : null,
+                    child: OverflowBox(
+                      alignment: _dockSlides || _takeIn != null
+                          ? AlignmentDirectional.centerEnd
+                          : AlignmentDirectional.centerStart,
+                      minWidth: _contentWidth(_content),
+                      maxWidth: _contentWidth(_content),
+                      child: _contentWidget(_content),
+                    ),
                   ),
                 ),
               ),
@@ -528,6 +582,22 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
                       widget.onHandleMoved(fraction);
                     },
                   ),
+                ),
+              ),
+            if (surfaces.closeTab)
+              Positioned(
+                key: const ValueKey('closeTab'),
+                left:
+                    (dockTarget - (_takeIn ?? 0)).clamp(0.0, dockTarget) -
+                    SidebarArrowTab.size.width,
+                top: handleTop.clamp(
+                  0,
+                  box.maxHeight - SidebarArrowTab.size.height,
+                ),
+                child: SidebarArrowTab.back(
+                  onTap: widget.onHide,
+                  onPull: _takeInTo,
+                  onPullEnd: () => _endTakeIn(velocity: 0),
                 ),
               ),
             if (_lifted case final at?) ...[

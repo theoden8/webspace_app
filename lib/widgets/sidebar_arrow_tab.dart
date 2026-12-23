@@ -24,7 +24,13 @@ typedef ArrowLift = ({
 /// finger; a drag up or down moves the tab along the edge. On Android it
 /// keeps its own strip of the edge from the system back swipe (TAB-032). A
 /// hold lifts it, to be dropped on the page as the site strip's button
-/// (TAB-038); the first time one shows, a message says so.
+/// (TAB-038); the first time one shows, a message says so. A remote reaches
+/// it by focus, and select is its tap (NAV-016).
+///
+/// [SidebarArrowTab.back] is its mirror inside the docked sidebar's edge,
+/// where no rail docks to put it away to: a tap or a drag left puts the
+/// sidebar away (TAB-033). It is no part of the screen's edge, so it claims
+/// none of it, and it cannot be lifted.
 class SidebarArrowTab extends StatefulWidget {
   const SidebarArrowTab({
     super.key,
@@ -35,7 +41,24 @@ class SidebarArrowTab extends StatefulWidget {
     required this.onMoveEnd,
     this.lift,
     this.exclusion,
-  });
+  }) : back = false;
+
+  const SidebarArrowTab.back({
+    super.key,
+    required this.onTap,
+    required this.onPull,
+    required this.onPullEnd,
+  }) : back = true,
+       onMove = _still,
+       onMoveEnd = _none,
+       lift = null,
+       exclusion = null;
+
+  static void _still(double _) {}
+  static void _none() {}
+
+  /// Inside the docked sidebar's edge, pointing back.
+  final bool back;
 
   /// Where a finger takes the tab: the face, and room around it a finger
   /// just beside it lands in, which draws nothing over the page.
@@ -46,7 +69,7 @@ class SidebarArrowTab extends StatefulWidget {
 
   final VoidCallback onTap;
 
-  /// How far right the drag has come.
+  /// How far the drag has come: right, or left for [back].
   final ValueChanged<double> onPull;
   final VoidCallback onPullEnd;
 
@@ -68,6 +91,7 @@ enum _Drag { none, pull, move }
 
 class _SidebarArrowTabState extends State<SidebarArrowTab> {
   _Drag _drag = _Drag.none;
+  bool _focused = false;
   Offset _travelled = Offset.zero;
 
   BackSwipeExclusion get _exclusion =>
@@ -75,7 +99,7 @@ class _SidebarArrowTabState extends State<SidebarArrowTab> {
 
   /// Claims the strip the tab was laid out on, in the window's device pixels.
   void _claim() {
-    if (!mounted) return;
+    if (!mounted || widget.back) return;
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return;
     final ratio = View.of(context).devicePixelRatio;
@@ -112,7 +136,7 @@ class _SidebarArrowTabState extends State<SidebarArrowTab> {
 
   @override
   void dispose() {
-    unawaited(_exclusion.release());
+    if (!widget.back) unawaited(_exclusion.release());
     super.dispose();
   }
 
@@ -120,63 +144,82 @@ class _SidebarArrowTabState extends State<SidebarArrowTab> {
   Widget build(BuildContext context) {
     WidgetsBinding.instance.addPostFrameCallback((_) => _claim());
     final scheme = Theme.of(context).colorScheme;
+    final loc = AppLocalizations.of(context);
     return Tooltip(
-      message: AppLocalizations.of(context).sidebarShow,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        onPanStart: (_) {
-          _drag = _Drag.none;
-          _travelled = Offset.zero;
-        },
-        onPanUpdate: (d) {
-          _travelled += d.delta;
-          if (_drag == _Drag.none && _travelled.distance > 6) {
-            _drag = _travelled.dx.abs() > _travelled.dy.abs()
-                ? _Drag.pull
-                : _Drag.move;
-          }
-          switch (_drag) {
-            case _Drag.pull:
-              widget.onPull(_travelled.dx.clamp(0, double.infinity));
-            case _Drag.move:
-              widget.onMove(_travelled.dy);
-            case _Drag.none:
-              break;
-          }
-        },
-        onLongPressStart: switch (widget.lift) {
-          final lift? => (d) {
-            unawaited(HapticFeedback.mediumImpact());
-            lift.onLift(d.globalPosition);
-          },
-          null => null,
-        },
-        onLongPressMoveUpdate: switch (widget.lift) {
-          final lift? => (d) => lift.onMove(d.globalPosition),
-          null => null,
-        },
-        onLongPressEnd: switch (widget.lift) {
-          final lift? => (d) => lift.onDrop(d.globalPosition),
-          null => null,
-        },
-        onLongPressCancel: widget.lift?.onCancel,
-        onPanEnd: (_) {
-          switch (_drag) {
-            case _Drag.pull:
-              widget.onPullEnd();
-            case _Drag.move:
-              widget.onMoveEnd();
-            // A mouse's tap gives way to the pan past 1px and the pan takes
-            // the pointer at 2px, short of the 6px a drag needs (#1276).
-            case _Drag.none:
+      message: widget.back ? loc.sidebarHide : loc.sidebarShow,
+      child: FocusableActionDetector(
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
               widget.onTap();
-          }
-          _drag = _Drag.none;
+              return null;
+            },
+          ),
         },
-        child: ArrowTabFace.docked(
-          color: scheme.primary,
-          onColor: scheme.onPrimary,
+        onShowFocusHighlight: (shown) => setState(() => _focused = shown),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          onPanStart: (_) {
+            _drag = _Drag.none;
+            _travelled = Offset.zero;
+          },
+          onPanUpdate: (d) {
+            _travelled += d.delta;
+            if (_drag == _Drag.none && _travelled.distance > 6) {
+              _drag = _travelled.dx.abs() > _travelled.dy.abs()
+                  ? _Drag.pull
+                  : _Drag.move;
+            }
+            switch (_drag) {
+              case _Drag.pull:
+                widget.onPull(
+                  (widget.back ? -_travelled.dx : _travelled.dx).clamp(
+                    0,
+                    double.infinity,
+                  ),
+                );
+              case _Drag.move:
+                widget.onMove(_travelled.dy);
+              case _Drag.none:
+                break;
+            }
+          },
+          onLongPressStart: switch (widget.lift) {
+            final lift? => (d) {
+              unawaited(HapticFeedback.mediumImpact());
+              lift.onLift(d.globalPosition);
+            },
+            null => null,
+          },
+          onLongPressMoveUpdate: switch (widget.lift) {
+            final lift? => (d) => lift.onMove(d.globalPosition),
+            null => null,
+          },
+          onLongPressEnd: switch (widget.lift) {
+            final lift? => (d) => lift.onDrop(d.globalPosition),
+            null => null,
+          },
+          onLongPressCancel: widget.lift?.onCancel,
+          onPanEnd: (_) {
+            switch (_drag) {
+              case _Drag.pull:
+                widget.onPullEnd();
+              case _Drag.move:
+                widget.onMoveEnd();
+              // A mouse's tap gives way to the pan past 1px and the pan takes
+              // the pointer at 2px, short of the 6px a drag needs (#1276).
+              case _Drag.none:
+                widget.onTap();
+            }
+            _drag = _Drag.none;
+          },
+          child: ArrowTabFace.docked(
+            color: scheme.primary,
+            onColor: scheme.onPrimary,
+            back: widget.back,
+            focused: _focused,
+          ),
         ),
       ),
     );
@@ -186,36 +229,56 @@ class _SidebarArrowTabState extends State<SidebarArrowTab> {
 /// How the arrow tab looks, on the edge or lifted.
 class ArrowTabFace extends StatelessWidget {
   const ArrowTabFace({super.key, required this.color, required this.onColor})
-    : docked = false;
+    : docked = false,
+      back = false,
+      focused = false;
 
-  /// The face where it sits in a docked tab's [SidebarArrowTab.size].
+  /// The face where it sits in a docked tab's [SidebarArrowTab.size]: at its
+  /// left on the screen's edge, at its right inside the sidebar's ([back]).
   const ArrowTabFace.docked({
     super.key,
     required this.color,
     required this.onColor,
+    this.back = false,
+    this.focused = false,
   }) : docked = true;
 
   final Color color;
   final Color onColor;
   final bool docked;
+  final bool back;
+
+  /// A remote's focus rests on it.
+  final bool focused;
 
   @override
   Widget build(BuildContext context) {
+    const round = Radius.circular(Radii.xl);
     final face = Material(
       color: color,
       elevation: 3,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.horizontal(right: Radius.circular(Radii.xl)),
+      shape: RoundedRectangleBorder(
+        borderRadius: back
+            ? const BorderRadius.horizontal(left: round)
+            : const BorderRadius.horizontal(right: round),
+        side: focused ? BorderSide(color: onColor, width: 2) : BorderSide.none,
       ),
       child: SizedBox.fromSize(
         size: SidebarArrowTab.face,
-        child: Icon(Icons.chevron_right, size: 16, color: onColor),
+        child: Icon(
+          back ? Icons.chevron_left : Icons.chevron_right,
+          size: 16,
+          color: onColor,
+        ),
       ),
     );
     if (!docked) return face;
     return SizedBox.fromSize(
       size: SidebarArrowTab.size,
-      child: Align(alignment: Alignment.centerLeft, child: face),
+      child: Align(
+        alignment: back ? Alignment.centerRight : Alignment.centerLeft,
+        child: face,
+      ),
     );
   }
 }

@@ -53,6 +53,7 @@ void main() {
             handleFraction: 0.5,
             revealsOverlay: false,
             onArrowTap: () {},
+            onHide: () {},
             onSettle: (SidebarState _) {},
             onReveal: (bool _) {},
             onDismissFloat: () {},
