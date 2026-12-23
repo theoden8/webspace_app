@@ -227,7 +227,7 @@ final class Unpublished {
 /// [WebViewModel.fromJson].
 WebViewModel webViewModelFromJson(
   Map<String, dynamic> json, {
-  required Function? stateSetterF,
+  required void Function()? stateSetterF,
   bool isArchiveTier = false,
 }) {
   final read = _SiteJson(json, isArchiveTier: isArchiveTier);
