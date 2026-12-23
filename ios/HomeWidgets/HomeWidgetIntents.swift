@@ -114,8 +114,31 @@ struct WebspaceWidgetIntent: WidgetConfigurationIntent {
   init() {}
 }
 
-/// A folder on the Webspace widget, opened in it. One choice for every
-/// Webspace widget, since an intent is not told which widget ran it.
+extension LibraryState {
+  /// The state every Webspace widget shows, as the App Group keeps it.
+  static func stored() -> LibraryState {
+    let d = AppGroup.defaults
+    return LibraryState(
+      opened: d?.string(forKey: AppGroup.libraryOpenedKey),
+      page: d?.integer(forKey: AppGroup.libraryPageKey) ?? 0,
+      openPage: d?.integer(forKey: AppGroup.libraryOpenPageKey) ?? 0,
+      layout: d?.string(forKey: AppGroup.libraryLayoutKey).flatMap(WidgetLayout.init(rawValue:)) ?? .auto,
+      turn: d?.string(forKey: AppGroup.libraryTurnKey).flatMap(PageTurn.init(rawValue:)))
+  }
+
+  /// A tap's change, kept for the redraw WidgetKit makes after the intent.
+  static func change(_ action: LibraryAction) {
+    let next = stored().after(action)
+    let d = AppGroup.defaults
+    d?.set(next.opened, forKey: AppGroup.libraryOpenedKey)
+    d?.set(next.page, forKey: AppGroup.libraryPageKey)
+    d?.set(next.openPage, forKey: AppGroup.libraryOpenPageKey)
+    d?.set(next.layout.rawValue, forKey: AppGroup.libraryLayoutKey)
+    d?.set(next.turn?.rawValue, forKey: AppGroup.libraryTurnKey)
+  }
+}
+
+/// A folder on the Webspace widget, opened in it.
 struct OpenLibraryFolder: AppIntent {
   static let title: LocalizedStringResource = "Open webspace"
   static let isDiscoverable = false
@@ -130,8 +153,7 @@ struct OpenLibraryFolder: AppIntent {
   }
 
   func perform() async throws -> some IntentResult {
-    AppGroup.defaults?.set(webspaceId, forKey: AppGroup.libraryOpenedKey)
-    AppGroup.defaults?.removeObject(forKey: AppGroup.libraryOpenPageKey)
+    LibraryState.change(.open(webspaceId))
     return .result()
   }
 }
@@ -142,8 +164,7 @@ struct CloseLibraryFolder: AppIntent {
   static let isDiscoverable = false
 
   func perform() async throws -> some IntentResult {
-    AppGroup.defaults?.removeObject(forKey: AppGroup.libraryOpenedKey)
-    AppGroup.defaults?.removeObject(forKey: AppGroup.libraryOpenPageKey)
+    LibraryState.change(.close)
     return .result()
   }
 }
@@ -157,29 +178,23 @@ struct TurnLibraryPage: AppIntent {
   @Parameter(title: "Page")
   var page: Int
 
-  @Parameter(title: "In the open folder")
-  var inFolder: Bool
-
   @Parameter(title: "Forward")
   var forward: Bool
 
   init() {}
 
-  init(page: Int, inFolder: Bool, forward: Bool) {
+  init(page: Int, forward: Bool) {
     self.page = page
-    self.inFolder = inFolder
     self.forward = forward
   }
 
   func perform() async throws -> some IntentResult {
-    AppGroup.defaults?.set(max(0, page), forKey: inFolder ? AppGroup.libraryOpenPageKey : AppGroup.libraryPageKey)
-    AppGroup.defaults?.set(forward, forKey: AppGroup.libraryForwardKey)
+    LibraryState.change(.turn(page: page, forward: forward))
     return .result()
   }
 }
 
-/// The Webspace widget's layout button: Automatic, then Grid, then List. A
-/// page of one layout is not a page of another, so what shows starts at its first.
+/// The Webspace widget's layout button: Automatic, then Grid, then List.
 struct CycleLibraryLayout: AppIntent {
   static let title: LocalizedStringResource = "Change layout"
   static let isDiscoverable = false
@@ -187,9 +202,7 @@ struct CycleLibraryLayout: AppIntent {
   init() {}
 
   func perform() async throws -> some IntentResult {
-    AppGroup.defaults?.set(WebspaceWidget.layout().next.rawValue, forKey: AppGroup.libraryLayoutKey)
-    let showing = WebspaceWidget.opened() == nil ? AppGroup.libraryPageKey : AppGroup.libraryOpenPageKey
-    AppGroup.defaults?.removeObject(forKey: showing)
+    LibraryState.change(.cycleLayout)
     return .result()
   }
 }

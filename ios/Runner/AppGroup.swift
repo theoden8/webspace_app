@@ -59,9 +59,10 @@ enum AppGroup {
   /// The Webspace widget's layout, Automatic, Grid or List (HSW-009).
   static let libraryLayoutKey = "home_widget_library_layout"
 
-  /// Whether the Webspace widget's last page turn went forward, the side the
-  /// new page comes in from (HSW-009).
-  static let libraryForwardKey = "home_widget_library_forward"
+  /// The Webspace widget's last change if it was a page turn, forward or
+  /// back, the side the new page comes in from; none after any other change,
+  /// so a folder opened or closed is not also turned (HSW-009).
+  static let libraryTurnKey = "home_widget_library_turn"
 }
 
 /// The one way the Apple targets write a line to the system log, which
