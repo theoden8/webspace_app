@@ -356,6 +356,14 @@ void main() {
       expect(settleSidebar(visible: 50, width: 260, rail: 60), SidebarState.collapsed);
       expect(settleSidebar(visible: 200, width: 260, rail: 60), SidebarState.open);
     });
+
+    test('TAB-033 where no rail docks, a let-go settles hidden or open, '
+        'never at a rail that is not there', () {
+      expect(settleSidebar(visible: 60, width: 260, rail: null),
+          SidebarState.hidden);
+      expect(settleSidebar(visible: 140, width: 260, rail: null),
+          SidebarState.open);
+    });
   });
 
   test('the legacy design lists a picked webspace in its sidebar with no '

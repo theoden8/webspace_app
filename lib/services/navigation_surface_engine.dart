@@ -204,15 +204,15 @@ NavigationSurfaces _sidebar(NavigationQuery q) {
 }
 
 /// Where a drag of the sidebar's edge lets go: the nearest of hidden (0),
-/// the rail ([rail]) and open ([width]).
+/// the rail ([rail], null where none docks, TAB-033) and open ([width]).
 SidebarState settleSidebar({
   required double visible,
   required double width,
-  required double rail,
+  required double? rail,
 }) {
   final stops = [
     (0.0, SidebarState.hidden),
-    (rail, SidebarState.collapsed),
+    if (rail != null) (rail, SidebarState.collapsed),
     (width, SidebarState.open),
   ];
   var best = stops.first;

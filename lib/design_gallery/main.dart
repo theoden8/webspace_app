@@ -1734,6 +1734,7 @@ Widget _sidebarFrame({
       revealsOverlay: false,
       onArrowTap: _noop,
       onHide: _noop,
+      railDocks: true,
       onSettle: (_) {},
       onReveal: (_) {},
       onDismissFloat: _noop,

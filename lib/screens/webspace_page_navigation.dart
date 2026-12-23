@@ -340,6 +340,7 @@ extension _PageNavigation on _WebSpacePageState {
                   rail: _railDocks,
                 ),
       onHide: _sidebar.hide,
+      railDocks: _railDocks,
       onSettle: (to) => _sidebar.settle(to, wide: _wideNavigation),
       onReveal: (shown) =>
           shown ? _fullscreen.revealNavigation() : _fullscreen.hideNavigation(),

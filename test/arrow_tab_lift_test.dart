@@ -54,6 +54,7 @@ void main() {
             revealsOverlay: false,
             onArrowTap: () {},
             onHide: () {},
+            railDocks: true,
             onSettle: (SidebarState _) {},
             onReveal: (bool _) {},
             onDismissFloat: () {},

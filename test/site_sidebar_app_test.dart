@@ -89,6 +89,7 @@ Widget frame(
   ValueChanged<SidebarState>? onSettle,
   VoidCallback? onArrowTap,
   VoidCallback? onHide,
+  bool railDocks = true,
 }) => localizedApp(
   MediaQuery(
     data: MediaQueryData(disableAnimations: still),
@@ -114,6 +115,7 @@ Widget frame(
         revealsOverlay: false,
         onArrowTap: onArrowTap ?? () {},
         onHide: onHide ?? () {},
+        railDocks: railDocks,
         onSettle: onSettle ?? (SidebarState _) {},
         onReveal: (bool _) {},
         onDismissFloat: onDismissFloat ?? () {},

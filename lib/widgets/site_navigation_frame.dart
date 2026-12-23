@@ -37,6 +37,7 @@ class SiteNavigationFrame extends StatefulWidget {
     required this.revealsOverlay,
     required this.onArrowTap,
     required this.onHide,
+    required this.railDocks,
     required this.onSettle,
     required this.onReveal,
     required this.onDismissFloat,
@@ -74,6 +75,9 @@ class SiteNavigationFrame extends StatefulWidget {
   /// The close tab's tap, or a swipe that took the docked sidebar in past
   /// half its width (TAB-033).
   final VoidCallback onHide;
+
+  /// Whether a rail docks here, a stop a pull may settle at (TAB-033).
+  final bool railDocks;
 
   /// Where a pull of the arrow tab let go.
   final ValueChanged<SidebarState> onSettle;
@@ -271,7 +275,7 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
     final to = settleSidebar(
       visible: pull,
       width: widget.floatWidth,
-      rail: widget.railWidth,
+      rail: widget.railDocks ? widget.railWidth : null,
     );
     final opens = widget.revealsOverlay
         ? pull > widget.floatWidth / 2
