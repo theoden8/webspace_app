@@ -46,6 +46,14 @@ final class HomeWidgetTests: XCTestCase {
     for large in [false, true] {
       open.opened = nil
       draws(FoldersView(entry: open, look: look, large: large), "the folders")
+      for layout in WidgetLayout.allCases {
+        open.layout = layout
+        draws(FoldersView(entry: open, look: look, large: large), "the folders, \(layout.label)")
+        open.opened = "w-social"
+        draws(FoldersView(entry: open, look: look, large: large), "Social open, \(layout.label)")
+        open.opened = nil
+      }
+      open.layout = .auto
       open.opened = "w-social"
       open.search = "s-ddg"
       draws(FoldersView(entry: open, look: look, large: large), "Social open over the folders")
@@ -78,12 +86,12 @@ final class HomeWidgetTests: XCTestCase {
     _ = try await OpenLibraryFolder(webspaceId: "w-social").perform()
     XCTAssertEqual(WebspaceWidget.opened(), "w-social")
     let social = Set(s.sites(of: s.space("w-social")).map(\.id))
-    XCTAssertTrue(social.isSubset(of: Set(WebspaceWidget.shown(s, pick: nil, opened: "w-social", page: 0, large: true).map(\.id))),
+    XCTAssertTrue(social.isSubset(of: Set(WebspaceWidget.shown(s, pick: nil, opened: "w-social", page: 0, layout: .grid, large: true).map(\.id))),
                   "an open folder loads its own sites' icons")
     _ = try await CloseLibraryFolder().perform()
     XCTAssertNil(WebspaceWidget.opened())
     let firsts = Set(s.webspaces.flatMap { s.sites(of: $0).prefix(FolderTile.shows) }.map(\.id))
-    XCTAssertTrue(firsts.isSubset(of: Set(WebspaceWidget.shown(s, pick: nil, opened: nil, page: 0, large: true).map(\.id))),
+    XCTAssertTrue(firsts.isSubset(of: Set(WebspaceWidget.shown(s, pick: nil, opened: nil, page: 0, layout: .grid, large: true).map(\.id))),
                   "the folders load the icons they show")
   }
 
@@ -105,6 +113,31 @@ final class HomeWidgetTests: XCTestCase {
     XCTAssertEqual(WebspaceWidget.page(), 1, "closing returns to the folders' page it was opened from")
     XCTAssertEqual(WebspaceWidget.openPage(), 0)
     _ = try await TurnLibraryPage(page: 0, inFolder: false, forward: true).perform()
+  }
+
+  func testTheLayoutButtonGoesThroughAutomaticGridAndList() async throws {
+    AppGroup.defaults?.removeObject(forKey: AppGroup.libraryLayoutKey)
+    AppGroup.defaults?.removeObject(forKey: AppGroup.libraryOpenedKey)
+    XCTAssertEqual(WebspaceWidget.layout(), .auto)
+    _ = try await TurnLibraryPage(page: 1, inFolder: false, forward: true).perform()
+    var seen: [WidgetLayout] = []
+    for _ in 0..<3 {
+      _ = try await CycleLibraryLayout().perform()
+      seen.append(WebspaceWidget.layout())
+    }
+    XCTAssertEqual(seen, [.grid, .list, .auto])
+    XCTAssertEqual(WebspaceWidget.page(), 0, "a page of one layout is not a page of another")
+  }
+
+  func testTheLayoutsPlaceItemsAsAndroidsDo() {
+    XCTAssertEqual(Placement.of(.grid, count: 2, across: 4, down: 1, rowsDown: 2), Placement(form: .icons, columns: 4, rows: 1))
+    XCTAssertEqual(Placement.of(.list, count: 40, across: 4, down: 1, rowsDown: 2), Placement(form: .rows, columns: 1, rows: 2))
+    XCTAssertEqual(Placement.of(.auto, count: 2, across: 4, down: 1, rowsDown: 2), Placement(form: .rows, columns: 1, rows: 2),
+                   "rows while they fit one across")
+    XCTAssertEqual(Placement.of(.auto, count: 4, across: 4, down: 1, rowsDown: 2), Placement(form: .rows, columns: 2, rows: 2),
+                   "then two across")
+    XCTAssertEqual(Placement.of(.auto, count: 5, across: 4, down: 1, rowsDown: 2), Placement(form: .icons, columns: 4, rows: 1),
+                   "past that, icons")
   }
 
   func testAPageIsClampedToWhatThereIs() {
@@ -161,15 +194,18 @@ final class HomeWidgetTests: XCTestCase {
       try save(WebspaceView(entry: e), "small", CGSize(width: 158, height: 158))
       try save(SearchBarView(entry: e, look: look), "medium-search-only", CGSize(width: 338, height: 158))
       for (big, size) in [(false, medium), (true, large)] {
-        let face = big ? "large" : "medium"
-        e.opened = nil; e.page = 0
-        try save(FoldersView(entry: e, look: look, large: big), "\(face)-folders", size)
-        e.page = 1
-        try save(FoldersView(entry: e, look: look, large: big), "\(face)-folders-page2", size)
-        e.opened = "__all_webspace__"; e.page = 0
-        try save(FoldersView(entry: e, look: look, large: big), "\(face)-all-open", size)
-        e.page = 1
-        try save(FoldersView(entry: e, look: look, large: big), "\(face)-all-open-page2", size)
+        for layout in WidgetLayout.allCases {
+          let face = "\(big ? "large" : "medium")-\(layout.rawValue)"
+          e.layout = layout
+          e.opened = nil; e.page = 0; e.openPage = 0
+          try save(FoldersView(entry: e, look: look, large: big), "\(face)-folders", size)
+          e.page = 1
+          try save(FoldersView(entry: e, look: look, large: big), "\(face)-folders-page2", size)
+          e.opened = "__all_webspace__"; e.page = 0
+          try save(FoldersView(entry: e, look: look, large: big), "\(face)-all-open", size)
+          e.openPage = 1
+          try save(FoldersView(entry: e, look: look, large: big), "\(face)-all-open-page2", size)
+        }
       }
     }
   }

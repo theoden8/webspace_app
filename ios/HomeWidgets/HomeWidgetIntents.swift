@@ -178,6 +178,22 @@ struct TurnLibraryPage: AppIntent {
   }
 }
 
+/// The Webspace widget's layout button: Automatic, then Grid, then List. A
+/// page of one layout is not a page of another, so what shows starts at its first.
+struct CycleLibraryLayout: AppIntent {
+  static let title: LocalizedStringResource = "Change layout"
+  static let isDiscoverable = false
+
+  init() {}
+
+  func perform() async throws -> some IntentResult {
+    AppGroup.defaults?.set(WebspaceWidget.layout().next.rawValue, forKey: AppGroup.libraryLayoutKey)
+    let showing = WebspaceWidget.opened() == nil ? AppGroup.libraryPageKey : AppGroup.libraryOpenPageKey
+    AppGroup.defaults?.removeObject(forKey: showing)
+    return .result()
+  }
+}
+
 /// A tap on the Webspace widget that lands on none of its buttons: it does
 /// nothing, where WidgetKit would otherwise open the app, so a tap that
 /// misses a page arrow by a little turns no page and leaves the home screen.

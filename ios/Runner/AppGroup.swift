@@ -56,6 +56,9 @@ enum AppGroup {
   /// The page of the Webspace widget's open folder's sites (HSW-009).
   static let libraryOpenPageKey = "home_widget_library_open_page"
 
+  /// The Webspace widget's layout, Automatic, Grid or List (HSW-009).
+  static let libraryLayoutKey = "home_widget_library_layout"
+
   /// Whether the Webspace widget's last page turn went forward, the side the
   /// new page comes in from (HSW-009).
   static let libraryForwardKey = "home_widget_library_forward"

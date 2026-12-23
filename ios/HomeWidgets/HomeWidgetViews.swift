@@ -55,6 +55,7 @@ struct WidgetEntry: TimelineEntry {
   var openPage = 0
   /// Whether the last page turn went forward, the side a new page comes in from.
   var forward = true
+  var layout = WidgetLayout.auto
   var searchOnly = false
 
   static let iconSide: CGFloat = 64
