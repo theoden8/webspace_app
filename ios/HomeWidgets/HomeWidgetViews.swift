@@ -48,14 +48,7 @@ struct WidgetEntry: TimelineEntry {
   let icons: [String: UIImage]
   let pick: String?
   var search: String? = nil
-  var opened: String? = nil
-  /// The page of the folders, kept while one is open.
-  var page = 0
-  /// The page of the open folder's sites.
-  var openPage = 0
-  /// The last change, if it turned a page: the side a new page comes in from.
-  var turn: PageTurn? = nil
-  var layout = WidgetLayout.auto
+  var library = LibraryState()
   var searchOnly = false
 
   static let iconSide: CGFloat = 64

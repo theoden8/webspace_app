@@ -44,28 +44,28 @@ final class HomeWidgetTests: XCTestCase {
     var open = entry(nil)
     let look = Look.of(open.snapshot, scheme: .light)
     for large in [false, true] {
-      open.opened = nil
+      open.library.opened = nil
       draws(FoldersView(entry: open, look: look, large: large), "the folders")
       for layout in WidgetLayout.allCases {
-        open.layout = layout
+        open.library.layout = layout
         draws(FoldersView(entry: open, look: look, large: large), "the folders, \(layout.label)")
-        open.opened = "w-social"
+        open.library.opened = "w-social"
         draws(FoldersView(entry: open, look: look, large: large), "Social open, \(layout.label)")
-        open.opened = nil
+        open.library.opened = nil
       }
-      open.layout = .auto
-      open.opened = "w-social"
+      open.library.layout = .auto
+      open.library.opened = "w-social"
       open.search = "s-ddg"
       draws(FoldersView(entry: open, look: look, large: large), "Social open over the folders")
-      open.page = 7
-      open.openPage = 7
-      open.turn = .back
+      open.library.page = 7
+      open.library.openPage = 7
+      open.library.turn = .back
       draws(FoldersView(entry: open, look: look, large: large), "a page past the last")
-      open.opened = "w-gone"
+      open.library.opened = "w-gone"
       draws(FoldersView(entry: open, look: look, large: large), "a deleted webspace left open")
-      open.page = 0
-      open.openPage = 0
-      open.turn = nil
+      open.library.page = 0
+      open.library.openPage = 0
+      open.library.turn = nil
     }
   }
 
@@ -82,53 +82,53 @@ final class HomeWidgetTests: XCTestCase {
   func testAFolderOpensInPlaceAndCloses() async throws {
     let s = try fixture()
     AppGroup.defaults?.removeObject(forKey: AppGroup.libraryOpenedKey)
-    XCTAssertNil(WebspaceWidget.opened())
+    XCTAssertNil(LibraryState.stored().opened)
     _ = try await OpenLibraryFolder(webspaceId: "w-social").perform()
-    XCTAssertEqual(WebspaceWidget.opened(), "w-social")
+    XCTAssertEqual(LibraryState.stored().opened, "w-social")
     let social = Set(s.sites(of: s.space("w-social")).map(\.id))
-    XCTAssertTrue(social.isSubset(of: Set(WebspaceWidget.shown(s, pick: nil, opened: "w-social", page: 0, layout: .grid, large: true).map(\.id))),
+    XCTAssertTrue(social.isSubset(of: Set(WebspaceWidget.shown(s, pick: nil, library: LibraryState(opened: "w-social", layout: .grid), large: true).map(\.id))),
                   "an open folder loads its own sites' icons")
     _ = try await CloseLibraryFolder().perform()
-    XCTAssertNil(WebspaceWidget.opened())
+    XCTAssertNil(LibraryState.stored().opened)
     let firsts = Set(s.webspaces.flatMap { s.sites(of: $0).prefix(FolderTile.shows) }.map(\.id))
-    XCTAssertTrue(firsts.isSubset(of: Set(WebspaceWidget.shown(s, pick: nil, opened: nil, page: 0, layout: .grid, large: true).map(\.id))),
+    XCTAssertTrue(firsts.isSubset(of: Set(WebspaceWidget.shown(s, pick: nil, library: LibraryState(layout: .grid), large: true).map(\.id))),
                   "the folders load the icons they show")
   }
 
   func testAPageTurnsAndOpeningAFolderStartsAtItsFirst() async throws {
-    _ = try await TurnLibraryPage(page: 2, inFolder: false, forward: true).perform()
-    XCTAssertEqual(WebspaceWidget.page(), 2)
-    XCTAssertEqual(WebspaceWidget.turn(), .forward)
-    _ = try await TurnLibraryPage(page: -1, inFolder: false, forward: false).perform()
-    XCTAssertEqual(WebspaceWidget.page(), 0, "no page before the first")
-    XCTAssertEqual(WebspaceWidget.turn(), .back, "a page turned back comes in from the leading side")
-    _ = try await TurnLibraryPage(page: 1, inFolder: false, forward: true).perform()
+    _ = try await TurnLibraryPage(page: 2, forward: true).perform()
+    XCTAssertEqual(LibraryState.stored().page, 2)
+    XCTAssertEqual(LibraryState.stored().turn, .forward)
+    _ = try await TurnLibraryPage(page: -1, forward: false).perform()
+    XCTAssertEqual(LibraryState.stored().page, 0, "no page before the first")
+    XCTAssertEqual(LibraryState.stored().turn, .back, "a page turned back comes in from the leading side")
+    _ = try await TurnLibraryPage(page: 1, forward: true).perform()
     _ = try await OpenLibraryFolder(webspaceId: "w-social").perform()
-    XCTAssertEqual(WebspaceWidget.openPage(), 0, "an opened folder starts at its first page")
-    XCTAssertNil(WebspaceWidget.turn(), "opening a folder turns no page, so its sites do not slide in too")
-    XCTAssertEqual(WebspaceWidget.page(), 1, "the folders keep their page while one is open")
-    _ = try await TurnLibraryPage(page: 2, inFolder: true, forward: true).perform()
-    XCTAssertEqual(WebspaceWidget.openPage(), 2)
-    XCTAssertEqual(WebspaceWidget.page(), 1, "a page turned in the open folder leaves the folders' page")
+    XCTAssertEqual(LibraryState.stored().openPage, 0, "an opened folder starts at its first page")
+    XCTAssertNil(LibraryState.stored().turn, "opening a folder turns no page, so its sites do not slide in too")
+    XCTAssertEqual(LibraryState.stored().page, 1, "the folders keep their page while one is open")
+    _ = try await TurnLibraryPage(page: 2, forward: true).perform()
+    XCTAssertEqual(LibraryState.stored().openPage, 2)
+    XCTAssertEqual(LibraryState.stored().page, 1, "a page turned in the open folder leaves the folders' page")
     _ = try await CloseLibraryFolder().perform()
-    XCTAssertEqual(WebspaceWidget.page(), 1, "closing returns to the folders' page it was opened from")
-    XCTAssertNil(WebspaceWidget.turn(), "closing turns no page, so the folders do not slide in after it")
-    XCTAssertEqual(WebspaceWidget.openPage(), 0)
-    _ = try await TurnLibraryPage(page: 0, inFolder: false, forward: true).perform()
+    XCTAssertEqual(LibraryState.stored().page, 1, "closing returns to the folders' page it was opened from")
+    XCTAssertNil(LibraryState.stored().turn, "closing turns no page, so the folders do not slide in after it")
+    XCTAssertEqual(LibraryState.stored().openPage, 0)
+    _ = try await TurnLibraryPage(page: 0, forward: true).perform()
   }
 
   func testTheLayoutButtonGoesThroughAutomaticGridAndList() async throws {
     AppGroup.defaults?.removeObject(forKey: AppGroup.libraryLayoutKey)
     AppGroup.defaults?.removeObject(forKey: AppGroup.libraryOpenedKey)
-    XCTAssertEqual(WebspaceWidget.layout(), .auto)
-    _ = try await TurnLibraryPage(page: 1, inFolder: false, forward: true).perform()
+    XCTAssertEqual(LibraryState.stored().layout, .auto)
+    _ = try await TurnLibraryPage(page: 1, forward: true).perform()
     var seen: [WidgetLayout] = []
     for _ in 0..<3 {
       _ = try await CycleLibraryLayout().perform()
-      seen.append(WebspaceWidget.layout())
+      seen.append(LibraryState.stored().layout)
     }
     XCTAssertEqual(seen, [.grid, .list, .auto])
-    XCTAssertEqual(WebspaceWidget.page(), 0, "a page of one layout is not a page of another")
+    XCTAssertEqual(LibraryState.stored().page, 0, "a page of one layout is not a page of another")
   }
 
   func testTheLayoutsPlaceItemsAsAndroidsDo() {
@@ -198,14 +198,14 @@ final class HomeWidgetTests: XCTestCase {
       for (big, size) in [(false, medium), (true, large)] {
         for layout in WidgetLayout.allCases {
           let face = "\(big ? "large" : "medium")-\(layout.rawValue)"
-          e.layout = layout
-          e.opened = nil; e.page = 0; e.openPage = 0
+          e.library.layout = layout
+          e.library.opened = nil; e.library.page = 0; e.library.openPage = 0
           try save(FoldersView(entry: e, look: look, large: big), "\(face)-folders", size)
-          e.page = 1
+          e.library.page = 1
           try save(FoldersView(entry: e, look: look, large: big), "\(face)-folders-page2", size)
-          e.opened = "__all_webspace__"; e.page = 0
+          e.library.opened = "__all_webspace__"; e.library.page = 0
           try save(FoldersView(entry: e, look: look, large: big), "\(face)-all-open", size)
-          e.openPage = 1
+          e.library.openPage = 1
           try save(FoldersView(entry: e, look: look, large: big), "\(face)-all-open-page2", size)
         }
       }
