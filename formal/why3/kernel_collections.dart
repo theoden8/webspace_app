@@ -34,7 +34,7 @@ extension Collections on Translator {
         return nullableMember(args.single, (v) => '$self[$v]', of: e.receiver);
       }
       if (_isCore(owner, 'Map') && name == 'containsKey') {
-        return '($self[${expr(args.single)}] <> None)';
+        return nullableMember(args.single, (v) => '($self[$v] <> None)', of: e.receiver);
       }
       if (_isCore(owner, 'Map') && name == '[]') {
         return '$self[${expr(args.single)}]';
@@ -75,6 +75,10 @@ extension Collections on Translator {
           return write('(map_set $self ${key(args[0])} '
               '${exprAs(args[1], mapType.typeArguments[1])})');
         case 'containsKey':
+          // A null is no key of a map of non-null keys.
+          if (nullableAt(typeOf(args.single)) && !nullableAt(keyType)) {
+            return nullableMember(args.single, (v) => '(map_contains_key $self $v)', of: e.receiver);
+          }
           return '(map_contains_key $self ${key(args.single)})';
         case 'containsValue' when specFree:
           // Some answer; a value class's own `==` may throw.
@@ -138,7 +142,7 @@ extension Collections on Translator {
         case 'clear':
           return write('(set_empty ())');
         case 'difference' || 'intersection' || 'union'
-            when isSet(typeOf(args.single)):
+            when isSet(typeOf(args.single)) && type(typeOf(args.single)) == type(typeOf(e.receiver)):
           final op = switch (name) {
             'difference' => 'set_minus',
             'intersection' => 'set_inter',
@@ -848,9 +852,9 @@ extension Loops on Translator {
     final lt = typeOf(list);
     final s = isSet(lt)
         ? '(set_to_list ${collection(list)})'
-        : lt is InterfaceType && !lt.classNode.enclosingLibrary.importUri.isScheme('dart')
+        : lt is InterfaceType && (!lt.classNode.enclosingLibrary.importUri.isScheme('dart') || (specFree && _opaque(lt.classNode)))
             ? specFree
-                // A class's own iterable: elements nothing is known of.
+                // A class's own iterable, or a handle (a queue): elements nothing is known of.
                 ? '(let _ = ${expr(list)} in any (S.seq ${type(first.type)}))'
                 : throw Unsupported('a for loop over a class')
             : expr(list);
@@ -894,6 +898,8 @@ extension Loops on Translator {
     final fromSet = isSet(typeOf(x));
     if (toSet && !fromSet) return '(set_add_seq (set_empty ()) ${expr(x)})';
     if (!toSet && fromSet && _isList(copied)) return '(set_to_list ${expr(x)})';
+    final listed = InterfaceType(env.coreTypes.listClass, Nullability.nonNullable, e.arguments.types);
+    if ((_isList(copied) && specFree && !term ? handleAsList(x, typeOf(x), listed) : null) case final h?) return h;
     if (_isList(copied) && !toSet) return listAs(x, e.arguments.types.single);
     if (!sameArgs(typeOf(x), e.arguments.types)) {
       // `from` casts each element, a throw where one is not of its type: a

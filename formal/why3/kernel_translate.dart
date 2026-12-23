@@ -60,7 +60,11 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
     ].join('\n');
     // A call of itself is the `let rec` of its own body ([procedure]).
     final calls = tr.usedProcs.toSet(), lifted = tr.closureCalls.toSet();
-    if (specFree) calls.remove(p);
+    if (specFree) {
+      calls.remove(p);
+      // A closure written after it calls it; it does not call itself.
+      lifted.remove(p);
+    }
     tr.usedProcs
       ..clear()
       ..addAll(before);
@@ -143,8 +147,16 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
         .where((f) => f.isEnumElement)
         .map((f) => tr.enumCtor(e.key, f.name.text))
         .toList();
+    out.writeln('type ${e.value} = ${elems.join(' | ')}');
+    if (tr.specFree && elems.length > 16) {
+      // An enum's `==` is its values' identity, which WhyML decides; a
+      // match over every pair of a long one only costs its provers time.
+      out
+        ..writeln('val eq_${e.value} (a b: ${e.value}) : bool ensures { result <-> a = b }')
+        ..writeln();
+      continue;
+    }
     out
-      ..writeln('type ${e.value} = ${elems.join(' | ')}')
       ..writeln('let eq_${e.value} (a b: ${e.value}) : bool '
           'ensures { result <-> a = b }')
       ..writeln('= match a, b with')
@@ -175,7 +187,20 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
         return 'type ${r.key} = { ${fields.join('; ')} }';
       }(),
   };
-  final declared = <String>{};
+  // A value that holds the target's object, or one that does, follows its type.
+  final ownName = cls == null || cls.isEnum ? null : tr.recordName(cls);
+  final holdsOwn = <String>{};
+  for (var grew = ownName != null; grew;) {
+    grew = false;
+    for (final MapEntry(key: n, value: d) in values.entries) {
+      final body = d.substring(d.indexOf('='));
+      if (!holdsOwn.contains(n) && [ownName!, ...holdsOwn].any((m) => RegExp('\\b${RegExp.escape(m)}\\b').hasMatch(body))) {
+        holdsOwn.add(n);
+        grew = true;
+      }
+    }
+  }
+  final declared = <String>{...holdsOwn};
   void declare(String n, Set<String> path) {
     if (declared.contains(n) || !path.add(n)) return;
     final body = values[n]!.substring(values[n]!.indexOf('='));
@@ -226,9 +251,17 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
     out.writeln('exception Break_$n');
   }
   if (cls != null && !cls.isEnum && cls.fields.any((f) => !f.isStatic)) {
-    out.writeln(tr.recordDecl(cls, mutable: null));
+    final own = tr.recordDecl(cls, mutable: null);
+    if (holdsOwn.any((m) => RegExp('\\b${RegExp.escape(m)}\\b').hasMatch(own))) {
+      throw Unsupported('an object holding a value that holds it');
+    }
+    out.writeln(own);
   } else if (specFree && cls != null && !cls.isEnum) {
     out.writeln('type ${tr.recordName(cls)}');
+  }
+  declared.removeAll(holdsOwn);
+  for (final n in holdsOwn) {
+    declare(n, {});
   }
   for (final n in afterOwn) {
     out.writeln(n);
@@ -350,8 +383,7 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
         if (body.contains('\n$clause\n') || callees[p]!.any(doing.contains)) {
           doing.add(p);
           if (!body.contains('\n$clause\n')) {
-            final cut = body.indexOf('\n');
-            body = '${body.substring(0, cut)}\n$clause${body.substring(cut)}';
+            body = withClause(body, clause, [for (final q in callees[p]!.where(doing.contains)) tr.procName(q)]);
           }
         }
       }
@@ -516,6 +548,9 @@ void safety(Component c, String prefix, String outDir, {String? proposals}) {
           '${lib.importUri.pathSegments.last}: a module is named by it alone');
     }
     for (final cls in <Class?>[null, ...lib.classes]) {
+      // A mixin's application holds copies of the mixin's members, which
+      // its own class proves, or the framework's.
+      if (cls != null && cls.isAnonymousMixin) continue;
       final procs = cls == null ? lib.procedures : cls.procedures;
       final stem = '${lib.importUri.pathSegments.last.replaceAll('.dart', '')}'
           '__${cls?.name ?? '_'}';
@@ -655,3 +690,16 @@ String? statefulClosure(String module) {
   return null;
 }
 const pureMark = '(* a function *) ';
+
+/// [body] with [clause] on its procedure, or, where it returns a closure,
+/// on each of the procedure and its `apply_` functions that calls one of
+/// [callees]: WhyML refuses a function that raises what its body cannot.
+String withClause(String body, String clause, List<String> callees) {
+  final parts = body.split('\nlet apply_');
+  bool calls(String part) => part.contains('raise ') || callees.any((c) => part.contains('($c '));
+  final on = parts.length > 1 && parts.any(calls) ? [for (final part in parts) calls(part)] : [true];
+  return [
+    for (final (i, part) in parts.indexed)
+      if (i < on.length && on[i]) '${part.substring(0, part.indexOf('\n'))}\n$clause${part.substring(part.indexOf('\n'))}' else part,
+  ].join('\nlet apply_');
+}

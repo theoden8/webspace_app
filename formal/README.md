@@ -679,6 +679,13 @@ written as code over the methods). Nothing generated is committed; it is written
   to n - 1; `rethrow` throws again; `setAll` replaces the elements from its index or
   throws; a call that answers `Never` throws. A loop's element is the collection's own,
   so a change of it in place is one of the collection it came from.
+  A record given where a record of a class's type parameters is asked for is made again
+  at that type, each field held as an object; a set where a list or iterable of objects
+  is asked for is its elements in some order; a queue or a typed list of the SDK's where a
+  list is asked for is some list of its elements, as it is a handle; an object where its
+  base class is asked for is some value of the base when every field of the base and the
+  classes above it is final and no collection, so nothing done through it can be told
+  from the object itself; and an optional positional argument left out is its default.
   Today 262 of the 311 methods it takes prove safe, 67 of them with an obligation to
   discharge (326 in all), 5 of them closed by proposed invariants, and none is vacuous;
   38 are open and 11 do not yet translate to well-typed WhyML.

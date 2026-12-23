@@ -10,6 +10,9 @@ class Unsupported implements Exception {
   String toString() => reason;
 }
 
+/// Type names the prelude and the theories it opens take.
+const _preludeTypes = {'option', 'seq', 'map', 'set', 'bool', 'int', 'unit', 'list', 'ref', 'array', 'real', 'char', 'string', 'dobject', 'dstring', 'ddouble', 'datetime'};
+
 const _keywords = {
   'abstract', 'absurd', 'alias', 'any', 'as', 'assert', 'assume', 'at',
   'axiom', 'begin', 'break', 'by', 'check', 'clone', 'coinductive',
@@ -555,8 +558,11 @@ String specKey(Procedure p) {
 /// the same name in its class or library is marked, so the two stay two.
 String memberIdent(Member m) {
   final n = ident(m.name.text);
+  // A method named as one of dart.mlw's functions would hide it.
+  if (_preludeNames.contains(n)) return '${n}_m';
   if (!m.name.isPrivate) return n;
-  final Iterable<Member> beside = m.enclosingClass?.members ?? m.enclosingLibrary.members;
+  // A class's private member is told apart from the library's functions too, which share its scope.
+  final Iterable<Member> beside = [...?m.enclosingClass?.members, ...m.enclosingLibrary.members];
   return beside.any((o) => !o.name.isPrivate && ident(o.name.text) == n) ? '${n}_p' : n;
 }
 
@@ -652,8 +658,11 @@ class _ReturnInLoop extends RecursiveVisitor {
 /// receiver of a getter or of a call that changes nothing, or a loop's
 /// source, so no code can change it in place or hand it on.
 class _OnlyRead extends RecursiveVisitor {
-  _OnlyRead(this.field);
+  _OnlyRead(this.field, {this.setsOnly = false});
   final Field field;
+
+  /// Only an assignment changes it: an object's, not a collection's.
+  final bool setsOnly;
   bool changed = false;
   final Set<StaticGet> _reads = {};
 
@@ -696,7 +705,7 @@ class _OnlyRead extends RecursiveVisitor {
 
   @override
   void visitStaticGet(StaticGet node) {
-    if (node.target == field && !_reads.contains(node)) changed = true;
+    if (!setsOnly && node.target == field && !_reads.contains(node)) changed = true;
   }
 }
 
@@ -734,3 +743,148 @@ bool _cannotThrow(Expression e) => switch (e) {
         positional.every(_cannotThrow) && named.every((n) => _cannotThrow(n.value)),
       _ => false,
     };
+
+final _mayChange = Expando<bool>();
+
+/// Whether running [node] may set a field or a static, change a collection
+/// in place, or call code of the program that does: what a closure given to
+/// it reads may then move between two of its calls. Code of the program
+/// with no body here (an abstract method, an external one) may do anything.
+bool mayChange(TreeNode node) {
+  final found = _mayChangeFrom(node);
+  if (node is Member) _mayChange[node] = found;
+  return found;
+}
+
+bool _mayChangeFrom(TreeNode node) {
+  final seen = <Member>{};
+  final todo = <TreeNode>[node];
+  while (todo.isNotEmpty) {
+    final at = todo.removeLast();
+    if (at is Member) {
+      final known = _mayChange[at];
+      if (known == true) return true;
+      if (known == false || !seen.add(at)) continue;
+      if (at is Procedure && at.function.body == null) return true;
+    }
+    final v = _ChangesOrCalls();
+    at.accept(v);
+    if (v.changes) return true;
+    todo.addAll(v.calls);
+  }
+  return false;
+}
+
+class _ChangesOrCalls extends _Changes {
+  final List<Member> calls = [];
+
+  void _call(Member m) {
+    if (!_sdk(m)) calls.add(m);
+  }
+
+  @override
+  void visitInstanceInvocation(InstanceInvocation node) {
+    _call(node.interfaceTarget);
+    // A change of a collection only this code holds is one no callback sees.
+    if (node.receiver case VariableGet(:final variable) when _keptHere(variable)) {
+      node.visitChildren(this);
+      return;
+    }
+    super.visitInstanceInvocation(node);
+  }
+
+  @override
+  void visitInstanceGet(InstanceGet node) {
+    if (node.interfaceTarget is Procedure) _call(node.interfaceTarget);
+    super.visitInstanceGet(node);
+  }
+
+  @override
+  void visitStaticInvocation(StaticInvocation node) {
+    _call(node.target);
+    super.visitStaticInvocation(node);
+  }
+
+  @override
+  void visitStaticGet(StaticGet node) {
+    if (node.target is Procedure) _call(node.target);
+    super.visitStaticGet(node);
+  }
+
+  @override
+  void visitSuperMethodInvocation(SuperMethodInvocation node) {
+    if (node.interfaceTarget case final t?) _call(t);
+    super.visitSuperMethodInvocation(node);
+  }
+
+  @override
+  void visitConstructorInvocation(ConstructorInvocation node) {
+    _call(node.target);
+    super.visitConstructorInvocation(node);
+  }
+}
+
+/// Whether [body] uses [v] only by calling it: a function parameter called
+/// as code not seen is then never needed as a value, and is ghost.
+bool onlyCalled(VariableDeclaration v, TreeNode? body) {
+  var only = true;
+  body?.accept(_Visit((n) {
+    if (n is VariableGet && n.variable == v) {
+      final p = n.parent;
+      if (p is! FunctionInvocation || p.receiver != n) only = false;
+    }
+  }));
+  return only;
+}
+
+final Expando<bool> _kept = Expando();
+
+/// Whether local [v] holds a collection this function made and only reads
+/// and changes in place: never passed on (but copied), captured, assigned
+/// or viewed, so no other code reaches it while the function runs.
+bool _keptHere(VariableDeclaration v) => _kept[v] ??= () {
+      final fresh = switch (v.initializer) {
+        ListLiteral() || SetLiteral() || MapLiteral() => true,
+        // The front end's own list literal, or a copy the SDK makes.
+        StaticInvocation(target: final Member target) || ConstructorInvocation(target: final Member target) =>
+          const {'dart:core', 'dart:collection'}.contains(target.enclosingLibrary.importUri.toString()) &&
+              const {'_GrowableList', 'List', 'Map', 'Set', 'LinkedHashMap', 'LinkedHashSet'}.contains(target.enclosingClass?.name) &&
+              (target.name.text.startsWith('_literal') || const {'', 'of', 'from', 'filled', 'generate'}.contains(target.name.text)),
+        _ => false,
+      };
+      if (!fresh) return false;
+      TreeNode? scope = v.parent;
+      while (scope != null && scope is! FunctionNode) {
+        scope = scope.parent;
+      }
+      if (scope == null || v.parent == scope) return false;
+      const reads = {'[]', 'contains', 'containsKey', 'indexOf', 'elementAt'};
+      const gets = {'length', 'isEmpty', 'isNotEmpty', 'first', 'last'};
+      bool fine(VariableGet n) => switch (n.parent) {
+            InstanceInvocation(:final receiver, :final name) => receiver == n
+                ? _Changes._mutators.contains(name.text) || reads.contains(name.text)
+                : name.text == 'addAll',
+            InstanceGet(:final receiver, :final name) => receiver == n && gets.contains(name.text),
+            ForInStatement(:final iterable) => iterable == n,
+            ReturnStatement() => true,
+            _ => false,
+          };
+      var ok = true;
+      void walk(TreeNode n, bool inClosure) {
+        if (n is VariableSet && n.variable == v) ok = false;
+        if (n is VariableGet && n.variable == v && (inClosure || !fine(n))) ok = false;
+        final deeper = inClosure || n is FunctionExpression || n is FunctionDeclaration;
+        n.visitChildren(_Children((c) => walk(c, deeper)));
+      }
+      walk((scope as FunctionNode).body ?? EmptyStatement(), false);
+      return ok;
+    }();
+
+/// Calls [f] on each node it is given, not on their children.
+class _Children extends RecursiveVisitor {
+  final void Function(TreeNode) f;
+  _Children(this.f);
+
+  @override
+  void defaultTreeNode(TreeNode node) => f(node);
+}

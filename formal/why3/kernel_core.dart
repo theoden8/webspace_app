@@ -21,12 +21,19 @@ extension Core on Translator {
         receiver.interfaceTarget.enclosingClass == target) {
       return 'self.${fieldName(receiver.interfaceTarget as Field)}';
     }
-    if (receiver is VariableGet && mutable.contains(receiver.variable)) {
+    if (receiver is VariableGet && mutable.contains(receiver.variable) && !nullableAt(receiver.variable.type)) {
       return varName(receiver.variable);
     }
     if (receiver is StaticGet) return staticCell(receiver.target, place: true);
     return null;
   }
+
+  /// A variable declared nullable, promoted to the collection it holds: its
+  /// option's place.
+  String? heldPlace(Expression receiver) =>
+      receiver is VariableGet && mutable.contains(receiver.variable) && nullableAt(receiver.variable.type)
+          ? varName(receiver.variable)
+          : null;
 
   /// A yield of a sync* body: its value, or each of an iterable's, added to
   /// what the body has yielded.
@@ -120,6 +127,7 @@ extension Core on Translator {
 
   /// A static getter, read as an unknown value it may throw instead of.
   String staticGetter(Procedure t) {
+    if (term) throw Unsupported('a static getter read in a closure');
     final name = ident(
         'sg_${t.enclosingClass?.name ?? ''}_${t.name.text}'.toLowerCase());
     foreignMethods[name] = 'val constant $name : ${type(t.function.returnType)}';
@@ -157,15 +165,20 @@ extension Core on Translator {
 
   /// Whether the static collection [f] is only read anywhere in the
   /// program, so its value never moves.
-  bool onlyRead(Field f) {
-    final v = _OnlyRead(f);
-    for (final l in f.enclosingLibrary.enclosingComponent!.libraries) {
-      if (l.importUri.isScheme('dart')) continue;
-      l.accept(v);
-      if (v.changed) return false;
-    }
-    return true;
-  }
+  bool onlyRead(Field f) => _onlyRead[f] ??= _readsOf(f, _OnlyRead(f));
+
+  /// Whether no code of the program assigns static [f], so it names the
+  /// one object its initializer made.
+  bool neverSet(Field f) => _neverSet[f] ??= _readsOf(f, _OnlyRead(f, setsOnly: true));
+
+  bool _readsOf(Field f, _OnlyRead v) => () {
+        for (final l in f.enclosingLibrary.enclosingComponent!.libraries) {
+          if (l.importUri.isScheme('dart')) continue;
+          l.accept(v);
+          if (v.changed) return false;
+        }
+        return true;
+      }();
 
   /// A `double`, or a `num`, which is held as one: an int it holds is
   /// read through `dbl_of_int`, so what is known of it is less, never more.
@@ -441,9 +454,19 @@ extension Core on Translator {
     };
   }
 
-  /// An int's compareTo: -1, 0 or 1.
+  /// A record where a nullable one of another shape is asked for: made as
+  /// that shape, then `Some`.
+  String? someRecord(Expression e, {required DartType from, required DartType to}) {
+    if (from is! RecordType || to is! RecordType) return null;
+    if (from.nullability != Nullability.nonNullable || to.nullability != Nullability.nullable) return null;
+    final inner = to.withDeclaredNullability(Nullability.nonNullable);
+    if (recordType(from) == recordType(inner)) return null;
+    return '(Some ${exprAs(e, inner)})';
+  }
+
+  /// An int's compareTo: -1, 0 or 1, in terms a contract may read too.
   String intCompare(String a, String b) => '(let ca_ = $a in let cb_ = $b in '
-      'if B.slt ca_ cb_ then ${bv(-1)} else if B.eq ca_ cb_ then ${bv(0)} else ${bv(1)})';
+      'if B.slt ca_ cb_ then ${bv(-1)} else if B.sle ca_ cb_ then ${bv(0)} else ${bv(1)})';
 
   /// A static call of a dart: library function or factory.
   String coreStatic(StaticInvocation e, Procedure t) {
@@ -777,6 +800,15 @@ extension Core on Translator {
       return '(if is_none ${expr(e.operand)} then '
           '${to.nullability == Nullability.nullable} else any bool)';
     }
+    // A test for a type the value already has: whether it is there.
+    if (specFree &&
+        !term &&
+        env.isSubtypeOf(from.withDeclaredNullability(Nullability.nonNullable),
+            to.withDeclaredNullability(Nullability.nonNullable))) {
+      final o = expr(e.operand);
+      if (!nullableAt(from) || to.nullability == Nullability.nullable) return '(let _ = $o in true)';
+      return '(not (is_none $o))';
+    }
     throw Unsupported('is test of $from as $to');
   }
 
@@ -792,13 +824,33 @@ extension Core on Translator {
           from.withDeclaredNullability(Nullability.nonNullable));
 
   /// An app object where a handle of the SDK's is asked for: a handle too.
-  bool _asHandle(DartType from, DartType to) =>
-      from is InterfaceType &&
+  bool _asHandle(DartType from, DartType to) => switch (to) {
+        // A function's type parameter, held as its bound.
+        TypeParameterType(:final parameter) when parameter.declaration is! Class =>
+          type(to) != type(from) && _asHandle(from, parameter.bound),
+        _ => _asHandleOf(from, to),
+      };
+
+  bool _asHandleOf(DartType from, DartType to) =>
+      // A value of a class's type parameter, held as an object, whose bound is the handle.
+      (from is TypeParameterType &&
+          to is InterfaceType &&
+          _opaque(to.classNode) &&
+          type(from) != type(to) &&
+          env.isSubtypeOf(from.parameter.bound.withDeclaredNullability(Nullability.nonNullable),
+              to.withDeclaredNullability(Nullability.nonNullable))) ||
+      // A record where the SDK's Record is asked for.
+      (from is RecordType &&
+          to is InterfaceType &&
+          _opaque(to.classNode) &&
+          env.isSubtypeOf(from.withDeclaredNullability(Nullability.nonNullable),
+              to.withDeclaredNullability(Nullability.nonNullable))) ||
+      (from is InterfaceType &&
       to is InterfaceType &&
       !_opaque(from.classNode) &&
       _opaque(to.classNode) &&
       env.isSubtypeOf(from.withDeclaredNullability(Nullability.nonNullable),
-          to.withDeclaredNullability(Nullability.nonNullable));
+          to.withDeclaredNullability(Nullability.nonNullable)));
 
   /// `x as T`, checked or the front end's own.
   String cast(AsExpression e) {
@@ -926,6 +978,44 @@ extension Core on Translator {
     return nullableAt(to) ? '(Some (obj_poly $s))' : '(obj_poly $s)';
   }
 
+  /// The class of a handle [receiver] is, whose member [t] a class of
+  /// another kind declares (a queue's length, Iterable's): read as the
+  /// handle's own, which answers any value.
+  Class? handleOwner(Expression receiver, Member t) {
+    if (!specFree || term) return null;
+    final rt = typeOf(receiver);
+    if (rt is! InterfaceType || !_opaque(rt.classNode)) return null;
+    final decl = t.enclosingClass;
+    return decl == null || _opaque(decl) ? null : rt.classNode;
+  }
+
+  /// [e], a queue or a list of floats, which are handles, where a list is
+  /// asked for: some list of its elements.
+  String? handleAsList(Expression e, DartType from, DartType to) {
+    if (from is! InterfaceType || to is! InterfaceType || !_isList(to.classNode) || !_opaque(from.classNode)) return null;
+    final elem = switch (from.typeArguments) {
+      [final a] => a,
+      [] when from.classNode.name == 'Float64List' => env.coreTypes.doubleNonNullableRawType,
+      _ => null,
+    };
+    if (elem == null) return null;
+    final list = '(S.seq ${type(elem)})';
+    return '(let _ = ${expr(e)} in ${nullableAt(to) ? 'Some (any $list)' : 'any $list'})';
+  }
+
+  /// [e], of a subclass, where its base class is asked for and nothing of
+  /// the base changes (every field final and no collection): some value of
+  /// the base, which a read of it, any value, covers, and which no change
+  /// through it can tell from the object itself.
+  String? asFixedBase(Expression e, DartType to) {
+    if (to is! InterfaceType || to.nullability == Nullability.nullable || to.classNode == target) return null;
+    final c = to.classNode;
+    for (Class? k = c; k != null; k = k.superclass) {
+      if (k.fields.any((f) => !f.isStatic && (!f.isFinal || f.isLate || isCollection(f.type)))) return null;
+    }
+    return '(let _ = ${expr(e)} in any ${type(to)})';
+  }
+
   /// [x], a list, as a list of [elem]: each element held as an object
   /// where [elem] is one and [x]'s elements are not.
   String listAs(Expression x, DartType elem) {
@@ -976,6 +1066,7 @@ extension Core on Translator {
   String? assignTo(Expression r, String Function(String cur) f) {
     final p = place(r);
     if (p != null) return '$p <- ${f(p)}';
+    if (heldPlace(r) case final h?) return '$h <- Some ${f('(unwrap $h)')}';
     // A field of another object the code changes: its heap map at the object.
     if (specFree && r is InstanceGet && r.interfaceTarget is Field) {
       final c = r.interfaceTarget.enclosingClass;
@@ -1028,7 +1119,9 @@ extension Core on Translator {
     if (known != null) return known;
     final name = enumFields[f] = 'ef_${ident(cls.name)}_${ident(f.name.text)}';
     final self = type(InterfaceType(cls, Nullability.nonNullable));
-    final ret = type(f.type);
+    // A generic enum's field is held at its type parameter's bound.
+    final ft = Substitution.fromPairs(cls.typeParameters, [for (final p in cls.typeParameters) p.bound]).substituteType(f.type);
+    final ret = type(ft);
     final arms = <String>[];
     for (final el in cls.fields.where((x) => x.isEnumElement)) {
       final init = el.initializer;
@@ -1037,8 +1130,8 @@ extension Core on Translator {
       }
       final v = (init.constant as InstanceConstant).fieldValues[f.fieldReference];
       if (v == null) throw Unsupported('enum element without ${f.name.text}');
-      final value = _heldConstant(v, f.type.withDeclaredNullability(Nullability.nonNullable));
-      final wrapped = f.type.nullability == Nullability.nullable && v is! NullConstant
+      final value = _heldConstant(v, ft.withDeclaredNullability(Nullability.nonNullable));
+      final wrapped = ft.nullability == Nullability.nullable && v is! NullConstant
           ? '(Some $value)'
           : value;
       arms.add('  | ${enumCtor(cls, el.name.text)} -> $wrapped');
@@ -1051,6 +1144,8 @@ extension Core on Translator {
   /// [v] as a value of [to]: a constant of the app's own class, or a list
   /// of them, held as objects where [to] asks for its family's.
   String _heldConstant(Constant v, DartType to) {
+    // A number, a string or a bool held as an object.
+    if (isObject(to) && v is PrimitiveConstant && v is! NullConstant) return '(obj_poly ${constant(v)})';
     if (v is InstanceConstant) {
       final held = InterfaceType(v.classNode, Nullability.nonNullable, v.typeArguments);
       return isObject(to) && !isObject(held) ? upcast(constant(v), from: held, to: to) : constant(v);
@@ -1081,6 +1176,21 @@ extension Core on Translator {
 
 
   /// The tag of [t], a type that is not `Object`, made non-nullable.
+  /// Refuses a function type over this object where it changes: WhyML's
+  /// functions take and answer only values that do not.
+  void heldInFunction(FunctionType t) =>
+      heldIn([t.returnType, ...t.positionalParameters, for (final n in t.namedParameters) n.type]);
+
+  /// Refuses this object, where it changes, among [types]: a function's or a
+  /// collection's, whose WhyML types hold only values that do not change.
+  void heldIn(Iterable<DartType> types) {
+    final c = target;
+    if (c == null || !c.fields.any((f) => !f.isStatic && (!f.isFinal || f.isLate || isCollection(f.type)))) return;
+    for (final x in types) {
+      if (x is InterfaceType && x.classNode == c) throw Unsupported('a function or collection of an object that changes');
+    }
+  }
+
   String objTag(DartType t) {
     final w = type(t.withDeclaredNullability(Nullability.nonNullable));
     final tag = w
@@ -1131,17 +1241,21 @@ extension Core on Translator {
   /// The element type of [to] where [from] is a list of a method's type
   /// parameter and [to] a list of objects, or null.
   DartType? listOfPoly(DartType from, DartType to) {
-    if (from is! InterfaceType || to is! InterfaceType || isSet(from) || isSet(to)) return null;
-    if (!_isList(from.classNode) || !_isList(to.classNode)) return null;
+    if (from is! InterfaceType || to is! InterfaceType || isSet(to)) return null;
+    if (!(_isList(from.classNode) || isSet(from)) || !_isList(to.classNode)) return null;
     if (from.typeArguments.length != 1 || to.typeArguments.length != 1) return null;
+    if (from.nullability == Nullability.nullable) return null;
     final f = from.typeArguments.single, t = to.typeArguments.single;
-    if (!type(f).contains("'") || !isObject(t) || type(f) == type(t)) return null;
+    // A class's type parameter is held as an object too.
+    if (!(isObject(t) || (t is TypeParameterType && type(t).endsWith('dobject'))) || type(f) == type(t)) return null;
+    // A list of a kind of its own stays one where its elements are compared as objects.
+    if (!type(f).contains("'") && !isSet(from)) return null;
     if (nullableAt(f) && !nullableAt(t)) return null;
     return t;
   }
 
-  /// [x], a list of a method's type parameter, as a list of objects: each
-  /// some object, one for each value.
+  /// [x], a list or set of values of another type, as a list of objects:
+  /// each some object, one for each value.
   String polyListAs(Expression x, DartType elem) {
     if (term) throw Unsupported('a list of a type parameter in a closure');
     final fe = ((typeOf(x) as InterfaceType).typeArguments.single);
@@ -1151,7 +1265,8 @@ extension Core on Translator {
         : nullableAt(elem)
             ? '(Some (obj_poly (S.get lu_$n li_$n)))'
             : '(obj_poly (S.get lu_$n li_$n))';
-    return '(let lu_$n = ${expr(x)} in let ref lr_$n = (S.empty : S.seq ${type(elem)}) in '
+    final xs = isSet(typeOf(x)) ? '(set_to_list ${expr(x)})' : expr(x);
+    return '(let lu_$n = $xs in let ref lr_$n = (S.empty : S.seq ${type(elem)}) in '
         'for li_$n = 0 to S.length lu_$n - 1 do lr_$n <- S.snoc lr_$n $one done; lr_$n)';
   }
 
@@ -1184,6 +1299,9 @@ extension Core on Translator {
     final p = place(e.receiver);
     if (p == null || term) {
       throw Unsupported('change to a collection not owned');
+    }
+    if (typeOf(e.receiver) case InterfaceType(typeArguments: [_, _, ...] || [])) {
+      throw Unsupported('change to a typed list');
     }
     final args = e.arguments.positional;
     return switch (e.name.text) {
