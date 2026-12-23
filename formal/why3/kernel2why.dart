@@ -1026,7 +1026,7 @@ class Translator {
           return '(${enumField(owner, t)} ${expr(e.receiver)})';
         }
         if (t is Field && owner != null && !t.isStatic && _opaque(owner)) {
-          return term ? throw Unsupported('a field not seen read in a closure') : opaqueMember(owner, t, e.receiver, answer: typeOf(e))!;
+          return term ? throw Unsupported('a field not seen read in a closure') : opaqueMember(owner, t, e.receiver, answer: typeOf(e)) ?? (throw Unsupported('a field of a handle'));
         }
         if (t is Field) {
           // A superclass's field read through a subclass, whose record does not hold it.
