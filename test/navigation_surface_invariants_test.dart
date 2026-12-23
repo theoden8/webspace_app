@@ -61,7 +61,9 @@ enum Rule {
   arrowTabNotDockedOpen('TAB-036: the arrow tab never shows beside the '
       'sidebar docked open'),
   stripNavigationNoSidebar('TAB-030: the strip navigation never docks or '
-      'floats a sidebar');
+      'floats a sidebar'),
+  noRailOnTouchNarrow('TAB-033: a narrow window docks no rail where no '
+      'pointer or remote drives it, the add-site line open or not');
 
   const Rule(this.why);
   final String why;
@@ -89,6 +91,8 @@ enum Rule {
         arrowTabNotDockedOpen => !(s.arrowTab && s.dock == SidebarDock.full),
         stripNavigationNoSidebar => q.navigation != SiteNavigation.strip ||
             (s.dock == SidebarDock.none && s.float == SidebarFloat.none),
+        noRailOnTouchNarrow =>
+          q.wide || q.narrowRail || s.dock == SidebarDock.none,
       };
 }
 
@@ -197,6 +201,22 @@ final List<Planted> planted = [
     decide: (q) {
       final s = navigationSurfaces(q);
       return s.dock == SidebarDock.full ? _with(s, arrowTab: true) : s;
+    },
+  ),
+  (
+    mistake: 'the add-site line docks the rail on a touch phone or an iPad '
+        '(the rail and the drawer over it both show)',
+    caughtBy: Rule.noRailOnTouchNarrow,
+    decide: (q) {
+      final s = navigationSurfaces(q);
+      return q.adding &&
+              !q.wide &&
+              q.navigation == SiteNavigation.sidebar &&
+              !q.fullscreen &&
+              !q.kioskLocked &&
+              q.siteOnScreen
+          ? _with(s, dock: SidebarDock.rail)
+          : s;
     },
   ),
   (

@@ -109,6 +109,18 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
   /// How far a pull of the arrow tab has come, while it lasts.
   double? _pull;
 
+  /// Where a pull let go open left the sidebar, until the dock it opens
+  /// takes it from there (a wide window's; a phone's is [_floatDrag]).
+  double? _handedOff;
+
+  /// The docked box grows from a pull's width, its sidebar sliding in with
+  /// its edge as the pull's did, until the box has grown.
+  bool _dockSlides = false;
+
+  /// The width the docked box starts its growth at, for the one frame that
+  /// places it there.
+  double? _dockFrom;
+
   /// The arrow tab's travel along the edge, while a move lasts.
   double _moved = 0;
 
@@ -183,6 +195,17 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
       _overRail = false;
       _overFlyout = false;
     }
+    final handedOff = _handedOff;
+    _handedOff = null;
+    if (handedOff != null &&
+        widget.surfaces.dock == SidebarDock.full &&
+        oldWidget.surfaces.dock == SidebarDock.none) {
+      _dockFrom = handedOff;
+      _dockSlides = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _dockFrom = null);
+      });
+    }
     final next = _contentOf(widget.surfaces.dock);
     // Growing, the new content shows at once and the box grows over the
     // page; shrinking, the old content stays until the box has shrunk.
@@ -197,12 +220,14 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
       _content = next;
       _padding = _dockWidth(widget.surfaces.dock);
       _floatLeaving = false;
+      _dockSlides = false;
     }
   }
 
   void _landed() => setState(() {
     _content = _contentOf(widget.surfaces.dock);
     _padding = _dockWidth(widget.surfaces.dock);
+    _dockSlides = false;
   });
 
   Widget _contentWidget(_Content content) => switch (content) {
@@ -227,8 +252,9 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
     setState(() {
       _pull = null;
       // The drawer it opens starts where the finger left the sidebar and
-      // slides the rest of the way from there.
+      // slides the rest of the way from there; so does the docked one.
       if (opens) {
+        _handedOff = pull;
         _floatDrag = pull - widget.floatWidth;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) setState(() => _floatDrag = null);
@@ -306,14 +332,16 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
                 onEnter: (_) => setState(() => _overRail = true),
                 onExit: (_) => setState(() => _overRail = false),
                 child: AnimatedContainer(
-                  duration: morph,
+                  duration: _dockFrom != null ? Duration.zero : morph,
                   curve: Motion.layoutCurve,
-                  width: dockTarget,
+                  width: _dockFrom ?? dockTarget,
                   clipBehavior: Clip.hardEdge,
                   decoration: const BoxDecoration(),
-                  onEnd: _still ? null : _landed,
+                  onEnd: _still || _dockFrom != null ? null : _landed,
                   child: OverflowBox(
-                    alignment: AlignmentDirectional.centerStart,
+                    alignment: _dockSlides
+                        ? AlignmentDirectional.centerEnd
+                        : AlignmentDirectional.centerStart,
                     minWidth: _contentWidth(_content),
                     maxWidth: _contentWidth(_content),
                     child: _contentWidget(_content),
