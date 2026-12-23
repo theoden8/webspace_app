@@ -149,9 +149,10 @@ NavigationSurfaces _sidebar(NavigationQuery q) {
     );
   }
   // A phone's line takes the bottom slot and the rail docks beside it while
-  // it is open, whatever the sidebar's state; a wide window's sidebar covers
-  // no part of the line, so it stays as it was (EDIT-014).
-  if (q.adding && !q.wide) {
+  // it is open, whatever the sidebar's state, where a narrow window docks a
+  // rail at all (TAB-033); a wide window's sidebar covers no part of the
+  // line, so it stays as it was (EDIT-014).
+  if (q.adding && !q.wide && q.narrowRail) {
     return (
       strip: false,
       dock: SidebarDock.rail,

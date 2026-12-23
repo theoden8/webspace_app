@@ -227,25 +227,40 @@ void main() {
   group('sidebar, adding a site', () {
     test('EDIT-014 on a phone the rail docks beside the add-site line '
         'whatever the sidebar\'s state, and only while it is open', () {
-      for (final narrowRail in [true, false]) {
-        for (final state in SidebarState.values) {
-          final adding = surfaces(
-              wide: false,
-              narrowRail: narrowRail,
-              sidebar: state,
-              adding: true);
-          expect((adding.dock, adding.float, adding.arrowTab),
-              (SidebarDock.rail, SidebarFloat.none, false),
-              reason: '${state.name}, narrowRail: $narrowRail');
-        }
-        final closed = surfaces(
-            wide: false, narrowRail: narrowRail, sidebar: SidebarState.hidden);
-        expect((closed.dock, closed.arrowTab), (SidebarDock.none, true),
-            reason: 'the line closed, a hidden sidebar is hidden again');
+      for (final state in SidebarState.values) {
+        final adding = surfaces(wide: false, sidebar: state, adding: true);
+        expect((adding.dock, adding.float, adding.arrowTab),
+            (SidebarDock.rail, SidebarFloat.none, false),
+            reason: state.name);
       }
+      final closed = surfaces(wide: false, sidebar: SidebarState.hidden);
+      expect((closed.dock, closed.arrowTab), (SidebarDock.none, true),
+          reason: 'the line closed, a hidden sidebar is hidden again');
       final expanded = surfaces(wide: false, drawerShown: true, adding: true);
       expect(expanded.float, SidebarFloat.drawer,
           reason: 'the rail still expands to the drawer');
+    });
+
+    test('EDIT-014, TAB-033 where touch alone drives a phone or an iPad '
+        'held upright, the line docks no rail, so no drawer opens over one',
+        () {
+      for (final state in SidebarState.values) {
+        for (final drawerShown in [false, true]) {
+          expect(
+              surfaces(
+                  wide: false,
+                  narrowRail: false,
+                  sidebar: state,
+                  drawerShown: drawerShown,
+                  adding: true),
+              surfaces(
+                  wide: false,
+                  narrowRail: false,
+                  sidebar: state,
+                  drawerShown: drawerShown),
+              reason: '${state.name}, drawer: $drawerShown');
+        }
+      }
     });
 
     test('EDIT-014 a wide window\'s sidebar stays as it was while adding',
