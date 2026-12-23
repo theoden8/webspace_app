@@ -85,6 +85,7 @@ Widget frame(
   EdgeBack? edgeBack,
   bool still = true,
   bool arrowTab = false,
+  bool closeTab = false,
   ValueChanged<SidebarState>? onSettle,
 }) => localizedApp(
   MediaQuery(
@@ -96,6 +97,7 @@ Widget frame(
           dock: dock,
           float: float,
           arrowTab: arrowTab,
+          closeTab: closeTab,
           tabCountButton: false,
           stripButton: false,
         ),

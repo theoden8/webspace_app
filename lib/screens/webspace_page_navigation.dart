@@ -128,6 +128,15 @@ extension _PageNavigation on _WebSpacePageState {
         ),
       );
 
+  /// Whether a wide window docks the rail here: a pointer can rest on it.
+  bool get _wideRail => railOnWide(
+        desktop: hostIsDesktop,
+        pointer: RendererBinding.instance.mouseTracker.mouseIsConnected,
+      );
+
+  /// Whether the rail docks at this window's width.
+  bool get _railDocks => _wideNavigation ? _wideRail : _narrowRail;
+
   /// Which navigation surfaces show, decided once by the engine.
   NavigationSurfaces get _surfaces => navigationSurfaces((
         navigation: currentSiteNavigation,
@@ -140,6 +149,7 @@ extension _PageNavigation on _WebSpacePageState {
         legacyWebspace: !_libraryDesign && _selectedWebspace != null,
         revealed: _fullscreen.navigationRevealed,
         narrowRail: _narrowRail,
+        wideRail: _wideRail,
         stripHidden: AppPref.siteStripHidden.value,
         adding: _addingSite != null,
       ));
@@ -333,7 +343,10 @@ extension _PageNavigation on _WebSpacePageState {
       onArrowTap: () =>
           _revealsOverlay
               ? _fullscreen.revealNavigation()
-              : _sidebar.restore(drawer: !_wideNavigation && !_narrowRail),
+              : _sidebar.restore(
+                  drawer: !_wideNavigation && !_narrowRail,
+                  rail: _railDocks,
+                ),
       onSettle: (to) => _sidebar.settle(to, wide: _wideNavigation),
       onReveal: (shown) =>
           shown ? _fullscreen.revealNavigation() : _fullscreen.hideNavigation(),

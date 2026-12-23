@@ -1974,7 +1974,7 @@ class _PageHost
   @override
   bool toggleSidebar() {
     if (currentSiteNavigation != SiteNavigation.sidebar) return false;
-    _s._sidebar.cycle();
+    _s._sidebar.cycle(rail: _s._railDocks);
     return true;
   }
 }

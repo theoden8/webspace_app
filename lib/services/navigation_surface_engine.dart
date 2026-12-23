@@ -17,6 +17,8 @@ typedef NavigationQuery = ({
   bool revealed,
   // A narrow window docks the rail ([railOnNarrow]).
   bool narrowRail,
+  // A wide window docks the rail ([railOnWide]).
+  bool wideRail,
   // The site strip is hidden behind its button (TAB-038).
   bool stripHidden,
   // The add-site line is open in the page's bottom slot (EDIT-014).
@@ -37,6 +39,13 @@ bool sidebarReplacesDrawer({required SiteNavigation navigation}) =>
 /// (TAB-033). There the arrow tab stands for the rail.
 bool railOnNarrow({required bool screenEdgeBack, required bool touchOnly}) =>
     !screenEdgeBack && !touchOnly;
+
+/// Whether a wide window docks the rail beside the page: only where a
+/// pointer can rest on it, a desktop or a mouse or trackpad connected; on an
+/// iPad or an Android tablet or TV driven by touch or a remote the sidebar
+/// is docked open or hidden behind the arrow tab (TAB-033).
+bool railOnWide({required bool desktop, required bool pointer}) =>
+    desktop || pointer;
 
 /// Where the open sidebar stands: docked beside the page, over the page, or
 /// over the page beside the rail a pointer rests on (TAB-037).
@@ -89,6 +98,9 @@ typedef NavigationSurfaces = ({
   SidebarDock dock,
   SidebarFloat float,
   bool arrowTab,
+  // The tab on the docked sidebar's edge that puts it away, where no rail
+  // docks to put it away to (TAB-033).
+  bool closeTab,
   bool tabCountButton,
   bool stripButton,
 });
@@ -98,6 +110,7 @@ const NavigationSurfaces _none = (
   dock: SidebarDock.none,
   float: SidebarFloat.none,
   arrowTab: false,
+  closeTab: false,
   tabCountButton: false,
   stripButton: false,
 );
@@ -129,6 +142,7 @@ NavigationSurfaces _strip(NavigationQuery q) {
     dock: SidebarDock.none,
     float: SidebarFloat.none,
     arrowTab: false,
+    closeTab: false,
     tabCountButton: !q.fullscreen,
     stripButton: button,
   );
@@ -144,6 +158,7 @@ NavigationSurfaces _sidebar(NavigationQuery q) {
           ? SidebarFloat.none
           : (q.wide ? SidebarFloat.overlay : SidebarFloat.drawer),
       arrowTab: !q.revealed,
+      closeTab: false,
       tabCountButton: false,
       stripButton: false,
     );
@@ -158,6 +173,7 @@ NavigationSurfaces _sidebar(NavigationQuery q) {
       dock: SidebarDock.rail,
       float: q.drawerShown ? SidebarFloat.drawer : SidebarFloat.none,
       arrowTab: false,
+      closeTab: false,
       tabCountButton: true,
       stripButton: false,
     );
@@ -169,13 +185,17 @@ NavigationSurfaces _sidebar(NavigationQuery q) {
       float: q.drawerShown ? SidebarFloat.drawer : SidebarFloat.none,
       // The legacy design's webspace list opens it by a picked webspace.
       arrowTab: !q.drawerShown && q.siteOnScreen,
+      closeTab: false,
       tabCountButton: true,
       stripButton: false,
     );
   }
   final (dock, float) = switch ((q.sidebar, q.wide)) {
     (SidebarState.open, true) => (SidebarDock.full, SidebarFloat.none),
-    (SidebarState.collapsed, true) => (SidebarDock.rail, SidebarFloat.none),
+    (SidebarState.collapsed, true) => (
+        q.wideRail ? SidebarDock.rail : SidebarDock.none,
+        SidebarFloat.none,
+      ),
     (SidebarState.open || SidebarState.collapsed, false) => (
         SidebarDock.rail,
         q.drawerShown ? SidebarFloat.drawer : SidebarFloat.none,
@@ -186,7 +206,9 @@ NavigationSurfaces _sidebar(NavigationQuery q) {
     strip: false,
     dock: dock,
     float: float,
-    arrowTab: q.sidebar == SidebarState.hidden && q.siteOnScreen,
+    arrowTab: dock == SidebarDock.none && q.siteOnScreen,
+    closeTab: dock == SidebarDock.full && q.wide && !q.wideRail &&
+        q.siteOnScreen,
     tabCountButton: true,
     stripButton: false,
   );
@@ -242,4 +264,4 @@ bool edgeSwipeGoesBack({
 /// the rail, a desktop or a device with a mouse or trackpad connected
 /// (APPSET-005).
 bool railHoverOffered({required bool desktop, required bool pointer}) =>
-    desktop || pointer;
+    railOnWide(desktop: desktop, pointer: pointer);

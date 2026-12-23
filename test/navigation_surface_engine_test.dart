@@ -17,6 +17,7 @@ NavigationSurfaces surfaces({
   bool legacyWebspace = false,
   bool revealed = false,
   bool narrowRail = true,
+  bool wideRail = true,
   bool stripHidden = false,
   bool adding = false,
 }) =>
@@ -30,6 +31,7 @@ NavigationSurfaces surfaces({
       siteOnScreen: siteOnScreen,
       legacyWebspace: legacyWebspace,
       narrowRail: narrowRail,
+      wideRail: wideRail,
       stripHidden: stripHidden,
       revealed: revealed,
       adding: adding,
@@ -40,6 +42,7 @@ const NavigationSurfaces nothing = (
   dock: SidebarDock.none,
   float: SidebarFloat.none,
   arrowTab: false,
+  closeTab: false,
   tabCountButton: false,
   stripButton: false,
 );
@@ -100,6 +103,37 @@ void main() {
       final s = surfaces(sidebar: SidebarState.hidden);
       expect(s.dock, SidebarDock.none);
       expect((s.arrowTab, s.strip), (true, false));
+    });
+
+    test('TAB-033 with a pointer, the docked sidebar has no close tab: its '
+        'collapse button and the rail put it away', () {
+      expect(surfaces().closeTab, isFalse);
+    });
+  });
+
+  group('sidebar, wide window driven by touch alone (an iPad held sideways)',
+      () {
+    test('TAB-033 open docks the full sidebar with a close tab on its edge',
+        () {
+      final s = surfaces(wideRail: false);
+      expect((s.dock, s.float), (SidebarDock.full, SidebarFloat.none));
+      expect((s.closeTab, s.arrowTab), (true, false));
+    });
+
+    test('TAB-033 no rail: collapsed shows what hidden does, the arrow tab',
+        () {
+      for (final state in [SidebarState.collapsed, SidebarState.hidden]) {
+        final s = surfaces(wideRail: false, sidebar: state);
+        expect((s.dock, s.float, s.arrowTab, s.closeTab),
+            (SidebarDock.none, SidebarFloat.none, true, false),
+            reason: state.name);
+      }
+    });
+
+    test('TAB-033 the close tab is no way back in full screen or a kiosk',
+        () {
+      expect(surfaces(wideRail: false, fullscreen: true).closeTab, isFalse);
+      expect(surfaces(wideRail: false, kioskLocked: true).closeTab, isFalse);
     });
   });
 

@@ -40,6 +40,7 @@ void main() {
               dock: SidebarDock.none,
               float: SidebarFloat.none,
               arrowTab: true,
+              closeTab: false,
               tabCountButton: false,
               stripButton: false,
             ),
