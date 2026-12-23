@@ -969,10 +969,6 @@
   "@backupPrefSidebarWidth": {
     "description": "Name of a saved setting in the list a settings backup shows before import: how wide the user dragged the tab sidebar"
   },
-  "appSettingsSidebarExpandOnHover": "Expand rail on hover",
-  "@appSettingsSidebarExpandOnHover": {
-    "description": "Title of the switch that, when the sidebar is collapsed to a narrow rail of site icons, shows the names over the page while the mouse pointer rests on the rail"
-  },
   "siteNavigationSidebar": "Sidebar",
   "@siteNavigationSidebar": {
     "description": "One of the three Site navigation choices in App Settings > Behaviour: a panel along the left edge listing the webspace's sites and their tabs, which can be open, collapsed to a narrow rail, or hidden."
@@ -984,10 +980,6 @@
   "sidebarStyleTree": "Tab tree",
   "@sidebarStyleTree": {
     "description": "A choice of the 'Open sidebar shows' setting: the sidebar lists every site with its tabs as a tree, a tab under the tab it was opened from."
-  },
-  "appSettingsSidebarExpandOnHoverHint": "With a mouse, the collapsed sidebar opens over the page while the pointer rests on it, and collapses when the pointer leaves.",
-  "@appSettingsSidebarExpandOnHoverHint": {
-    "description": "Explanation behind the hint button of the Expand rail on hover setting in App Settings > Behaviour. The rail is the sidebar collapsed to a narrow column of site icons."
   },
   "backupPrefSidebarHandle": "Sidebar arrow tab position",
   "@backupPrefSidebarHandle": {
