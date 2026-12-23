@@ -113,6 +113,34 @@ void main() {
 
   group('sidebar, wide window driven by touch alone (an iPad held sideways)',
       () {
+    test('TAB-033 turning a tablet upright, or unplugging its mouse, takes '
+        'the rail away and the arrow tab stands for it; turning back, or '
+        'plugging it in, brings the rail back: the saved state never moves',
+        () {
+      // A tablet: no rail held upright (railOnNarrow), a rail sideways while
+      // a mouse is connected (railOnWide).
+      NavigationSurfaces tablet({required bool upright, required bool mouse}) =>
+          surfaces(
+            sidebar: SidebarState.collapsed,
+            wide: !upright,
+            narrowRail: railOnNarrow(desktop: false),
+            wideRail: railOnWide(desktop: false, pointer: mouse),
+          );
+      final rail = (SidebarDock.rail, false);
+      final arrow = (SidebarDock.none, true);
+      for (final (upright, mouse, shown) in [
+        (false, true, rail),
+        (true, true, arrow),
+        (false, true, rail),
+        (false, false, arrow),
+        (false, true, rail),
+      ]) {
+        final s = tablet(upright: upright, mouse: mouse);
+        expect((s.dock, s.arrowTab), shown,
+            reason: 'upright: $upright, mouse: $mouse');
+      }
+    });
+
     test('TAB-033 open docks the full sidebar with a close tab on its edge',
         () {
       final s = surfaces(wideRail: false);
@@ -190,15 +218,9 @@ void main() {
   });
 
   group('sidebar, phone', () {
-    test('TAB-033 an iOS phone docks no rail, so the page keeps the screen '
-        'edge for its back swipe', () {
-      expect(railOnNarrow(screenEdgeBack: true, touchOnly: false), isFalse);
-      expect(railOnNarrow(screenEdgeBack: true, touchOnly: true), isFalse);
-    });
-
-    test('TAB-033 an Android phone or tablet driven by touch alone docks no '
-        'rail on a narrow window, as iOS', () {
-      expect(railOnNarrow(screenEdgeBack: false, touchOnly: true), isFalse);
+    test('TAB-033 no phone or tablet docks a rail held upright, iOS or '
+        'Android, a mouse connected or not', () {
+      expect(railOnNarrow(desktop: false), isFalse);
     });
 
     test('TAB-033 a drawer over the page with no rail beneath it carries no '
@@ -223,21 +245,9 @@ void main() {
       }
     });
 
-    test('TAB-033 a narrow window docks the rail where a pointer or a remote '
-        'drives the app: a desktop, an Android desktop window, a TV', () {
-      expect(railOnNarrow(screenEdgeBack: false, touchOnly: false), isTrue);
-    });
-
-    test('TAB-033 an Android device is touch-only unless a remote drives it '
-        'or a pointer is connected; no other host is', () {
-      expect(touchOnlyAndroid(android: true, remote: false, pointer: false),
-          isTrue);
-      expect(touchOnlyAndroid(android: true, remote: true, pointer: false),
-          isFalse, reason: 'a TV');
-      expect(touchOnlyAndroid(android: true, remote: false, pointer: true),
-          isFalse, reason: 'a desktop window\'s mouse or trackpad');
-      expect(touchOnlyAndroid(android: false, remote: false, pointer: false),
-          isFalse, reason: 'iOS and the desktops decide by their own rule');
+    test('TAB-033 a narrow window docks the rail on a desktop alone, where a '
+        'window is made narrow', () {
+      expect(railOnNarrow(desktop: true), isTrue);
     });
 
     test('TAB-033 with no rail on a narrow window the arrow tab stands for it, '

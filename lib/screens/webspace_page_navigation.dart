@@ -119,14 +119,7 @@ extension _PageNavigation on _WebSpacePageState {
   bool get _wideNavigation => isWideNavigation(MediaQuery.sizeOf(context).width);
 
   /// Whether a narrow window docks the rail here.
-  bool get _narrowRail => railOnNarrow(
-        screenEdgeBack: hostIsIOS,
-        touchOnly: touchOnlyAndroid(
-          android: hostIsAndroid,
-          remote: RemoteInput.driven,
-          pointer: RendererBinding.instance.mouseTracker.mouseIsConnected,
-        ),
-      );
+  bool get _narrowRail => railOnNarrow(desktop: hostIsDesktop);
 
   /// Whether a wide window docks the rail here: a pointer can rest on it.
   bool get _wideRail => railOnWide(

@@ -1221,22 +1221,25 @@ Its controls SHALL be:
 
 ### Requirement: TAB-033 - The sidebar on a phone
 
-On a window narrower than 840 that a pointer or a remote drives (a desktop,
-an Android desktop window with its mouse or trackpad, a TV) the rail (52 wide)
+On a desktop window narrower than 840 the rail (52 wide)
 SHALL stay docked beside the page and open SHALL be a 290-wide drawer over it, with a scrim whose tap puts
 it back to the rail. The drawer SHALL open out of the rail and close back
 into it, growing from and narrowing to the rail's width at the screen's edge,
 never sliding off it. A swipe left on the drawer SHALL narrow it with the
 finger and put it away when let go past a third of its width or flicked, else
 spring back; the full-screen sidebar over the page, with no rail beneath it,
-takes the same swipe and slides. A narrow window on a phone or tablet SHALL
-dock no rail: on iOS, whose webview's back swipe (NAV-001) answers only at the
-screen's edge, which a docked rail would take from it, and on Android while
-touch alone drives it (no remote, NAV-016, and no pointer connected, NAV-019),
-where the rail would take the page's width. There the page SHALL reach the
-screen's edge and keep its own back swipe, the arrow tab SHALL stand for the
-rail, and its tap SHALL bring the drawer over the page, which slides. A
-pointer connected or gone SHALL dock or drop the rail at once. On a
+takes the same swipe and slides. A phone or tablet held upright, on iOS or
+Android, a mouse connected or not, SHALL dock no rail: on iOS the webview's
+back swipe (NAV-001) answers only at the screen's edge, which a docked rail
+would take from it, and on either the rail would take the page's width. There
+the page SHALL reach the screen's edge and keep its own back swipe, the arrow
+tab SHALL stand for the rail, and its tap SHALL bring the drawer over the
+page, which slides. On a wide window a tablet SHALL dock the rail only while
+a mouse or trackpad is connected, and a desktop always; elsewhere the sidebar
+is docked open, with a close tab inside its edge and a swipe left anywhere on
+it to put it away, or hidden behind the arrow tab. A turn of the device or a
+pointer connected or gone SHALL dock or drop the rail at once and leave the
+saved state as it was, so turning back restores it. On a
 wide iOS window, where the sidebar docks, a right swipe from the
 screen's edge over the docked sidebar SHALL pull the page with the finger,
 over a backdrop with a back arrow, and go back in the page once let go past a

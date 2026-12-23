@@ -31,14 +31,12 @@ typedef NavigationQuery = ({
 bool sidebarReplacesDrawer({required SiteNavigation navigation}) =>
     navigation == SiteNavigation.sidebar;
 
-/// Whether a narrow window docks the rail beside the page: only where a
-/// pointer or a remote drives the app. Not where the webview's back swipe
-/// answers only at the screen's edge ([screenEdgeBack], iOS), which a docked
-/// rail would take from it, nor on a phone or tablet driven by touch alone
-/// ([touchOnly], [touchOnlyAndroid]), whose page keeps the window's width
-/// (TAB-033). There the arrow tab stands for the rail.
-bool railOnNarrow({required bool screenEdgeBack, required bool touchOnly}) =>
-    !screenEdgeBack && !touchOnly;
+/// Whether a narrow window docks the rail beside the page: only on a
+/// desktop, whose window is made narrow. A phone or tablet held upright
+/// keeps the window's width for its page, a mouse connected or not, and on
+/// iOS the screen's edge for the webview's back swipe (TAB-033). There the
+/// arrow tab stands for the rail.
+bool railOnNarrow({required bool desktop}) => desktop;
 
 /// Whether a wide window docks the rail beside the page: only where a
 /// pointer can rest on it, a desktop or a mouse or trackpad connected; on an
@@ -70,15 +68,6 @@ bool sidebarPutAwayButton({
   SidebarPlace.besideRail => false,
 };
 
-/// Whether an Android device is a phone or tablet driven by touch alone: no
-/// remote drives it, as one does a TV (NAV-016), and no pointer is connected,
-/// as a desktop window's mouse or trackpad is (NAV-019).
-bool touchOnlyAndroid({
-  required bool android,
-  required bool remote,
-  required bool pointer,
-}) =>
-    android && !remote && !pointer;
 
 /// Whether a window this wide docks the sidebar beside the page; a
 /// narrower one is a phone's, where open is a drawer over the page (the
