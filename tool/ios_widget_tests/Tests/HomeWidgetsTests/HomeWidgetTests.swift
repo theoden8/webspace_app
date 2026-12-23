@@ -50,10 +50,14 @@ final class HomeWidgetTests: XCTestCase {
       open.search = "s-ddg"
       draws(FoldersView(entry: open, look: look, large: large), "Social open over the folders")
       open.page = 7
+      open.openPage = 7
+      open.forward = false
       draws(FoldersView(entry: open, look: look, large: large), "a page past the last")
       open.opened = "w-gone"
       draws(FoldersView(entry: open, look: look, large: large), "a deleted webspace left open")
       open.page = 0
+      open.openPage = 0
+      open.forward = true
     }
   }
 
@@ -84,16 +88,23 @@ final class HomeWidgetTests: XCTestCase {
   }
 
   func testAPageTurnsAndOpeningAFolderStartsAtItsFirst() async throws {
-    _ = try await TurnLibraryPage(page: 2).perform()
+    _ = try await TurnLibraryPage(page: 2, inFolder: false, forward: true).perform()
     XCTAssertEqual(WebspaceWidget.page(), 2)
-    _ = try await TurnLibraryPage(page: -1).perform()
+    XCTAssertTrue(WebspaceWidget.forward())
+    _ = try await TurnLibraryPage(page: -1, inFolder: false, forward: false).perform()
     XCTAssertEqual(WebspaceWidget.page(), 0, "no page before the first")
-    _ = try await TurnLibraryPage(page: 1).perform()
+    XCTAssertFalse(WebspaceWidget.forward(), "a page turned back comes in from the leading side")
+    _ = try await TurnLibraryPage(page: 1, inFolder: false, forward: true).perform()
     _ = try await OpenLibraryFolder(webspaceId: "w-social").perform()
-    XCTAssertEqual(WebspaceWidget.page(), 0)
-    _ = try await TurnLibraryPage(page: 1).perform()
+    XCTAssertEqual(WebspaceWidget.openPage(), 0, "an opened folder starts at its first page")
+    XCTAssertEqual(WebspaceWidget.page(), 1, "the folders keep their page while one is open")
+    _ = try await TurnLibraryPage(page: 2, inFolder: true, forward: true).perform()
+    XCTAssertEqual(WebspaceWidget.openPage(), 2)
+    XCTAssertEqual(WebspaceWidget.page(), 1, "a page turned in the open folder leaves the folders' page")
     _ = try await CloseLibraryFolder().perform()
-    XCTAssertEqual(WebspaceWidget.page(), 0)
+    XCTAssertEqual(WebspaceWidget.page(), 1, "closing returns to the folders' page it was opened from")
+    XCTAssertEqual(WebspaceWidget.openPage(), 0)
+    _ = try await TurnLibraryPage(page: 0, inFolder: false, forward: true).perform()
   }
 
   func testAPageIsClampedToWhatThereIs() {

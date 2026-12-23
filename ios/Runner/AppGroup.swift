@@ -49,9 +49,16 @@ enum AppGroup {
   /// The webspace open in the Webspace widget, none for its folders (HSW-009).
   static let libraryOpenedKey = "home_widget_library_opened"
 
-  /// The page of the Webspace widget's folders, or of its open folder's
-  /// sites, since a widget does not scroll (HSW-009).
+  /// The page of the Webspace widget's folders, kept while a folder is open
+  /// so that closing it returns there, since a widget does not scroll (HSW-009).
   static let libraryPageKey = "home_widget_library_page"
+
+  /// The page of the Webspace widget's open folder's sites (HSW-009).
+  static let libraryOpenPageKey = "home_widget_library_open_page"
+
+  /// Whether the Webspace widget's last page turn went forward, the side the
+  /// new page comes in from (HSW-009).
+  static let libraryForwardKey = "home_widget_library_forward"
 }
 
 /// The one way the Apple targets write a line to the system log, which

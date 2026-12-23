@@ -131,7 +131,7 @@ struct OpenLibraryFolder: AppIntent {
 
   func perform() async throws -> some IntentResult {
     AppGroup.defaults?.set(webspaceId, forKey: AppGroup.libraryOpenedKey)
-    AppGroup.defaults?.removeObject(forKey: AppGroup.libraryPageKey)
+    AppGroup.defaults?.removeObject(forKey: AppGroup.libraryOpenPageKey)
     return .result()
   }
 }
@@ -143,7 +143,7 @@ struct CloseLibraryFolder: AppIntent {
 
   func perform() async throws -> some IntentResult {
     AppGroup.defaults?.removeObject(forKey: AppGroup.libraryOpenedKey)
-    AppGroup.defaults?.removeObject(forKey: AppGroup.libraryPageKey)
+    AppGroup.defaults?.removeObject(forKey: AppGroup.libraryOpenPageKey)
     return .result()
   }
 }
@@ -157,14 +157,23 @@ struct TurnLibraryPage: AppIntent {
   @Parameter(title: "Page")
   var page: Int
 
+  @Parameter(title: "In the open folder")
+  var inFolder: Bool
+
+  @Parameter(title: "Forward")
+  var forward: Bool
+
   init() {}
 
-  init(page: Int) {
+  init(page: Int, inFolder: Bool, forward: Bool) {
     self.page = page
+    self.inFolder = inFolder
+    self.forward = forward
   }
 
   func perform() async throws -> some IntentResult {
-    AppGroup.defaults?.set(max(0, page), forKey: AppGroup.libraryPageKey)
+    AppGroup.defaults?.set(max(0, page), forKey: inFolder ? AppGroup.libraryOpenPageKey : AppGroup.libraryPageKey)
+    AppGroup.defaults?.set(forward, forKey: AppGroup.libraryForwardKey)
     return .result()
   }
 }

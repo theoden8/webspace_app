@@ -17,6 +17,10 @@ struct WebspaceWidget: Widget {
 
   static func page() -> Int { AppGroup.defaults?.integer(forKey: AppGroup.libraryPageKey) ?? 0 }
 
+  static func openPage() -> Int { AppGroup.defaults?.integer(forKey: AppGroup.libraryOpenPageKey) ?? 0 }
+
+  static func forward() -> Bool { AppGroup.defaults?.object(forKey: AppGroup.libraryForwardKey) as? Bool ?? true }
+
   /// The sites whose icons an entry loads: the webspace a cell shows, and the
   /// page shown of an open folder's sites, or else of the folders.
   static func shown(_ s: HomeWidgetSnapshot, pick: String?, opened: String?, page: Int, large: Bool) -> [HomeWidgetSnapshot.Site] {
@@ -58,12 +62,15 @@ struct WebspaceProvider: AppIntentTimelineProvider {
     let pick = configuration.webspace?.id
     let opened = WebspaceWidget.opened()
     let page = WebspaceWidget.page()
+    let openPage = WebspaceWidget.openPage()
     var entry = WidgetEntry.load(pick: pick) {
-      WebspaceWidget.shown($0, pick: pick, opened: opened, page: page, large: large)
+      WebspaceWidget.shown($0, pick: pick, opened: opened, page: opened == nil ? page : openPage, large: large)
     }
     entry.search = configuration.search?.id
     entry.opened = opened
     entry.page = page
+    entry.openPage = openPage
+    entry.forward = WebspaceWidget.forward()
     entry.searchOnly = configuration.shows == .search
     return entry
   }
@@ -158,12 +165,12 @@ struct FoldersView: View {
     let s = entry.snapshot
     let columns = Self.columns
     let opened = s.space(entry.opened)
-    let folders = Paged(s.webspaces, page: opened == nil ? entry.page : 0, per: Self.per(large: large))
+    let folders = Paged(s.webspaces, page: entry.page, per: Self.per(large: large))
     let searchSite = entry.search.flatMap(s.site)
     ZStack(alignment: .top) {
       if let opened {
         let column = folders.items.firstIndex { $0.id == opened.id }.map { $0 % columns } ?? columns / 2
-        OpenFolder(space: opened, snapshot: s, icons: entry.icons, look: look, large: large, page: entry.page,
+        OpenFolder(space: opened, snapshot: s, icons: entry.icons, look: look, large: large, page: entry.openPage, forward: entry.forward,
                    search: s.searchURL(query: nil, site: entry.search) ?? HomeWidgetLinks.search)
           .id(opened.id)
           .transition(
@@ -175,11 +182,11 @@ struct FoldersView: View {
             Link(destination: s.searchURL(query: nil, site: entry.search) ?? HomeWidgetLinks.search) {
               SearchField(look: look, siteName: searchSite?.name)
             }
-            PageArrows(paged: folders, look: look)
+            PageArrows(paged: folders, inFolder: false, look: look)
           }
           FolderGrid(folders: folders.items, snapshot: s, icons: entry.icons, look: look, columns: columns)
             .id(folders.page)
-            .transition(.push(from: .trailing))
+            .transition(.turn(forward: entry.forward))
         }
         .transition(.opacity)
       }
@@ -187,6 +194,7 @@ struct FoldersView: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .animation(.smooth(duration: 0.3), value: opened?.id)
     .animation(.smooth(duration: 0.3), value: entry.page)
+    .animation(.smooth(duration: 0.3), value: entry.openPage)
     .widgetSurface(look)
   }
 }
@@ -205,28 +213,38 @@ struct Paged<T> {
   }
 }
 
+extension AnyTransition {
+  /// A new page comes in from the side it was turned toward. The page it
+  /// replaces fades: its removal is the transition it was drawn with, which
+  /// knows nothing of this turn's direction.
+  static func turn(forward: Bool) -> AnyTransition {
+    .asymmetric(insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity), removal: .opacity)
+  }
+}
+
 /// The arrows that turn a widget's page, shown only when there is more than one.
 struct PageArrows<T>: View {
   let paged: Paged<T>
+  let inFolder: Bool
   let look: Look
 
   var body: some View {
     if paged.pages > 1 {
       HStack(spacing: 0) {
-        arrow("chevron.backward", to: max(0, paged.page - 1), on: paged.page > 0)
-        Button(intent: TurnLibraryPage(page: (paged.page + 1) % paged.pages)) {
+        arrow("chevron.backward", to: max(0, paged.page - 1), forward: false, on: paged.page > 0)
+        Button(intent: TurnLibraryPage(page: (paged.page + 1) % paged.pages, inFolder: inFolder, forward: true)) {
           Text("\(paged.page + 1)/\(paged.pages)").font(.footnote.monospacedDigit()).foregroundStyle(look.subtext)
             .frame(minWidth: 28, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        arrow("chevron.forward", to: min(paged.pages - 1, paged.page + 1), on: paged.page < paged.pages - 1)
+        arrow("chevron.forward", to: min(paged.pages - 1, paged.page + 1), forward: true, on: paged.page < paged.pages - 1)
       }
     }
   }
 
-  private func arrow(_ symbol: String, to page: Int, on: Bool) -> some View {
-    Button(intent: TurnLibraryPage(page: page)) {
+  private func arrow(_ symbol: String, to page: Int, forward: Bool, on: Bool) -> some View {
+    Button(intent: TurnLibraryPage(page: page, inFolder: inFolder, forward: forward)) {
       Image(systemName: symbol)
         .font(.body.weight(.semibold))
         .frame(width: 34, height: 34)
@@ -317,6 +335,7 @@ struct OpenFolder: View {
   let look: Look
   let large: Bool
   let page: Int
+  let forward: Bool
   /// Where the search goes: the search field gives way to the folder, so
   /// its header keeps a way to it.
   let search: URL
@@ -346,14 +365,14 @@ struct OpenFolder: View {
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
         }
-        PageArrows(paged: sites, look: look)
+        PageArrows(paged: sites, inFolder: true, look: look)
       }
       if sites.items.isEmpty {
         EmptyNote(look: look)
       } else {
         SiteGrid(sites: sites.items, icons: icons, look: look, columns: Self.columns, rows: Self.rows(large: large), size: 44)
           .id(sites.page)
-          .transition(.push(from: .trailing))
+          .transition(.turn(forward: forward))
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
