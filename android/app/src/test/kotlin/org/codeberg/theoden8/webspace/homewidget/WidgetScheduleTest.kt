@@ -160,8 +160,13 @@ class WidgetScheduleTest {
             val folders = filled(HomeWidgetListService.Shows.folders)
             assertEquals("Inv_Settled, folders, after: $where", snapshot.spaces.map { it.name }, names(folders))
             val place = WebspaceWidget.placement(context, id, HomeWidgetListService.Shows.folders, snapshot.spaces.size, prefs.layout)
-            assertEquals("Inv_Settled, columns, after: $where", place.columns, requestedColumns(shown.findViewById(R.id.w_grid)))
-            assertTrue("Inv_Settled, form, after: $where", (0 until folders.count).all { folders.getViewAt(it)!!.layoutId == layoutOf(place.form) })
+            val visible = shown.findViewById<GridView>(WebspaceWidget.gridOf(HomeWidgetListService.Shows.folders, place.form))
+            assertEquals("Inv_Settled, columns, after: $where", place.columns, requestedColumns(visible))
+            assertTrue("Inv_Settled, form, after: $where", WidgetForm.entries.all { form ->
+                shown.findViewById<View>(WebspaceWidget.gridOf(HomeWidgetListService.Shows.folders, form)).visibility ==
+                    (if (form == place.form) View.VISIBLE else View.INVISIBLE)
+            })
+            assertTrue("Inv_Settled, items, after: $where", (0 until folders.count).all { folders.getViewAt(it)!!.layoutId == layoutOf(place.form) })
             run {
                 val opened = WebspaceWidget.openedIn(snapshot, prefs)
                 assertEquals("Inv_Settled, page, after: $where", if (opened == null) 0 else 1, openPage(shown))
@@ -217,8 +222,13 @@ class WidgetScheduleTest {
     private fun requestedColumns(grid: GridView): Int =
         GridView::class.java.getDeclaredField("mRequestedNumColumns").apply { isAccessible = true }.getInt(grid)
 
-    private fun filled(shows: HomeWidgetListService.Shows): HomeWidgetListService.Factory =
-        HomeWidgetListService.Factory(context, worldId, shows = shows, space = WidgetPrefs(context, worldId).opened).also { it.onDataSetChanged() }
+    private fun filled(shows: HomeWidgetListService.Shows): HomeWidgetListService.Factory {
+        val snapshot = HomeWidgetStore.read(context)
+        val prefs = WidgetPrefs(context, worldId)
+        val count = if (shows == HomeWidgetListService.Shows.folders) snapshot.spaces.size else snapshot.sitesOf(WebspaceWidget.openedIn(snapshot, prefs)).size
+        val form = WebspaceWidget.placement(context, worldId, shows, count, prefs.layout).form
+        return HomeWidgetListService.Factory(context, worldId, shows = shows, form = form, space = prefs.opened).also { it.onDataSetChanged() }
+    }
 
     private fun names(f: HomeWidgetListService.Factory): List<String> = (0 until f.count).map {
         f.getViewAt(it)!!.apply(context, FrameLayout(context)).contentDescription.toString()

@@ -236,8 +236,13 @@ class WidgetScreensTest {
 
     private fun sites(id: Int): HomeWidgetListService.Factory = grid(id, HomeWidgetListService.Shows.sites)
 
-    private fun grid(id: Int, shows: HomeWidgetListService.Shows): HomeWidgetListService.Factory =
-        HomeWidgetListService.Factory(context, id, shows = shows, space = WidgetPrefs(context, id).opened).also { it.onDataSetChanged() }
+    private fun grid(id: Int, shows: HomeWidgetListService.Shows): HomeWidgetListService.Factory {
+        val snapshot = HomeWidgetStore.read(context)
+        val prefs = WidgetPrefs(context, id)
+        val count = if (shows == HomeWidgetListService.Shows.folders) snapshot.spaces.size else snapshot.sitesOf(WebspaceWidget.openedIn(snapshot, prefs)).size
+        val form = WebspaceWidget.placement(context, id, shows, count, prefs.layout).form
+        return HomeWidgetListService.Factory(context, id, shows = shows, form = form, space = prefs.opened).also { it.onDataSetChanged() }
+    }
 
     private fun page(id: Int): Int {
         val snapshot = HomeWidgetStore.read(context)
@@ -274,10 +279,36 @@ class WidgetScreensTest {
     }
 
     @Test
+    fun aLayoutChangeSwapsTwoFilledGridsInPlaceUnderAnAnimatingParent() {
+        val id = place(R.layout.widget_search_folders)
+        sized(id, widthDp = 276, heightDp = 338)
+        val prefs = WidgetPrefs(context, id)
+        prefs.layout = WidgetLayout.grid
+        fun face(): android.widget.RemoteViews {
+            val snapshot = HomeWidgetStore.read(context)
+            return WebspaceWidget().face(context, id, snapshot, prefs, WidgetLook.of(context, prefs.style, snapshot), WebspaceFace.barAndFolders)
+        }
+        val shown = face().apply(context, android.widget.FrameLayout(context))
+        val icons = shown.findViewById<View>(R.id.w_grid)
+        val rows = shown.findViewById<View>(R.id.w_grid_rows)
+        assertEquals(View.VISIBLE, icons.visibility)
+        assertEquals("the other form stays laid out, so its items are ready", View.INVISIBLE, rows.visibility)
+        val parent = icons.parent as ViewGroup
+        assertNotNull("the grids' parent animates a change of visibility", parent.layoutTransition)
+        assertTrue("both forms share that parent", rows.parent === parent)
+
+        prefs.layout = WidgetLayout.list
+        face().reapply(context, shown)
+        assertTrue("the host applies the change in place, where the transition runs", shown.findViewById<View>(R.id.w_grid_rows) === rows)
+        assertEquals(View.VISIBLE, rows.visibility)
+        assertEquals(View.INVISIBLE, icons.visibility)
+    }
+
+    @Test
     fun eachFoldersSitesHaveAListOfTheirOwn() {
         val id = place(R.layout.widget_search_folders)
-        val all = HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.sites, space = "w-all")
-        val social = HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.sites, space = "w-social")
+        val all = HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.sites, form = WidgetForm.icons, space = "w-all")
+        val social = HomeWidgetListService.adapter(context, id, HomeWidgetListService.Shows.sites, form = WidgetForm.icons, space = "w-social")
         assertFalse("a launcher keeps a list by its intent, so two folders' lists differ", all.filterEquals(social))
         val service = Robolectric.setupService(HomeWidgetListService::class.java)
         val kept = service.onGetViewFactory(social).also { it.onDataSetChanged() }

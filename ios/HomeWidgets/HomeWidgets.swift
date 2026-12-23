@@ -17,14 +17,23 @@ struct WebspaceWidget: Widget {
 
   static func page() -> Int { AppGroup.defaults?.integer(forKey: AppGroup.libraryPageKey) ?? 0 }
 
+  static func openPage() -> Int { AppGroup.defaults?.integer(forKey: AppGroup.libraryOpenPageKey) ?? 0 }
+
+  static func forward() -> Bool { AppGroup.defaults?.object(forKey: AppGroup.libraryForwardKey) as? Bool ?? true }
+
+  static func layout() -> WidgetLayout {
+    AppGroup.defaults?.string(forKey: AppGroup.libraryLayoutKey).flatMap(WidgetLayout.init(rawValue:)) ?? .auto
+  }
+
   /// The sites whose icons an entry loads: the webspace a cell shows, and the
   /// page shown of an open folder's sites, or else of the folders.
-  static func shown(_ s: HomeWidgetSnapshot, pick: String?, opened: String?, page: Int, large: Bool) -> [HomeWidgetSnapshot.Site] {
+  static func shown(_ s: HomeWidgetSnapshot, pick: String?, opened: String?, page: Int, layout: WidgetLayout, large: Bool) -> [HomeWidgetSnapshot.Site] {
     let inFolders: [HomeWidgetSnapshot.Site]
     if let space = s.space(opened) {
-      inFolders = Paged(s.sites(of: space, room: OpenFolder.per(large: large)), page: page, per: OpenFolder.per(large: large)).items
+      let per = OpenFolder.placement(layout, count: s.sites(of: space).count, large: large).per
+      inFolders = Paged(s.sites(of: space, room: per), page: page, per: per).items
     } else {
-      inFolders = Paged(s.webspaces, page: page, per: FoldersView.per(large: large)).items
+      inFolders = Paged(s.webspaces, page: page, per: FoldersView.placement(layout, count: s.webspaces.count, large: large).per).items
         .flatMap { s.sites(of: $0, room: FolderTile.shows).prefix(FolderTile.shows) }
     }
     var seen = Set<String>()
@@ -58,12 +67,17 @@ struct WebspaceProvider: AppIntentTimelineProvider {
     let pick = configuration.webspace?.id
     let opened = WebspaceWidget.opened()
     let page = WebspaceWidget.page()
+    let openPage = WebspaceWidget.openPage()
+    let layout = WebspaceWidget.layout()
     var entry = WidgetEntry.load(pick: pick) {
-      WebspaceWidget.shown($0, pick: pick, opened: opened, page: page, large: large)
+      WebspaceWidget.shown($0, pick: pick, opened: opened, page: opened == nil ? page : openPage, layout: layout, large: large)
     }
+    entry.layout = layout
     entry.search = configuration.search?.id
     entry.opened = opened
     entry.page = page
+    entry.openPage = openPage
+    entry.forward = WebspaceWidget.forward()
     entry.searchOnly = configuration.shows == .search
     return entry
   }
@@ -147,8 +161,9 @@ struct SearchBarView: View {
 /// The search field over every webspace's folder, one of them open over the
 /// rest.
 struct FoldersView: View {
-  static let columns = 4
-  static func per(large: Bool) -> Int { columns * (large ? 3 : 1) }
+  static func placement(_ layout: WidgetLayout, count: Int, large: Bool) -> Placement {
+    Placement.of(layout, count: count, across: 4, down: large ? 3 : 1, rowsDown: large ? 6 : 2)
+  }
 
   let entry: WidgetEntry
   let look: Look
@@ -156,14 +171,15 @@ struct FoldersView: View {
 
   var body: some View {
     let s = entry.snapshot
-    let columns = Self.columns
+    let placement = Self.placement(entry.layout, count: s.webspaces.count, large: large)
+    let columns = placement.columns
     let opened = s.space(entry.opened)
-    let folders = Paged(s.webspaces, page: opened == nil ? entry.page : 0, per: Self.per(large: large))
+    let folders = Paged(s.webspaces, page: entry.page, per: placement.per)
     let searchSite = entry.search.flatMap(s.site)
     ZStack(alignment: .top) {
       if let opened {
         let column = folders.items.firstIndex { $0.id == opened.id }.map { $0 % columns } ?? columns / 2
-        OpenFolder(space: opened, snapshot: s, icons: entry.icons, look: look, large: large, page: entry.page,
+        OpenFolder(space: opened, snapshot: s, icons: entry.icons, look: look, large: large, page: entry.openPage, forward: entry.forward, layout: entry.layout,
                    search: s.searchURL(query: nil, site: entry.search) ?? HomeWidgetLinks.search)
           .id(opened.id)
           .transition(
@@ -175,11 +191,26 @@ struct FoldersView: View {
             Link(destination: s.searchURL(query: nil, site: entry.search) ?? HomeWidgetLinks.search) {
               SearchField(look: look, siteName: searchSite?.name)
             }
-            PageArrows(paged: folders, look: look)
+            LayoutButton(layout: entry.layout, look: look)
+            PageArrows(paged: folders, inFolder: false, look: look)
           }
-          FolderGrid(folders: folders.items, snapshot: s, icons: entry.icons, look: look, columns: columns)
-            .id(folders.page)
-            .transition(.push(from: .trailing))
+          Group {
+            switch placement.form {
+            case .icons:
+              FolderGrid(folders: folders.items, snapshot: s, icons: entry.icons, look: look, columns: columns)
+            case .rows:
+              Placed(items: folders.items, placement: placement) { space in
+                Button(intent: OpenLibraryFolder(webspaceId: space.id)) {
+                  FolderRow(space: space, snapshot: s, icons: entry.icons, look: look)
+                }
+                .buttonStyle(.plain)
+              }
+            }
+          }
+          .id(folders.page)
+          .transition(.turn(forward: entry.forward))
+          .id(placement)
+          .transition(.opacity)
         }
         .transition(.opacity)
       }
@@ -187,6 +218,8 @@ struct FoldersView: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .animation(.smooth(duration: 0.3), value: opened?.id)
     .animation(.smooth(duration: 0.3), value: entry.page)
+    .animation(.smooth(duration: 0.3), value: entry.openPage)
+    .animation(.smooth(duration: 0.3), value: entry.layout)
     .widgetSurface(look)
   }
 }
@@ -205,28 +238,182 @@ struct Paged<T> {
   }
 }
 
+/// How the Webspace widget lays out folders and sites, as Android's widget
+/// does: Automatic in rows while they fit a page, one then two across, else icons.
+enum WidgetLayout: String, CaseIterable {
+  case auto, grid, list
+
+  var next: WidgetLayout {
+    let all = Self.allCases
+    return all[(all.firstIndex(of: self)! + 1) % all.count]
+  }
+
+  var symbol: String {
+    switch self {
+    case .auto: return "rectangle.grid.1x2"
+    case .grid: return "square.grid.2x2"
+    case .list: return "list.bullet"
+    }
+  }
+
+  var label: String {
+    switch self {
+    case .auto: return "Automatic"
+    case .grid: return "Grid"
+    case .list: return "List"
+    }
+  }
+}
+
+enum WidgetForm: Hashable {
+  case rows, icons
+}
+
+/// Where a page's items go: as icons or rows, how many across and down.
+struct Placement: Hashable {
+  let form: WidgetForm
+  let columns: Int
+  let rows: Int
+  var per: Int { columns * rows }
+
+  static func of(_ layout: WidgetLayout, count: Int, across: Int, down: Int, rowsDown: Int) -> Placement {
+    switch layout {
+    case .grid:
+      return Placement(form: .icons, columns: across, rows: down)
+    case .list:
+      return Placement(form: .rows, columns: 1, rows: rowsDown)
+    case .auto:
+      for columns in 1...2 where count <= columns * rowsDown {
+        return Placement(form: .rows, columns: columns, rows: rowsDown)
+      }
+      return Placement(form: .icons, columns: across, rows: down)
+    }
+  }
+}
+
+/// Items in a page's rows, `placement.columns` across.
+struct Placed<Item, Cell: View>: View {
+  let items: [Item]
+  let placement: Placement
+  @ViewBuilder let cell: (Item) -> Cell
+
+  var body: some View {
+    VStack(spacing: 6) {
+      ForEach(0..<max(1, (items.count + placement.columns - 1) / placement.columns), id: \.self) { row in
+        HStack(spacing: 10) {
+          ForEach(0..<placement.columns, id: \.self) { col in
+            let i = row * placement.columns + col
+            if i < items.count {
+              cell(items[i])
+            } else {
+              Color.clear.frame(maxWidth: .infinity, maxHeight: 32)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/// The button that turns the widget's layout: Automatic, Grid, List.
+struct LayoutButton: View {
+  let layout: WidgetLayout
+  let look: Look
+
+  var body: some View {
+    Button(intent: CycleLibraryLayout()) {
+      Image(systemName: layout.symbol)
+        .font(.body.weight(.semibold))
+        .frame(width: 34, height: 34)
+        .background(Circle().fill(look.field))
+        .foregroundStyle(look.text)
+        .frame(width: 44, height: 44)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("Layout: \(layout.label)")
+  }
+}
+
+/// A webspace in a row: its folder small, its name, how many sites it holds.
+struct FolderRow: View {
+  let space: HomeWidgetSnapshot.Space
+  let snapshot: HomeWidgetSnapshot
+  let icons: [String: UIImage]
+  let look: Look
+
+  var body: some View {
+    HStack(spacing: 8) {
+      FolderTile(space: space, snapshot: snapshot, icons: icons, look: look, size: 32, named: false)
+      Text(space.name).font(.subheadline.weight(.medium)).foregroundStyle(look.text).lineLimit(1)
+      Spacer(minLength: 0)
+      Text("\(snapshot.sites(of: space).count)").font(.caption.monospacedDigit()).foregroundStyle(look.subtext)
+    }
+    .frame(maxWidth: .infinity, minHeight: 32, maxHeight: 32)
+    .contentShape(Rectangle())
+  }
+}
+
+/// A site in a row: its icon, its name, its unread count.
+struct SiteRow: View {
+  let site: HomeWidgetSnapshot.Site
+  let icon: UIImage?
+  let look: Look
+
+  var body: some View {
+    Link(destination: URL(string: site.link) ?? HomeWidgetLinks.search) {
+      HStack(spacing: 8) {
+        SiteIcon(site: site, icon: icon, size: 32)
+          .overlay(alignment: .bottomTrailing) {
+            if site.running {
+              Circle().fill(look.accent).frame(width: 8, height: 8)
+                .overlay(Circle().stroke(look.surface, lineWidth: 2))
+                .offset(x: 2, y: 2)
+            }
+          }
+        Text(site.name).font(.subheadline.weight(.medium)).foregroundStyle(look.text).lineLimit(1)
+        Spacer(minLength: 0)
+        if let unread = site.unread, unread > 0 {
+          UnreadBadge(count: unread, look: look)
+        }
+      }
+      .frame(maxWidth: .infinity, minHeight: 32, maxHeight: 32)
+    }
+  }
+}
+
+extension AnyTransition {
+  /// A new page comes in from the side it was turned toward. The page it
+  /// replaces fades: its removal is the transition it was drawn with, which
+  /// knows nothing of this turn's direction.
+  static func turn(forward: Bool) -> AnyTransition {
+    .asymmetric(insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity), removal: .opacity)
+  }
+}
+
 /// The arrows that turn a widget's page, shown only when there is more than one.
 struct PageArrows<T>: View {
   let paged: Paged<T>
+  let inFolder: Bool
   let look: Look
 
   var body: some View {
     if paged.pages > 1 {
       HStack(spacing: 0) {
-        arrow("chevron.backward", to: max(0, paged.page - 1), on: paged.page > 0)
-        Button(intent: TurnLibraryPage(page: (paged.page + 1) % paged.pages)) {
+        arrow("chevron.backward", to: max(0, paged.page - 1), forward: false, on: paged.page > 0)
+        Button(intent: TurnLibraryPage(page: (paged.page + 1) % paged.pages, inFolder: inFolder, forward: true)) {
           Text("\(paged.page + 1)/\(paged.pages)").font(.footnote.monospacedDigit()).foregroundStyle(look.subtext)
             .frame(minWidth: 28, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        arrow("chevron.forward", to: min(paged.pages - 1, paged.page + 1), on: paged.page < paged.pages - 1)
+        arrow("chevron.forward", to: min(paged.pages - 1, paged.page + 1), forward: true, on: paged.page < paged.pages - 1)
       }
     }
   }
 
-  private func arrow(_ symbol: String, to page: Int, on: Bool) -> some View {
-    Button(intent: TurnLibraryPage(page: page)) {
+  private func arrow(_ symbol: String, to page: Int, forward: Bool, on: Bool) -> some View {
+    Button(intent: TurnLibraryPage(page: page, inFolder: inFolder, forward: forward)) {
       Image(systemName: symbol)
         .font(.body.weight(.semibold))
         .frame(width: 34, height: 34)
@@ -248,6 +435,7 @@ struct FolderTile: View {
   let icons: [String: UIImage]
   let look: Look
   let size: CGFloat
+  var named = true
 
   var body: some View {
     let sites = Array(snapshot.sites(of: space, room: Self.shows).prefix(Self.shows))
@@ -270,9 +458,11 @@ struct FolderTile: View {
       .padding(3)
       .frame(width: size, height: size)
       .background(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous).fill(look.field))
-      Text(space.name).font(.caption2).foregroundStyle(look.text).lineLimit(1)
+      if named {
+        Text(space.name).font(.caption2).foregroundStyle(look.text).lineLimit(1)
+      }
     }
-    .frame(maxWidth: .infinity)
+    .frame(maxWidth: named ? .infinity : size)
   }
 }
 
@@ -307,9 +497,9 @@ struct FolderGrid: View {
 /// An open folder: the widget given over to its sites, a page at a time,
 /// with a way back to the folders.
 struct OpenFolder: View {
-  static let columns = 5
-  static func rows(large: Bool) -> Int { large ? 4 : 1 }
-  static func per(large: Bool) -> Int { columns * rows(large: large) }
+  static func placement(_ layout: WidgetLayout, count: Int, large: Bool) -> Placement {
+    Placement.of(layout, count: count, across: 5, down: large ? 4 : 1, rowsDown: large ? 6 : 2)
+  }
 
   let space: HomeWidgetSnapshot.Space
   let snapshot: HomeWidgetSnapshot
@@ -317,12 +507,15 @@ struct OpenFolder: View {
   let look: Look
   let large: Bool
   let page: Int
+  let forward: Bool
+  let layout: WidgetLayout
   /// Where the search goes: the search field gives way to the folder, so
   /// its header keeps a way to it.
   let search: URL
 
   var body: some View {
-    let sites = Paged(snapshot.sites(of: space, room: Self.per(large: large)), page: page, per: Self.per(large: large))
+    let placement = Self.placement(layout, count: snapshot.sites(of: space).count, large: large)
+    let sites = Paged(snapshot.sites(of: space, room: placement.per), page: page, per: placement.per)
     VStack(alignment: .leading, spacing: 4) {
       HStack(spacing: 0) {
         Button(intent: CloseLibraryFolder()) {
@@ -346,14 +539,26 @@ struct OpenFolder: View {
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
         }
-        PageArrows(paged: sites, look: look)
+        LayoutButton(layout: layout, look: look)
+        PageArrows(paged: sites, inFolder: true, look: look)
       }
       if sites.items.isEmpty {
         EmptyNote(look: look)
       } else {
-        SiteGrid(sites: sites.items, icons: icons, look: look, columns: Self.columns, rows: Self.rows(large: large), size: 44)
-          .id(sites.page)
-          .transition(.push(from: .trailing))
+        Group {
+          switch placement.form {
+          case .icons:
+            SiteGrid(sites: sites.items, icons: icons, look: look, columns: placement.columns, rows: placement.rows, size: 44)
+          case .rows:
+            Placed(items: sites.items, placement: placement) { site in
+              SiteRow(site: site, icon: icons[site.id], look: look)
+            }
+          }
+        }
+        .id(sites.page)
+        .transition(.turn(forward: forward))
+        .id(placement)
+        .transition(.opacity)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

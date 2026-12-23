@@ -49,7 +49,13 @@ struct WidgetEntry: TimelineEntry {
   let pick: String?
   var search: String? = nil
   var opened: String? = nil
+  /// The page of the folders, kept while one is open.
   var page = 0
+  /// The page of the open folder's sites.
+  var openPage = 0
+  /// Whether the last page turn went forward, the side a new page comes in from.
+  var forward = true
+  var layout = WidgetLayout.auto
   var searchOnly = false
 
   static let iconSide: CGFloat = 64
