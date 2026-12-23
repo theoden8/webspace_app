@@ -28,7 +28,7 @@ void main() {
     sidebar
       ..collapse()
       ..hide()
-      ..restore(drawer: false);
+      ..restore(drawer: false, rail: true);
     expect(sidebar.state, SidebarState.collapsed);
   });
 
@@ -41,7 +41,7 @@ void main() {
   });
 
   test('restore with nothing to restore opens it', () {
-    sidebar.restore(drawer: false);
+    sidebar.restore(drawer: false, rail: true);
     expect(sidebar.state, SidebarState.open);
   });
 
@@ -49,13 +49,13 @@ void main() {
       'leaving the state', () {
     sidebar
       ..collapse()
-      ..restore(drawer: true);
+      ..restore(drawer: true, rail: false);
     expect((sidebar.state, sidebar.drawerShown),
         (SidebarState.collapsed, true));
     sidebar
       ..closeDrawer()
       ..hide()
-      ..restore(drawer: true);
+      ..restore(drawer: true, rail: false);
     expect((sidebar.state, sidebar.drawerShown),
         (SidebarState.collapsed, true));
   });
@@ -63,10 +63,32 @@ void main() {
   test('cycle goes open, collapsed, hidden, open (TAB-032)', () {
     sidebar.openFully(wide: true);
     final seen = [
-      for (var i = 0; i < 3; i++) (sidebar..cycle()).state,
+      for (var i = 0; i < 3; i++) (sidebar..cycle(rail: true)).state,
     ];
     expect(seen,
         [SidebarState.collapsed, SidebarState.hidden, SidebarState.open]);
+  });
+
+  test('TAB-033 where a wide window docks no rail (an iPad held sideways '
+      'with no pointer), the arrow tab opens a sidebar left collapsed', () {
+    sidebar
+      ..settle(SidebarState.collapsed, wide: true)
+      ..restore(drawer: false, rail: false);
+    expect((sidebar.state, sidebar.drawerShown), (SidebarState.open, false));
+    sidebar
+      ..collapse()
+      ..hide()
+      ..restore(drawer: false, rail: false);
+    expect(sidebar.state, SidebarState.open,
+        reason: 'hidden from the rail, it comes back open where none docks');
+  });
+
+  test('TAB-033 where no rail docks, cycle goes open, hidden, open', () {
+    sidebar.openFully(wide: true);
+    final seen = [
+      for (var i = 0; i < 2; i++) (sidebar..cycle(rail: false)).state,
+    ];
+    expect(seen, [SidebarState.hidden, SidebarState.open]);
   });
 
   test('on a phone expand shows the drawer and leaves the state (TAB-033)',
@@ -105,12 +127,12 @@ void main() {
     expect(folds, 1);
     sidebar
       ..hide()
-      ..restore(drawer: false)
+      ..restore(drawer: false, rail: true)
       ..settle(SidebarState.collapsed, wide: true);
     expect(folds, 1);
     sidebar
       ..openFully(wide: true)
-      ..cycle();
+      ..cycle(rail: true);
     expect((sidebar.state, folds), (SidebarState.collapsed, 2));
   });
 }

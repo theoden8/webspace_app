@@ -1034,7 +1034,6 @@ String _prefTitle(AppPref pref, {required AppLocalizations loc}) =>
       AppPref.sidebarState => loc.backupPrefSidebarState,
       AppPref.sidebarStyle => loc.appSettingsSidebarStyle,
       AppPref.sidebarWidth => loc.backupPrefSidebarWidth,
-      AppPref.sidebarExpandOnHover => loc.appSettingsSidebarExpandOnHover,
       AppPref.sidebarHandleY => loc.backupPrefSidebarHandle,
       AppPref.siteStripHidden => loc.backupPrefSiteStripHidden,
       AppPref.tabStripEdge => loc.appSettingsSiteStripPosition,

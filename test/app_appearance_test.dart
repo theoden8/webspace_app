@@ -40,7 +40,9 @@ void main() {
       void count() => writes++;
       AppPref.libraryIconSize.listenable.addListener(count);
       addTearDown(() => AppPref.libraryIconSize.listenable.removeListener(count));
-      final slider = find.byType(Slider);
+      final slider = find.byWidgetPredicate(
+        (w) => w is Slider && w.max == LibraryStyle.iconSizeMax,
+      );
       await tester.drag(slider, const Offset(400, 0));
       await tester.pumpAndSettle();
       expect(AppPref.libraryIconSize.value, LibraryStyle.iconSizeMax);

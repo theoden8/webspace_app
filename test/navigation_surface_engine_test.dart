@@ -17,6 +17,7 @@ NavigationSurfaces surfaces({
   bool legacyWebspace = false,
   bool revealed = false,
   bool narrowRail = true,
+  bool wideRail = true,
   bool stripHidden = false,
   bool adding = false,
 }) =>
@@ -30,6 +31,7 @@ NavigationSurfaces surfaces({
       siteOnScreen: siteOnScreen,
       legacyWebspace: legacyWebspace,
       narrowRail: narrowRail,
+      wideRail: wideRail,
       stripHidden: stripHidden,
       revealed: revealed,
       adding: adding,
@@ -40,6 +42,7 @@ const NavigationSurfaces nothing = (
   dock: SidebarDock.none,
   float: SidebarFloat.none,
   arrowTab: false,
+  closeTab: false,
   tabCountButton: false,
   stripButton: false,
 );
@@ -101,6 +104,65 @@ void main() {
       expect(s.dock, SidebarDock.none);
       expect((s.arrowTab, s.strip), (true, false));
     });
+
+    test('TAB-033 with a pointer, the docked sidebar has no close tab: its '
+        'collapse button and the rail put it away', () {
+      expect(surfaces().closeTab, isFalse);
+    });
+  });
+
+  group('sidebar, wide window driven by touch alone (an iPad held sideways)',
+      () {
+    test('TAB-033 turning a tablet upright, or unplugging its mouse, takes '
+        'the rail away and the arrow tab stands for it; turning back, or '
+        'plugging it in, brings the rail back: the saved state never moves',
+        () {
+      // A tablet: no rail held upright (railOnNarrow), a rail sideways while
+      // a mouse is connected (railOnWide).
+      NavigationSurfaces tablet({required bool upright, required bool mouse}) =>
+          surfaces(
+            sidebar: SidebarState.collapsed,
+            wide: !upright,
+            narrowRail: railOnNarrow(desktop: false),
+            wideRail: railOnWide(desktop: false, pointer: mouse),
+          );
+      final rail = (SidebarDock.rail, false);
+      final arrow = (SidebarDock.none, true);
+      for (final (upright, mouse, shown) in [
+        (false, true, rail),
+        (true, true, arrow),
+        (false, true, rail),
+        (false, false, arrow),
+        (false, true, rail),
+      ]) {
+        final s = tablet(upright: upright, mouse: mouse);
+        expect((s.dock, s.arrowTab), shown,
+            reason: 'upright: $upright, mouse: $mouse');
+      }
+    });
+
+    test('TAB-033 open docks the full sidebar with a close tab on its edge',
+        () {
+      final s = surfaces(wideRail: false);
+      expect((s.dock, s.float), (SidebarDock.full, SidebarFloat.none));
+      expect((s.closeTab, s.arrowTab), (true, false));
+    });
+
+    test('TAB-033 no rail: collapsed shows what hidden does, the arrow tab',
+        () {
+      for (final state in [SidebarState.collapsed, SidebarState.hidden]) {
+        final s = surfaces(wideRail: false, sidebar: state);
+        expect((s.dock, s.float, s.arrowTab, s.closeTab),
+            (SidebarDock.none, SidebarFloat.none, true, false),
+            reason: state.name);
+      }
+    });
+
+    test('TAB-033 the close tab is no way back in full screen or a kiosk',
+        () {
+      expect(surfaces(wideRail: false, fullscreen: true).closeTab, isFalse);
+      expect(surfaces(wideRail: false, kioskLocked: true).closeTab, isFalse);
+    });
   });
 
   group('sidebar, phone', () {
@@ -156,15 +218,9 @@ void main() {
   });
 
   group('sidebar, phone', () {
-    test('TAB-033 an iOS phone docks no rail, so the page keeps the screen '
-        'edge for its back swipe', () {
-      expect(railOnNarrow(screenEdgeBack: true, touchOnly: false), isFalse);
-      expect(railOnNarrow(screenEdgeBack: true, touchOnly: true), isFalse);
-    });
-
-    test('TAB-033 an Android phone or tablet driven by touch alone docks no '
-        'rail on a narrow window, as iOS', () {
-      expect(railOnNarrow(screenEdgeBack: false, touchOnly: true), isFalse);
+    test('TAB-033 no phone or tablet docks a rail held upright, iOS or '
+        'Android, a mouse connected or not', () {
+      expect(railOnNarrow(desktop: false), isFalse);
     });
 
     test('TAB-033 a drawer over the page with no rail beneath it carries no '
@@ -189,21 +245,9 @@ void main() {
       }
     });
 
-    test('TAB-033 a narrow window docks the rail where a pointer or a remote '
-        'drives the app: a desktop, an Android desktop window, a TV', () {
-      expect(railOnNarrow(screenEdgeBack: false, touchOnly: false), isTrue);
-    });
-
-    test('TAB-033 an Android device is touch-only unless a remote drives it '
-        'or a pointer is connected; no other host is', () {
-      expect(touchOnlyAndroid(android: true, remote: false, pointer: false),
-          isTrue);
-      expect(touchOnlyAndroid(android: true, remote: true, pointer: false),
-          isFalse, reason: 'a TV');
-      expect(touchOnlyAndroid(android: true, remote: false, pointer: true),
-          isFalse, reason: 'a desktop window\'s mouse or trackpad');
-      expect(touchOnlyAndroid(android: false, remote: false, pointer: false),
-          isFalse, reason: 'iOS and the desktops decide by their own rule');
+    test('TAB-033 a narrow window docks the rail on a desktop alone, where a '
+        'window is made narrow', () {
+      expect(railOnNarrow(desktop: true), isTrue);
     });
 
     test('TAB-033 with no rail on a narrow window the arrow tab stands for it, '
@@ -312,6 +356,14 @@ void main() {
       expect(settleSidebar(visible: 50, width: 260, rail: 60), SidebarState.collapsed);
       expect(settleSidebar(visible: 200, width: 260, rail: 60), SidebarState.open);
     });
+
+    test('TAB-033 where no rail docks, a let-go settles hidden or open, '
+        'never at a rail that is not there', () {
+      expect(settleSidebar(visible: 60, width: 260, rail: null),
+          SidebarState.hidden);
+      expect(settleSidebar(visible: 140, width: 260, rail: null),
+          SidebarState.open);
+    });
   });
 
   test('the legacy design lists a picked webspace in its sidebar with no '
@@ -405,13 +457,5 @@ void main() {
       expect(edgeSwipeGoesBack(screenEdgeBack: false, dock: dock), isFalse,
           reason: 'where the system takes the edge itself, ${dock.name}');
     }
-  });
-
-  test('APPSET-005: Expand rail on hover is offered only where a pointer can '
-      'hover: a desktop, or a mouse or trackpad connected', () {
-    expect(railHoverOffered(desktop: true, pointer: false), isTrue);
-    expect(railHoverOffered(desktop: false, pointer: true), isTrue);
-    expect(railHoverOffered(desktop: false, pointer: false), isFalse,
-        reason: 'a phone held in the hand has nothing to hover with');
   });
 }

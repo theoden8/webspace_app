@@ -172,6 +172,8 @@ const Map<String,
 /// A key a release wrote that HEAD deliberately stops reading, and why losing
 /// it is intended. Anything else a release wrote must still be read.
 const Map<String, String> _retiredKeys = {
+  'sidebarExpandOnHover': 'TAB-037: the rail always opens on hover where a '
+      'pointer rests on it; there is no switch to restore',
   'trustedHosts': 'BACKUP-010: a TLS pin never rides a backup',
   'blockAutoRedirects': 'NESTED-004: every site blocks gesture-less '
       'cross-domain navigations; there is no per-site switch to restore',

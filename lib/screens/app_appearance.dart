@@ -1,11 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 
 import 'package:webspace/l10n/gen/localizations.dart';
-import 'package:webspace/platform/host_platform.dart';
-import 'package:webspace/services/navigation_surface_engine.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/theme/app_theme.dart';
 import 'package:webspace/settings/app_design.dart';
@@ -170,18 +167,8 @@ class _AppAppearanceScreenState extends State<AppAppearanceScreen>
               control: const PrefToggle(AppPref.libraryHomeSites),
             ),
           // TAB-038: the sidebar and the strip are not a choice here; where
-          // their control rests says which is in use.
-          if (railHoverOffered(
-            desktop: hostIsDesktop,
-            pointer: RendererBinding.instance.mouseTracker.mouseIsConnected,
-          )) ...[
-            SettingsSection(SiteNavigation.sidebar.label(loc)),
-            SettingTile(
-              title: loc.appSettingsSidebarExpandOnHover,
-              hint: loc.appSettingsSidebarExpandOnHoverHint,
-              control: const PrefToggle(AppPref.sidebarExpandOnHover),
-            ),
-          ],
+          // their control rests says which is in use. The sidebar has no row:
+          // its rail always opens on hover (TAB-037).
           SettingsSection(SiteNavigation.strip.label(loc)),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

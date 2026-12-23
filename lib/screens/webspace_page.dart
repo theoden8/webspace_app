@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:webspace/services/activation_step.dart' show FlowKind;
-import 'package:webspace/services/remote_input.dart';
 import 'package:webspace/services/site_tab.dart';
 import 'package:webspace/services/tab_lifecycle_engine.dart';
 import 'package:webspace/services/connectivity_service.dart';
@@ -1974,7 +1973,7 @@ class _PageHost
   @override
   bool toggleSidebar() {
     if (currentSiteNavigation != SiteNavigation.sidebar) return false;
-    _s._sidebar.cycle();
+    _s._sidebar.cycle(rail: _s._railDocks);
     return true;
   }
 }

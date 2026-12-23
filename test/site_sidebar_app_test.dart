@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show SemanticsAction;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webspace/screens/add_site.dart' show AddSiteLine;
@@ -79,13 +80,16 @@ Finder docked(Type type) => find.descendant(
 /// The frame alone, with reduced motion, its sidebar standing in boxes.
 Widget frame(
   SidebarDock dock, {
-  bool expandsOnHover = false,
   SidebarFloat float = SidebarFloat.none,
   VoidCallback? onDismissFloat,
   EdgeBack? edgeBack,
   bool still = true,
   bool arrowTab = false,
+  bool closeTab = false,
   ValueChanged<SidebarState>? onSettle,
+  VoidCallback? onArrowTap,
+  VoidCallback? onHide,
+  bool railDocks = true,
 }) => localizedApp(
   MediaQuery(
     data: MediaQueryData(disableAnimations: still),
@@ -96,6 +100,7 @@ Widget frame(
           dock: dock,
           float: float,
           arrowTab: arrowTab,
+          closeTab: closeTab,
           tabCountButton: false,
           stripButton: false,
         ),
@@ -105,11 +110,12 @@ Widget frame(
         railWidth: 60,
         panel: (width, {required place}) =>
             SizedBox(key: const ValueKey('panel'), width: width),
-        expandsOnHover: expandsOnHover,
         rail: const SizedBox(width: 60),
         handleFraction: 0.5,
         revealsOverlay: false,
-        onArrowTap: () {},
+        onArrowTap: onArrowTap ?? () {},
+        onHide: onHide ?? () {},
+        railDocks: railDocks,
         onSettle: onSettle ?? (SidebarState _) {},
         onReveal: (bool _) {},
         onDismissFloat: onDismissFloat ?? () {},
@@ -312,6 +318,162 @@ void main() {
     await tester.pumpAndSettle();
     expect(reach(), 260);
     expect(tester.getTopLeft(panel).dx, 0);
+  });
+
+  group('TAB-033 the close tab, where a wide window docks no rail', () {
+    Widget docked({required VoidCallback onHide, bool still = true}) => frame(
+          SidebarDock.full,
+          closeTab: true,
+          still: still,
+          onHide: onHide,
+        );
+    final panel = find.byKey(const ValueKey('panel'));
+    double reach(WidgetTester tester) => tester.getSize(find
+            .ancestor(of: panel, matching: find.byType(AnimatedContainer))
+            .first)
+        .width;
+
+    testWidgets('sits inside the docked sidebar\'s edge, pointing back, and a '
+        'tap hides the sidebar', (tester) async {
+      var hides = 0;
+      await tester.pumpWidget(docked(onHide: () => hides++));
+      final tab = find.byType(SidebarArrowTab);
+      expect(tab, findsOneWidget);
+      final rect = tester.getRect(tab);
+      expect(rect.right, closeTo(260, 0.5), reason: 'inside the edge');
+      expect(rect.left, greaterThan(200));
+      expect(
+          find.descendant(of: tab, matching: find.byIcon(Icons.chevron_left)),
+          findsOneWidget);
+      await tester.tap(tab);
+      expect(hides, 1);
+    });
+
+    for (final (what, from) in [
+      ('the close tab', 'tab'),
+      ('any part of the sidebar', 'panel'),
+    ]) {
+      testWidgets('a swipe left on $what takes the sidebar in under the '
+          'finger; past half it hides, short of it it springs back',
+          (tester) async {
+        var hides = 0;
+        await tester.pumpWidget(docked(onHide: () => hides++, still: false));
+        Offset start() => from == 'tab'
+            ? tester.getCenter(find.byType(SidebarArrowTab))
+            : const Offset(120, 450);
+        final short = await tester.startGesture(start());
+        await short.moveBy(const Offset(-20, 0));
+        await tester.pump();
+        await short.moveBy(const Offset(-40, 0));
+        await tester.pump();
+        expect(reach(tester), inInclusiveRange(260 - 60, 260 - 30),
+            reason: 'the sidebar comes in with the finger, less the slop a '
+                'drag starts past');
+        expect(tester.getTopLeft(find.byKey(const ValueKey('page'))).dx,
+            closeTo(260, 0.5),
+            reason: 'the page keeps its place while the sidebar slides');
+        await short.up();
+        await tester.pumpAndSettle();
+        expect((hides, reach(tester)), (0, 260), reason: 'springs back');
+
+        final long = await tester.startGesture(start());
+        await long.moveBy(const Offset(-20, 0));
+        await tester.pump();
+        await long.moveBy(const Offset(-160, 0));
+        await tester.pump();
+        await long.up();
+        await tester.pump();
+        expect(hides, 1);
+      });
+    }
+
+    testWidgets('out, in, out: a swipe in slides the sidebar away with the '
+        'page left where it is, the page takes the width once it has gone, '
+        'and the next pull docks beside the page again', (tester) async {
+      var open = true;
+      await tester.pumpWidget(StatefulBuilder(
+        builder: (context, setState) => frame(
+          open ? SidebarDock.full : SidebarDock.none,
+          closeTab: open,
+          arrowTab: !open,
+          still: false,
+          railDocks: false,
+          onHide: () => setState(() => open = false),
+          onArrowTap: () => setState(() => open = true),
+          onSettle: (to) => setState(() => open = to == SidebarState.open),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      final page = find.byKey(const ValueKey('page'));
+      Rect pageRect() => tester.getRect(page);
+      final width = tester.getSize(find.byType(Scaffold)).width;
+
+      // The second pull goes past the sidebar's full width, where the dock
+      // has nothing left to grow when it lands.
+      for (final (round, pullBy) in [(0, 200.0), (1, 480.0), (2, 200.0)]) {
+        expect(pageRect().left, closeTo(260, 0.5), reason: 'docked beside');
+        expect(pageRect().width, closeTo(width - 260, 0.5));
+
+        final swipe = await tester.startGesture(const Offset(120, 450));
+        await swipe.moveBy(const Offset(-20, 0));
+        await tester.pump();
+        await swipe.moveBy(const Offset(-80, 0));
+        await tester.pump();
+        expect(reach(tester), lessThan(200), reason: 'the sidebar slides in');
+        expect(pageRect().left, closeTo(260, 0.5),
+            reason: 'round $round: the page stays while the finger holds');
+        await swipe.moveBy(const Offset(-80, 0));
+        await swipe.up();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(pageRect().left, closeTo(260, 0.5),
+            reason: 'the page waits for the sidebar to go');
+        await tester.pumpAndSettle();
+        expect(open, isFalse);
+        expect((pageRect().left, pageRect().width), (0, width),
+            reason: 'round $round: then takes the width, once');
+
+        final pull =
+            await tester.startGesture(tester.getCenter(find.byType(SidebarArrowTab)));
+        await pull.moveBy(const Offset(20, 0));
+        await tester.pump();
+        await pull.moveBy(Offset(pullBy, 0));
+        await tester.pump();
+        await pull.up();
+        await tester.pumpAndSettle();
+        expect(open, isTrue, reason: 'round $round: the pull opened it');
+        expect(pageRect().left, closeTo(260, 0.5),
+            reason: 'round $round, a pull of $pullBy: docked beside the page');
+      }
+      expect(pageRect().left, closeTo(260, 0.5),
+          reason: 'out, in, out: docked beside the page, not over it');
+      expect(pageRect().width, closeTo(width - 260, 0.5));
+    });
+
+    testWidgets('a tap on a site in the sidebar is still a tap', (tester) async {
+      var hides = 0;
+      await tester.pumpWidget(docked(onHide: () => hides++));
+      await tester.tapAt(const Offset(120, 450));
+      expect(hides, 0);
+    });
+  });
+
+  testWidgets('NAV-016 a remote reaches the arrow tab: it takes focus, and '
+      'select brings the sidebar back', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+        frame(SidebarDock.none, arrowTab: true, onArrowTap: () => taps++));
+    final focus = Focus.of(tester.element(find
+        .descendant(
+            of: find.byType(SidebarArrowTab),
+            matching: find.byType(GestureDetector))
+        .first));
+    focus.requestFocus();
+    await tester.pump();
+    expect(focus.hasFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pump();
+    expect(taps, 1);
   });
 
   testWidgets('TAB-032 a pull ends with the arrow tab: hidden mid-pull, as '
@@ -608,10 +770,10 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('TAB-037 the sidebar the rail opens on hover carries no button '
-      'to put it away: the rail beside it has its own', (tester) async {
-    await start(tester,
-        prefs: {'sidebarState': 'collapsed', 'sidebarExpandOnHover': true});
+  testWidgets('TAB-037 the rail always opens on hover, with no switch, and '
+      'the sidebar it opens carries no button to put it away: the rail beside '
+      'it has its own', (tester) async {
+    await start(tester, prefs: {'sidebarState': 'collapsed'});
     expect(find.byType(SiteSidebar), findsNothing);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);
@@ -628,7 +790,7 @@ void main() {
 
   testWidgets('TAB-037 expand on hover: the rail opens over the page while the '
       'pointer rests on it', (tester) async {
-    await tester.pumpWidget(frame(SidebarDock.rail, expandsOnHover: true));
+    await tester.pumpWidget(frame(SidebarDock.rail));
     expect(find.byKey(const ValueKey('panel')), findsNothing);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);

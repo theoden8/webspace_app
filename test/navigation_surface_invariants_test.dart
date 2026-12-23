@@ -13,7 +13,7 @@ typedef Decide = NavigationSurfaces Function(NavigationQuery q);
 
 /// Every query the page can ask: each enum by its values, each bool both ways.
 Iterable<NavigationQuery> everyQuery() sync* {
-  const flags = 9;
+  const flags = 10;
   for (final navigation in SiteNavigation.values) {
     for (final sidebar in SidebarState.values) {
       for (final fullscreen in [false, true]) {
@@ -32,6 +32,7 @@ Iterable<NavigationQuery> everyQuery() sync* {
             narrowRail: bit(6),
             stripHidden: bit(7),
             adding: bit(8),
+            wideRail: bit(9),
           );
         }
       }
@@ -44,6 +45,7 @@ bool _nothing(NavigationSurfaces s) =>
     s.dock == SidebarDock.none &&
     s.float == SidebarFloat.none &&
     !s.arrowTab &&
+    !s.closeTab &&
     !s.tabCountButton &&
     !s.stripButton;
 
@@ -62,8 +64,13 @@ enum Rule {
       'sidebar docked open'),
   stripNavigationNoSidebar('TAB-030: the strip navigation never docks or '
       'floats a sidebar'),
-  noRailOnTouchNarrow('TAB-033: a narrow window docks no rail where no '
-      'pointer or remote drives it, the add-site line open or not');
+  railNeedsAPointer('TAB-033: the rail docks only where it may: a narrow '
+      'window\'s where a pointer or remote drives it, a wide one\'s where a '
+      'pointer can rest on it, the add-site line open or not'),
+  closeTabOnTheDockedSidebar('TAB-033: the close tab shows only on the edge '
+      'of the sidebar docked open, where no rail docks'),
+  oneTabAtATime('TAB-032, TAB-033: the arrow tab and the close tab never '
+      'show together');
 
   const Rule(this.why);
   final String why;
@@ -91,8 +98,11 @@ enum Rule {
         arrowTabNotDockedOpen => !(s.arrowTab && s.dock == SidebarDock.full),
         stripNavigationNoSidebar => q.navigation != SiteNavigation.strip ||
             (s.dock == SidebarDock.none && s.float == SidebarFloat.none),
-        noRailOnTouchNarrow =>
-          q.wide || q.narrowRail || s.dock == SidebarDock.none,
+        railNeedsAPointer => s.dock != SidebarDock.rail ||
+            (q.wide ? q.wideRail : q.narrowRail),
+        closeTabOnTheDockedSidebar => !s.closeTab ||
+            (s.dock == SidebarDock.full && q.wide && !q.wideRail),
+        oneTabAtATime => !(s.arrowTab && s.closeTab),
       };
 }
 
@@ -114,6 +124,7 @@ NavigationSurfaces _with(
   SidebarDock? dock,
   SidebarFloat? float,
   bool? arrowTab,
+  bool? closeTab,
   bool? tabCountButton,
   bool? stripButton,
 }) =>
@@ -122,6 +133,7 @@ NavigationSurfaces _with(
       dock: dock ?? s.dock,
       float: float ?? s.float,
       arrowTab: arrowTab ?? s.arrowTab,
+      closeTab: closeTab ?? s.closeTab,
       tabCountButton: tabCountButton ?? s.tabCountButton,
       stripButton: stripButton ?? s.stripButton,
     );
@@ -206,7 +218,7 @@ final List<Planted> planted = [
   (
     mistake: 'the add-site line docks the rail on a touch phone or an iPad '
         '(the rail and the drawer over it both show)',
-    caughtBy: Rule.noRailOnTouchNarrow,
+    caughtBy: Rule.railNeedsAPointer,
     decide: (q) {
       final s = navigationSurfaces(q);
       return q.adding &&
@@ -216,6 +228,40 @@ final List<Planted> planted = [
               !q.kioskLocked &&
               q.siteOnScreen
           ? _with(s, dock: SidebarDock.rail)
+          : s;
+    },
+  ),
+  (
+    mistake: 'a touch-only iPad held sideways keeps the rail',
+    caughtBy: Rule.railNeedsAPointer,
+    decide: (q) {
+      final s = navigationSurfaces(q);
+      return q.wide &&
+              !q.wideRail &&
+              q.sidebar == SidebarState.collapsed &&
+              q.navigation == SiteNavigation.sidebar &&
+              !q.fullscreen &&
+              !q.kioskLocked &&
+              q.siteOnScreen
+          ? _with(s, dock: SidebarDock.rail, arrowTab: false)
+          : s;
+    },
+  ),
+  (
+    mistake: 'the close tab shows beside a sidebar a pointer can put away',
+    caughtBy: Rule.closeTabOnTheDockedSidebar,
+    decide: (q) {
+      final s = navigationSurfaces(q);
+      return s.dock == SidebarDock.full ? _with(s, closeTab: true) : s;
+    },
+  ),
+  (
+    mistake: 'the close tab stays once the sidebar is hidden',
+    caughtBy: Rule.oneTabAtATime,
+    decide: (q) {
+      final s = navigationSurfaces(q);
+      return s.arrowTab && q.wide && !q.wideRail
+          ? _with(s, closeTab: true)
           : s;
     },
   ),
@@ -235,7 +281,7 @@ void main() {
   test('every input is enumerated once', () {
     final all = everyQuery().toList();
     expect(all.length,
-        SiteNavigation.values.length * SidebarState.values.length * 2 * 512);
+        SiteNavigation.values.length * SidebarState.values.length * 2 * 1024);
     expect(all.toSet().length, all.length);
   });
 
