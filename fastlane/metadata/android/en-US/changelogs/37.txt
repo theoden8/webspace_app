@@ -1,0 +1,11 @@
+✨ New Features:
+• All sites on the main screen
+• Quick proxy switch
+
+🔧 Improvements:
+• Sidebar and drawer
+• Home screen widgets
+
+🐛 Bug Fixes:
+• Downloads on Apple and Linux
+• Tor reconnection (iOS)
