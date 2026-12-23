@@ -594,7 +594,9 @@ written as code over the methods). Nothing generated is committed; it is written
   counting loop's counter stays at or above where it starts, a list a loop changes only by
   setting elements keeps its length, a string literal has its length, and a static function
   of another library the code calls is translated from its own Kernel. A method is safe when
-  every goal of its file proves; one left open says either that the code relies on a fact
+  every goal of its own code proves: what it calls is in its file to be used, what it
+  answers any value of its type and whether it throws or returns as written, and is proved
+  in the callee's own file; one left open says either that the code relies on a fact
   nothing in it states (a loop's index within a list it does not say it walks) or that the
   model of `dart:core` is too coarse to see it, and `safety.txt` under `build/formal/why3/safety/`
   names each with its open lines. Its planted mistakes are `SAFETY_MISTAKES`, each a method

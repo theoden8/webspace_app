@@ -333,11 +333,13 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
   }
 
   if (specFree) {
-    out
-      ..writeln()
-      ..writeln('module Safety')
-      ..writeln(header.join('\n'))
-      ..writeln('  use ${name}Defs');
+    // The methods asked for, with any that call them back, are proved here;
+    // what they call is proved in its own file, so here it is only used.
+    final own = {for (final k in spec.keys) ?byKey[k]};
+    for (final c in cycles) {
+      if (c.any(own.contains)) own.addAll(c);
+    }
+    final others = StringBuffer(), mine = StringBuffer();
     // What a callee may do, its caller may: run forever, or throw.
     final spread = <String, Set<Procedure>>{
       '  diverges': {},
@@ -373,7 +375,7 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
           }
           fns.add(fn);
         }
-        out
+        (members.any(own.contains) ? mine : others)
           ..write('let rec ${fns.join('with ')}')
           ..write(checks);
         continue;
@@ -387,7 +389,7 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
           }
         }
       }
-      out.writeln(body);
+      (own.contains(p) ? mine : others).writeln(body);
     }
     for (final (i, body0) in tr.lifted.indexed) {
       var body = body0;
@@ -397,9 +399,22 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
           body = '${body.substring(0, cut)}\n$clause${body.substring(cut)}';
         }
       }
-      out.writeln(body);
+      mine.writeln(body);
     }
-    out.writeln('end');
+    out
+      ..writeln()
+      ..writeln('module Callees')
+      ..writeln(header.join('\n'))
+      ..writeln('  use ${name}Defs')
+      ..write(others)
+      ..writeln('end')
+      ..writeln()
+      ..writeln('module Safety')
+      ..writeln(header.join('\n'))
+      ..writeln('  use ${name}Defs')
+      ..writeln('  use Callees')
+      ..write(mine)
+      ..writeln('end');
     usedProposals?.addAll(tr.usedProposals);
     final text = out.toString();
     if (statefulClosure(text) case final why?) throw Unsupported(why);
