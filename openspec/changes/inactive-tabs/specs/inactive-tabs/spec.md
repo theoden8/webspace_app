@@ -1237,7 +1237,11 @@ tab SHALL stand for the rail, and its tap SHALL bring the drawer over the
 page, which slides. On a wide window a tablet SHALL dock the rail only while
 a mouse or trackpad is connected, and a desktop always; elsewhere the sidebar
 is docked open, with a close tab inside its edge and a swipe left anywhere on
-it to put it away, or hidden behind the arrow tab. A turn of the device or a
+it to put it away, or hidden behind the arrow tab. The swipe SHALL slide the
+sidebar in under the finger while the page keeps its place and width, and the
+page SHALL take the window's width once, when the sidebar has gone. A pull of
+the arrow tab let go open SHALL dock the sidebar beside the page however far
+it went, past the sidebar's width included. A turn of the device or a
 pointer connected or gone SHALL dock or drop the rail at once and leave the
 saved state as it was, so turning back restores it. On a
 wide iOS window, where the sidebar docks, a right swipe from the

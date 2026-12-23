@@ -370,8 +370,8 @@ void main() {
             reason: 'the sidebar comes in with the finger, less the slop a '
                 'drag starts past');
         expect(tester.getTopLeft(find.byKey(const ValueKey('page'))).dx,
-            closeTo(reach(tester), 0.5),
-            reason: 'the page follows its edge');
+            closeTo(260, 0.5),
+            reason: 'the page keeps its place while the sidebar slides');
         await short.up();
         await tester.pumpAndSettle();
         expect((hides, reach(tester)), (0, 260), reason: 'springs back');
@@ -386,6 +386,69 @@ void main() {
         expect(hides, 1);
       });
     }
+
+    testWidgets('out, in, out: a swipe in slides the sidebar away with the '
+        'page left where it is, the page takes the width once it has gone, '
+        'and the next pull docks beside the page again', (tester) async {
+      var open = true;
+      await tester.pumpWidget(StatefulBuilder(
+        builder: (context, setState) => frame(
+          open ? SidebarDock.full : SidebarDock.none,
+          closeTab: open,
+          arrowTab: !open,
+          still: false,
+          railDocks: false,
+          onHide: () => setState(() => open = false),
+          onArrowTap: () => setState(() => open = true),
+          onSettle: (to) => setState(() => open = to == SidebarState.open),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      final page = find.byKey(const ValueKey('page'));
+      Rect pageRect() => tester.getRect(page);
+      final width = tester.getSize(find.byType(Scaffold)).width;
+
+      // The second pull goes past the sidebar's full width, where the dock
+      // has nothing left to grow when it lands.
+      for (final (round, pullBy) in [(0, 200.0), (1, 480.0), (2, 200.0)]) {
+        expect(pageRect().left, closeTo(260, 0.5), reason: 'docked beside');
+        expect(pageRect().width, closeTo(width - 260, 0.5));
+
+        final swipe = await tester.startGesture(const Offset(120, 450));
+        await swipe.moveBy(const Offset(-20, 0));
+        await tester.pump();
+        await swipe.moveBy(const Offset(-80, 0));
+        await tester.pump();
+        expect(reach(tester), lessThan(200), reason: 'the sidebar slides in');
+        expect(pageRect().left, closeTo(260, 0.5),
+            reason: 'round $round: the page stays while the finger holds');
+        await swipe.moveBy(const Offset(-80, 0));
+        await swipe.up();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(pageRect().left, closeTo(260, 0.5),
+            reason: 'the page waits for the sidebar to go');
+        await tester.pumpAndSettle();
+        expect(open, isFalse);
+        expect((pageRect().left, pageRect().width), (0, width),
+            reason: 'round $round: then takes the width, once');
+
+        final pull =
+            await tester.startGesture(tester.getCenter(find.byType(SidebarArrowTab)));
+        await pull.moveBy(const Offset(20, 0));
+        await tester.pump();
+        await pull.moveBy(Offset(pullBy, 0));
+        await tester.pump();
+        await pull.up();
+        await tester.pumpAndSettle();
+        expect(open, isTrue, reason: 'round $round: the pull opened it');
+        expect(pageRect().left, closeTo(260, 0.5),
+            reason: 'round $round, a pull of $pullBy: docked beside the page');
+      }
+      expect(pageRect().left, closeTo(260, 0.5),
+          reason: 'out, in, out: docked beside the page, not over it');
+      expect(pageRect().width, closeTo(width - 260, 0.5));
+    });
 
     testWidgets('a tap on a site in the sidebar is still a tap', (tester) async {
       var hides = 0;

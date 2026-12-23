@@ -127,13 +127,10 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
   double? _dockFrom;
 
   /// How far a swipe left on the docked sidebar, or its close tab, has taken
-  /// it in, while it lasts (TAB-033).
+  /// it in, while it lasts (TAB-033). The sidebar slides away beside the
+  /// page, which keeps its place and width until the sidebar has gone and
+  /// then takes the width once (BUG-001).
   double? _takeIn;
-
-  /// The page given the window's width while the sidebar beside it is taken
-  /// in, and gliding to its place once let go: resized at the start and the
-  /// end, never each frame (BUG-001).
-  bool _pageGlides = false;
 
   /// The arrow tab's travel along the edge, while a move lasts.
   double _moved = 0;
@@ -216,7 +213,11 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
       _dockFrom = handedOff;
       _dockSlides = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) setState(() => _dockFrom = null);
+        if (!mounted) return;
+        setState(() => _dockFrom = null);
+        // Let go at or past its width, the box has nothing left to grow, so
+        // no animation ends to land it and give the page its room: land now.
+        if (handedOff >= _dockWidth(widget.surfaces.dock)) _landed();
       });
     }
     final next = _contentOf(widget.surfaces.dock);
@@ -243,10 +244,8 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
     _dockSlides = false;
   });
 
-  void _takeInTo(double taken) => setState(() {
-    _takeIn = taken.clamp(0.0, widget.panelWidth);
-    _pageGlides = true;
-  });
+  void _takeInTo(double taken) =>
+      setState(() => _takeIn = taken.clamp(0.0, widget.panelWidth));
 
   /// A swipe taking the docked sidebar in let go: past half its width, or
   /// flicked left, it goes on in; otherwise it springs back out.
@@ -255,8 +254,6 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
     setState(() {
       _takeIn = null;
       _dockSlides = !_still;
-      _pageGlides = !_still;
-      if (goes) _padding = 0;
     });
     if (goes) widget.onHide();
   }
@@ -339,19 +336,14 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
             // Moved, never resized, as the swipe pulls it: a resize each
             // frame is what BUG-001 warns of.
             AnimatedPositioned(
-              duration: _takeIn == null && (_backSettling || _pageGlides)
-                  ? slide
-                  : Duration.zero,
+              duration: _backSettling ? slide : Duration.zero,
               curve: Easing.emphasizedDecelerate,
-              left: _padding + _back - (_takeIn ?? 0),
+              left: _padding + _back,
               top: 0,
               bottom: 0,
-              width: _pageGlides ? box.maxWidth : box.maxWidth - _padding,
-              onEnd: _backSettling || (_pageGlides && _takeIn == null)
-                  ? () => setState(() {
-                      _backSettling = false;
-                      _pageGlides = false;
-                    })
+              width: box.maxWidth - _padding,
+              onEnd: _backSettling
+                  ? () => setState(() => _backSettling = false)
                   : null,
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -389,6 +381,14 @@ class SiteNavigationFrameState extends State<SiteNavigationFrame> {
                         : null,
                     onHorizontalDragEnd: surfaces.closeTab
                         ? (d) => _endTakeIn(velocity: d.primaryVelocity ?? 0)
+                        : null,
+                    // A swipe the sidebar's own content took away springs
+                    // back, so no take-in is left holding the box.
+                    onHorizontalDragCancel: surfaces.closeTab
+                        ? () => setState(() {
+                            _takeIn = null;
+                            _dockSlides = !_still;
+                          })
                         : null,
                     child: OverflowBox(
                       alignment: _dockSlides || _takeIn != null
