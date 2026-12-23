@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Looper
 import android.util.SizeF
 import android.view.View
 import android.widget.FrameLayout
@@ -13,6 +14,7 @@ import android.widget.GridView
 import android.widget.RemoteViews
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
+import java.time.Duration
 import kotlin.random.Random
 import org.codeberg.theoden8.webspace.R
 import org.json.JSONObject
@@ -51,6 +53,7 @@ class WidgetScheduleTest {
         data class Receive(val index: Int) : Action
         data class Fill(val grid: HomeWidgetListService.Shows) : Action
         data object Remove : Action
+        data object Settle : Action
     }
 
     private inner class World(val id: Int) {
@@ -78,6 +81,7 @@ class WidgetScheduleTest {
             }
             inbox.indices.forEach { add(Action.Receive(it)) }
             asked.forEach { add(Action.Fill(it)) }
+            if (pending()) add(Action.Settle)
         }
 
         fun run(a: Action) {
@@ -109,6 +113,7 @@ class WidgetScheduleTest {
                     }
                 }
                 is Action.Fill -> asked -= a.grid
+                Action.Settle -> shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(WebspaceWidget.CLOSE_MS))
                 Action.Remove -> {
                     live = false
                     widgetInfos().remove(id)
@@ -135,13 +140,17 @@ class WidgetScheduleTest {
             return info.javaClass.getDeclaredField("lastRemoteViews").apply { isAccessible = true }.get(info) as RemoteViews?
         }
 
-        fun quiet() = !refresh && inbox.isEmpty() && asked.isEmpty()
+        /** A closing card the widget has drawn, its folders still to come. */
+        fun pending() = shadowOf(Looper.getMainLooper()).nextScheduledTaskTime != Duration.ZERO
+
+        fun quiet() = !refresh && inbox.isEmpty() && asked.isEmpty() && !pending()
 
         fun drain() {
             while (!quiet()) {
                 when {
                     inbox.isNotEmpty() -> run(Action.Receive(0))
                     refresh -> run(Action.Refresh)
+                    pending() -> run(Action.Settle)
                     else -> run(Action.Fill(asked.first()))
                 }
             }

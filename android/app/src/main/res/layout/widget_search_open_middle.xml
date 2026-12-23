@@ -53,14 +53,20 @@
                     android:visibility="invisible" />
             </FrameLayout>
 
-            <ImageView
-                android:id="@+id/w_scrim"
+            <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:contentDescription="@string/home_widget_back"
-                android:scaleType="fitXY"
-                android:src="@drawable/widget_shape"
-                android:tint="#66000000" />
+                android:layoutAnimation="@anim/widget_scrim_show">
+
+                <ImageView
+                    android:id="@+id/w_scrim"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/home_widget_back"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/widget_shape"
+                    android:tint="#66000000" />
+            </FrameLayout>
 
             <FrameLayout
                 android:layout_width="match_parent"

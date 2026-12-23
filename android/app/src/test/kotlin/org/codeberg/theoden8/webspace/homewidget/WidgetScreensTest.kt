@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -15,6 +16,7 @@ import android.widget.RadioButton
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
+import java.time.Duration
 import org.codeberg.theoden8.webspace.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -248,7 +250,19 @@ class WidgetScreensTest {
         val snapshot = HomeWidgetStore.read(context)
         val prefs = WidgetPrefs(context, id)
         val face = WebspaceWidget().face(context, id, snapshot, prefs, WidgetLook.of(context, prefs.style, snapshot), WebspaceFace.barAndFolders)
-        return if (face.layoutId in WebspaceWidget.Origin.entries.map { it.layout }) 1 else 0
+        return if (face.layoutId in WebspaceWidget.Origin.entries.map { it.open }) 1 else 0
+    }
+
+    /** What the launcher was last sent for the widget, at its size. */
+    private fun drawn(id: Int): View {
+        val info = org.robolectric.shadows.ShadowAppWidgetManager::class.java.getDeclaredField("widgetInfos").apply { isAccessible = true }.get(shadowOf(manager))
+            .let { (it as Map<*, *>)[id]!! }
+        val views = info.javaClass.getDeclaredField("lastRemoteViews").apply { isAccessible = true }.get(info) as android.widget.RemoteViews
+        val options = manager.getAppWidgetOptions(id)
+        val size = android.util.SizeF(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).toFloat(), options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).toFloat())
+        val pick = android.widget.RemoteViews::class.java.getDeclaredMethod("getRemoteViewsToApply", Context::class.java, android.util.SizeF::class.java)
+            .apply { isAccessible = true }
+        return (pick.invoke(views, context, size) as android.widget.RemoteViews).apply(context, android.widget.FrameLayout(context))
     }
 
     private fun HomeWidgetListService.Factory.names(): List<String> = (0 until count).map {
@@ -271,6 +285,10 @@ class WidgetScreensTest {
         provider.onReceive(context, Intent(context, WebspaceWidget::class.java).setAction(WebspaceWidget.ACTION_BACK)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
         assertEquals(null, WidgetPrefs(context, id).opened)
+        assertNotNull("back first shrinks the card back into its column", drawn(id).findViewById(R.id.w_closing))
+        assertNotNull("with Social's sites still on it", drawn(id).findViewById(R.id.w_card_box))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(WebspaceWidget.CLOSE_MS))
+        assertEquals("then the folders are drawn", null, drawn(id).findViewById(R.id.w_card_box))
         assertEquals("back turns to the folders", 0, page(id))
 
         WidgetPrefs(context, id).opened = "w-gone"

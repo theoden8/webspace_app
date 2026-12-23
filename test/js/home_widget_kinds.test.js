@@ -237,6 +237,8 @@ test('HSW-002: an opened folder animates once, by its own layout', () => {
   }
   for (const origin of ['start', 'middle', 'end']) {
     assert.match(read(`${res}/widget_search_open_${origin}.xml`), new RegExp(`android:layoutAnimation="@anim/widget_card_${origin}"`));
+    assert.match(read(`${res}/widget_search_close_${origin}.xml`), new RegExp(`android:layoutAnimation="@anim/widget_close_${origin}"`),
+      `closing shrinks the card back into the ${origin} column it grew from`);
   }
 });
 
