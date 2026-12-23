@@ -8,6 +8,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
@@ -89,11 +91,31 @@ class WebspaceWidget : AppWidgetProvider() {
         if (intent.action in listOf(ACTION_BACK, ACTION_LAYOUT) && !isPlaced(context, id)) return
         val prefs = WidgetPrefs(context, id)
         when (intent.action) {
-            ACTION_BACK -> prefs.opened = null
+            ACTION_BACK -> {
+                val snapshot = HomeWidgetStore.read(context)
+                val closing = openedIn(snapshot, prefs)
+                prefs.opened = null
+                if (closing != null) return close(context, id, snapshot, closing)
+            }
             ACTION_LAYOUT -> prefs.layout = prefs.layout.next
             else -> return super.onReceive(context, intent)
         }
         draw(context, id, HomeWidgetStore.read(context))
+    }
+
+    /** The open folder's card shrinks back into its column as it grew out of
+     * it, then the folders are drawn: the closing layout's own animation runs
+     * once, when the launcher first inflates it, as the opening one's does. */
+    private fun close(context: Context, id: Int, snapshot: HomeWidgetSnapshot, closing: WidgetSpace) {
+        val app = context.applicationContext
+        val prefs = WidgetPrefs(app, id)
+        val look = WidgetLook.of(app, prefs.style, snapshot)
+        AppWidgetManager.getInstance(app).updateAppWidget(id, barAndFolders(app, id, snapshot, prefs, look, closing = closing))
+        val pending: PendingResult? = goAsync()
+        Handler(Looper.getMainLooper()).postDelayed({
+            draw(app, id, HomeWidgetStore.read(app))
+            pending?.finish()
+        }, CLOSE_MS)
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
@@ -129,9 +151,21 @@ class WebspaceWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.w_paste, WidgetIntents.activity(context, code(id, 1), WidgetIntents.searchScreen(context, id, paste = true)))
         }
 
-    private fun barAndFolders(context: Context, id: Int, snapshot: HomeWidgetSnapshot, prefs: WidgetPrefs, look: WidgetLook): RemoteViews {
-        val opened = openedIn(snapshot, prefs)
-        val layout = if (opened == null) R.layout.widget_search_folders else (Origin.entries.firstOrNull { it.name == prefs.from } ?: Origin.middle).layout
+    private fun barAndFolders(
+        context: Context,
+        id: Int,
+        snapshot: HomeWidgetSnapshot,
+        prefs: WidgetPrefs,
+        look: WidgetLook,
+        closing: WidgetSpace? = null,
+    ): RemoteViews {
+        val origin = Origin.entries.firstOrNull { it.name == prefs.from } ?: Origin.middle
+        val layout = when {
+            openedIn(snapshot, prefs) != null -> origin.open
+            closing != null -> origin.close
+            else -> R.layout.widget_search_folders
+        }
+        val opened = openedIn(snapshot, prefs) ?: closing
         return RemoteViews(context.packageName, layout).also { v ->
             look.tint(v, R.id.w_bg) { it.surface }
             look.tint(v, R.id.w_field_bg) { it.field }
@@ -198,10 +232,10 @@ class WebspaceWidget : AppWidgetProvider() {
         Intent(context, WebspaceWidget::class.java).setAction(ACTION_BACK)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
 
-    enum class Origin(val layout: Int) {
-        start(R.layout.widget_search_open_start),
-        middle(R.layout.widget_search_open_middle),
-        end(R.layout.widget_search_open_end);
+    enum class Origin(val open: Int, val close: Int) {
+        start(R.layout.widget_search_open_start, R.layout.widget_search_close_start),
+        middle(R.layout.widget_search_open_middle, R.layout.widget_search_close_middle),
+        end(R.layout.widget_search_open_end, R.layout.widget_search_close_end);
 
         companion object {
             fun of(index: Int, columns: Int): Origin =
@@ -230,6 +264,9 @@ class WebspaceWidget : AppWidgetProvider() {
 
         const val ACTION_BACK = "org.codeberg.theoden8.webspace.homewidget.BACK"
         const val ACTION_LAYOUT = "org.codeberg.theoden8.webspace.homewidget.LAYOUT"
+
+        /** How long the closing card shrinks before the folders are drawn. */
+        const val CLOSE_MS = 240L
 
         private const val ABOVE_FOLDERS_DP = 8 + 40 + 6 + 8
         private const val HEAD_DP = 34 + 8 + 16
