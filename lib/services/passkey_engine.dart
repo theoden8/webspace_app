@@ -632,7 +632,7 @@ class _CborReader {
   }
 
   Uint8List _take(int n) {
-    if (n < 0 || _pos + n > _bytes.length) {
+    if (n < 0 || n > _bytes.length - _pos) {
       throw const FormatException('truncated');
     }
     final out = Uint8List.sublistView(_bytes, _pos, _pos + n);

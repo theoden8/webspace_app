@@ -692,10 +692,14 @@ written as code over the methods). Nothing generated is committed; it is written
   the pattern always takes part in there in every match, and is made without a throw where
   this VM, whose engine the app runs on, compiles the pattern; and an object of a class with
   no subclass and only final fields is what one of its constructors made, each field it
-  reads null, never null or a literal as that constructor fixes it.
-  Today 1210 of the 1372 methods it takes prove safe, 467 of them with an obligation to
-  discharge (59137 in all), 4 of them closed by proposed invariants, and none is vacuous;
-  159 are open and 3 do not yet translate to well-typed WhyML. Of the 5394 methods of the
+  reads null, never null, a literal or an enum's value as that constructor fixes it.
+  A class whose `this` reaches nothing but its own members, with no closure and no async
+  member, keeps a private int field that starts at 0 within the length of a final string or
+  bytes field it is compared with, as a Why3 type invariant its methods are held to; where
+  any of them leaves it unproved, the class is translated again without it.
+  Today 1213 of the 1372 methods it takes prove safe, 470 of them with an obligation to
+  discharge (59160 in all), 4 of them closed by proposed invariants, and none is vacuous;
+  156 are open and 3 do not yet translate to well-typed WhyML. Of the 5394 methods of the
   classes of the libraries a device build compiles, it takes 957.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
   where their tool is missing outside CI, and a floor would then fail every such run. The

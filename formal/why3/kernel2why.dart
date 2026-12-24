@@ -1771,7 +1771,7 @@ class Translator {
         return '(${localRec(s.variable, s.function)} in\n  ${seq(rest, end: end)})';
       case WhileStatement():
         final n = ++loops;
-        final kept = loopFacts(n, specFree ? lengthsKept(s, n) : '');
+        final kept = loopFacts(n, specFree ? lengthsKept(s, n) + selfBounds() : '');
         final invariant = (spec['loop $method $n'] ?? '') + kept;
         loopDepth++;
         final c = expr(s.condition);
@@ -1784,7 +1784,7 @@ class Translator {
         // `for (init; c; update) body`, the iterator form a for-in lowers
         // to taken above where its declaration is seen.
         final n = ++loops;
-        final kept = loopFacts(n, specFree ? lengthsKept(s, n) : '');
+        final kept = loopFacts(n, specFree ? lengthsKept(s, n) + selfBounds() : '');
         final invariant = (spec['loop $method $n'] ?? '') +
             (specFree ? counterInvariant(s) + kept : '');
         final c = s.condition;

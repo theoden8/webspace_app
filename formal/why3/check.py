@@ -923,6 +923,23 @@ SAFETY_GOAL = re.compile(
 PROPOSALS = os.path.join(HERE, "invariants")
 
 
+# A class's bounds (`fieldBounds`) are Why3 type invariants of its record:
+# its witness, each method's keeping them and each call's meeting them.
+BOUND_GOAL = re.compile(
+    r'File "[^"]*", line \d+, characters[^\n]*\n(?:Sub-goal Type invariant of goal \w+|Goal (\w+?))'
+    r"(?:'vc)?\.\nProver result is: (\w+)")
+DEFS = re.compile(r"^module (\w+)Defs$(.*?)^end$", re.M | re.S)
+
+
+def bounds_broken(text, out):
+    """Whether a run [out] of the translation [text] left a goal of its
+    class's bounds open: the record's witness, or a type invariant."""
+    defs = DEFS.search(text)
+    record = defs.group(1)[:1].lower() + defs.group(1)[1:]
+    return any(result != "Valid" for goal, result in BOUND_GOAL.findall(out)
+               if goal in ("", record))
+
+
 def safety(dart, config, dill, prefix, work, proposals=PROPOSALS):
     """Every method of the libraries under [prefix] the translator takes,
     proved with no contract: only Dart's own obligations (no null unwrapped,
@@ -931,11 +948,25 @@ def safety(dart, config, dill, prefix, work, proposals=PROPOSALS):
     constructor asserts its preconditions, and the loop invariants
     [proposals] holds. {class/method: outcome}, an outcome {"untyped": why}
     or {"goals": [[line, function, result]]}."""
+    dropped = set()
+    while True:
+        outcomes = _safety_once(dart, config, dill, prefix, work, proposals, dropped)
+        broken = {k.split("/")[0] for k, o in outcomes.items() if o.get("bounds") == "broken"}
+        if not broken - dropped:
+            return outcomes
+        dropped |= broken
+
+
+def _safety_once(dart, config, dill, prefix, work, proposals, dropped):
+    """[safety] with the bounds of the classes in [dropped] left out."""
     if os.path.isdir(work):
         shutil.rmtree(work)
     os.makedirs(work)
+    unbounded = work + ".unbounded"
+    with open(unbounded, "w") as f:
+        f.write("".join(c + "\n" for c in sorted(dropped)))
     r = run(dart + ["--packages=" + config, os.path.join(HERE, "kernel2why.dart"),
-                    "safety", dill, prefix, work, proposals])
+                    "safety", dill, prefix, work, proposals, unbounded])
     if r.returncode:
         sys.exit("why3: safety translation failed:\n%s" % (r.stdout + r.stderr))
     files = sorted(os.path.join(d, f) for d, _, fs in os.walk(work) if d != work
@@ -955,9 +986,13 @@ def safety(dart, config, dill, prefix, work, proposals=PROPOSALS):
             outcome = {"untyped": errors[-1][:200]}
         else:
             try:
-                out = why3(path, ["Safety"])
+                defs = DEFS.search(text)
+                bounded = defs is not None and "  invariant {" in defs.group(2)
+                out = why3(path, [defs.group(1) + "Defs", "Safety"] if bounded else ["Safety"])
                 outcome = {"goals": [[int(line), goal, result] for line, goal, result
                                      in SAFETY_GOAL.findall(out)]}
+                if bounded:
+                    outcome["bounds"] = "broken" if bounds_broken(text, out) else "held"
             except SystemExit as e:
                 outcome = {"untyped": "a prover's task: %s" % str(e).splitlines()[-1][:160]}
             except EncodingFailure:
@@ -1207,6 +1242,21 @@ SAFETY_MISTAKES = {
         "background_wake_engine.dart", "_", "describeWakeSite",
         "    required WakeMode this.mode,",
         "    required WakeMode? this.mode,"),
+    "settled_signal_read_as_failed": (
+        "a settled load's signal made with the failed phase, so a failure may carry no error",
+        "resume_reload_engine.dart", "ResumeReloadEngine", "noteLoad",
+        "  const MainFrameLoadSignal.settled()\n      : phase = MainFrameLoadPhase.settled,",
+        "  const MainFrameLoadSignal.settled()\n      : phase = MainFrameLoadPhase.failed,"),
+    "reader_starts_past_its_bytes": (
+        "the CBOR reader's position starting at 1, so no bound holds it within its bytes",
+        "passkey_engine.dart", "_CborReader", "byte",
+        "  int _pos = 0;",
+        "  int _pos = 1;"),
+    "reader_end_that_wraps": (
+        "a CBOR take checked by a sum that can wrap past the end of the bytes",
+        "passkey_engine.dart", "_CborReader", "take",
+        "    if (n < 0 || n > _bytes.length - _pos) {",
+        "    if (n < 0 || _pos + n > _bytes.length) {"),
 }
 
 
