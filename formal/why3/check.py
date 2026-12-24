@@ -1192,6 +1192,11 @@ SAFETY_MISTAKES = {
         "        if (header == null) return const NoArchive(Truncated());\n"
         "        return _archiveAt(b, format: PackageFormat.crx3, offset: 12 + header);",
         "        return _archiveAt(b, format: PackageFormat.crx3, offset: 12 + header!);"),
+    "optional_group_read_as_present": (
+        "a static pattern's group made optional, then read as though every match had it",
+        "user_agent_identity.dart", "_", "describeOs",
+        r"RegExp(r'\bMac OS X (\d+(?:[._]\d+)*)');",
+        r"RegExp(r'\bMac OS X (\d+(?:[._]\d+)*)?');"),
 }
 
 

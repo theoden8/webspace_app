@@ -687,7 +687,9 @@ written as code over the methods). Nothing generated is committed; it is written
   list is asked for is some list of its elements, as it is a handle; an object where its
   base class is asked for is some value of the base when every field of the base and the
   classes above it is final and no collection, so nothing done through it can be told
-  from the object itself; and an optional positional argument left out is its default.
+  from the object itself; an optional positional argument left out is its default; and a
+  static RegExp made once from a constant pattern has that pattern's groups, each group
+  the pattern always takes part in there in every match.
   Today 1197 of the 1371 methods it takes prove safe, 455 of them with an obligation to
   discharge (58420 in all), 4 of them closed by proposed invariants, and none is vacuous;
   171 are open and 3 do not yet translate to well-typed WhyML. Of the 5367 methods of the
