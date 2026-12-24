@@ -1229,8 +1229,8 @@ class Translator {
             // substring(start) and sublist(start) run to the end.
             if (ext == 'str_substring' && e.arguments.positional.length == 1)
               '(str_length $self)',
-            if (ext == 'list_sublist' && e.arguments.positional.length == 1)
-              '(list_length $self)',
+            if ((ext == 'list_sublist' || ext == 're_match_prefix') && e.arguments.positional.length == 1)
+              ext == 'list_sublist' ? '(list_length $self)' : bv(0),
             if (ext == 'list_join' && e.arguments.positional.isEmpty)
               stringLit(''),
             // padLeft(n) and padRight(n) pad with spaces.

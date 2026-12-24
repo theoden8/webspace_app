@@ -260,10 +260,13 @@ module Core
 
   (* String operations, each a function of its operands; substring needs
      its bounds within the string, or Dart throws a RangeError. *)
-  val function str_lower (s: dstring) : dstring
-  val function str_upper (s: dstring) : dstring
   val function str_length (s: dstring) : B.t
     ensures { B.sle B.zeros result }
+  (* toLowerCase and toUpperCase map each unit to one, in the Dart VM. *)
+  val function str_lower (s: dstring) : dstring
+    ensures { str_length result = str_length s }
+  val function str_upper (s: dstring) : dstring
+    ensures { str_length result = str_length s }
   val function str_is_empty (s: dstring) : bool
     ensures { result <-> str_length s = B.zeros }
   val function str_ends_with (s t: dstring) : bool
@@ -277,7 +280,9 @@ module Core
   val function str_is_not_empty (s: dstring) : bool
     ensures { result <-> str_length s <> B.zeros }
   val function str_compare (a b: dstring) : B.t
+  (* split by a separator: the text before it at least, if only "". *)
   val function str_split (s t: dstring) : S.seq dstring
+    ensures { not (str_is_empty t) -> S.length result >= 1 }
   val function str_replace_all (s a b: dstring) : dstring
   val function str_concat (a b: dstring) : dstring
   (* A value interpolated into a string, through its toString. *)
@@ -489,6 +494,19 @@ module More
   axiom match_group_count_regexp: forall m.
     B.t'int (match_group_count m) = re_group_count (match_regexp m)
   axiom match_group_whole: forall m. match_group m B.zeros <> None
+  (* The string a match was found in, which it ends within. *)
+  function match_input (m: rmatch) : dstring
+  axiom re_first_match_input: forall r s m.
+    re_first_match r s = Some m -> match_input m = s
+  axiom re_all_matches_input: forall r s i. 0 <= i < S.length (re_all_matches r s) ->
+    match_input (S.get (re_all_matches r s) i) = s
+  axiom match_end_input: forall m. B.sle (match_end m) (str_length (match_input m))
+  (* matchAsPrefix: a match starting at start or none, a RangeError
+     where start is outside the string. *)
+  val function re_match_prefix (r: regexp) (s: dstring) (start: B.t) : option rmatch
+    requires { B.sle B.zeros start /\ B.sle start (str_length s) }
+    ensures { match result with None -> true | Some m ->
+                match_regexp m = r /\ match_input m = s /\ match_start m = start end }
   axiom match_group_mandatory: forall m i.
     re_mandatory (match_regexp m) (B.t'int i) -> B.sle B.zeros i ->
     B.sle i (match_group_count m) -> match_group m i <> None

@@ -75,6 +75,9 @@ const _externs = {
   'RegExp.hasMatch': 'regexp_has_match',
   'RegExp.firstMatch': 're_first_match',
   'RegExp.allMatches': 're_all_matches',
+  'RegExp.matchAsPrefix': 're_match_prefix',
+  // Every receiver the code gives it is a RegExp; a String would not type.
+  'Pattern.matchAsPrefix': 're_match_prefix',
   'Match.group': 'match_group',
   'Match.[]': 'match_group',
   'Match.groupCount': 'match_group_count',
