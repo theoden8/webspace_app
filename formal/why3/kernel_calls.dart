@@ -775,6 +775,67 @@ extension Calls on Translator {
     return 'x_${ident(owner)}_$base';
   }
 
+  /// With no contract, what every object of [c] is, read off its
+  /// constructors: [c] has no subclass and only final fields, so an object
+  /// is what one of its generative constructors set, each field a value
+  /// that constructor fixes (null, set from a parameter that is never null,
+  /// or a literal). One disjunct a constructor, an atom a field it fixes;
+  /// null where some constructor fixes none of the fields read.
+  String? madeBy(Class c) {
+    if (!specFree ||
+        c.enclosingLibrary.importUri.isScheme('dart') ||
+        c.isAbstract || c.isEnum || _subtyped(c) || isFamily(c)) {
+      return null;
+    }
+    for (var s = c.superclass; s != null; s = s.superclass) {
+      if (s.fields.any((f) => !f.isStatic)) return null;
+    }
+    final fields = c.fields.where((f) => !f.isStatic).toList();
+    if (fields.any((f) => !f.isFinal || f.isLate)) return null;
+    final read = views[c] ?? const <String, String>{};
+    final byName = {
+      for (final f in fields)
+        if (read.containsKey(memberName(c, f.name.text))) memberName(c, f.name.text): f,
+    };
+    if (byName.isEmpty) return null;
+    bool isNull(Expression? e) =>
+        e == null || e is NullLiteral || (e is ConstantExpression && e.constant is NullConstant);
+    String? atom(String name, Field f, Expression? v) {
+      final t = f.type;
+      final read = '($name o)';
+      if (nullableAt(t)) {
+        if (isNull(v)) return 'is_none $read';
+        if (v is VariableGet && !nullableAt(v.variable.type)) return 'not (is_none $read)';
+        return null;
+      }
+      return switch (v) {
+        BoolLiteral(:final value) || ConstantExpression(constant: BoolConstant(:final value)) =>
+          '$read = $value',
+        IntLiteral(:final value) || ConstantExpression(constant: IntConstant(:final value)) =>
+          '$read = ${bv(value)}',
+        _ => null,
+      };
+    }
+
+    final ways = <String>[];
+    for (final k in c.constructors) {
+      if (k.isExternal || k.initializers.any((i) => i is RedirectingInitializer)) continue;
+      final set = {
+        for (final i in k.initializers)
+          if (i is FieldInitializer) i.field: i.value,
+      };
+      final atoms = [
+        for (final MapEntry(key: name, value: f) in byName.entries)
+          ?atom(name, f, set.containsKey(f) ? set[f] : f.initializer),
+      ];
+      if (atoms.isEmpty) return null;
+      ways.add('(${atoms.join(' /\\ ')})');
+    }
+    if (ways.isEmpty) return null;
+    final self = recordName(c);
+    return 'axiom made_$self: forall o: $self. ${ways.join(' \\/ ')}';
+  }
+
   /// Whether [m] of [c], one of the app's other classes, is a function of
   /// its object and arguments: [c]'s fields are all final values (no
   /// collection, no object of a class that is not one), nothing overrides
