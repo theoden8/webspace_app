@@ -1197,6 +1197,11 @@ SAFETY_MISTAKES = {
         "user_agent_identity.dart", "_", "describeOs",
         r"RegExp(r'\bMac OS X (\d+(?:[._]\d+)*)');",
         r"RegExp(r'\bMac OS X (\d+(?:[._]\d+)*)?');"),
+    "pattern_that_does_not_compile": (
+        "a static pattern no engine compiles, read in an assert the caller must meet",
+        "site_ids.dart", "_", "siteId_constructor_",
+        r"RegExp(r'^(?!__)[A-Za-z0-9_-]{1,128}$');",
+        r"RegExp(r'^((?!__)[A-Za-z0-9_-]{1,128}$');"),
 }
 
 
