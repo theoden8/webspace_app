@@ -577,8 +577,8 @@ written as code over the methods). Nothing generated is committed; it is written
   tree's order, moves, drops, closes and reopens as well as its checks. Dart's
   `int` is a 64-bit vector, so overflow wraps as on the VM; maps, sets, lists (as
   sequences), nullable types (as `option`) and loops (with invariants from the spec) are
-  taken. The check prints how many methods of the libraries a device build compiles the
-  translator takes (with a Flutter SDK; else those plain Dart compiles), and leaves
+  taken. The check prints how many methods of the classes of the libraries a device build
+  compiles the translator takes (with a Flutter SDK; else those plain Dart compiles), and leaves
   `coverage.txt` naming what blocks the rest, by count.
 - **With no contract.** `kernel2why.dart safety` translates every method it takes of every
   library of the app plain Dart compiles (each under `lib/` that no import takes to
@@ -688,9 +688,10 @@ written as code over the methods). Nothing generated is committed; it is written
   base class is asked for is some value of the base when every field of the base and the
   classes above it is final and no collection, so nothing done through it can be told
   from the object itself; and an optional positional argument left out is its default.
-  Today 262 of the 311 methods it takes prove safe, 67 of them with an obligation to
-  discharge (326 in all), 5 of them closed by proposed invariants, and none is vacuous;
-  38 are open and 11 do not yet translate to well-typed WhyML.
+  Today 1197 of the 1371 methods it takes prove safe, 455 of them with an obligation to
+  discharge (58420 in all), 4 of them closed by proposed invariants, and none is vacuous;
+  171 are open and 3 do not yet translate to well-typed WhyML. Of the 5367 methods of the
+  classes of the 502 libraries a device build compiles, it takes 954.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
   where their tool is missing outside CI, and a floor would then fail every such run. The
   check holds itself instead: every mistake listed must be caught, and the list only grows.
