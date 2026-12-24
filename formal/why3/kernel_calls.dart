@@ -779,7 +779,7 @@ extension Calls on Translator {
   /// constructors: [c] has no subclass and only final fields, so an object
   /// is what one of its generative constructors set, each field a value
   /// that constructor fixes (null, set from a parameter that is never null,
-  /// or a literal). One disjunct a constructor, an atom a field it fixes;
+  /// a literal or an enum's value). One disjunct a constructor, an atom a field it fixes;
   /// null where some constructor fixes none of the fields read.
   String? madeBy(Class c) {
     if (!specFree ||
@@ -813,6 +813,8 @@ extension Calls on Translator {
           '$read = $value',
         IntLiteral(:final value) || ConstantExpression(constant: IntConstant(:final value)) =>
           '$read = ${bv(value)}',
+        ConstantExpression(constant: final InstanceConstant k) when k.classNode.isEnum =>
+          '$read = ${constant(k)}',
         _ => null,
       };
     }

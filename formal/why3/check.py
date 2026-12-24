@@ -1207,6 +1207,11 @@ SAFETY_MISTAKES = {
         "background_wake_engine.dart", "_", "describeWakeSite",
         "    required WakeMode this.mode,",
         "    required WakeMode? this.mode,"),
+    "settled_signal_read_as_failed": (
+        "a settled load's signal made with the failed phase, so a failure may carry no error",
+        "resume_reload_engine.dart", "ResumeReloadEngine", "noteLoad",
+        "  const MainFrameLoadSignal.settled()\n      : phase = MainFrameLoadPhase.settled,",
+        "  const MainFrameLoadSignal.settled()\n      : phase = MainFrameLoadPhase.failed,"),
 }
 
 

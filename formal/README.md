@@ -692,7 +692,7 @@ written as code over the methods). Nothing generated is committed; it is written
   the pattern always takes part in there in every match, and is made without a throw where
   this VM, whose engine the app runs on, compiles the pattern; and an object of a class with
   no subclass and only final fields is what one of its constructors made, each field it
-  reads null, never null or a literal as that constructor fixes it.
+  reads null, never null, a literal or an enum's value as that constructor fixes it.
   Today 1210 of the 1372 methods it takes prove safe, 467 of them with an obligation to
   discharge (59137 in all), 4 of them closed by proposed invariants, and none is vacuous;
   159 are open and 3 do not yet translate to well-typed WhyML. Of the 5394 methods of the
