@@ -430,7 +430,7 @@ extension Values on Translator {
 
   /// A call on an opaque handle given values of the SDK's, which reaches no
   /// code of the program: a zone's value, or a random int below its bound,
-  /// which throws a RangeError where the bound is not in 1 to 2^32.
+  /// which must lie in 1 to 2^32, as a RangeError is a bug.
   String? opaqueCall(Class owner, InstanceInvocation e) {
     if (!specFree || !_opaque(owner)) return null;
     final pos = e.arguments.positional;
@@ -445,19 +445,19 @@ extension Values on Translator {
       case ('Random', 'nextInt'):
         final n = temps++;
         return '(let _ = $r in let max_$n = $a in '
-            'if B.sle max_$n B.zeros || B.sgt max_$n ${bv(1 << 32)} then raise DartThrow '
-            'else any B.t ensures { B.sle B.zeros result /\\ B.slt result max_$n })';
+            'assert { B.slt B.zeros max_$n /\\ B.sle max_$n ${bv(1 << 32)} }; '
+            'any B.t ensures { B.sle B.zeros result /\\ B.slt result max_$n })';
     }
     return _handleCall(e);
   }
 
-  /// `s.indexOf(re, start)`: a RangeError for a start outside the string,
-  /// else no match or an index from the start on.
+  /// `s.indexOf(re, start)`: a start within the string, as a RangeError is
+  /// a bug, then no match or an index from the start on.
   String reIndexFrom(InstanceInvocation e) {
     final n = temps++;
     final pos = e.arguments.positional;
     return '(let s_$n = ${expr(e.receiver)} in let _ = ${expr(pos[0])} in let st_$n = ${expr(pos[1])} in '
-        'if B.slt st_$n B.zeros || B.sgt st_$n (str_length s_$n) then raise DartThrow else '
+        'assert { B.sle B.zeros st_$n /\\ B.sle st_$n (str_length s_$n) }; '
         'let r_$n = any B.t in if B.sle st_$n r_$n && B.sle r_$n (str_length s_$n) then r_$n else B.ones)';
   }
 
