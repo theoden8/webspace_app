@@ -590,7 +590,7 @@ def prover_config(out):
 
 RESULT = re.compile(GOAL.pattern + r"[^\n]*")
 MODULE = re.compile(r"^module (\w+)", re.M)
-DECL = re.compile(r"^\s*(?:let|lemma|goal)\s+(?:(?:rec|ghost|lemma|function)\s+)*(\w+)", re.M)
+DECL = re.compile(r"^\s*(?:let|lemma|goal|with)\s+(?:(?:rec|ghost|lemma|function)\s+)*(\w+)", re.M)
 # The first prover gives up at LIMITS[0]; a module with a goal it left open
 # is run again under the next prover's, so a goal either proves is proved.
 # CVC5 last: Z3 4.8.12 times out on a congruence over a record's BV64 field
@@ -733,26 +733,162 @@ class goal_tasks:
         return r.stdout.split("\n", 1)[0].strip() == "unsat"
 
 
+# Every library of the app the engines reach is translated, each named by its
+# file's name alone, which the translator holds unique.
+APP = "package:webspace/"
+
+
+def library_file(root, name):
+    """The one file under lib/ named [name], as a safety module's stem names it."""
+    found = glob.glob(os.path.join(root, "lib", "**", name), recursive=True)
+    if len(found) != 1:
+        sys.exit("why3: %d files under lib/ are named %s" % (len(found), name))
+    return found[0]
+
+
+_DIRECTIVE = re.compile(
+    r"^\s*(?:import|export|part)\s+'([^']+)'(?:\s+if\s*\([^)]*\)\s*'([^']+)')*", re.M)
+_NEEDS_FLUTTER = ("package:flutter/", "package:flutter_", "dart:ui")
+# What only a web build has, which a conditional import's first branch, the
+# one a device build takes, never reaches: a library that does is the web's.
+_NEEDS_WEB = ("dart:ui_web", "dart:js_interop", "dart:js_interop_unsafe", "dart:js_util",
+              "dart:html", "dart:js", "package:web/")
+# The design tools' entrypoints, which only a web build runs (DESIGN-001).
+_WEB_ENTRYPOINTS = ("design_app" + os.sep, "design_gallery" + os.sep)
+
+
+def plain_dart(lib):
+    """Each library under [lib] that no import, export or part, followed
+    through the app's own files on every branch of a conditional one, takes
+    to Flutter: those plain Dart may compile. A part is no library of its
+    own."""
+    return _libraries(lib, _NEEDS_FLUTTER, every_branch=True)
+
+
+def device_dart(lib):
+    """Each library under [lib] a device build compiles: every one but the
+    web's, following each conditional import's first branch."""
+    return [n for n in _libraries(lib, _NEEDS_WEB, every_branch=False)
+            if not n.startswith(_WEB_ENTRYPOINTS)]
+
+
+def _libraries(lib, needs, every_branch):
+    files = sorted(os.path.relpath(p, lib) for p in
+                   glob.glob(os.path.join(lib, "**", "*.dart"), recursive=True)
+                   if os.sep + "gen" + os.sep not in p)
+    deps, parts = {}, set()
+    for name in files:
+        with open(os.path.join(lib, name), encoding="utf-8") as f:
+            text = f.read()
+        if re.search(r"^\s*part\s+of\b", text, re.M):
+            parts.add(name)
+        out = []
+        for m in _DIRECTIVE.finditer(text):
+            for u in m.groups() if every_branch else m.groups()[:1]:
+                if not u:
+                    continue
+                if u.startswith("package:webspace/"):
+                    out.append(os.path.normpath(u[len("package:webspace/"):]))
+                elif ":" in u:
+                    out.append(u)
+                else:
+                    out.append(os.path.normpath(os.path.join(os.path.dirname(name), u)))
+        deps[name] = out
+    found = {}
+
+    def reaches(name, seen):
+        if name in found:
+            return found[name]
+        if name.startswith(needs):
+            return True
+        if name not in deps or name in seen:
+            return False
+        seen.add(name)
+        r = any(reaches(d, seen) for d in deps[name])
+        if r:
+            found[name] = True
+        return r
+
+    return [n for n in files if n not in parts and not reaches(n, set())]
+
+
+def flutter_compiler(dart, work):
+    """The command that compiles a library with Flutter's to Kernel, as
+    `flutter test` does: the front end server of the Flutter SDK whose Dart
+    [dart] runs, on its patched SDK. None where that Dart is no Flutter's."""
+    os.makedirs(work, exist_ok=True)
+    probe = os.path.join(work, "where.dart")
+    with open(probe, "w") as f:
+        f.write("import 'dart:io';\n\nvoid main() => print(Platform.resolvedExecutable);\n")
+    r = run(dart + [probe])
+    if r.returncode:
+        return None
+    sdk = os.path.dirname(os.path.dirname(os.path.realpath(r.stdout.strip().splitlines()[-1])))
+    flutter = os.path.dirname(os.path.dirname(os.path.dirname(sdk)))
+    runtime = os.path.join(sdk, "bin", "dartaotruntime")
+    server = os.path.join(sdk, "bin", "snapshots", "frontend_server_aot.dart.snapshot")
+    patched = os.path.join(flutter, "bin", "cache", "artifacts", "engine", "common",
+                           "flutter_patched_sdk")
+    if not all(os.path.exists(p) for p in (runtime, server, os.path.join(patched, "platform_strong.dill"))):
+        return None
+    return [runtime, server, "--sdk-root", patched + os.sep, "--target=flutter"]
+
+
+def compile_kernel(dart, flutter, app, main_dart, dill):
+    """[main_dart] compiled to [dill]: with Flutter's front end where there
+    is one, else plain Dart's. The error text, or None."""
+    if flutter is None:
+        r = run(dart + ["compile", "kernel", "--packages=" + app, "-o", dill, main_dart])
+        return (r.stdout + r.stderr) if r.returncode else None
+    r = run(flutter + ["--packages=" + app, "--output-dill", dill, main_dart])
+    # The server answers with a line naming the dill and its error count.
+    last = (r.stdout.strip().splitlines() or [""])[-1].split()
+    if r.returncode or len(last) < 3 or last[-1] != "0":
+        return "\n".join(l for l in (r.stdout + r.stderr).splitlines()
+                         if not l.startswith(("+file:", "-file:")))
+    return None
+
+
 def coverage(dart, config, app, root, work):
-    """Methods of the pure engines' classes the translator takes, as
-    `kernel2why.dart coverage` counts them: every lib/services/*_engine.dart
-    plain Dart compiles, with what it imports from lib/services."""
-    services = os.path.join(root, "lib", "services")
+    """Methods of the app the translator takes, as `kernel2why.dart
+    coverage` counts them: with a Flutter SDK, every library a device build
+    compiles; else every library under lib/ that plain Dart compiles. With
+    the Kernel of the plain Dart libraries, which the proofs take: a cold
+    proof of every library of the app takes a day."""
+    plain = _plain_kernel(dart, app, root, os.path.join(work, "plain"))
+    flutter = flutter_compiler(dart, work)
+    if flutter is None:
+        return _counted(dart, config, work, *plain)
+    engines = ["package:webspace/" + n for n in device_dart(os.path.join(root, "lib"))]
+    main_dart = os.path.join(work, "main.dart")
+    with open(main_dart, "w") as f:
+        f.write("".join("// ignore: unused_import\nimport '%s';\n" % u for u in engines)
+                + "\nvoid main() {}\n")
+    dill = os.path.join(work, "main.dill")
+    failed = compile_kernel(dart, flutter, app, main_dart, dill)
+    if failed:
+        sys.exit("why3: the app's libraries do not compile together:\n%s" % failed[-4000:])
+    return _counted(dart, config, work, engines, dill)[:3] + (plain[1],)
+
+
+def _plain_kernel(dart, app, root, work):
+    """(the libraries under lib/ plain Dart compiles, their Kernel)."""
     os.makedirs(work, exist_ok=True)
 
     def compiles(name):
-        one = os.path.join(work, name[:-len(".dart")])
+        one = os.path.join(work, name[:-len(".dart")].replace("/", "__"))
         os.makedirs(one, exist_ok=True)
         main_dart = os.path.join(one, "main.dart")
         with open(main_dart, "w") as f:
-            f.write("// ignore: unused_import\nimport 'package:webspace/services/%s';"
+            f.write("// ignore: unused_import\nimport 'package:webspace/%s';"
                     "\n\nvoid main() {}\n" % name)
         return not run(dart + ["compile", "kernel", "--packages=" + app, "-o",
                                os.path.join(one, "main.dill"), main_dart]).returncode
 
-    names = sorted(n for n in os.listdir(services) if n.endswith("_engine.dart"))
+    lib = os.path.join(root, "lib")
+    names = plain_dart(lib)
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
-        engines = ["package:webspace/services/" + n
+        engines = ["package:webspace/" + n
                    for n, ok in zip(names, pool.map(compiles, names)) if ok]
     main_dart = os.path.join(work, "main.dart")
     with open(main_dart, "w") as f:
@@ -761,9 +897,13 @@ def coverage(dart, config, app, root, work):
     dill = os.path.join(work, "main.dill")
     r = run(dart + ["compile", "kernel", "--packages=" + app, "-o", dill, main_dart])
     if r.returncode:
-        sys.exit("why3: the pure engines do not compile together:\n%s" % (r.stdout + r.stderr))
+        sys.exit("why3: the plain Dart libraries do not compile together:\n%s" % (r.stdout + r.stderr))
+    return engines, dill
+
+
+def _counted(dart, config, work, engines, dill):
     r = run(dart + ["--packages=" + config, os.path.join(HERE, "kernel2why.dart"),
-                    "coverage", dill, "package:webspace/services/"])
+                    "coverage", dill, APP])
     if r.returncode:
         sys.exit("why3: coverage failed:\n%s" % (r.stdout + r.stderr))
     with open(os.path.join(work, "coverage.txt"), "w") as f:
@@ -868,9 +1008,16 @@ def safety_report(outcomes, path):
 
 # Mistakes planted in the code the no-contract proof must catch: each
 # method proved safe as written, and open with the mistake, which compiles,
-# or vacuous where the mistake is an assumption that contradicts another.
-# (why, library under lib/services, class or "_", method, old, new[, kind])
+# or vacuous where the mistake is an assumption that contradicts another,
+# or refused where the translation could not show it (two names of one
+# collection while it changes in place).
+# (why, file under lib/ named once, class or "_", method, old, new[, kind])
 SAFETY_MISTAKES = {
+    "u32_written_past_its_bytes": (
+        "a four-byte integer written through a view of three bytes",
+        "web_extension_backup_engine.dart", "_", "u32",
+        "Uint8List(4)..buffer.asByteData().setUint32(0, n)",
+        "Uint8List(3)..buffer.asByteData().setUint32(0, n)"),
     "bytes_unequal_lengths": (
         "a byte comparison reads past the shorter list",
         "passkey_engine.dart", "PasskeyEngine", "equalBytes",
@@ -899,17 +1046,162 @@ SAFETY_MISTAKES = {
         "  assert(level >= 1, 'a blocklist level is 1 or more');\n"
         "  assert(level < 1, 'a level below 1');\n",
         "VACUOUS"),
+    "bom_read_past_short_list": (
+        "a byte order mark read from a list too short to hold one",
+        "web_extension_package_engine.dart", "_", "withoutBom",
+        "    bytes.length >= 3 &&\n        bytes[0] == 0xef &&",
+        "    bytes.length >= 2 &&\n        bytes[0] == 0xef &&"),
+    "suppression_expiry_unwrapped": (
+        "a suppression's expiry unwrapped where the map may hold none",
+        "external_url_engine.dart", "ExternalUrlSuppressor", "checkExpiry",
+        "    if (expiry == null) return false;\n    if (DateTime.now().isAfter(expiry)) {",
+        "    if (DateTime.now().isAfter(expiry!)) {"),
+    "daily_bucket_unwrapped": (
+        "a day's bucket unwrapped in a generated list where the day may have none",
+        "block_stats_engine.dart", "BlockStatsEngine", "dailyTotals",
+        "      final bucket = _days[key];\n      if (bucket == null) return 0;\n",
+        "      final bucket = _days[key]!;\n"),
+    "intent_fallback_read_when_absent": (
+        "an intent's fallback read once nothing says it was given",
+        "external_url_engine.dart", "ExternalUrlParser", "intentToWebUrl",
+        "    if (fallback != null && fallback.isNotEmpty) {\n      final parsed = Uri.tryParse(fallback);",
+        "    if (fallback?.isNotEmpty ?? true) {\n      final parsed = Uri.tryParse(fallback!);"),
     "level_guard_lets_zero": (
         "a level started without the guard that keeps it at 1 or more",
         "dns_level_mask_engine.dart", "DnsLevelSetsBuilder", "startLevel",
         "    if (level < 1 || level > kDnsMaxLevel) {",
         "    if (level < 0 || level > kDnsMaxLevel) {"),
+    "pattern_search_from_past_the_end": (
+        "a search for a pattern from one past where the parser stands, "
+        "which may be past the end of the text",
+        "icu_message.dart", "_Parser", "nextBrace",
+        "source.indexOf(_brace, _at);",
+        "source.indexOf(_brace, _at + 1);"),
+    "loop_element_emptied_read_through_list": (
+        "a list's element emptied by the loop's name and read through the "
+        "list, which a copy per name proves safe",
+        "passkey_engine.dart", "PasskeyEngine", "equalBytes",
+        "    if (a.length != b.length) return false;\n    var diff = 0;",
+        "    if (a.length != b.length) return false;\n    final rows = [[...a]];\n"
+        "    for (final row in rows) {\n      row.clear();\n    }\n"
+        "    var diff = rows.first.first;",
+        "REFUSED"),
+    "alias_emptied_before_read": (
+        "a list emptied through one name and read through another, which a "
+        "copy per name proves safe",
+        "passkey_engine.dart", "PasskeyEngine", "equalBytes",
+        "    if (a.length != b.length) return false;\n    var diff = 0;",
+        "    if (a.length != b.length) return false;\n    final kept = [...a];\n"
+        "    var view = kept;\n    kept.clear();\n"
+        "    var diff = b.isEmpty ? 0 : view.first;",
+        "REFUSED"),
+    "callback_assumed_to_leave_field": (
+        "a field read as it was before a callback given to the method ran, "
+        "which a callback read as a function of its arguments alone proves",
+        "tab_handling_gate.dart", "TabHandlingGate", "deferUntilIdle",
+        "  void deferUntilIdle(void Function() task) => _deferred = task;",
+        "  void deferUntilIdle(void Function() task) {\n    if (_deferred == null) {\n"
+        "      _deferred = task;\n      return;\n    }\n    task();\n"
+        "    _deferred = _deferred!;\n  }",
+        "OPEN"),
+    "alias_emptied_read_by_first_name": (
+        "a list emptied through a second name and read through the first, "
+        "which a copy per name proves safe",
+        "passkey_engine.dart", "PasskeyEngine", "equalBytes",
+        "    if (a.length != b.length) return false;\n    var diff = 0;",
+        "    if (a.length != b.length) return false;\n    final kept = [...a];\n"
+        "    final view = kept;\n    view.clear();\n"
+        "    var diff = b.isEmpty ? 0 : kept.first;",
+        "OPEN"),
+    "kept_list_sorted_by_another_name": (
+        "a list two configurations hold, sorted in place through a local "
+        "name for it, which a copy per holder shows unsorted",
+        "tor_bridges.dart", "TorBridgeConfig", "copyWith",
+        "    if (!enabled) return true;\n    if (transport.worksWithoutBridgeLine)",
+        "    if (!enabled) return true;\n    final shown = lines;\n"
+        "    shown.sort((a, b) => a.raw.compareTo(b.raw));\n"
+        "    if (transport.worksWithoutBridgeLine)",
+        "REFUSED"),
+    "state_kept_across_await": (
+        "a field assumed unchanged across an await, which other code may set "
+        "while it waits",
+        "tor_engine.dart", "TorEngine", "hydrateBridges",
+        "    final loaded = await loader();\n    if (loaded == null) return;",
+        "    final loaded = await loader();\n"
+        "    assert(!_bridgesHydrated, 'nothing hydrated while the loader ran');\n"
+        "    if (loaded == null) return;"),
+    "view_kept_across_await": (
+        "another object's state read as fixed across an await, which other "
+        "code may change while it waits",
+        "tor_engine.dart", "TorEngine", "hydrateBridges",
+        "    final loaded = await loader();\n    if (loaded == null) return;",
+        "    final held = _pins.isHeld;\n"
+        "    final loaded = await loader();\n"
+        "    assert(_pins.isHeld == held, 'the exit pins held as before the loader ran');\n"
+        "    if (loaded == null) return;"),
+    "state_kept_across_callback": (
+        "a field assumed unchanged across a call of a function value, whose "
+        "code may set it",
+        "tor_engine.dart", "TorEngine", "nudgeBridges",
+        "    unawaited(nudge(up.host, port: up.port));\n  }",
+        "    final pending = nudge(up.host, port: up.port);\n"
+        "    assert(_bridgesInForce != null, 'the bridges still in force once the nudge is sent');\n"
+        "    unawaited(pending);\n  }"),
+    "proxy_type_past_end": (
+        "a stored proxy type read one past the last type",
+        "proxy.dart", "UserProxySettings", "typeFromIndex",
+        "i >= ProxyType.values.length", "i > ProxyType.values.length"),
+    "os_major_may_be_absent": (
+        "the major version's group made optional, so the match may lack it",
+        "apple_os_floor.dart", "_", "appleOsMeetsFloor",
+        r"RegExp(r'(\d+)(?:\.(\d+))?')", r"RegExp(r'(\d+)?(?:\.(\d+))?')"),
+    "os_minor_group_gone": (
+        "the minor version read from a group the pattern no longer opens",
+        "apple_os_floor.dart", "_", "appleOsMeetsFloor",
+        r"RegExp(r'(\d+)(?:\.(\d+))?')", r"RegExp(r'(\d+)(?:\.\d+)?')"),
+    "bracket_alone_unwrapped": (
+        "a host that only opens a bracket unwrapped as if it closed one too: "
+        "\"[\" has no inside",
+        "proxy.dart", "ProxyAddress", "get_socketHost",
+        "urlHost.startsWith('[') && urlHost.endsWith(']')",
+        "urlHost.startsWith('[')"),
+    "unwakeable_forces_reason": (
+        "a closure's null check made unconditional, so a candidate with no reason fails it",
+        "background_wake_engine.dart", "WakeCalls", "get_unwakeable",
+        "(c) => !{null, WakeSkip.legacyIsolation}.contains(c.headlessBlocked),",
+        "(c) => !{WakeSkip.legacyIsolation}.contains(c.headlessBlocked!),"),
+    "bucket_read_while_empty": (
+        "a map's value read before anything is added to it",
+        "archive_membership_engine.dart", "ArchiveMembershipEngine", "record",
+        "        if (!bucket.contains(sid)) bucket.add(sid);",
+        "        if (bucket.first != sid && !bucket.contains(sid)) bucket.add(sid);"),
+    "settle_kind_without_its_time": (
+        "a constructor whose kind says loaded while it keeps no time, so the\n"
+        "loaded case unwraps a time that may be absent",
+        "background_wake_engine.dart", "WakeSettle", "describe",
+        "  const WakeSettle.neverLoaded()\n      : kind = WakeSettleKind.neverLoaded,",
+        "  const WakeSettle.neverLoaded()\n      : kind = WakeSettleKind.loaded,"),
+    "settle_time_may_be_absent": (
+        "the loaded constructor takes a time that may be absent",
+        "background_wake_engine.dart", "WakeSettle", "describe",
+        "  const WakeSettle.loaded(Duration this.after)",
+        "  const WakeSettle.loaded(Duration? this.after)"),
+    "crx3_header_read_unchecked": (
+        "a version 3 package's header length is used though it may be missing",
+        "web_extension_package_engine.dart", "_", "envelopeOf",
+        "        if (header == null) return const NoArchive(Truncated());\n"
+        "        return _archiveAt(b, format: PackageFormat.crx3, offset: 12 + header);",
+        "        return _archiveAt(b, format: PackageFormat.crx3, offset: 12 + header!);"),
 }
 
 
 def planted_safety(dart, config, app, root, outcomes, work):
     """Each of SAFETY_MISTAKES: its method SAFE in [outcomes], the run over
     the unchanged code, and OPEN in a copy of its library with the mistake."""
+    lib_root = os.path.join(root, "lib")
+    plain = set(plain_dart(lib_root))
+    flutter = flutter_compiler(dart, work)
+
     def one(item):
         name, (why, path, cls, method, old, new, *want) = item
         want = want[0] if want else "OPEN"
@@ -918,22 +1210,23 @@ def planted_safety(dart, config, app, root, outcomes, work):
                                           {"untyped": "not translated"}))
         if kind != "SAFE":
             return "FAIL safety.%s: %s is %s as written: %s" % (name, method, kind, said)
-        with open(os.path.join(root, "lib", "services", path)) as f:
+        with open(library_file(root, path)) as f:
             original = f.read()
         if original.count(old) != 1:
-            return "FAIL safety.%s: its text is not in lib/services/%s once" % (name, path)
+            return "FAIL safety.%s: its text is not in %s once" % (name, path)
         one_work = os.path.join(work, name)
         os.makedirs(one_work, exist_ok=True)
         lib = os.path.join(one_work, "engine.dart")
+        rel = os.path.relpath(library_file(root, path), lib_root)
         with open(lib, "w") as f:
-            f.write(original.replace(old, new))
+            f.write(_from_elsewhere(original.replace(old, new), rel))
         with open(os.path.join(one_work, "main.dart"), "w") as f:
             f.write("// ignore: unused_import\nimport 'engine.dart';\n\nvoid main() {}\n")
         dill = os.path.join(one_work, "main.dill")
-        r = run(dart + ["compile", "kernel", "--packages=" + app, "-o", dill,
-                        os.path.join(one_work, "main.dart")])
-        if r.returncode:
-            return "FAIL safety.%s: does not compile:\n%s" % (name, r.stdout + r.stderr)
+        failed = compile_kernel(dart, None if rel in plain else flutter, app,
+                                os.path.join(one_work, "main.dart"), dill)
+        if failed:
+            return "FAIL safety.%s: does not compile:\n%s" % (name, failed)
         moved = os.path.join(one_work, "proposals")
         os.makedirs(moved, exist_ok=True)
         mine = os.path.join(PROPOSALS, "%s__%s.mlw" % (stem, cls))
@@ -941,8 +1234,13 @@ def planted_safety(dart, config, app, root, outcomes, work):
             shutil.copy(mine, os.path.join(moved, "engine__%s.mlw" % cls))
         planted = safety(dart, config, dill, "file://" + lib,
                          os.path.join(one_work, "methods"), moved)
-        kind, said = verdict(planted.get("engine__%s/%s" % (cls, method),
-                                         {"untyped": "not translated"}))
+        key = "engine__%s/%s" % (cls, method)
+        kind, said = verdict(planted.get(key, {"untyped": "not translated"}))
+        if key not in planted:
+            with open(os.path.join(one_work, "methods", "blocked.tsv")) as f:
+                why = dict(l.rstrip("\n").split("\t", 1) for l in f if "\t" in l)
+            if key in why:
+                kind, said = "REFUSED", why[key]
         if kind != want:
             return "FAIL safety.%s (%s): %s is %s: %s" % (name, why, method, kind, said)
         return "  OK   safety.%s caught: %s %s (%s)" % (name, method, kind.lower(), said)
@@ -954,6 +1252,18 @@ def planted_safety(dart, config, app, root, outcomes, work):
             sys.exit(line)
         print(line)
     return len(results)
+
+
+def _from_elsewhere(text, rel):
+    """[text], the library at lib/[rel], with each directive's relative URI
+    made the package's, so a copy of it compiles from another folder."""
+    def absolute(m):
+        u = m.group(2)
+        if ":" in u:
+            return m.group(0)
+        return "%s'package:webspace/%s'" % (m.group(1), os.path.normpath(
+            os.path.join(os.path.dirname(rel), u)).replace(os.sep, "/"))
+    return re.sub(r"(^\s*(?:import|export)\s+|\bif\s*\([^)]*\)\s*)'([^']+)'", absolute, text, flags=re.M)
 
 
 def proposed(proposals=PROPOSALS):
@@ -1001,7 +1311,7 @@ PROPOSAL_MISTAKES = {
 }
 
 
-def planted_proposals(dart, config, dill, work):
+def planted_proposals(dart, config, root, dill, work):
     """Each of PROPOSAL_MISTAKES: its method open with the mistake."""
     def one(item):
         name, (why, stem, method, old, new) = item
@@ -1015,7 +1325,8 @@ def planted_proposals(dart, config, dill, work):
         os.makedirs(moved, exist_ok=True)
         with open(os.path.join(moved, stem + ".mlw"), "w") as f:
             f.write(original.replace(old, new))
-        library = "package:webspace/services/%s.dart" % stem.split("__")[0]
+        library = APP + os.path.relpath(
+            library_file(root, stem.split("__")[0] + ".dart"), os.path.join(root, "lib"))
         planted = safety(dart, config, dill, library,
                          os.path.join(one_work, "methods"), moved)
         kind, said = verdict(planted.get("%s/%s" % (stem, method),
@@ -1103,9 +1414,9 @@ def main():
             caught += 1
     engines, translated, methods, dill = coverage(dart, config, app, a.root,
                                                   os.path.join(a.out, "coverage"))
-    print("  translator takes %d of %d methods across %d pure engines (%s)" % (
+    print("  translator takes %d of %d methods across %d libraries (%s)" % (
         translated, methods, engines, os.path.join(a.out, "coverage", "coverage.txt")))
-    outcomes = safety(dart, config, dill, "package:webspace/services/",
+    outcomes = safety(dart, config, dill, APP,
                       os.path.join(a.out, "safety", "methods"))
     report = os.path.join(a.out, "safety", "safety.txt")
     total, safe, obligations = safety_report(outcomes, report)
@@ -1120,7 +1431,7 @@ def main():
         closed, os.path.relpath(PROPOSALS, a.root)))
     caught += planted_safety(dart, config, app, a.root, outcomes,
                              os.path.join(a.out, "safety", "planted"))
-    caught += planted_proposals(dart, config, dill,
+    caught += planted_proposals(dart, config, a.root, dill,
                                 os.path.join(a.out, "safety", "proposals"))
     print("WHY3 proved=%d caught=%d translated=%d safe=%d" % (
         proved, caught, translated, safe))

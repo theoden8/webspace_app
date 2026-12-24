@@ -488,6 +488,44 @@ written as code over the methods). Nothing generated is committed; it is written
   - every call that leaves Dart (a platform channel, `dart:ffi`, an `external`): a method
     that makes one does not translate, and the host that calls the engine is outside the
     proof.
+  - that a function value returns the same result for the same arguments: a callback a
+    method takes, or a closure it builds, is a WhyML function, so a callback that reads
+    or writes state the proof cannot see is outside it (one returning `void` does not
+    translate). With no contract a closure built here may run statements: it stays a
+    WhyML function where it reads and changes only its own locals and asks no code not
+    seen, which the translator checks over the finished module (`statefulClosure` in
+    `kernel_translate.dart`); one a constructor of the app's only keeps in a field, one a
+    member answers whole, and one that may throw are each proved apart as a function of
+    its parameters and of any values of what it captures, each holding the class
+    invariant of what it captures and is given, and is kept as some function, since such
+    a function is only ever called as code not seen or as a parameter, whose call may
+    throw; a call of a function a member is given (other than inside a closure, whose
+    own call is where it throws) may throw, so the closure may;
+  - that a `try` may leave by any of its `catch` clauses, or rethrow, wherever its body
+    could throw: a clause is a choice the proof makes for every case, never a reading of
+    what was thrown, and one that reads the exception does not translate.
+  - that a method of another of the app's classes, called where the class's fields are
+    all final values and the method sets no field and changes no collection, returns the
+    same result for the same object and arguments, or throws: its body is proved in its
+    own module, not at the call (`readOnly` in `kernel_calls.dart`); `Uri.replace` is
+    taken the same way, a function of the Uri and the parts it names.
+  - that Dart's generics are sound: in a proof with no contract a value of a class's type
+    parameter is held as an object, and read back as the type it is read through, and the
+    check the front end puts where a covariant type parameter meets a value of its own
+    type (a cast to the type the value already has) passes;
+  - that the program is closed: an abstract class of the app's is a family only of the
+    classes the compiled program has, and nothing outside it extends one;
+  - that a function, constructor, method or getter of the SDK given no callback and none
+    of the program's objects (only the SDK's values and enums), on a value of the SDK's
+    that cannot change, runs none of the program's code and changes nothing it holds:
+    some value, or a throw. `EnumByName.asNameMap` and `byName` also read the list they
+    are given and change nothing. So does a `Random`'s int below its bound, and a zone's
+    value read by a key of the SDK's; an object's `runtimeType` is some `Type` where no
+    class of the program's answers it;
+  - that a pattern's capturing groups are those its text opens, and a group at its top
+    level, with no `|` there and not repeated zero times, takes part in every match: the
+    translator reads a constant pattern so (`regexpGroups`), and a text it cannot read
+    whole gives no facts.
 - **Z3's options.** Z3 4.8 leaves a ground goal over maps, options and bit-vectors
   unsolved once any quantified axiom sits beside it, and closes it with relevancy off.
   The check writes that Z3 as a Why3 prover alternative of its own (`why3.conf` under
@@ -527,7 +565,10 @@ written as code over the methods). Nothing generated is committed; it is written
   count (no id twice is `ids_in tabs n = n`), with a ghost function proving it the same as
   the pairwise statement.
 - **dart.mlw.** What the proofs take of `dart:core` is trusted, except a function it
-  defines with a body, which the check proves first. A length is given both as a number and
+  defines with a body, which the check proves first. `Core` is what the proofs against a
+  spec take; `More`, what only the proofs with no contract take, is kept out of their
+  context, since a quantified fact more can cost a spec's goal its steps (the facts `More`
+  adds cost `TabLifecycleEngine.normalize` one). A length is given both as a number and
   as the vector of that number, as Z3 does not find from the number that two equal lengths
   are one vector.
 - **What it covers.** `SurfaceRepaintEngine` (43 goals, 7 mistakes), the DNS level mask
@@ -536,24 +577,34 @@ written as code over the methods). Nothing generated is committed; it is written
   tree's order, moves, drops, closes and reopens as well as its checks. Dart's
   `int` is a 64-bit vector, so overflow wraps as on the VM; maps, sets, lists (as
   sequences), nullable types (as `option`) and loops (with invariants from the spec) are
-  taken. The check prints how many methods of the pure engines' classes the translator
-  takes (263 of 675 across 56 engines), and leaves `coverage.txt` naming what blocks the
-  rest, by count.
-- **With no contract.** `kernel2why.dart safety` translates every method of the pure
-  engines it takes, each in a file with what it calls, and the check proves them with no
+  taken. The check prints how many methods of the classes of the libraries a device build
+  compiles the translator takes (with a Flutter SDK; else those plain Dart compiles), and leaves
+  `coverage.txt` naming what blocks the rest, by count.
+- **With no contract.** `kernel2why.dart safety` translates every method it takes of every
+  library of the app plain Dart compiles (each under `lib/` that no import takes to
+  Flutter, and what it imports, each named by its file's name, which the translator holds
+  unique), each in a file with what it calls, and the check proves them with no
   spec at all: only what Dart itself obliges, no null unwrapped, no index out of range, no
   division by zero, no negative shift, every assert. What the code says stands in for a
-  contract: the asserts a method opens with are what it requires of its caller, the asserts
-  of a class's one constructor over the final fields it sets hold of every instance, a
+  contract: the asserts a method opens with are what it requires of its caller, what a
+  class's constructors make of its final fields holds of every instance as one
+  constructor's facts or another's (what each asserts of the fields it sets from its
+  parameters, which may hold null, and the constants it sets them to), an enum's fields
+  hold constants, a
   counting loop's counter stays at or above where it starts, a list a loop changes only by
   setting elements keeps its length, a string literal has its length, and a static function
   of another library the code calls is translated from its own Kernel. A method is safe when
-  every goal of its file proves; one left open says either that the code relies on a fact
+  every goal of its own code proves: what it calls is in its file to be used, what it
+  answers any value of its type and whether it throws or returns as written, and is proved
+  in the callee's own file; one left open says either that the code relies on a fact
   nothing in it states (a loop's index within a list it does not say it walks) or that the
   model of `dart:core` is too coarse to see it, and `safety.txt` under `build/formal/why3/safety/`
   names each with its open lines. Its planted mistakes are `SAFETY_MISTAKES`, each a method
   safe as written and open in a copy with the mistake: an index past a list, a class
-  invariant dropped, a substring cut too short, a null unwrapped.
+  invariant dropped, a substring cut too short, a null unwrapped, a constructor whose
+  kind is left without the value it goes with (`settle_kind_without_its_time`,
+  `settle_time_may_be_absent`), a package's header length used though it may be missing
+  (`crx3_header_read_unchecked`).
   Safe means none of those can happen on any input its assumptions allow; it does not mean
   the method returns (a loop is `diverges`, and termination is not proved), that its
   arithmetic does not wrap, or that it throws nothing: a `throw` the code writes is allowed.
@@ -567,9 +618,80 @@ written as code over the methods). Nothing generated is committed; it is written
   one cannot make a method safe; the check fails on one that names no loop the code has,
   and on one whose method does not then prove safe, so only proposals that close a method
   are kept (planted: `best_may_reach_k`, `counts_one_longer`).
-  Today 262 of the 311 methods it takes prove safe, 67 of them with an obligation to
-  discharge (326 in all), 5 of them closed by proposed invariants, and none is vacuous;
-  38 are open and 11 do not yet translate to well-typed WhyML.
+  A collection is a value in WhyML, so a change made in place through one name of it is
+  not seen through another. A cascade (`xs..add(1)`) and a final local that only names
+  another local or a field of its class never assigned anew are read and written in that
+  place, as is an entry made and added to (`(m[k] ??= []).add(x)`); any other second name
+  of a collection that changes in place while the name is in scope (unless every other
+  name it had as it was bound is a local of the method not read again, so only the new
+  name shows a change; planted: `alias_emptied_read_by_first_name`), a collection walked
+  while the walk changes it, or one kept by another (a field, a collection, a record, a
+  callee that keeps what it is given) and read again by its own name once anything may
+  have changed it, refuses the method (`kernel_alias.dart`) rather than prove it from a
+  copy (planted: `alias_emptied_before_read`, safe from a copy). A field's collection kept
+  by another holder is refused where the field's library or the holder's changes in place
+  a collection of a type it could be, by whatever name: a parameter of a generic type by
+  what each call gives it. A collection the code makes and hands on only as it answers,
+  or gives once to a call that hands it to no other code, is no field's (planted:
+  `kept_list_sorted_by_another_name`). Code in a third library is taken not to change a
+  field's collection in place. A collection kept by an
+  object and changed by that object's method is refused too, though the translator does
+  not yet call another object's methods, so no planted mistake reaches that rule.
+  An async method is taken as its body with each `await` a point where any other code may
+  run: what that code can reach (this object's fields, the program's static collections,
+  other objects' fields) holds any value after it, as does what the await answers, and an
+  alias of a field does not stand for it across one (planted: `state_kept_across_await`).
+  `unawaited(f)` is the same point, since the rest of `f` runs later, and so is a call of
+  a function value, which is code the method cannot see; a collection given to one is
+  refused (planted: `state_kept_across_callback`). What another object answers is read as
+  fixed only where it cannot move: a field that is final, not late and no collection, or a
+  getter over such fields reading no static that moves, the clock or a handle; anything
+  else is a map from object to value, given any value at each of those points (planted:
+  `view_kept_across_await`). A read-only method of another object is a function of its
+  object and arguments on the same terms: every argument frozen (an enum, a value of the
+  SDK's, or an object of the app whose fields are frozen and below which every class in
+  the program is), and no read of what moves. That rule has probe coverage only, as no
+  translated method yet calls such a method across a point where code runs.
+  A class may hold a stream, a timer, a file, a native handle or an object of another
+  package (`Enum` among them) as a value nothing looks into. A few reads and acts run
+  none of the program's code (`Timer.isActive`, `Timer.cancel`,
+  `StreamController.isClosed`, `Completer.isCompleted`, a stopwatch's) and the handle's
+  own fields, each any value; any other getter, call or constructor of one is code not
+  seen given no function, which may run what the app registered with it (a sync
+  controller's listener), so it changes what an await changes, may throw, and answers
+  any value, and a collection given to it is refused. A handle tested for, cast to or given as another kind of
+  handle (a `FileSystemEntity` as a `Directory`, a `ZLibDecoder` as a `Converter`) is
+  some handle of that kind, and one the SDK makes once (`gzip`) is some handle too.
+  A global of a value type or a handle is any value of its type wherever it is read, a
+  write of one only works out what it writes, and its first read may throw unless its
+  initializer is a constant or a literal, as a static runs its initializer when first
+  read; so may that of any static the translation reads. A test of a class's type arguments, which the model erases, answers either
+  way, as does a checked cast to them; a `Map.from` at other types is a new map or a
+  throw. A call of a member whose leading asserts the logic can state is preceded by
+  those asserts on its arguments, so the caller proves them (`asked call outs`); an
+  assert the logic cannot state is left to the callee's own check. A constant object of
+  a class with read-only fields is a value with those fields' values, a one-field record
+  is its field, and `FutureOr<T>` is a future of `T`. A switch over a string, an int, a
+  bool or an object matched against constants of one of those is a chain of tests, a
+  method that calls itself is a `let rec` that may diverge, and methods that call each
+  other are one `let rec ... with` group, each of which may diverge and, where one may
+  throw, may throw. `replaceAllMapped` runs its function on every match of the pattern,
+  in order, and answers some string; `Map.addAll` binds what the map given binds, over
+  what the map held; `singleWhere` throws on a second match; `Iterable.generate(n)` is 0
+  to n - 1; `rethrow` throws again; `setAll` replaces the elements from its index or
+  throws; a call that answers `Never` throws. A loop's element is the collection's own,
+  so a change of it in place is one of the collection it came from.
+  A record given where a record of a class's type parameters is asked for is made again
+  at that type, each field held as an object; a set where a list or iterable of objects
+  is asked for is its elements in some order; a queue or a typed list of the SDK's where a
+  list is asked for is some list of its elements, as it is a handle; an object where its
+  base class is asked for is some value of the base when every field of the base and the
+  classes above it is final and no collection, so nothing done through it can be told
+  from the object itself; and an optional positional argument left out is its default.
+  Today 1197 of the 1371 methods it takes prove safe, 455 of them with an obligation to
+  discharge (58420 in all), 4 of them closed by proposed invariants, and none is vacuous;
+  171 are open and 3 do not yet translate to well-typed WhyML. Of the 5367 methods of the
+  classes of the 502 libraries a device build compiles, it takes 954.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
   where their tool is missing outside CI, and a floor would then fail every such run. The
   check holds itself instead: every mistake listed must be caught, and the list only grows.

@@ -126,6 +126,10 @@ module Core
                 let (k, v) = S.get result i in m[k] = Some v }
     ensures { forall k v. m[k] = Some v ->
                 exists i. 0 <= i < S.length result /\ S.get result i = (k, v) }
+  (* Map.addAll: what [o] binds wins. *)
+  val map_add_all (m o: map 'k (option 'v)) : map 'k (option 'v)
+    ensures { forall k. result[k] = match o[k] with Some v -> Some v | None -> m[k] end }
+    ensures { mcard m <= mcard result /\ mcard o <= mcard result <= mcard m + mcard o }
   val map_contains_key (m: map 'k (option 'v)) (k: 'k) : bool
     ensures { result <-> m[k] <> None }
   val map_is_empty (m: map 'k (option 'v)) : bool
@@ -138,6 +142,9 @@ module Core
      list the VM holds has fewer than 2^62 elements (its length is a Smi),
      so an index one past it is an int that does not wrap. *)
   axiom list_small: forall s: S.seq 'a [S.length s]. S.length s < 0x4000000000000000
+  (* So a map whose keys the proofs do not know still has a length an int
+     holds. *)
+  axiom map_small: forall m: map 'k (option 'v) [mcard m]. 0 <= mcard m < 0x4000000000000000
 
   val list_length (s: S.seq 'a) : B.t
     ensures { B.t'int result = S.length s }
@@ -302,4 +309,268 @@ module Core
   val function dt_compare (a b: datetime) : B.t
     ensures { (B.slt result B.zeros <-> dt_us a < dt_us b) /\
               (result = B.zeros <-> dt_us a = dt_us b) }
+end
+
+(* What only the proofs with no contract take: kept out of Core, so a spec
+   proof's context stays the one it was proved in (a quantified fact more
+   can cost a goal of one its steps). *)
+module More
+  use int.Int
+  use option.Option
+  use map.Map
+  use bv.BV64 as B
+  use seq.Seq as S
+  use Core
+
+  (* abs: the least int is its own negation, as Dart's 64-bit int wraps. *)
+  let function int_abs (a: B.t) : B.t = if B.slt a B.zeros then B.neg a else a
+  (* Map.keys and Map.values: what entries would give, one part each. *)
+  val map_keys (m: map 'k (option 'v)) : S.seq 'k
+    ensures { forall i. 0 <= i < S.length result -> m[S.get result i] <> None }
+    ensures { forall k. m[k] <> None ->
+                exists i. 0 <= i < S.length result /\ S.get result i = k }
+  val map_values (m: map 'k (option 'v)) : S.seq 'v
+    ensures { forall i. 0 <= i < S.length result ->
+                exists k. m[k] = Some (S.get result i) }
+  (* nonNulls: the elements that are not null, in their order. *)
+  val function list_non_nulls (s: S.seq (option 'a)) : S.seq 'a
+    ensures { S.length result <= S.length s }
+  (* single throws a StateError unless there is exactly one element. *)
+  val list_single (s: S.seq 'a) : 'a
+    requires { S.length s = 1 }
+    ensures { result = S.get s 0 }
+  (* utf8 and base64 as unknown functions; the bytes they make are bytes. *)
+  predicate all_bytes (s: S.seq B.t) =
+    forall i. 0 <= i < S.length s -> B.sle B.zeros (S.get s i) /\ B.slt (S.get s i) (B.of_int 256)
+  val function utf8_encode (s: dstring) : S.seq B.t
+  axiom utf8_encode_bytes: forall s [utf8_encode s]. all_bytes (utf8_encode s)
+  val function utf8_decode (b: S.seq B.t) : dstring
+  val function base64_encode (b: S.seq B.t) : dstring
+  val function base64_decode (s: dstring) : S.seq B.t
+  axiom base64_decode_bytes: forall s [base64_decode s]. all_bytes (base64_decode s)
+
+  (* A cryptographic hash of the given bits: that many bits, as bytes. *)
+  val function digest (bits: int) (b: S.seq B.t) : S.seq B.t
+  axiom digest_bytes: forall n b [digest n b].
+    all_bytes (digest n b) /\ 8 * S.length (digest n b) = n
+  val function hex_of (b: S.seq B.t) : dstring
+
+  (* An HMAC of package:crypto's: a hash of that many bits under a key,
+     whose code is as many bits, as bytes. *)
+  type hmac = { hmac_bits: int; hmac_key: S.seq B.t }
+  val function hmac_mac (h: hmac) (m: S.seq B.t) : S.seq B.t
+  axiom hmac_bytes: forall h m [hmac_mac h m].
+    all_bytes (hmac_mac h m) /\ 8 * S.length (hmac_mac h m) = h.hmac_bits
+
+  (* ByteData's read of an n-byte integer at an offset. *)
+  val byte_data_int (s: S.seq B.t) (o: B.t) (n: int) (unsigned: bool) : B.t
+    requires { B.sle B.zeros o /\ B.t'int o + n <= S.length s }
+    ensures { unsigned /\ n <= 4 -> B.sle B.zeros result }
+
+  (* ByteData's write of an n-byte integer at an offset, into the list the
+     view is of: as many bytes, still bytes. *)
+  val function byte_data_put (s: S.seq B.t) (o: B.t) (n: int) (v: B.t) : S.seq B.t
+  axiom byte_data_put_bytes: forall s o n v [byte_data_put s o n v].
+    S.length (byte_data_put s o n v) = S.length s /\
+    (all_bytes s -> all_bytes (byte_data_put s o n v))
+  let byte_data_set (s: S.seq B.t) (o: B.t) (n: int) (v: B.t) : S.seq B.t
+    requires { B.sle B.zeros o /\ B.t'int o + n <= S.length s }
+    ensures { result = byte_data_put s o n v }
+  = byte_data_put s o n v
+
+  (* difference, intersection, union: by membership. *)
+  val set_minus (a b: map 'a bool) : map 'a bool
+    ensures { forall x. result[x] <-> a[x] /\ not b[x] }
+  val set_inter (a b: map 'a bool) : map 'a bool
+    ensures { forall x. result[x] <-> a[x] /\ b[x] }
+  val set_union (a b: map 'a bool) : map 'a bool
+    ensures { forall x. result[x] <-> a[x] \/ b[x] }
+  val function uri_has_query (u: uri) : bool
+  val function uri_path_segments (u: uri) : S.seq dstring
+  (* indexOf from a start, which must lie within s, else a RangeError: -1,
+     or where t starts at or after it. *)
+  val function str_index_of_from (s t: dstring) (start: B.t) : B.t
+    requires { B.sle B.zeros start /\ B.sle start (str_length s) }
+    ensures { result = B.ones \/
+              (B.sle start result /\
+               B.t'int result + B.t'int (str_length t) <= B.t'int (str_length s)) }
+  (* String.fromCharCodes, given code points a caller checks are valid. *)
+  val function str_from_char_codes (s: S.seq B.t) : dstring
+  (* lastIndexOf: -1, or where t last starts within s. *)
+  val function str_last_index_of (s t: dstring) : B.t
+    ensures { result = B.ones \/
+              (B.sle B.zeros result /\
+               B.t'int result + B.t'int (str_length t) <= B.t'int (str_length s)) }
+  (* codeUnits: one UTF-16 unit per index the string has. *)
+  val function str_code_units (s: dstring) : S.seq B.t
+    ensures { S.length result = B.t'int (str_length s) }
+    ensures { forall i. 0 <= i < S.length result -> 0 <= B.t'int (S.get result i) <= 65535 }
+  val function uri_is_scheme (u: uri) (s: dstring) : bool
+  val function uri_remove_fragment (u: uri) : uri
+  (* Parsing: parse throws a FormatException where tryParse gives null. *)
+  val function uri_parse (s: dstring) : uri
+  val function uri_query_parameters (u: uri) : map dstring (option dstring)
+  (* decodeComponent throws an ArgumentError on a malformed escape. *)
+  val function uri_decode_component (s: dstring) : dstring
+  val function uri_encode_component (s: dstring) : dstring
+  (* parseIPv6Address: the 16 bytes, or a FormatException. *)
+  val function uri_parse_ipv6 (s: dstring) : S.seq B.t
+    ensures { S.length result = 16 }
+  val function uri_https (host path: dstring) : uri
+  val function int_try_parse (s: dstring) : option B.t
+  val function int_parse (s: dstring) : B.t
+  (* A RegExp: what the code asks of it, a function of its pattern. *)
+  type regexp
+  val function regexp_of (p: dstring) : regexp
+  val function regexp_has_match (r: regexp) (s: dstring) : bool
+  (* String methods given a RegExp where a String may stand. *)
+  val function str_split_re (s: dstring) (r: regexp) : S.seq dstring
+    ensures { str_is_empty s \/ S.length result >= 1 }
+  val function str_replace_all_re (s: dstring) (r: regexp) (b: dstring) : dstring
+  val function str_replace_first_re (s: dstring) (r: regexp) (b: dstring) : dstring
+  val function str_starts_with_re (s: dstring) (r: regexp) : bool
+  val function str_contains_re (s: dstring) (r: regexp) : bool
+  val function str_index_of_re (s: dstring) (r: regexp) : B.t
+    ensures { result = B.ones \/ (B.sle B.zeros result /\ B.sle result (str_length s)) }
+  val function str_last_index_of_re (s: dstring) (r: regexp) : B.t
+    ensures { result = B.ones \/ (B.sle B.zeros result /\ B.sle result (str_length s)) }
+  (* s[i]: the one-character string at i, a RangeError outside s. *)
+  val function str_at (s: dstring) (i: B.t) : dstring
+    requires { B.t'int i < B.t'int (str_length s) }
+  val function str_replace_first (s a b: dstring) : dstring
+  val function str_hash (s: dstring) : B.t
+  (* join: the elements' strings with the separator between them. *)
+  val function list_join (s: S.seq 'a) (sep: dstring) : dstring
+
+  (* `codeUnitAt`: the UTF-16 unit at an index the string has. *)
+  val function str_code_unit_at (s: dstring) (i: B.t) : B.t
+    requires { B.sle B.zeros i /\ B.t'int i < B.t'int (str_length s) }
+    ensures { 0 <= B.t'int result <= 65535 }
+  val function dt_try_parse (s: dstring) : option datetime
+  val function dt_year (d: datetime) : B.t
+  val function dt_ms (d: datetime) : B.t
+  val function dt_month (d: datetime) : B.t
+    ensures { 1 <= B.t'int result <= 12 }
+  val function dt_day (d: datetime) : B.t
+    ensures { 1 <= B.t'int result <= 31 }
+  val function dt_show (d: datetime) : dstring
+
+  (* RegExp.escape: a pattern that matches the text alone. *)
+  val function regexp_escape (s: dstring) : dstring
+  (* A match: group(i) for i up to its groupCount, a RangeError past it. *)
+  type rmatch
+  val function re_first_match (r: regexp) (s: dstring) : option rmatch
+  val function re_all_matches (r: regexp) (s: dstring) : S.seq rmatch
+  (* A string's matches in another, as a pattern: each a match of it. *)
+  val function str_all_matches (p: dstring) (s: dstring) : S.seq rmatch
+  val function match_group_count (m: rmatch) : B.t
+    ensures { B.sle B.zeros result }
+  val function match_group (m: rmatch) (i: B.t) : option dstring
+    requires { B.sle B.zeros i /\ B.sle i (match_group_count m) }
+  val function match_start (m: rmatch) : B.t
+    ensures { B.sle B.zeros result }
+  val function match_end (m: rmatch) : B.t
+    ensures { B.sle (match_start m) result }
+  (* A value read through a method's type parameter, and one given as an
+     object: some value, one for each. *)
+  val function poly_of (o: dobject) : 'a
+  val function obj_poly (x: 'a) : dobject
+
+  (* A match's groups are its pattern's: as many as the pattern opens, the
+     whole match always there, and so is each group the pattern says takes
+     part in every match. *)
+  function match_regexp (m: rmatch) : regexp
+  function re_group_count (r: regexp) : int
+  predicate re_mandatory (r: regexp) (i: int)
+  axiom re_first_match_regexp: forall r s m.
+    re_first_match r s = Some m -> match_regexp m = r
+  axiom re_all_matches_regexp: forall r s i. 0 <= i < S.length (re_all_matches r s) ->
+    match_regexp (S.get (re_all_matches r s) i) = r
+  axiom match_group_count_regexp: forall m.
+    B.t'int (match_group_count m) = re_group_count (match_regexp m)
+  axiom match_group_whole: forall m. match_group m B.zeros <> None
+  axiom match_group_mandatory: forall m i.
+    re_mandatory (match_regexp m) (B.t'int i) -> B.sle B.zeros i ->
+    B.sle i (match_group_count m) -> match_group m i <> None
+  (* runes: the code points, no more of them than the string's units. *)
+  val function str_runes (s: dstring) : S.seq B.t
+    ensures { S.length result <= B.t'int (str_length s) }
+    ensures { forall i. 0 <= i < S.length result ->
+                0 <= B.t'int (S.get result i) <= 0x10FFFF }
+  (* padLeft and padRight: the padding repeated before or after. *)
+  val function str_pad_left (s: dstring) (n: B.t) (p: dstring) : dstring
+  val function str_pad_right (s: dstring) (n: B.t) (p: dstring) : dstring
+  (* contains from a start, a RangeError outside the string. *)
+  val function str_contains_from (s p: dstring) (start: B.t) : bool
+    requires { B.sle B.zeros start /\ B.t'int start <= B.t'int (str_length s) }
+  (* int.tryParse and toRadixString in a radix, a RangeError outside 2..36. *)
+  val function int_try_parse_radix (s: dstring) (r: B.t) : option B.t
+    requires { 2 <= B.t'int r <= 36 }
+  val function int_to_radix_string (n: B.t) (r: B.t) : dstring
+    requires { 2 <= B.t'int r <= 36 }
+  (* A list's indexOf: an index of the value, or -1. *)
+  val function seq_index_of (s: S.seq 'a) (x: 'a) : B.t
+    ensures { result = (0xffffffffffffffff:B.t) \/
+              (B.t'int result < S.length s /\ S.get s (B.t'int result) = x) }
+  (* remove: whether the value was there, and the list less its first. *)
+  val function list_remove (s: S.seq 'a) (x: 'a) : (bool, S.seq 'a)
+    ensures { let (r, t) = result in
+              (r -> S.length t = S.length s - 1) /\ (not r -> t = s) }
+  (* removeRange, a RangeError unless start <= end <= length. *)
+  val function list_remove_range (s: S.seq 'a) (a b: B.t) : S.seq 'a
+    requires { B.sle B.zeros a /\ B.sle a b /\ B.t'int b <= S.length s }
+    ensures { S.length result = S.length s - (B.t'int b - B.t'int a) }
+  val function dt_to_utc (d: datetime) : datetime
+    ensures { dt_us result = dt_us d }
+  val function dt_to_local (d: datetime) : datetime
+    ensures { dt_us result = dt_us d }
+  val function dt_us_since_epoch (d: datetime) : B.t
+  (* A double: an IEEE 754 value, nothing known of it beyond what the code
+     tests. Arithmetic never throws; rounding to an int throws an
+     UnsupportedError for NaN and the infinities, which the translation
+     raises where it calls these. *)
+  type ddouble
+  val function dbl_lit (s: dstring) : ddouble
+  val function dbl_of_int (n: B.t) : ddouble
+  val function dbl_add (a b: ddouble) : ddouble
+  val function dbl_sub (a b: ddouble) : ddouble
+  val function dbl_mul (a b: ddouble) : ddouble
+  val function dbl_div (a b: ddouble) : ddouble
+  val function dbl_mod (a b: ddouble) : ddouble
+  val function dbl_neg (a: ddouble) : ddouble
+  val function dbl_pow (a b: ddouble) : ddouble
+  val function dbl_min (a b: ddouble) : ddouble
+  val function dbl_max (a b: ddouble) : ddouble
+  val function dbl_abs (a: ddouble) : ddouble
+  val function dbl_lt (a b: ddouble) : bool
+  val function dbl_le (a b: ddouble) : bool
+  val function dbl_gt (a b: ddouble) : bool
+  val function dbl_ge (a b: ddouble) : bool
+  val function dbl_is_nan (a: ddouble) : bool
+  val function dbl_is_infinite (a: ddouble) : bool
+  val function dbl_is_negative (a: ddouble) : bool
+  val function dbl_round (a: ddouble) : B.t
+  val function dbl_floor (a: ddouble) : B.t
+  val function dbl_ceil (a: ddouble) : B.t
+  val function dbl_truncate (a: ddouble) : B.t
+  val function dbl_compare (a b: ddouble) : B.t
+  val function dbl_show (a: ddouble) : dstring
+  (* toStringAsFixed, a RangeError outside 0..20 digits. *)
+  val function dbl_show_fixed (a: ddouble) (n: B.t) : dstring
+    requires { B.sle B.zeros n /\ B.t'int n <= 20 }
+  (* LineSplitter.split: the lines of a text. *)
+  val function str_lines (s: dstring) : S.seq dstring
+  (* Uri.https with query parameters. *)
+  val function uri_https_query (host path: dstring)
+    (q: map dstring (option dstring)) : uri
+
+  (* A prefix or suffix as long as the string is the string. *)
+  axiom str_starts_with_whole: forall s t.
+    str_starts_with s t /\ str_length t = str_length s -> s = t
+  axiom str_ends_with_whole: forall s t.
+    str_ends_with s t /\ str_length t = str_length s -> s = t
+  (* split of a string that is not empty has a part at least: the string
+     itself where the pattern never matches. *)
+  axiom str_split_part: forall s t.
+    str_is_empty s \/ S.length (str_split s t) >= 1
 end

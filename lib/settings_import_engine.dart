@@ -255,7 +255,7 @@ class SettingsImportPlan {
 /// and leaves live state as it was.
 SettingsImportPlan planSettingsImport(
   SettingsBackup backup, {
-  Function? stateSetterF,
+  void Function()? stateSetterF,
   Set<int>? selectedSiteIndices,
   Set<int>? selectedWebspaceIndices,
   Set<int>? siteScriptIndices,

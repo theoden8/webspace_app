@@ -74,10 +74,9 @@ abstract final class TabListEngine {
     required List<TabTree> others,
     bool Function(SiteId siteId, {required SiteTab tab})? keep,
   }) {
-    var followed = containers.toSet();
-    if (branchCount(others, followed: followed) > maxBranches) {
-      followed = {selected};
-    }
+    final followed = branchCount(others, followed: containers.toSet()) > maxBranches
+        ? {selected}
+        : containers.toSet();
     final listed = <(int, int, ListedTree)>[];
     for (final (order, tree) in others.indexed) {
       bool held(SiteTab t) => followed.contains(tree.runsAs(t));

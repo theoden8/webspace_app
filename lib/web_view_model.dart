@@ -852,7 +852,7 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
   final ConsoleLog console = ConsoleLog();
 
   String? defaultUserAgent;
-  Function? stateSetterF;
+  void Function()? stateSetterF;
   /// Host hook fired once each time a fresh native controller attaches for
   /// this model (cold start, `goHome` recreate, renderer-gone recovery,
   /// savedForRestore re-creation). The host uses it to recomposite the
@@ -860,7 +860,7 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
   /// when a new platform view mounts. Re-activation of an already-loaded
   /// webview does NOT recreate the controller, so it does not fire here —
   /// that path is nudged explicitly by `activate`.
-  Function? onControllerReady;
+  void Function()? onControllerReady;
   /// Host hook fired when a reload is issued for this model's webview
   /// ([reloadAndRepaint], the funnel every reload goes through). A reload
   /// discards the document's painted frame and recommits it later, so on
@@ -1992,7 +1992,7 @@ bool dispatch(NavigationDecision decision,
   /// payload, a field a later build retyped) must not cost the whole site.
   factory WebViewModel.fromJson(
     Map<String, dynamic> json, {
-    required Function? stateSetterF,
+    required void Function()? stateSetterF,
     bool isArchiveTier = false,
   }) =>
       webViewModelFromJson(json,

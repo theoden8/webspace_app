@@ -138,7 +138,8 @@ final class Expr<T, W> {
     this.kinds,
     this.exactKinds = false,
     List<({Set<Need> needs, String tla})>? cases,
-  }) : _cases = cases;
+  }) : assert(!exactKinds || kinds != null, 'exact kinds are kinds named'),
+       _cases = cases;
 
   final T Function(StepView<W> c) run;
   final String tla;
@@ -810,7 +811,8 @@ final class Indexed<K, V, W> {
     required ModelConst? fixed,
     required V Function(W world, {required K at})? read,
     required void Function(W world, {required K at, required V to})? write,
-  }) : _variable = variable,
+  }) : assert((variable == null) != (fixed == null), 'names a variable or a constant'),
+       _variable = variable,
        _fixed = fixed,
        _read = read,
        _write = write;

@@ -10,6 +10,9 @@ class Unsupported implements Exception {
   String toString() => reason;
 }
 
+/// Type names the prelude and the theories it opens take.
+const _preludeTypes = {'option', 'seq', 'map', 'set', 'bool', 'int', 'unit', 'list', 'ref', 'array', 'real', 'char', 'string', 'dobject', 'dstring', 'ddouble', 'datetime'};
+
 const _keywords = {
   'abstract', 'absurd', 'alias', 'any', 'as', 'assert', 'assume', 'at',
   'axiom', 'begin', 'break', 'by', 'check', 'clone', 'coinductive',
@@ -56,6 +59,17 @@ bool _isBytes(Class c) =>
     c.name == 'Uint8List' &&
     c.enclosingLibrary.importUri.toString() == 'dart:typed_data';
 
+/// A `ByteData` view or a `BytesBuilder`: bytes, as a `Uint8List` is.
+bool _isByteBuffer(Class c) =>
+    (c.name == 'ByteData' && c.enclosingLibrary.importUri.toString() == 'dart:typed_data' ||
+        c.name == 'BytesBuilder' && c.enclosingLibrary.importUri.toString() == 'dart:_internal' ||
+        c.name == 'Digest' && '${c.enclosingLibrary.importUri}'.startsWith('package:crypto/'));
+
+/// package:crypto's `Hmac`, a value of its hash and key.
+bool _isHmac(Class c) => c.name == 'Hmac' && '${c.enclosingLibrary.importUri}'.startsWith('package:crypto/');
+
+const _hashBits = {'sha1': 160, 'sha224': 224, 'sha256': 256, 'sha384': 384, 'sha512': 512, 'md5': 128};
+
 /// `[]` as Kernel writes it for the VM: a growable list of length 0, a
 /// constant one, or an empty literal.
 bool _isEmptyList(Expression? e) => switch (e) {
@@ -79,19 +93,48 @@ bool _isCollection(Class c, String name) =>
 /// The locals a body changes: assigned, or the receiver of an operation that
 /// changes a collection. Each is a `let ref`.
 class _Mutated extends RecursiveVisitor {
+  _Mutated({this.inPlaceOnly = false, this.names});
+
+  /// Only the locals changed in place, not those assigned.
+  final bool inPlaceOnly;
+
+  /// Where a local is another name of a local ([_sameAs]), the library a
+  /// change in place through it also reaches that local.
+  final Library? names;
   final Set<VariableDeclaration> vars = {};
 
   @override
   void visitVariableSet(VariableSet node) {
-    vars.add(node.variable);
+    if (!inPlaceOnly) vars.add(node.variable);
     node.visitChildren(this);
   }
 
   @override
   void visitInstanceInvocation(InstanceInvocation node) {
-    final r = node.receiver;
+    var r = node.receiver;
+    // An element of a list or map changed in place changes what holds it.
+    while (_mutators.contains(node.name.text)) {
+      if (r is InstanceInvocation && r.name.text == '[]') {
+        r = r.receiver;
+      } else if (_viewedBy(r) case final list?) {
+        r = list;
+      } else if (r is NullCheck) {
+        r = r.operand;
+      } else {
+        break;
+      }
+    }
     if (r is VariableGet && _mutators.contains(node.name.text)) {
       vars.add(r.variable);
+      for (var v = r.variable;;) {
+        final lib = names;
+        if (lib == null) break;
+        if (_sameAs(v, lib, null) case VariableGet(:final variable)) {
+          vars.add(v = variable);
+        } else {
+          break;
+        }
+      }
     }
     if (r is InstanceInvocation &&
         r.name.text == 'putIfAbsent' &&
@@ -104,8 +147,32 @@ class _Mutated extends RecursiveVisitor {
 
 const _mutators = {
   '[]=', 'add', 'addAll', 'remove', 'removeLast', 'insert', 'updateAll',
-  'removeWhere',
+  'removeWhere', 'retainWhere', 'clear', 'update', 'putIfAbsent',
+  // A BytesBuilder's.
+  'addByte', 'takeBytes',
+  // A StringBuffer's.
+  'write', 'writeln', 'writeCharCode',
+  // A ByteData view's, of the list it views.
+  ..._byteDataSets,
 };
+
+/// What writes an integer through a `ByteData` view.
+const _byteDataSets = {
+  'setUint8', 'setInt8', 'setUint16', 'setInt16', 'setUint32', 'setInt32',
+  'setUint64', 'setInt64',
+};
+
+/// The list [e] is a `ByteData` view of, as `list.buffer.asByteData()`
+/// names it, or null.
+Expression? _viewedBy(Expression e) => switch (e) {
+      InstanceInvocation(name: Name(text: 'asByteData'), :final receiver, :final arguments)
+          when arguments.positional.isEmpty && arguments.named.isEmpty =>
+        switch (receiver) {
+          InstanceGet(name: Name(text: 'buffer'), receiver: final list) => list,
+          _ => null,
+        },
+      _ => null,
+    };
 
 /// The members the library assigns, on any receiver: a view class's field
 /// among them is heap state, a map from object to value.
@@ -163,6 +230,33 @@ bool _returns(Statement? s) {
   final v = _Returns();
   s.accept(v);
   return v.found;
+}
+
+/// Whether [body] breaks to a label outside it.
+bool _breaksOut(Statement body) {
+  bool within(TreeNode? n) {
+    for (; n != null; n = n.parent) {
+      if (n == body) return true;
+    }
+    return false;
+  }
+  var out = false;
+  body.accept(_Visit((n) {
+    if (n is BreakStatement && !within(n.target)) out = true;
+  }));
+  return out;
+}
+
+/// Calls [f] on every node of a tree.
+class _Visit extends RecursiveVisitor {
+  final void Function(TreeNode) f;
+  _Visit(this.f);
+
+  @override
+  void defaultTreeNode(TreeNode node) {
+    f(node);
+    node.visitChildren(this);
+  }
 }
 
 /// Whether a statement breaks out of [label].
@@ -277,6 +371,120 @@ class _AllReads extends RecursiveVisitor {
 
 /// The variables a closure body reads from outside it, and whether it reads
 /// `this`.
+/// [v], bound to `m.putIfAbsent(key, ...)` of a map [m] the method made,
+/// where the rest of [v]'s block changes the value only through [v] and
+/// names neither [m] nor [v] otherwise, leaves by none of its statements
+/// and the method catches nothing: the value as a local of its own, written
+/// back to [m] at the key as it was read, after each statement that names
+/// it. The map's entry and the value [v] names then agree at every
+/// statement that reads either.
+({VariableDeclaration map, List<Statement> after})? bucketOf(VariableDeclaration v) {
+  if (!v.isFinal || v.isLate) return null;
+  final init = v.initializer;
+  if (init is! InstanceInvocation || init.name.text != 'putIfAbsent') return null;
+  final owner = init.interfaceTarget.enclosingClass;
+  if (owner == null || owner.name != 'Map' || !owner.enclosingLibrary.importUri.isScheme('dart')) return null;
+  final m = init.receiver;
+  if (m is! VariableGet || m.variable.parent is FunctionNode || m.variable.isLate) return null;
+  final block = v.parent;
+  if (block is! Block) return null;
+  final after = block.statements.sublist(block.statements.indexOf(v) + 1);
+  final scan = _BucketUses(v, m.variable);
+  for (final st in after) {
+    st.accept(scan);
+  }
+  if (!scan.fits || scan.breaks.any((b) => !scan.labels.contains(b.target))) return null;
+  TreeNode? top = v;
+  while (top != null && top is! Member) {
+    top = top.parent;
+  }
+  final tries = _Tries();
+  top?.accept(tries);
+  if (tries.found) return null;
+  return (map: m.variable, after: after);
+}
+
+class _Tries extends RecursiveVisitor {
+  bool found = false;
+  @override
+  void visitTryCatch(TryCatch node) => found = true;
+  @override
+  void visitTryFinally(TryFinally node) => found = true;
+}
+
+/// Whether a bucket's [v] is read only as a receiver, outside closures, and
+/// [map] not at all, by statements none of which leaves the block.
+class _BucketUses extends RecursiveVisitor {
+  _BucketUses(this.v, this.map);
+  final VariableDeclaration v, map;
+  final Set<LabeledStatement> labels = {};
+  final List<BreakStatement> breaks = [];
+  int closures = 0;
+  bool fits = true;
+
+  @override
+  void visitVariableGet(VariableGet node) {
+    if (node.variable == map) fits = false;
+    if (node.variable != v) return;
+    final p = node.parent;
+    final asReceiver = (p is InstanceInvocation && p.receiver == node) ||
+        (p is InstanceGet && p.receiver == node);
+    if (!asReceiver || closures > 0) fits = false;
+  }
+
+  @override
+  void visitVariableSet(VariableSet node) {
+    if (node.variable == map || node.variable == v) fits = false;
+    super.visitVariableSet(node);
+  }
+
+  @override
+  void visitFunctionExpression(FunctionExpression node) {
+    closures++;
+    super.visitFunctionExpression(node);
+    closures--;
+  }
+
+  @override
+  void visitFunctionDeclaration(FunctionDeclaration node) {
+    closures++;
+    super.visitFunctionDeclaration(node);
+    closures--;
+  }
+
+  @override
+  void visitLabeledStatement(LabeledStatement node) {
+    labels.add(node);
+    super.visitLabeledStatement(node);
+  }
+
+  @override
+  void visitBreakStatement(BreakStatement node) {
+    breaks.add(node);
+  }
+
+  @override
+  void visitReturnStatement(ReturnStatement node) => fits = false;
+
+  @override
+  void visitContinueSwitchStatement(ContinueSwitchStatement node) => fits = false;
+
+  @override
+  void visitYieldStatement(YieldStatement node) => fits = false;
+
+}
+
+/// Whether a tree reads [v].
+class _Uses extends RecursiveVisitor {
+  _Uses(this.v);
+  final VariableDeclaration v;
+  bool found = false;
+  @override
+  void visitVariableGet(VariableGet node) {
+    if (node.variable == v) found = true;
+  }
+}
+
 class _Captures extends RecursiveVisitor {
   final Set<VariableDeclaration> declared = {};
   final List<VariableDeclaration> captured = [];
@@ -298,6 +506,22 @@ class _Captures extends RecursiveVisitor {
 
   @override
   void visitThisExpression(ThisExpression node) => self = true;
+
+  /// A local function declared outside, inlined where it is called: what
+  /// it captures, the closure does.
+  final Set<FunctionDeclaration> _entered = {};
+
+  @override
+  void visitLocalFunctionInvocation(LocalFunctionInvocation node) {
+    if (node.variable.parent case final FunctionDeclaration d
+        when !declared.contains(node.variable) && _entered.add(d)) {
+      declared
+        ..addAll(d.function.positionalParameters)
+        ..addAll(d.function.namedParameters);
+      d.function.body?.accept(this);
+    }
+    node.visitChildren(this);
+  }
 }
 
 Map<String, String> readSpec(String path) {
@@ -324,8 +548,343 @@ Map<String, String> readSpec(String path) {
 }
 
 String specKey(Procedure p) {
-  if (p.enclosingClass == null) return 'function ${ident(p.name.text)}';
+  if (p.enclosingClass == null) return 'function ${memberIdent(p)}';
   return p.isGetter
-      ? 'method get_${ident(p.name.text)}'
-      : 'method ${ident(p.name.text)}';
+      ? 'method get_${memberIdent(p)}'
+      : 'method ${memberIdent(p)}';
+}
+
+/// [m]'s name in WhyML: its own, but a private one beside a public one of
+/// the same name in its class or library is marked, so the two stay two.
+String memberIdent(Member m) {
+  final n = ident(m.name.text);
+  // A method named as one of dart.mlw's functions would hide it.
+  if (_preludeNames.contains(n)) return '${n}_m';
+  if (!m.name.isPrivate) return n;
+  // A class's private member is told apart from the library's functions too, which share its scope.
+  final Iterable<Member> beside = [...?m.enclosingClass?.members, ...m.enclosingLibrary.members];
+  return beside.any((o) => !o.name.isPrivate && ident(o.name.text) == n) ? '${n}_p' : n;
+}
+
+/// The fields code reads of its own object, and whether it uses that
+/// object any other way (calls a method of it, passes it on).
+class _SelfReads extends RecursiveVisitor {
+  final fields = <Field>{};
+  bool other = false;
+
+  @override
+  void visitInstanceGet(InstanceGet node) {
+    final t = node.interfaceTarget;
+    if (node.receiver is ThisExpression && t is Field) {
+      fields.add(t);
+      return;
+    }
+    super.visitInstanceGet(node);
+  }
+
+  @override
+  void visitThisExpression(ThisExpression node) => other = true;
+}
+
+/// Whether code sets a field or a static, or calls a method that changes a
+/// collection in place.
+class _Changes extends RecursiveVisitor {
+  bool changes = false;
+
+  static const _mutators = {
+    'add', 'addAll', 'remove', 'removeAt', 'removeLast', 'removeRange',
+    'removeWhere', 'retainWhere', 'insert', 'insertAll', 'clear', '[]=',
+    'putIfAbsent', 'update', 'updateAll', 'sort', 'shuffle', 'fillRange',
+    'setAll', 'setRange', 'replaceRange', 'addEntries', 'addByte', 'takeBytes',
+    ..._byteDataSets,
+  };
+
+  @override
+  void visitInstanceSet(InstanceSet node) => changes = true;
+
+  @override
+  void visitStaticSet(StaticSet node) => changes = true;
+
+  @override
+  void visitInstanceInvocation(InstanceInvocation node) {
+    if (_mutators.contains(node.name.text)) changes = true;
+    super.visitInstanceInvocation(node);
+  }
+
+  @override
+  void visitDynamicInvocation(DynamicInvocation node) => changes = true;
+}
+
+/// Whether a function's body returns from inside one of its loops.
+class _ReturnInLoop extends RecursiveVisitor {
+  bool found = false;
+  int _depth = 0;
+
+  void _loop(TreeNode node) {
+    _depth++;
+    node.visitChildren(this);
+    _depth--;
+  }
+
+  @override
+  void visitForStatement(ForStatement node) => _loop(node);
+
+  @override
+  void visitForInStatement(ForInStatement node) => _loop(node);
+
+  @override
+  void visitWhileStatement(WhileStatement node) => _loop(node);
+
+  @override
+  void visitDoStatement(DoStatement node) => _loop(node);
+
+  @override
+  void visitFunctionNode(FunctionNode node) {
+    // A closure's returns are its own.
+    final saved = _depth;
+    _depth = 0;
+    node.visitChildren(this);
+    _depth = saved;
+  }
+
+  @override
+  void visitReturnStatement(ReturnStatement node) {
+    if (_depth > 0) found = true;
+    node.visitChildren(this);
+  }
+}
+
+/// Whether a static collection is only read: every use of it is the
+/// receiver of a getter or of a call that changes nothing, or a loop's
+/// source, so no code can change it in place or hand it on.
+class _OnlyRead extends RecursiveVisitor {
+  _OnlyRead(this.field, {this.setsOnly = false});
+  final Field field;
+
+  /// Only an assignment changes it: an object's, not a collection's.
+  final bool setsOnly;
+  bool changed = false;
+  final Set<StaticGet> _reads = {};
+
+  static Expression _root(Expression e) => switch (e) {
+        NullCheck(:final operand) || AsExpression(:final operand) => _root(operand),
+        _ => e,
+      };
+
+  void _read(Expression e) {
+    final r = _root(e);
+    if (r is StaticGet && r.target == field) _reads.add(r);
+  }
+
+  @override
+  void visitInstanceGet(InstanceGet node) {
+    _read(node.receiver);
+    super.visitInstanceGet(node);
+  }
+
+  @override
+  void visitInstanceInvocation(InstanceInvocation node) {
+    // A cast is a view that writes through.
+    if (!_Changes._mutators.contains(node.name.text) && node.name.text != 'cast') {
+      _read(node.receiver);
+    }
+    super.visitInstanceInvocation(node);
+  }
+
+  @override
+  void visitForInStatement(ForInStatement node) {
+    _read(node.iterable);
+    super.visitForInStatement(node);
+  }
+
+  @override
+  void visitStaticSet(StaticSet node) {
+    if (node.target == field) changed = true;
+    super.visitStaticSet(node);
+  }
+
+  @override
+  void visitStaticGet(StaticGet node) {
+    if (!setsOnly && node.target == field && !_reads.contains(node)) changed = true;
+  }
+}
+
+/// Whether [e], a collection field's value, is used up where it is read:
+/// copied, or asked of without being kept, so no name of it outlives the
+/// read.
+bool _readOnce(Expression e) {
+  final a = e.parent;
+  final p = a is Arguments ? a.parent : a;
+  if (p is StaticInvocation && p.arguments.positional.length == 1 && p.arguments.positional.single == e) {
+    final c = p.target.enclosingClass;
+    return c != null &&
+        const {'List', 'Set', 'Map', 'LinkedHashMap', 'LinkedHashSet'}.contains(c.name) &&
+        c.enclosingLibrary.importUri.isScheme('dart') &&
+        const {'of', 'from', 'unmodifiable'}.contains(p.target.name.text);
+  }
+  if (p is InstanceInvocation && p.receiver == e) {
+    return p.interfaceTarget.enclosingLibrary.importUri.isScheme('dart') &&
+        const {'toList', 'toSet', 'contains', 'containsKey', 'join', 'indexOf'}.contains(p.name.text);
+  }
+  if (p is InstanceGet && p.receiver == e) {
+    return p.interfaceTarget.enclosingLibrary.importUri.isScheme('dart') &&
+        const {'length', 'isEmpty', 'isNotEmpty'}.contains(p.name.text);
+  }
+  return false;
+}
+
+/// Whether evaluating [e] runs no code that may throw: a constant, a
+/// literal, or a collection or record literal of such.
+bool _cannotThrow(Expression e) => switch (e) {
+      ConstantExpression() || BasicLiteral() => true,
+      ListLiteral(:final expressions) || SetLiteral(:final expressions) => expressions.every(_cannotThrow),
+      MapLiteral(:final entries) => entries.every((x) => _cannotThrow(x.key) && _cannotThrow(x.value)),
+      RecordLiteral(:final positional, :final named) =>
+        positional.every(_cannotThrow) && named.every((n) => _cannotThrow(n.value)),
+      _ => false,
+    };
+
+final _mayChange = Expando<bool>();
+
+/// Whether running [node] may set a field or a static, change a collection
+/// in place, or call code of the program that does: what a closure given to
+/// it reads may then move between two of its calls. Code of the program
+/// with no body here (an abstract method, an external one) may do anything.
+bool mayChange(TreeNode node) {
+  final found = _mayChangeFrom(node);
+  if (node is Member) _mayChange[node] = found;
+  return found;
+}
+
+bool _mayChangeFrom(TreeNode node) {
+  final seen = <Member>{};
+  final todo = <TreeNode>[node];
+  while (todo.isNotEmpty) {
+    final at = todo.removeLast();
+    if (at is Member) {
+      final known = _mayChange[at];
+      if (known == true) return true;
+      if (known == false || !seen.add(at)) continue;
+      if (at is Procedure && at.function.body == null) return true;
+    }
+    final v = _ChangesOrCalls();
+    at.accept(v);
+    if (v.changes) return true;
+    todo.addAll(v.calls);
+  }
+  return false;
+}
+
+class _ChangesOrCalls extends _Changes {
+  final List<Member> calls = [];
+
+  void _call(Member m) {
+    if (!_sdk(m)) calls.add(m);
+  }
+
+  @override
+  void visitInstanceInvocation(InstanceInvocation node) {
+    _call(node.interfaceTarget);
+    // A change of a collection only this code holds is one no callback sees.
+    if (node.receiver case VariableGet(:final variable) when _keptHere(variable)) {
+      node.visitChildren(this);
+      return;
+    }
+    super.visitInstanceInvocation(node);
+  }
+
+  @override
+  void visitInstanceGet(InstanceGet node) {
+    if (node.interfaceTarget is Procedure) _call(node.interfaceTarget);
+    super.visitInstanceGet(node);
+  }
+
+  @override
+  void visitStaticInvocation(StaticInvocation node) {
+    _call(node.target);
+    super.visitStaticInvocation(node);
+  }
+
+  @override
+  void visitStaticGet(StaticGet node) {
+    if (node.target is Procedure) _call(node.target);
+    super.visitStaticGet(node);
+  }
+
+  @override
+  void visitSuperMethodInvocation(SuperMethodInvocation node) {
+    if (node.interfaceTarget case final t?) _call(t);
+    super.visitSuperMethodInvocation(node);
+  }
+
+  @override
+  void visitConstructorInvocation(ConstructorInvocation node) {
+    _call(node.target);
+    super.visitConstructorInvocation(node);
+  }
+}
+
+/// Whether [body] uses [v] only by calling it: a function parameter called
+/// as code not seen is then never needed as a value, and is ghost.
+bool onlyCalled(VariableDeclaration v, TreeNode? body) {
+  var only = true;
+  body?.accept(_Visit((n) {
+    if (n is VariableGet && n.variable == v) {
+      final p = n.parent;
+      if (p is! FunctionInvocation || p.receiver != n) only = false;
+    }
+  }));
+  return only;
+}
+
+final Expando<bool> _kept = Expando();
+
+/// Whether local [v] holds a collection this function made and only reads
+/// and changes in place: never passed on (but copied), captured, assigned
+/// or viewed, so no other code reaches it while the function runs.
+bool _keptHere(VariableDeclaration v) => _kept[v] ??= () {
+      final fresh = switch (v.initializer) {
+        ListLiteral() || SetLiteral() || MapLiteral() => true,
+        // The front end's own list literal, or a copy the SDK makes.
+        StaticInvocation(target: final Member target) || ConstructorInvocation(target: final Member target) =>
+          const {'dart:core', 'dart:collection'}.contains(target.enclosingLibrary.importUri.toString()) &&
+              const {'_GrowableList', 'List', 'Map', 'Set', 'LinkedHashMap', 'LinkedHashSet'}.contains(target.enclosingClass?.name) &&
+              (target.name.text.startsWith('_literal') || const {'', 'of', 'from', 'filled', 'generate'}.contains(target.name.text)),
+        _ => false,
+      };
+      if (!fresh) return false;
+      TreeNode? scope = v.parent;
+      while (scope != null && scope is! FunctionNode) {
+        scope = scope.parent;
+      }
+      if (scope == null || v.parent == scope) return false;
+      const reads = {'[]', 'contains', 'containsKey', 'indexOf', 'elementAt'};
+      const gets = {'length', 'isEmpty', 'isNotEmpty', 'first', 'last'};
+      bool fine(VariableGet n) => switch (n.parent) {
+            InstanceInvocation(:final receiver, :final name) => receiver == n
+                ? _Changes._mutators.contains(name.text) || reads.contains(name.text)
+                : name.text == 'addAll',
+            InstanceGet(:final receiver, :final name) => receiver == n && gets.contains(name.text),
+            ForInStatement(:final iterable) => iterable == n,
+            ReturnStatement() => true,
+            _ => false,
+          };
+      var ok = true;
+      void walk(TreeNode n, bool inClosure) {
+        if (n is VariableSet && n.variable == v) ok = false;
+        if (n is VariableGet && n.variable == v && (inClosure || !fine(n))) ok = false;
+        final deeper = inClosure || n is FunctionExpression || n is FunctionDeclaration;
+        n.visitChildren(_Children((c) => walk(c, deeper)));
+      }
+      walk((scope as FunctionNode).body ?? EmptyStatement(), false);
+      return ok;
+    }();
+
+/// Calls [f] on each node it is given, not on their children.
+class _Children extends RecursiveVisitor {
+  final void Function(TreeNode) f;
+  _Children(this.f);
+
+  @override
+  void defaultTreeNode(TreeNode node) => f(node);
 }
