@@ -217,6 +217,7 @@ class _Parser {
   }
 
   int _nextBrace() {
+    assert(_at >= 0 && _at <= source.length, 'the parser stands within its text');
     final next = source.indexOf(_brace, _at);
     return next < 0 ? source.length : next;
   }
