@@ -224,6 +224,7 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
     for (final m in v.value.entries) {
       out.writeln('val function ${m.key} (o: $self) : ${m.value}');
     }
+    if (tr.madeBy(v.key) case final made?) out.writeln(made);
     for (final m in (tr.heap[v.key] ?? const <String, String>{}).entries) {
       out.writeln('val ref ${m.key} : map $self ${m.value}');
     }

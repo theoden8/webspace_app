@@ -1202,6 +1202,11 @@ SAFETY_MISTAKES = {
         "site_ids.dart", "_", "siteId_constructor_",
         r"RegExp(r'^(?!__)[A-Za-z0-9_-]{1,128}$');",
         r"RegExp(r'^((?!__)[A-Za-z0-9_-]{1,128}$');"),
+    "outcome_checked_without_a_mode": (
+        "a checked site's outcome made with a mode that may be absent, then read as present",
+        "background_wake_engine.dart", "_", "describeWakeSite",
+        "    required WakeMode this.mode,",
+        "    required WakeMode? this.mode,"),
 }
 
 
