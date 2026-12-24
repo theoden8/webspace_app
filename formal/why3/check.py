@@ -1257,6 +1257,11 @@ SAFETY_MISTAKES = {
         "passkey_engine.dart", "_CborReader", "take",
         "    if (n < 0 || n > _bytes.length - _pos) {",
         "    if (n < 0 || _pos + n > _bytes.length) {"),
+    "name_cut_past_the_shortest": (
+        "an activation step's name cut past four characters, longer than tap's",
+        "activation_step.dart", "ActivationStep", "get_action",
+        "  String get action => '${name[0].toUpperCase()}${name.substring(1)}';",
+        "  String get action => '${name[0].toUpperCase()}${name.substring(4)}';"),
 }
 
 

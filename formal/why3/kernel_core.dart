@@ -494,6 +494,15 @@ extension Core on Translator {
         String d(Expression a) => _isInt(typeOf(a)) || _numIsInt(a) ? '(dbl_of_int ${expr(a)})' : expr(a);
         return '(dbl_${t.name.text} ${pos.map(d).join(' ')})';
       case 'dart:core::.EnumName|get#name':
+        // An enum's own: the name each of its values is declared with.
+        if (typeOf(pos.single) case InterfaceType(:final classNode, nullability: Nullability.nonNullable)
+            when classNode.isEnum && specFree) {
+          final arms = [
+            for (final el in classNode.fields.where((x) => x.isEnumElement))
+              '| ${enumCtor(classNode, el.name.text)} -> ${stringLit(el.name.text)}',
+          ];
+          return '(match ${expr(pos.single)} with ${arms.join(' ')} end)';
+        }
         return '(show ${expr(pos.single)})';
       case 'dart:core::RegExp.escape' when pos.length == 1:
         return '(regexp_escape ${expr(pos.single)})';
