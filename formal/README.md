@@ -693,9 +693,9 @@ written as code over the methods). Nothing generated is committed; it is written
   this VM, whose engine the app runs on, compiles the pattern; and an object of a class with
   no subclass and only final fields is what one of its constructors made, each field it
   reads null, never null or a literal as that constructor fixes it.
-  Today 1209 of the 1372 methods it takes prove safe, 466 of them with an obligation to
-  discharge (59132 in all), 4 of them closed by proposed invariants, and none is vacuous;
-  160 are open and 3 do not yet translate to well-typed WhyML. Of the 5394 methods of the
+  Today 1210 of the 1372 methods it takes prove safe, 467 of them with an obligation to
+  discharge (59137 in all), 4 of them closed by proposed invariants, and none is vacuous;
+  159 are open and 3 do not yet translate to well-typed WhyML. Of the 5394 methods of the
   classes of the libraries a device build compiles, it takes 957.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
   where their tool is missing outside CI, and a floor would then fail every such run. The
