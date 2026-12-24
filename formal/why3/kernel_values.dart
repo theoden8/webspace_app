@@ -910,7 +910,90 @@ extension Values on Translator {
     final fields = own.map((f) =>
         '${changes(f) ? 'mutable ' : ''}'
         '${fieldName(f)} : ${type(f.type)};');
-    return 'type ${recordName(c)} = {\n  ${fields.join('\n  ')}\n}\n';
+    final bounds = mutable == null && c == target ? fieldBounds(c) : const <String>[];
+    final witness = [
+      for (final f in own)
+        '${fieldName(f)} = ${bounds.any((b) => b.startsWith('B.sle B.zeros ${fieldName(f)} ')) ? 'B.zeros' : 'any ${type(f.type)}'}',
+    ];
+    return 'type ${recordName(c)} = {\n  ${fields.join('\n  ')}\n}\n'
+        '${bounds.map((b) => '  invariant { $b }\n').join()}'
+        '${bounds.isEmpty ? '' : '  by { ${witness.join('; ')} }\n'}';
+  }
+
+  /// With no contract, the bounds of [c]'s own record that hold of every
+  /// object of it: a private int field that starts at 0, set only by [c]'s
+  /// methods, between 0 and the length of a final string or bytes field it
+  /// is compared with. Why3 holds each method of [c] to it as a type
+  /// invariant; it needs no subclass, no async member and no closure in
+  /// [c], and `this` only reaching [c]'s own members, so no other code can
+  /// run on an object while one of its methods has it out of bounds.
+  List<String> fieldBounds(Class c) => [for (final b in _fieldBounds(c)) b.replaceAll('%', '')];
+
+  /// [fieldBounds] of the target as the loops of its own methods keep
+  /// them: a loop that calls on its object leaves them to the type
+  /// invariant, which Why3 does not carry around a loop.
+  String selfBounds() {
+    final m = _member;
+    final c = target;
+    if (c == null || m is! Procedure || m.isStatic || m.enclosingClass != c) return '';
+    return _fieldBounds(c).map((b) => '    invariant { ${b.replaceAll('%', 'self.')} }\n').join();
+  }
+
+  List<String> _fieldBounds(Class c) => _boundsOf[this] ??= _boundsFor(c);
+
+  List<String> _boundsFor(Class c) {
+    if (!specFree || spec.containsKey('no bounds') || c.isAbstract || c.isEnum || _subtyped(c)) {
+      return const [];
+    }
+    final members = <Member>[
+      ...c.procedures.where((p) => !p.isStatic),
+      ...c.constructors,
+      ...c.fields.where((f) => !f.isStatic),
+    ];
+    if (c.procedures.any((p) => !p.isStatic && p.function.asyncMarker != AsyncMarker.Sync)) {
+      return const [];
+    }
+    final shut = _Confined(c);
+    for (final m in members) {
+      m.accept(shut);
+    }
+    if (shut.open) return const [];
+    bool isCoreType(DartType t, String name) =>
+        t is InterfaceType && t.nullability == Nullability.nonNullable && _isCore(t.classNode, name);
+    final own = c.fields.where((f) => !f.isStatic).toList();
+    final out = <String>[];
+    for (final f in own) {
+      if (f.isFinal || f.isLate || !f.name.isPrivate || !isCoreType(f.type, 'int')) continue;
+      final starts = c.constructors.where((k) => !k.initializers.any((i) => i is RedirectingInitializer)).every((k) {
+        final set = [for (final i in k.initializers) if (i is FieldInitializer && i.field == f) i.value];
+        final v = set.isEmpty ? f.initializer : set.single;
+        return v is IntLiteral && v.value == 0 ||
+            v is ConstantExpression && v.constant is IntConstant && (v.constant as IntConstant).value == 0;
+      });
+      if (!starts) continue;
+      final sets = _FieldSets(f);
+      c.enclosingLibrary.accept(sets);
+      if (sets.outside) continue;
+      for (final g in own) {
+        final t = g.type;
+        // A string, or bytes, whose length nothing can change.
+        final length = !g.isFinal || g.isLate || t is! InterfaceType || t.nullability != Nullability.nonNullable
+            ? null
+            : _isCore(t.classNode, 'String')
+                ? 'B.sle %${fieldName(f)} (str_length %${fieldName(g)})'
+                : t.classNode.name == 'Uint8List' && t.classNode.enclosingLibrary.importUri.toString() == 'dart:typed_data'
+                    ? 'B.t\'int %${fieldName(f)} <= S.length %${fieldName(g)}'
+                    : null;
+        if (length == null) continue;
+        final compared = _ComparedWithLength(f, g);
+        for (final m in members) {
+          m.accept(compared);
+        }
+        if (!compared.found) continue;
+        out.add('B.sle B.zeros %${fieldName(f)} /\\ $length');
+      }
+    }
+    return out;
   }
 
   /// `await e`: e runs, then any other code may run before it answers, so

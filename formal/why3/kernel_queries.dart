@@ -361,7 +361,92 @@ class _SetsOf extends RecursiveVisitor {
   }
 }
 
-/// Every variable an expression reads.
+/// Each translator's [Values.fieldBounds] of its target, worked out once.
+final _boundsOf = Expando<List<String>>();
+
+/// Whether code of class [c] lets `this` reach anything but [c]'s own
+/// members, or makes a closure.
+class _Confined extends RecursiveVisitor {
+  final Class c;
+  bool open = false;
+  _Confined(this.c);
+
+  bool _ownMember(Member? m) => m != null && m.enclosingClass == c;
+
+  @override
+  void visitThisExpression(ThisExpression node) {
+    final p = node.parent;
+    final ok = switch (p) {
+      InstanceGet(:final receiver, :final interfaceTarget) => receiver == node && _ownMember(interfaceTarget),
+      InstanceSet(:final receiver, :final interfaceTarget) => receiver == node && _ownMember(interfaceTarget),
+      InstanceInvocation(:final receiver, :final interfaceTarget) => receiver == node && _ownMember(interfaceTarget),
+      _ => false,
+    };
+    if (!ok) open = true;
+  }
+
+  @override
+  void visitFunctionExpression(FunctionExpression node) => open = true;
+  @override
+  void visitFunctionDeclaration(FunctionDeclaration node) => open = true;
+  @override
+  void visitSuperMethodInvocation(SuperMethodInvocation node) => open = true;
+  @override
+  void visitSuperPropertyGet(SuperPropertyGet node) => open = true;
+}
+
+/// Whether field [field] is set anywhere but in a method of its own class
+/// (a constructor's initializer aside).
+class _FieldSets extends RecursiveVisitor {
+  final Field field;
+  bool outside = false;
+  _FieldSets(this.field);
+
+  @override
+  void visitInstanceSet(InstanceSet node) {
+    if (node.interfaceTarget == field) {
+      TreeNode? at = node.parent;
+      while (at != null && at is! Member) {
+        at = at.parent;
+      }
+      if (at is! Procedure || at.enclosingClass != field.enclosingClass || at.isStatic) outside = true;
+    }
+    super.visitInstanceSet(node);
+  }
+}
+
+/// Whether int field [f] is compared with the length of string field [g],
+/// both read off `this`.
+class _ComparedWithLength extends RecursiveVisitor {
+  final Field f, g;
+  bool found = false;
+  _ComparedWithLength(this.f, this.g);
+
+  bool _isF(Expression e) => e is InstanceGet && e.receiver is ThisExpression && e.interfaceTarget == f;
+  bool _isLength(Expression e) =>
+      e is InstanceGet &&
+      e.name.text == 'length' &&
+      e.receiver is InstanceGet &&
+      (e.receiver as InstanceGet).receiver is ThisExpression &&
+      (e.receiver as InstanceGet).interfaceTarget == g;
+
+  @override
+  void visitInstanceInvocation(InstanceInvocation node) {
+    if (const {'<', '<=', '>', '>='}.contains(node.name.text) && node.arguments.positional.length == 1) {
+      final a = node.receiver, b = node.arguments.positional.single;
+      if (_isF(a) && _isLength(b) || _isLength(a) && _isF(b)) found = true;
+    }
+    super.visitInstanceInvocation(node);
+  }
+
+  @override
+  void visitEqualsCall(EqualsCall node) {
+    if (_isF(node.left) && _isLength(node.right) || _isLength(node.left) && _isF(node.right)) found = true;
+    super.visitEqualsCall(node);
+  }
+}
+
+/// Every variable an expression reads./// Every variable an expression reads.
 class _AllReads extends RecursiveVisitor {
   final Set<VariableDeclaration> variables = {};
 

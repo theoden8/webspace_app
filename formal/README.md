@@ -693,6 +693,10 @@ written as code over the methods). Nothing generated is committed; it is written
   this VM, whose engine the app runs on, compiles the pattern; and an object of a class with
   no subclass and only final fields is what one of its constructors made, each field it
   reads null, never null, a literal or an enum's value as that constructor fixes it.
+  A class whose `this` reaches nothing but its own members, with no closure and no async
+  member, keeps a private int field that starts at 0 within the length of a final string or
+  bytes field it is compared with, as a Why3 type invariant its methods are held to; where
+  any of them leaves it unproved, the class is translated again without it.
   Today 1210 of the 1372 methods it takes prove safe, 467 of them with an obligation to
   discharge (59137 in all), 4 of them closed by proposed invariants, and none is vacuous;
   159 are open and 3 do not yet translate to well-typed WhyML. Of the 5394 methods of the

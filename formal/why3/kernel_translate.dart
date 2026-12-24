@@ -536,7 +536,11 @@ void coverage(Component c, String prefix) {
 /// `<stem>.mlw` files whose `(*@ loop <method> <n> *)` sections add
 /// invariants to a method's loops; each must name a loop the translation
 /// reaches, or the run fails.
-void safety(Component c, String prefix, String outDir, {String? proposals}) {
+void safety(Component c, String prefix, String outDir, {String? proposals, String? unbounded}) {
+  // The classes whose bounds a run of their methods left unproved.
+  final noBounds = unbounded != null && File(unbounded).existsSync()
+      ? File(unbounded).readAsLinesSync().where((l) => l.isNotEmpty).toSet()
+      : const <String>{};
   final manifest = StringBuffer();
   // Each method left out, with what stops it.
   final blocked = StringBuffer();
@@ -570,7 +574,7 @@ void safety(Component c, String prefix, String outDir, {String? proposals}) {
       final procs = cls == null ? lib.procedures : cls.procedures;
       final stem = '${lib.importUri.pathSegments.last.replaceAll('.dart', '')}'
           '__${cls?.name ?? '_'}';
-      final proposed = offered[stem] ?? const <String, String>{};
+      final proposed = {...?offered[stem], if (noBounds.contains(stem)) 'no bounds': ''};
       final keys = <String>[];
       for (final p in procs) {
         if (_generated(p)) continue;
@@ -640,7 +644,7 @@ void main(List<String> args) {
   }
   if (args[0] == 'safety') {
     safety(component, args[2], args[3],
-        proposals: args.length > 4 ? args[4] : null);
+        proposals: args.length > 4 ? args[4] : null, unbounded: args.length > 5 ? args[5] : null);
     return;
   }
   final lib =

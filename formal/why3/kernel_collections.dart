@@ -846,7 +846,7 @@ extension Loops on Translator {
       throw Unsupported('a for loop not over a list');
     }
     final n = ++loops;
-    final kept = loopFacts(n, specFree ? lengthsKept(loop, n) : '');
+    final kept = loopFacts(n, specFree ? lengthsKept(loop, n) + selfBounds() : '');
     final invariant = (spec['loop $method $n'] ?? '') + kept;
     final x = varName(first);
     final lt = typeOf(list);
