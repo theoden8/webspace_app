@@ -689,10 +689,11 @@ written as code over the methods). Nothing generated is committed; it is written
   classes above it is final and no collection, so nothing done through it can be told
   from the object itself; an optional positional argument left out is its default; and a
   static RegExp made once from a constant pattern has that pattern's groups, each group
-  the pattern always takes part in there in every match.
-  Today 1207 of the 1372 methods it takes prove safe, 464 of them with an obligation to
-  discharge (59301 in all), 4 of them closed by proposed invariants, and none is vacuous;
-  162 are open and 3 do not yet translate to well-typed WhyML. Of the 5394 methods of the
+  the pattern always takes part in there in every match, and is made without a throw where
+  this VM, whose engine the app runs on, compiles the pattern.
+  Today 1209 of the 1372 methods it takes prove safe, 466 of them with an obligation to
+  discharge (59132 in all), 4 of them closed by proposed invariants, and none is vacuous;
+  160 are open and 3 do not yet translate to well-typed WhyML. Of the 5394 methods of the
   classes of the libraries a device build compiles, it takes 957.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
   where their tool is missing outside CI, and a floor would then fail every such run. The

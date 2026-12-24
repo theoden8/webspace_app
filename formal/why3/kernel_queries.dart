@@ -741,8 +741,40 @@ bool _cannotThrow(Expression e) => switch (e) {
       MapLiteral(:final entries) => entries.every((x) => _cannotThrow(x.key) && _cannotThrow(x.value)),
       RecordLiteral(:final positional, :final named) =>
         positional.every(_cannotThrow) && named.every((n) => _cannotThrow(n.value)),
+      StaticInvocation(:final target, :final arguments) => _compiledPattern(target, arguments),
       _ => false,
     };
+
+/// A RegExp made of a constant pattern and constant flags that this VM,
+/// whose engine the app runs on too, compiles: making it cannot throw.
+bool _compiledPattern(Procedure target, Arguments arguments) {
+  final c = target.enclosingClass;
+  if (c == null || !_isCore(c, 'RegExp') || target.name.text.isNotEmpty ||
+      arguments.positional.length != 1) {
+    return false;
+  }
+  final p = _stringConstant(arguments.positional.single);
+  final flags = <String, bool>{};
+  for (final n in arguments.named) {
+    switch (n.value) {
+      case BoolLiteral(:final value) || ConstantExpression(constant: BoolConstant(:final value)):
+        flags[n.name] = value;
+      default:
+        return false;
+    }
+  }
+  if (p == null) return false;
+  try {
+    RegExp(p,
+        multiLine: flags['multiLine'] ?? false,
+        caseSensitive: flags['caseSensitive'] ?? true,
+        unicode: flags['unicode'] ?? false,
+        dotAll: flags['dotAll'] ?? false);
+    return true;
+  } on FormatException {
+    return false;
+  }
+}
 
 final _mayChange = Expando<bool>();
 
