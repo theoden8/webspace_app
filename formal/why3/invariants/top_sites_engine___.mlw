@@ -3,4 +3,5 @@
     invariant { B.t'int (str_length text) < 0x8000000000000000 }
 (*@ loop siteAddress 1 *)
     invariant { forall k. 0 <= k < S.length s_1 -> S.get s_1 k = str_www_dot \/ S.get s_1 k = str_m_dot }
+    invariant { forall k. 0 <= k < S.length s_1 -> B.t'int (str_length (S.get s_1 k)) <= 4 }
     invariant { B.t'int (str_length host) < 0x8000000000000000 }
