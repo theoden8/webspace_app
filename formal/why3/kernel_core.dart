@@ -1323,6 +1323,25 @@ String? _stringConstant(Expression? e) => switch (e) {
       _ => null,
     };
 
+/// What a static RegExp made once from a constant pattern is known by: its
+/// groups, and those that take part in every match. Flags make another
+/// pattern but not other groups.
+String regexpFieldFacts(Field f, String name) {
+  if (f.initializer case StaticInvocation(:final target, :final arguments)
+      when target.enclosingClass != null &&
+          _isCore(target.enclosingClass!, 'RegExp') &&
+          target.name.text.isEmpty &&
+          arguments.positional.length == 1) {
+    if (_stringConstant(arguments.positional.single) case final p?) {
+      if (regexpGroups(p) case (final n, final always)) {
+        return '\naxiom groups_$name: re_group_count $name = $n'
+            '${always.map((g) => '\naxiom group_${g}_$name: re_mandatory $name $g').join()}';
+      }
+    }
+  }
+  return '';
+}
+
 /// A pattern's capturing groups, and those at its top level that take part in
 /// every match: no `|` at the top level, and the group not repeated zero
 /// times. Null where the pattern is not read whole.

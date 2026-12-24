@@ -916,7 +916,7 @@ class Translator {
           // unknown.
           final name = ident(
               'sf_${t.enclosingClass?.name ?? ''}_${t.name.text}'.toLowerCase());
-          foreignMethods[name] = 'val constant $name : ${type(t.type)}';
+          foreignMethods[name] = 'val constant $name : ${type(t.type)}${specFree ? regexpFieldFacts(t, name) : ''}';
           return firstRead(t, name);
         }
         if (specFree &&
