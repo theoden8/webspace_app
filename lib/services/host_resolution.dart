@@ -88,6 +88,7 @@ bool _looksNumericIpv4(String host) {
 }
 
 bool _ipv4PrivateOrLoopback(List<int> o) {
+  assert(o.length == 4, 'an IPv4 address is four bytes');
   final a = o[0], b = o[1], c = o[2];
   if (a == 0) return true; // 0.0.0.0/8
   if (a == 127) return true; // loopback
@@ -117,6 +118,7 @@ bool _classifyIpBytes(List<int> b) {
 }
 
 bool _ipv6PrivateOrLoopback(List<int> g) {
+  assert(g.length == 8, 'an IPv6 address is eight groups');
   final lead5Zero =
       g[0] == 0 && g[1] == 0 && g[2] == 0 && g[3] == 0 && g[4] == 0;
   // IPv4-mapped (::ffff:v4): judge the embedded IPv4, so [::ffff:127.0.0.1] is

@@ -1342,13 +1342,30 @@ String regexpFieldFacts(Field f, String name) {
           target.name.text.isEmpty &&
           arguments.positional.length == 1) {
     if (_stringConstant(arguments.positional.single) case final p?) {
-      if (regexpGroups(p) case (final n, final always)) {
-        return '\naxiom groups_$name: re_group_count $name = $n'
-            '${always.map((g) => '\naxiom group_${g}_$name: re_mandatory $name $g').join()}';
-      }
+      final groups = switch (regexpGroups(p)) {
+        (final n, final always) => '\naxiom groups_$name: re_group_count $name = $n'
+            '${always.map((g) => '\naxiom group_${g}_$name: re_mandatory $name $g').join()}',
+        null => '',
+      };
+      return '$groups${_matchesEmpty(p) ? '\naxiom empty_$name: forall s i. B.sle B.zeros i -> '
+          'B.sle i (str_length s) -> re_match_prefix $name s i <> None' : ''}';
     }
   }
   return '';
+}
+
+/// Whether pattern [p] matches the empty string wherever it is asked to: it
+/// does at the start of "", and has no anchor, word boundary or lookaround,
+/// so what it matches there it matches anywhere.
+bool _matchesEmpty(String p) {
+  if (p.contains('^') || p.contains(r'$') || p.contains(r'\b') || p.contains(r'\B') || p.contains('(?')) {
+    return false;
+  }
+  try {
+    return RegExp(p).matchAsPrefix('') != null;
+  } on FormatException {
+    return false;
+  }
 }
 
 /// A pattern's capturing groups, and those at its top level that take part in

@@ -1257,6 +1257,16 @@ SAFETY_MISTAKES = {
         "passkey_engine.dart", "_CborReader", "take",
         "    if (n < 0 || n > _bytes.length - _pos) {",
         "    if (n < 0 || _pos + n > _bytes.length) {"),
+    "bridge_cut_past_its_word": (
+        "a bridge line cut past the word its lowercase copy starts with",
+        "tor_bridges.dart", "_", "parseTorBridgeLine",
+        "  if (lower.startsWith('bridge ')) s = s.substring(7).trim();",
+        "  if (lower.startsWith('bridge ')) s = s.substring(8).trim();"),
+    "ipv6_asks_too_few_groups": (
+        "an IPv6 classifier that asks its caller for seven groups and reads eight",
+        "host_resolution.dart", "_", "ipv6PrivateOrLoopback",
+        "  assert(g.length == 8, 'an IPv6 address is eight groups');",
+        "  assert(g.length == 7, 'an IPv6 address is eight groups');"),
     "name_cut_past_the_shortest": (
         "an activation step's name cut past four characters, longer than tap's",
         "activation_step.dart", "ActivationStep", "get_action",
