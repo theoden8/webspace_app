@@ -1267,6 +1267,16 @@ SAFETY_MISTAKES = {
         "host_resolution.dart", "_", "ipv6PrivateOrLoopback",
         "  assert(g.length == 8, 'an IPv6 address is eight groups');",
         "  assert(g.length == 7, 'an IPv6 address is eight groups');"),
+    "fragment_cut_past_its_mark": (
+        "a URL cut one past where its fragment mark ends",
+        "file_import_document.dart", "FileImportDocument", "withoutFragment",
+        "    return i < 0 ? u : u.substring(0, i);",
+        "    return i < 0 ? u : u.substring(0, i + 2);"),
+    "cosmetic_separator_may_end_at_length": (
+        "a cosmetic rule whose closing # may sit past its last unit",
+        "filter_list_mask.dart", "_", "scopeCosmetic",
+        "  assert(0 <= sharp && sharp < second && second < filter.length,",
+        "  assert(0 <= sharp && sharp < second && second <= filter.length,"),
     "name_cut_past_the_shortest": (
         "an activation step's name cut past four characters, longer than tap's",
         "activation_step.dart", "ActivationStep", "get_action",

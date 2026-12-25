@@ -294,6 +294,8 @@ module Core
     ensures { result = B.ones \/
               (B.sle B.zeros result /\
                B.t'int result + B.t'int (str_length t) <= B.t'int (str_length s)) }
+    ensures { result = B.ones \/
+              (B.sle result (str_length s) /\ B.sle (B.add result (str_length t)) (str_length s)) }
   val function uri_has_authority (u: uri) : bool
 
   (* A list's contains: whether some element equals the value. *)
@@ -399,6 +401,8 @@ module More
     ensures { result = B.ones \/
               (B.sle start result /\
                B.t'int result + B.t'int (str_length t) <= B.t'int (str_length s)) }
+    ensures { result = B.ones \/
+              (B.sle result (str_length s) /\ B.sle (B.add result (str_length t)) (str_length s)) }
   (* String.fromCharCodes, given code points a caller checks are valid. *)
   val function str_from_char_codes (s: S.seq B.t) : dstring
   (* lastIndexOf: -1, or where t last starts within s. *)
@@ -406,6 +410,8 @@ module More
     ensures { result = B.ones \/
               (B.sle B.zeros result /\
                B.t'int result + B.t'int (str_length t) <= B.t'int (str_length s)) }
+    ensures { result = B.ones \/
+              (B.sle result (str_length s) /\ B.sle (B.add result (str_length t)) (str_length s)) }
   (* codeUnits: one UTF-16 unit per index the string has. *)
   val function str_code_units (s: dstring) : S.seq B.t
     ensures { S.length result = B.t'int (str_length s) }
