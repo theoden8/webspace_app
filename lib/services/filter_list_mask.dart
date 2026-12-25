@@ -108,6 +108,8 @@ String _scopeCosmetic(
   required int second,
   required String cosmeticPrefix,
 }) {
+  assert(0 <= sharp && sharp < second && second < filter.length,
+      'sharp and second index two # in filter');
   final separator = filter.substring(sharp, second + 1);
   if (separator.contains('@')) return filter;
   if (sharp > 0) {
