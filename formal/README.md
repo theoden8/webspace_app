@@ -697,7 +697,11 @@ written as code over the methods). Nothing generated is committed; it is written
   member, keeps a private int field that starts at 0 within the length of a final string or
   bytes field it is compared with, as a Why3 type invariant its methods are held to; where
   any of them leaves it unproved, the class is translated again without it. An enum's
-  `name` is the name each of its values is declared with.
+  `name` is the name each of its values is declared with. A lower- or uppercase copy of a
+  string has its length, a split of a non-empty string has a part, a match ends within the
+  text it was made on, `matchAsPrefix` matches at the index it is given, and a static
+  pattern with no anchor that matches the empty string matches at every index. A leading
+  assert over a list's length is a precondition the callers prove.
   Today 1218 of the 1372 methods it takes prove safe, 475 of them with an obligation to
   discharge (59170 in all), 4 of them closed by proposed invariants, and none is vacuous;
   151 are open and 3 do not yet translate to well-typed WhyML. Of the 5394 methods of the

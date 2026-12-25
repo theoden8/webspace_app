@@ -1076,7 +1076,7 @@ class Translator {
               case 'isNotEmpty':
                 return '(S.length $self <> 0)';
               case 'length':
-                if (term) throw Unsupported('list length in a closure');
+                if (term) return '(B.of_int (S.length $self))';
                 return '(list_length $self)';
               case 'first':
                 if (term) throw Unsupported('list first in a closure');
