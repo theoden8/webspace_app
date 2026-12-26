@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webspace/screens/app_behaviour.dart';
 import 'package:webspace/screens/webspaces_list.dart';
+import 'package:webspace/services/navigation_surface_engine.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/widgets/sidebar_squares.dart';
 import 'package:webspace/widgets/sidebar_arrow_tab.dart';
 import 'package:webspace/widgets/sidebar_rail.dart';
 import 'package:webspace/widgets/site_drawer.dart';
+import 'package:webspace/widgets/site_navigation_frame.dart';
 import 'package:webspace/widgets/site_sidebar.dart';
 
 import 'helpers/localized.dart';
@@ -82,9 +84,38 @@ void main() {
     expect(find.byType(WebspacesListScreen), findsOneWidget);
     expect(
       find.byType(SiteSidebar),
-      findsOneWidget,
-      reason: 'the webspace stays picked, so its sites stay listed',
+      findsNothing,
+      reason: 'the webspace list docks no sidebar (TAB-036)',
     );
+  });
+
+  testWidgets('TAB-036 a wide window\'s webspace list docks no sidebar and '
+      'no rail: a picked webspace shows over the list as the drawer, and a '
+      'site picked there docks the sidebar beside the page', (tester) async {
+    await start(tester);
+    NavigationSurfaces surfaces() => tester
+        .widget<SiteNavigationFrame>(find.byType(SiteNavigationFrame))
+        .surfaces;
+    expect((surfaces().dock, surfaces().float),
+        (SidebarDock.none, SidebarFloat.drawer),
+        reason: 'over the list, as the phone\'s drawer');
+    expect(find.byType(SidebarRail), findsNothing);
+    expect(find.byType(WebspacesListScreen), findsOneWidget);
+
+    await tester.tap(inSidebar(find.text('Mail')));
+    await settleRealApp(tester);
+    await attachWebViews(tester);
+    expect((surfaces().dock, surfaces().float),
+        (SidebarDock.full, SidebarFloat.none),
+        reason: 'a site on screen docks it beside the page');
+
+    await tester.tap(inSidebar(find.byTooltip('Back to Webspaces')));
+    await settleRealApp(tester);
+    expect(find.byType(WebspacesListScreen), findsOneWidget);
+    expect((surfaces().dock, surfaces().float),
+        (SidebarDock.none, SidebarFloat.none),
+        reason: 'back on the list, nothing docks beside it');
+    expect(find.byType(SidebarRail), findsNothing);
   });
 
   testWidgets('the tree, when chosen, keeps the legacy header (TAB-036)', (tester) async {

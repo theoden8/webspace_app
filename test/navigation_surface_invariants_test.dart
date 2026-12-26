@@ -13,7 +13,7 @@ typedef Decide = NavigationSurfaces Function(NavigationQuery q);
 
 /// Every query the page can ask: each enum by its values, each bool both ways.
 Iterable<NavigationQuery> everyQuery() sync* {
-  const flags = 10;
+  const flags = 9;
   for (final navigation in SiteNavigation.values) {
     for (final sidebar in SidebarState.values) {
       for (final fullscreen in [false, true]) {
@@ -31,8 +31,7 @@ Iterable<NavigationQuery> everyQuery() sync* {
             revealed: bit(5),
             narrowRail: bit(6),
             stripHidden: bit(7),
-            adding: bit(8),
-            wideRail: bit(9),
+            wideRail: bit(8),
           );
         }
       }
@@ -52,8 +51,9 @@ bool _nothing(NavigationSurfaces s) =>
 /// A rule every input keeps, named by the requirement it encodes.
 enum Rule {
   kioskShowsNothing('KIOSK-002: a locked kiosk shows no navigation'),
-  noSiteShowsNothing('TAB-030, TAB-036: no site on screen shows nothing, '
-      'but for the legacy design\'s sidebar with a webspace picked'),
+  noSiteShowsNothing('TAB-030, TAB-036: the webspaces screen docks no '
+      'sidebar and no rail and shows no tab: nothing but the legacy design\'s '
+      'picked webspace over it as the drawer'),
   fullscreenOneWayBack('FS-007, FS-009: full screen with a site on screen '
       'leaves exactly one way to the navigation'),
   fullscreenDocksNothing('FS-007: full screen never docks the sidebar'),
@@ -66,7 +66,7 @@ enum Rule {
       'floats a sidebar'),
   railNeedsAPointer('TAB-033: the rail docks only where it may: a narrow '
       'window\'s where a pointer or remote drives it, a wide one\'s where a '
-      'pointer can rest on it, the add-site line open or not'),
+      'pointer can rest on it'),
   closeTabOnTheDockedSidebar('TAB-033: the close tab shows only on the edge '
       'of the sidebar docked open, where no rail docks'),
   oneTabAtATime('TAB-032, TAB-033: the arrow tab and the close tab never '
@@ -79,8 +79,12 @@ enum Rule {
       switch (this) {
         kioskShowsNothing => !q.kioskLocked || _nothing(s),
         noSiteShowsNothing => q.siteOnScreen ||
-            (q.legacyWebspace && q.navigation == SiteNavigation.sidebar) ||
-            _nothing(s),
+            _nothing(s) ||
+            (s.float == SidebarFloat.drawer &&
+                q.drawerShown &&
+                q.legacyWebspace &&
+                q.navigation == SiteNavigation.sidebar &&
+                _nothing(_with(s, float: SidebarFloat.none))),
         fullscreenOneWayBack => !q.fullscreen ||
             q.kioskLocked ||
             !q.siteOnScreen ||
@@ -216,18 +220,42 @@ final List<Planted> planted = [
     },
   ),
   (
-    mistake: 'the add-site line docks the rail on a touch phone or an iPad '
-        '(the rail and the drawer over it both show)',
-    caughtBy: Rule.railNeedsAPointer,
+    mistake: 'the legacy design docks its picked webspace beside the '
+        'webspace list on a wide window, as it did before',
+    caughtBy: Rule.noSiteShowsNothing,
     decide: (q) {
       final s = navigationSurfaces(q);
-      return q.adding &&
-              !q.wide &&
+      return !q.siteOnScreen &&
+              q.legacyWebspace &&
+              q.wide &&
               q.navigation == SiteNavigation.sidebar &&
-              !q.fullscreen &&
-              !q.kioskLocked &&
-              q.siteOnScreen
+              !q.kioskLocked
+          ? _with(s, dock: SidebarDock.full, float: SidebarFloat.none)
+          : s;
+    },
+  ),
+  (
+    mistake: 'the webspace list docks the rail where a narrow window docks '
+        'one (v0.5.2\'s add-site line on a phone)',
+    caughtBy: Rule.noSiteShowsNothing,
+    decide: (q) {
+      final s = navigationSurfaces(q);
+      return !q.siteOnScreen &&
+              !q.wide &&
+              q.narrowRail &&
+              q.navigation == SiteNavigation.sidebar &&
+              !q.kioskLocked
           ? _with(s, dock: SidebarDock.rail)
+          : s;
+    },
+  ),
+  (
+    mistake: 'the webspace list keeps the arrow tab under the drawer',
+    caughtBy: Rule.noSiteShowsNothing,
+    decide: (q) {
+      final s = navigationSurfaces(q);
+      return !q.siteOnScreen && s.float == SidebarFloat.drawer
+          ? _with(s, arrowTab: true)
           : s;
     },
   ),
@@ -281,7 +309,7 @@ void main() {
   test('every input is enumerated once', () {
     final all = everyQuery().toList();
     expect(all.length,
-        SiteNavigation.values.length * SidebarState.values.length * 2 * 1024);
+        SiteNavigation.values.length * SidebarState.values.length * 2 * 512);
     expect(all.toSet().length, all.length);
   });
 

@@ -393,27 +393,20 @@ can add, the QR and file buttons SHALL be back.
 **Given** the line holds a site already added, a single word, or nothing
 **Then** it shows the QR and file buttons and no Add button
 
-### Requirement: EDIT-014 - The Rail Beside the Line on a Phone
+### Requirement: EDIT-014 - The Add-Site Line Leaves the Sidebar as It Was
 
-On a narrow window that docks a rail (TAB-033: a pointer or a remote drives
-it) with the sidebar in use, its rail SHALL dock beside the add-site line while
-the line is open, whatever the sidebar's state, and the sidebar SHALL be as it
-was once the line closes. An iPhone, an iPad in portrait or a touch-only
-Android phone docks no rail for the line, so its drawer never opens over one. A wide window's sidebar covers
-no part of the line and SHALL stay as it was.
+The add-site line SHALL dock no rail and change nothing the sidebar shows, on
+any window, over a site or over the webspace list (TAB-036), and SHALL change
+no sidebar state: once the line closes, the sidebar SHALL be as it was before
+it opened. The line has no field in the navigation surfaces' query, so no
+surface can depend on it.
 
-#### Scenario: The rail beside the line on a phone
+#### Scenario: No rail beside the line on the webspace list
 
-**Given** an Android phone with a mouse attached, the sidebar in use and hidden
+**Given** an Android phone on the webspace list, the sidebar in use and hidden
 **When** the user opens the add-site line
-**Then** the sidebar's rail docks beside the page while the line is open
-**And** once the line closes the sidebar is hidden again
-
-#### Scenario: No rail beside the line where touch alone drives a phone
-
-**Given** an iPhone with the sidebar in use and hidden
-**When** the user opens the add-site line
-**Then** no rail docks beside the page, and the arrow tab opens the drawer
+**Then** no rail docks beside the list while the line is open
+**And** once the line closes the sidebar is hidden as before
 
 #### Scenario: A wide window's sidebar stays
 
