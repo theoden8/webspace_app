@@ -1,6 +1,6 @@
 import 'dart:collection';
 
-import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart';
 
 enum LogLevel { debug, info, warning, error }
 
@@ -125,13 +125,33 @@ class LogEntry {
   });
 }
 
-class LogService extends ChangeNotifier {
+class LogService {
   static final instance = LogService._();
   LogService._();
+
+  final List<void Function()> _listeners = [];
+
+  /// [listener] runs after each entry lands and after a clear.
+  void addListener(void Function() listener) => _listeners.add(listener);
+
+  void removeListener(void Function() listener) => _listeners.remove(listener);
+
+  void _changed() {
+    for (final listener in List.of(_listeners)) {
+      listener();
+    }
+  }
+
+  /// Where a line goes when the console takes it; the app passes Flutter's
+  /// `debugPrint`, which splits long lines so logcat keeps them whole.
+  void Function(String line) console = print;
 
   final _entries = ListQueue<LogEntry>();
   final _sensitiveEntries = ListQueue<LogEntry>();
   static const maxEntries = 2000;
+
+  /// Flutter's `kReleaseMode`, as it is defined.
+  static const _release = bool.fromEnvironment('dart.vm.product');
 
   LogLevel consoleLevel = LogLevel.debug;
 
@@ -139,7 +159,7 @@ class LogService extends ChangeNotifier {
   void resetForTest() {
     _entries.clear();
     _sensitiveEntries.clear();
-    notifyListeners();
+    _changed();
   }
 
   void log(
@@ -169,11 +189,11 @@ class LogService extends ChangeNotifier {
       // Tools and puts nothing in logcat. Profile is in scope because the
       // adb tiers read these lines out of logcat, and profile is the build
       // mode that gets them an AOT, non-inspectable webview.
-      if (!kReleaseMode && level.index >= consoleLevel.index) {
-        debugPrint('[${entry.tag}/${entry.level.name}] ${entry.message}');
+      if (!_release && level.index >= consoleLevel.index) {
+        console('[${entry.tag}/${entry.level.name}] ${entry.message}');
       }
     }
-    notifyListeners();
+    _changed();
   }
 
   /// The most recent entries carrying one of [tags], oldest first.
@@ -260,6 +280,6 @@ class LogService extends ChangeNotifier {
   void clear() {
     _entries.clear();
     _sensitiveEntries.clear();
-    notifyListeners();
+    _changed();
   }
 }

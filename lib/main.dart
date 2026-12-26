@@ -57,6 +57,7 @@ import 'package:webspace/settings/app_locale.dart';
 
 void main([List<String> args = const []]) async {
   final launch = ProcessLaunch.fromArgs(args);
+  LogService.instance.console = debugPrint;
   LaunchTimeline.start();
   ActivationSteps.sink = (step, {required outcome, required site, required tab}) =>
       LaunchTimeline.stepReached(step);
