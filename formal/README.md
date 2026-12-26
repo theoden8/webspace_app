@@ -699,12 +699,13 @@ written as code over the methods). Nothing generated is committed; it is written
   any of them leaves it unproved, the class is translated again without it. An enum's
   `name` is the name each of its values is declared with. A lower- or uppercase copy of a
   string has its length, a split of a non-empty string has a part, a match ends within the
-  text it was made on, `matchAsPrefix` matches at the index it is given, and a static
+  text it was made on, `matchAsPrefix` matches at the index it is given, `indexOf` answers -1 or an index
+  within the string in signed order as well as unsigned, and a static
   pattern with no anchor that matches the empty string matches at every index. A leading
   assert over a list's length is a precondition the callers prove.
-  Today 1226 of the 1374 methods it takes prove safe, 483 of them with an obligation to
-  discharge (59261 in all), 4 of them closed by proposed invariants, and none is vacuous;
-  145 are open and 3 do not yet translate to well-typed WhyML. Of the 5394 methods of the
+  Today 1239 of the 1374 methods it takes prove safe, 496 of them with an obligation to
+  discharge (59023 in all), 4 of them closed by proposed invariants, and none is vacuous;
+  132 are open and 3 do not yet translate to well-typed WhyML. Of the 5394 methods of the
   classes of the libraries a device build compiles, it takes 958.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
   where their tool is missing outside CI, and a floor would then fail every such run. The
