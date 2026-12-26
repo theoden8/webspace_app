@@ -1294,7 +1294,9 @@ Reports each host once, in batches, via `addJavaScriptHandler('blockResourceLoad
 ## Files
 
 ### Created
-- `lib/services/dns_block_service.dart` — Singleton service: download, cache, parse, lookup, per-site stats
+- `lib/services/dns_block_service.dart` — Singleton service: download, cache, parse, lookup
+- `lib/services/dns_block_stats.dart` — the request log and per-site stats
+- `lib/services/dns_block_lists.dart` — the level names and the mirror URLs each level downloads from
 - `lib/services/web_intercept_native.dart` — Dart-side interface for native Android DNS blocker
 - `lib/widgets/stats_banner.dart` — Live DNS activity banner widget for webview overlay
 - `android/app/src/main/kotlin/.../WebInterceptPlugin.kt` — Native Android plugin: FastSubresourceInterceptor (Java HashSet), WebInterceptPlugin (MethodChannel + view traversal)
