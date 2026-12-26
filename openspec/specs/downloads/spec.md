@@ -449,7 +449,8 @@ the type has no public constructor
 
 ### Files
 
-- `lib/services/download_engine.dart` — pure-Dart fetch/decode/filename logic.
+- `lib/services/download_engine.dart` — pure-Dart fetch logic.
+- `lib/services/download_payload.dart` — the filename, `data:` URI and base64 decoding, and the size bound.
 - `lib/services/download_manager.dart` — `DownloadsService` +
   `DownloadTask`.
 - `lib/services/webview.dart` — wires settings, JS handlers, and
