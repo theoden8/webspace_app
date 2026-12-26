@@ -628,7 +628,11 @@ written as code over the methods). Nothing generated is committed; it is written
   while the walk changes it, or one kept by another (a field, a collection, a record, a
   callee that keeps what it is given) and read again by its own name once anything may
   have changed it, refuses the method (`kernel_alias.dart`) rather than prove it from a
-  copy (planted: `alias_emptied_before_read`, safe from a copy). A field's collection kept
+  copy (planted: `alias_emptied_before_read`, safe from a copy). Only a change at a type
+  the kept collection, or one it holds, may be counts for it: emptying the list that held
+  an icon's bytes leaves the bytes as they were, while typed data may be a view of other
+  typed data and a lazy iterable a view of any collection (planted:
+  `kept_bytes_changed_after_keep`, `kept_bytes_changed_through_byte_view`). A field's collection kept
   by another holder is refused where the field's library or the holder's changes in place
   a collection of a type it could be, by whatever name: a parameter of a generic type by
   what each call gives it. A collection the code makes and hands on only as it answers,
@@ -703,8 +707,8 @@ written as code over the methods). Nothing generated is committed; it is written
   within the string in signed order as well as unsigned, and a static
   pattern with no anchor that matches the empty string matches at every index. A leading
   assert over a list's length is a precondition the callers prove.
-  Today 1239 of the 1374 methods it takes prove safe, 496 of them with an obligation to
-  discharge (59023 in all), 4 of them closed by proposed invariants, and none is vacuous;
+  Today 1248 of the 1383 methods it takes prove safe, 501 of them with an obligation to
+  discharge (59033 in all), 4 of them closed by proposed invariants, and none is vacuous;
   132 are open and 3 do not yet translate to well-typed WhyML. Of the 5394 methods of the
   classes of the libraries a device build compiles, it takes 958.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip

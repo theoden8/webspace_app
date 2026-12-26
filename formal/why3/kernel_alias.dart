@@ -790,6 +790,65 @@ bool _mayBe(DartType changed, DartType held) {
   };
 }
 
+bool _sdkClass(Class c) => c.enclosingLibrary.importUri.isScheme('dart');
+
+bool _iterableClass(Class c) => const {'Iterable', 'List', 'Set', 'Map', 'MapEntry'}.contains(c.name);
+
+/// The classes of the SDK whose objects never change.
+const _valueClasses = {'String', 'int', 'double', 'num', 'bool', 'Duration', 'DateTime', 'Uri', 'RegExp', 'Symbol', 'Type', 'BigInt'};
+
+/// The types of the collections running [m] may change in place, through
+/// the app's members it calls too; code not seen may change any.
+List<DartType> _reachedTypes(Member m) => _reachedTypesOf[m] ??= () {
+  final seen = <Member>{};
+  final out = <DartType>[];
+  final todo = [m];
+  while (todo.isNotEmpty) {
+    final next = todo.removeLast();
+    if (!seen.add(next)) continue;
+    if (next is Procedure && !next.isGetter && next.function.body == null && !_sdk(next) &&
+        (_appOwn(next) || next.enclosingClass == null || _overrides(next.enclosingClass!, next.name).isEmpty)) {
+      out.add(const DynamicType());
+    }
+    if (next.enclosingClass case final c? when next.isInstanceMember && !_sdk(next)) {
+      todo.addAll(_overrides(c, next.name));
+    }
+    final c = _changesOf(next);
+    out.addAll(c.changedTypes);
+    // What a generic parameter changes is whatever its callers give it.
+    if (c.changedGiven.isNotEmpty || c.roots.contains(_awaited)) out.add(const DynamicType());
+    todo.addAll(c.calls);
+  }
+  return out;
+}();
+final _reachedTypesOf = Expando<List<DartType>>();
+
+/// Whether a change in place to a collection named at type [changed] may
+/// change a value of type [kind]: the collection itself, or one it holds.
+/// A lazy iterable may be a view of any collection, and typed data a view
+/// of the same bytes at another type; an object of the app's own classes
+/// may hold anything.
+bool _touches(DartType changed, DartType kind) {
+  final c = _erased(changed.extensionTypeErasure);
+  final k = _erased(kind.extensionTypeErasure);
+  bool typed(Class x) => x.enclosingLibrary.importUri.toString() == 'dart:typed_data';
+  return switch ((c, k)) {
+    (_, NullType() || NeverType() || VoidType() || FunctionType()) => false,
+    (_, RecordType(:final positional, :final named)) =>
+      positional.any((t) => _touches(c, t)) || named.any((n) => _touches(c, n.type)),
+    (_, InterfaceType(:final classNode, :final typeArguments)) when classNode.isEnum ||
+        _valueClasses.contains(classNode.name) && _sdkClass(classNode) =>
+      typeArguments.any((t) => _touches(c, t)),
+    (InterfaceType(classNode: final cc), InterfaceType(classNode: final kc, :final typeArguments))
+        when _sdkClass(kc) && (_changeable(k) || _iterableClass(kc)) =>
+      (typed(kc) && typed(cc)) ||
+          (kc.name == 'Iterable' && _changeable(c)) ||
+          _mayBe(c, k) ||
+          typeArguments.any((t) => _touches(c, t)),
+    _ => true,
+  };
+}
+
 /// What any member of [lib] changes in place.
 Set<Object> _changedInLibrary(Library lib) => _libraryChanges[lib] ??= {
       for (final m in [...lib.members, for (final c in lib.classes) ...c.members])
@@ -804,7 +863,7 @@ class _Order extends RecursiveVisitor {
   final Expando<int> end = Expando();
   /// Each change, and whether it is made on a name itself rather than on
   /// what the name holds.
-  final List<(int, Object, bool)> changes = [];
+  final List<(int, Object, bool, Expression?)> changes = [];
   final List<(int, Member)> calls = [];
   final Set<Object> inClosures = {};
   int _n = 0;
@@ -817,8 +876,8 @@ class _Order extends RecursiveVisitor {
     end[node] = _n;
   }
 
-  void _change(Object r, {bool direct = false}) =>
-      _closures > 0 ? inClosures.add(r) : changes.add((_n, r, direct));
+  void _change(Object r, {bool direct = false, Expression? receiver}) =>
+      _closures > 0 ? inClosures.add(r) : changes.add((_n, r, direct, receiver));
 
   void _call(Member m) {
     if (_closures > 0) {
@@ -833,7 +892,7 @@ class _Order extends RecursiveVisitor {
     if (_inPlace.contains(node.name.text) && _sdk(node.interfaceTarget)) {
       final direct = node.receiver is VariableGet;
       for (final r in _changedRoots(node.receiver)) {
-        _change(r, direct: direct);
+        _change(r, direct: direct, receiver: node.receiver);
       }
     }
     if (!_sdk(node.interfaceTarget)) _call(node.interfaceTarget);
@@ -1122,8 +1181,8 @@ class _AliasHazard extends RecursiveVisitor {
         return 'a collection named twice while it changes in place';
       }
     }
-    for (final (roots, at, throughFields) in h.kept) {
-      if (h._readAfter(roots, at, throughFields: throughFields)) {
+    for (final (roots, at, throughFields, kind) in h.kept) {
+      if (h._readAfter(roots, at, throughFields: throughFields, kind: kind)) {
         return 'a collection kept by another and read again';
       }
     }
@@ -1171,7 +1230,7 @@ class _AliasHazard extends RecursiveVisitor {
     bool hitsDirect(Object r) =>
         r == v || roots.contains(r) ||
         (aliases[r]?.any((x) => !(heldBy[r]?.contains(x) ?? false) && roots.contains(x)) ?? false);
-    for (final (o, r, direct) in order.changes) {
+    for (final (o, r, direct, _) in order.changes) {
       if (o > from && o < to && (direct ? hitsDirect(r) : hits(r))) return true;
     }
     for (final (o, m) in order.calls) {
@@ -1240,7 +1299,7 @@ class _AliasHazard extends RecursiveVisitor {
   /// What this method's code hands to a place that keeps it beyond the
   /// call (a field, a collection, a record, a callee that keeps what it is
   /// given), and where: each a local or parameter read nowhere after.
-  final List<(Set<Object>, TreeNode, bool)> kept = [];
+  final List<(Set<Object>, TreeNode, bool, DartType)> kept = [];
 
   void _keep(Expression e, TreeNode at, {Library? keeper, bool throughFields = true}) {
     final roots = _named(e, typeOf(e));
@@ -1255,13 +1314,13 @@ class _AliasHazard extends RecursiveVisitor {
       found ??= 'a collection of a field kept by another';
       return;
     }
-    kept.add((roots, at, throughFields));
+    kept.add((roots, at, throughFields, typeOf(e)));
   }
 
   /// Whether a collection [kept] at [at] may change in place after it,
   /// anywhere, while it is read again by the name it was kept from: after
   /// [at] in its scope, in a loop around [at], or in a closure.
-  bool _readAfter(Set<Object> roots, TreeNode at, {required bool throughFields}) {
+  bool _readAfter(Set<Object> roots, TreeNode at, {required bool throughFields, required DartType kind}) {
     final after = order.end[at];
     if (after == null) return true;
     // What reaches the kept collection: its own names, or the holder's
@@ -1274,8 +1333,12 @@ class _AliasHazard extends RecursiveVisitor {
         (aliases[r]?.any((x) => !(heldBy[r]?.contains(x) ?? false) && roots.contains(x)) ?? false);
     final from = _inLoop(at, null) ? -1 : after;
     final changes = order.inClosures.any(hits) ||
-        order.changes.any((c) => c.$1 >= from && (c.$3 ? hitsDirect(c.$2) : hits(c.$2))) ||
-        order.calls.any((c) => c.$1 >= from && _reachedChanges(c.$2).any(hits));
+        order.changes.any((c) =>
+            c.$1 >= from &&
+            (c.$3 ? hitsDirect(c.$2) : hits(c.$2)) &&
+            (c.$4 == null || _touches(typeOf(c.$4!), kind))) ||
+        order.calls.any((c) =>
+            c.$1 >= from && _reachedChanges(c.$2).any(hits) && _reachedTypes(c.$2).any((t) => _touches(t, kind)));
     if (!changes) return false;
     for (final r in roots) {
       if (r is! VariableDeclaration) continue;
