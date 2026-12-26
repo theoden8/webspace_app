@@ -957,10 +957,55 @@ class _Order extends RecursiveVisitor {
 
   @override
   void visitFunctionDeclaration(FunctionDeclaration node) {
+    // A local function only called by name runs where it is called.
+    if (_calledOnly(node)) {
+      _local[node.variable] = node;
+      at[node] = _n;
+      end[node] = _n;
+      return;
+    }
     _closures++;
     super.visitFunctionDeclaration(node);
     _closures--;
   }
+
+  final Map<VariableDeclaration, FunctionDeclaration> _local = {};
+  final Set<FunctionDeclaration> _inlining = {};
+  final Set<FunctionDeclaration> _asClosure = {};
+
+  @override
+  void visitLocalFunctionInvocation(LocalFunctionInvocation node) {
+    at[node] = _n++;
+    node.visitChildren(this);
+    if (_local[node.variable] case final f?) {
+      // Local functions that call each other run at any point of each
+      // other's runs, as closures do.
+      if (_inlining.add(f)) {
+        f.function.accept(this);
+        _inlining.remove(f);
+      } else if (_asClosure.add(f)) {
+        _closures++;
+        f.function.accept(this);
+        _closures--;
+      }
+    }
+    end[node] = _n;
+  }
+}
+
+/// Whether [f] is named only where it is called, never from its own body:
+/// what it runs then runs at each of its calls, and nowhere else.
+bool _calledOnly(FunctionDeclaration f) {
+  final scope = f.parent;
+  if (scope == null) return false;
+  var only = true;
+  scope.accept(_Visit((n) {
+    if (n is VariableGet && n.variable == f.variable) only = false;
+  }));
+  f.function.accept(_Visit((n) {
+    if (n is LocalFunctionInvocation && n.variable == f.variable) only = false;
+  }));
+  return only;
 }
 
 /// The SDK calls that run a closure they are given before they return,
