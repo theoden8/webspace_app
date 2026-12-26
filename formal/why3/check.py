@@ -1165,6 +1165,12 @@ SAFETY_MISTAKES = {
         "    final held = List.of(_held);\n"
         "    if (held.isNotEmpty) held.first.buffer.asByteData().setUint8(0, 0);\n",
         "REFUSED"),
+    "unread_group_made_optional": (
+        "the count's group made optional, so the match may lack the group "
+        "the parse reads: a constant pattern's facts are its own",
+        "background_wake_engine.dart", "_", "unreadCountFromTitle",
+        r"RegExp(r'\((\d{1,5})\+?\)')",
+        r"RegExp(r'\((\d{1,5})?\+?\)')"),
     "kept_list_sorted_by_another_name": (
         "a list two configurations hold, sorted in place through a local "
         "name for it, which a copy per holder shows unsorted",

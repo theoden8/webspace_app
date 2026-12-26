@@ -534,9 +534,13 @@ extension Core on Translator {
         // Flags make another pattern: a RegExp known only by its groups.
         final p = _stringConstant(pos.single);
         if ((p == null ? null : regexpGroups(p)) case (final n, final always)) {
-          return '(let _ = ${expr(pos.single)} in any regexp ensures { '
+          // A val, not `any ... ensures`: the facts are the pattern's, read
+          // off it here, and an abstract regexp has no witness to show.
+          final name = 're_of_$n${always.map((g) => '_$g').join()}';
+          foreignMethods[name] = 'val $name (_: unit) : regexp ensures { '
               're_group_count result = $n'
-              '${always.map((g) => ' /\\ re_mandatory result $g').join()} })';
+              '${always.map((g) => ' /\\ re_mandatory result $g').join()} }';
+          return '(let _ = ${expr(pos.single)} in $name ())';
         }
         return '(let _ = ${expr(pos.single)} in any regexp)';
       case 'dart:core::String.fromCharCode' when pos.length == 1:
