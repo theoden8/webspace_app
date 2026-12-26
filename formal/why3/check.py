@@ -1165,6 +1165,12 @@ SAFETY_MISTAKES = {
         "    final held = List.of(_held);\n"
         "    if (held.isNotEmpty) held.first.buffer.asByteData().setUint8(0, 0);\n",
         "REFUSED"),
+    "query_cut_past_its_end": (
+        "the trailing question mark cut one past the end of the URL a "
+        "replaced query leaves",
+        "clearurl_engine.dart", "ClearUrlRules", "clean_p",
+        "url = url.substring(0, url.length - 1);",
+        "url = url.substring(0, url.length + 1);"),
     "kept_list_sorted_by_another_name": (
         "a list two configurations hold, sorted in place through a local "
         "name for it, which a copy per holder shows unsorted",

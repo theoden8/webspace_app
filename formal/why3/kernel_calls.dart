@@ -1021,21 +1021,30 @@ extension Calls on Translator {
         '($fn${args.isEmpty ? ' ()' : args.map((a) => ' $a').join()}))';
   }
 
+  /// Uri.replace as some uri of what it is given, each argument at its own
+  /// type: a parameter typed `dynamic` (queryParameters' values) takes a map
+  /// of strings or of lists, so one declaration per shape given.
   String uriReplace(Procedure m, InstanceInvocation e) {
     final given = [...e.arguments.named]..sort((a, b) => a.name.compareTo(b.name));
     final name = 'uri_replace_${given.map((n) => ident(n.name)).join('_')}';
-    final params = [
-      for (final n in given)
-        m.function.namedParameters.firstWhere((p) => p.name == n.name).type,
-    ];
-    foreignMethods[name] = 'val function $name (u: uri)'
-        '${[for (var i = 0; i < params.length; i++) ' (a$i: ${type(params[i])})'].join()}'
-        ' : uri';
-    final args = [
-      for (var i = 0; i < given.length; i++) exprAs(given[i].value, params[i]),
-    ];
+    final types = <String>[];
+    final args = <String>[];
+    for (final n in given) {
+      final p = m.function.namedParameters.firstWhere((p) => p.name == n.name);
+      final at = typeOf(n.value);
+      final wrap = p.type.isPotentiallyNullable && !at.isPotentiallyNullable;
+      types.add(wrap ? '(option ${type(at)})' : type(at));
+      args.add(wrap ? '(Some ${expr(n.value)})' : expr(n.value));
+    }
+    final decl = '(u: uri)${[for (var i = 0; i < types.length; i++) ' (a$i: ${types[i]})'].join()} : uri';
+    var fn = name;
+    for (var k = 2; foreignMethods.containsKey(fn) &&
+        foreignMethods[fn] != 'val function $fn $decl'; k++) {
+      fn = '${name}_$k';
+    }
+    foreignMethods[fn] = 'val function $fn $decl';
     return '(if any bool then raise DartThrow else '
-        '($name ${expr(e.receiver)}${args.map((a) => ' $a').join()}))';
+        '($fn ${expr(e.receiver)}${args.map((a) => ' $a').join()}))';
   }
 }
 
