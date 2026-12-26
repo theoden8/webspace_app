@@ -1473,6 +1473,7 @@ Late-added or class-flipped elements hide reactively without any JS sweep.
 
 ### Created
 - `lib/services/content_blocker_service.dart` — Singleton service: list management, download, cache, engine instantiation, public API surface
+- `lib/services/filter_list.dart` — a filter list entry, its JSON, and which default lists an install is offered
 - `lib/services/adblock_engine.dart` — Dart FFI wrapper around `webspace_adblock`
 - `rust/webspace_adblock/` — Rust crate wrapping `adblock-rust` (Brave) with cbindgen-generated C header
 - `lib/services/content_blocker_shim.dart` — Pure-Dart builders for the early-CSS and cosmetic JS shims
