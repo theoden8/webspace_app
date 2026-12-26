@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:webspace/services/clearurl_engine.dart';
 import 'package:webspace/services/clearurl_service.dart';
 
 import 'helpers/fake_path_provider.dart';
@@ -469,7 +470,7 @@ void main() {
   group('strippedParamLabel (STATS-008)', () {
     test('names the removed keys, sorted', () {
       expect(
-        ClearUrlService.strippedParamLabel(
+        strippedParamLabel(
           'https://example.com/p?utm_source=x&id=7&fbclid=y',
           cleaned: 'https://example.com/p?id=7',
         ),
@@ -479,7 +480,7 @@ void main() {
 
     test('is empty when the whole query went away with nothing named', () {
       expect(
-        ClearUrlService.strippedParamLabel(
+        strippedParamLabel(
           'https://example.com/p',
           cleaned: 'https://example.com/p',
         ),
@@ -489,7 +490,7 @@ void main() {
 
     test('a redirection rule names nothing: no key was stripped', () {
       expect(
-        ClearUrlService.strippedParamLabel(
+        strippedParamLabel(
           'https://www.google.com/url?q=https%3A%2F%2Fexample.org%2Fpage',
           cleaned: 'https://example.org/page',
         ),
@@ -499,7 +500,7 @@ void main() {
 
     test('a completeProvider block names nothing', () {
       expect(
-        ClearUrlService.strippedParamLabel('https://tracker.example/p?a=1',
+        strippedParamLabel('https://tracker.example/p?a=1',
             cleaned: ''),
         isEmpty,
       );
