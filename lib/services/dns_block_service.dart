@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:webspace/settings/site_ids.dart';
-import 'dart:convert';
 import 'dart:isolate' show IsolateSpawnException;
 
 import 'package:flutter/foundation.dart';
@@ -623,7 +622,7 @@ class DnsBlockService {
     if (stored != null) {
       // Hundreds of thousands of domains: parsed off the UI isolate, so the
       // other startup inits run beside it instead of after it.
-      return compute(_parseLevelSets, stored);
+      return compute(parseDnsLevelSets, stored);
     }
     if (level < 1 || level > kDnsMaxLevel) return DnsLevelSets.empty;
     final legacy = await _store.readText(_legacyCacheFileName);
@@ -634,7 +633,7 @@ class DnsBlockService {
     }
     final migrated = builder.build();
     await _store.writeText(_levelsFileName,
-        contents: _serializeLevelSets(migrated));
+        contents: serializeDnsLevelSets(migrated));
     await _store.delete(_legacyCacheFileName);
     await _persistDownloadedLevels(prefs, levels: migrated.levels);
     return migrated;
@@ -649,52 +648,6 @@ class DnsBlockService {
     final sorted = levels.toList()..sort();
     await prefs.setStringList(
         _downloadedLevelsKey, [for (final l in sorted) '$l']);
-  }
-
-  /// `#<mask-hex>` section markers, then that group's domains. Domains never
-  /// start with `#` — the parser on both sides drops comment lines — so the
-  /// marker is unambiguous, and a domain appears exactly once however many
-  /// levels name it.
-  static String _serializeLevelSets(DnsLevelSets sets) {
-    final buf = StringBuffer();
-    final masks = sets.groups.keys.toList()..sort();
-    for (final mask in masks) {
-      buf.writeln('#${mask.toRadixString(16)}');
-      for (final domain in sets.groups[mask]!) {
-        buf.writeln(domain);
-      }
-    }
-    return buf.toString();
-  }
-
-  static DnsLevelSets _parseLevelSets(String text) {
-    final builder = DnsLevelSetsBuilder();
-    final byMask = <int, List<String>>{};
-    var mask = 0;
-    for (final line in const LineSplitter().convert(text)) {
-      final trimmed = line.trim();
-      if (trimmed.isEmpty) continue;
-      if (trimmed.startsWith('#')) {
-        mask = int.tryParse(trimmed.substring(1), radix: 16) ?? 0;
-        continue;
-      }
-      if (mask == 0) continue;
-      (byMask[mask] ??= <String>[]).add(trimmed);
-    }
-    // Replay the partition level by level: the builder owns the mask
-    // arithmetic, so there is one place that decides what a group means.
-    for (var level = 1; level <= kDnsMaxLevel; level++) {
-      final bit = dnsLevelBit(level);
-      if (!byMask.keys.any((m) => m & bit != 0)) continue;
-      builder.startLevel(level);
-      for (final entry in byMask.entries) {
-        if (entry.key & bit == 0) continue;
-        for (final domain in entry.value) {
-          builder.add(domain);
-        }
-      }
-    }
-    return builder.build();
   }
 
   /// [_inForce], then every live view told the level its site resolves to
@@ -856,7 +809,7 @@ class DnsBlockService {
       return;
     }
     await _store.writeText(_levelsFileName,
-        contents: _serializeLevelSets(sets));
+        contents: serializeDnsLevelSets(sets));
   }
 
   /// Fetch [level]'s list body.
@@ -1000,12 +953,12 @@ class DnsBlockService {
   /// The stored form of the current partition, for tests that need to prove
   /// a round-trip through disk preserves every level's membership.
   @visibleForTesting
-  String serializeLevelSetsForTest() => _serializeLevelSets(_levelSets);
+  String serializeLevelSetsForTest() => serializeDnsLevelSets(_levelSets);
 
   @visibleForTesting
   void loadLevelSetsFromSerialized(String text, {int? globalLevel}) {
     _apply(
-      sets: _parseLevelSets(text),
+      sets: parseDnsLevelSets(text),
       level: globalLevel ?? _level,
       commit: const Commit.environment(Environment.init),
     );

@@ -332,6 +332,7 @@ All other `about:` URLs are blocked.
 
 ### Modified
 - `lib/services/webview.dart` - WebView settings and URL filtering (`_shouldBlockUrl`)
+- `lib/services/captcha_challenge.dart` - which URLs are a captcha challenge (`isCaptchaChallenge`)
 - `lib/web_view_model.dart` - Allow about:blank/srcdoc in `shouldOverrideUrlLoading` callback
 
 ### Related Specs

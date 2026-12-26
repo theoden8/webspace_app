@@ -1,3 +1,4 @@
+import 'package:webspace/services/captcha_challenge.dart';
 import 'package:webspace/services/model_names.dart';
 import 'package:webspace/services/engine_site.dart';
 import 'package:webspace/services/launch_timeline.dart';
@@ -1515,8 +1516,7 @@ bool dispatch(NavigationDecision decision,
               isSiteActive: isActive(),
               lastSameDomainGestureTime: lastSameDomainGestureTime,
               now: now,
-              isCaptchaChallenge: (u) =>
-                  WebViewFactory.isCaptchaChallenge(u, siteUrl: navHome),
+              isCaptchaChallenge: (u) => isCaptchaChallenge(u, siteUrl: navHome),
               state: urlChangedState,
               externalLinkMode: id.effectiveExternalLinkMode,
               matchesSiteClaim: navClaim,

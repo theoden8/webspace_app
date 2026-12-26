@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:webspace/services/host_lookup.dart';
 import 'package:webspace/services/step_table.dart';
 
@@ -220,4 +222,51 @@ bool dnsLevelNeedsDownload({
   if (siteLevel == null || siteLevel <= kDnsLevelOff) return false;
   if (siteLevel > kDnsMaxLevel) return false;
   return !downloadedLevels.contains(siteLevel);
+}
+
+/// `#<mask-hex>` section markers, then that group's domains. Domains never
+/// start with `#` — the parser on both sides drops comment lines — so the
+/// marker is unambiguous, and a domain appears exactly once however many
+/// levels name it.
+String serializeDnsLevelSets(DnsLevelSets sets) {
+  final buf = StringBuffer();
+  final masks = sets.groups.keys.toList()..sort();
+  for (final mask in masks) {
+    buf.writeln('#${mask.toRadixString(16)}');
+    for (final domain in sets.groups[mask]!) {
+      buf.writeln(domain);
+    }
+  }
+  return buf.toString();
+}
+
+/// [serializeDnsLevelSets] read back.
+DnsLevelSets parseDnsLevelSets(String text) {
+  final builder = DnsLevelSetsBuilder();
+  final byMask = <int, List<String>>{};
+  var mask = 0;
+  for (final line in const LineSplitter().convert(text)) {
+    final trimmed = line.trim();
+    if (trimmed.isEmpty) continue;
+    if (trimmed.startsWith('#')) {
+      mask = int.tryParse(trimmed.substring(1), radix: 16) ?? 0;
+      continue;
+    }
+    if (mask == 0) continue;
+    (byMask[mask] ??= <String>[]).add(trimmed);
+  }
+  // Replay the partition level by level: the builder owns the mask
+  // arithmetic, so there is one place that decides what a group means.
+  for (var level = 1; level <= kDnsMaxLevel; level++) {
+    final bit = dnsLevelBit(level);
+    if (!byMask.keys.any((m) => m & bit != 0)) continue;
+    builder.startLevel(level);
+    for (final entry in byMask.entries) {
+      if (entry.key & bit == 0) continue;
+      for (final domain in entry.value) {
+        builder.add(domain);
+      }
+    }
+  }
+  return builder.build();
 }

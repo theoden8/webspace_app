@@ -218,7 +218,7 @@ class MethodChannelTorRuntime implements TorRuntime {
   Stream<TorStatus> get events => _decoded ??= isAvailable
       ? _eventChannel.receiveBroadcastStream().transform(
           StreamTransformer<Object?, TorStatus>.fromHandlers(
-            handleData: (raw, sink) => sink.add(decodeStatus(raw)),
+            handleData: (raw, sink) => sink.add(TorStatus.decode(raw)),
             // A channel error is a state, not the end of the stream. A
             // plugin that failed to register answers this way, and letting
             // the MissingPluginException through would be an unhandled
@@ -230,41 +230,6 @@ class MethodChannelTorRuntime implements TorRuntime {
         )
       : const Stream<TorStatus>.empty();
 
-  /// Decode one native status payload. Unknown shapes degrade to an error
-  /// rather than throwing into the event stream, which would tear down the
-  /// subscription and leave the engine deaf for the rest of the session.
-  @visibleForTesting
-  static TorStatus decodeStatus(Object? raw) {
-    if (raw is! Map) return TorErrored('Malformed Tor status: $raw');
-    final state = raw['state'];
-    switch (state) {
-      case 'stopped':
-        return const TorStopped();
-      case 'starting':
-        return const TorStarting();
-      case 'bootstrapping':
-        final pct = raw['bootstrapPct'];
-        final tag = raw['bootstrapTag'];
-        final summary = raw['bootstrapSummary'];
-        return TorBootstrapping(
-          pct is int ? pct : 0,
-          tag: tag is String && tag.isNotEmpty ? tag : null,
-          summary: summary is String && summary.isNotEmpty ? summary : null,
-        );
-      case 'up':
-        final host = raw['socksHost'];
-        final port = raw['socksPort'];
-        if (host is! String || port is! int) {
-          return TorErrored('Tor reported up without a SOCKS endpoint.');
-        }
-        return TorUp(host, port: port);
-      case 'error':
-        final msg = raw['lastError'];
-        return TorErrored(msg is String ? msg : 'Tor failed.');
-      default:
-        return TorErrored('Unknown Tor state: $state');
-    }
-  }
 }
 
 /// Pipes the native Tor log channel into [LogService] (TOR-018).

@@ -30,6 +30,7 @@ const read = (rel) => source.code(source.read(rel));
 // below is unique across them.
 const WEBVIEW = [
   'lib/services/webview.dart',
+  'lib/services/captcha_challenge.dart',
   'lib/services/page_handlers.dart',
   'lib/services/frame_origin.dart',
   'lib/services/page_scripts.dart',
@@ -125,8 +126,8 @@ test('HTTPS-004: the upgraded URL is the engine\'s, not the page\'s', () => {
 });
 
 test('CAPTCHA-007: the captcha markers Cloudflare serves per-origin are path-scoped', () => {
-  const body = blockAfter(WEBVIEW, 'static bool isCaptchaChallenge(String url, {String? siteUrl}) {',
-    undefined, 'webview.dart');
+  const body = blockAfter(WEBVIEW, 'bool isCaptchaChallenge(String url, {String? siteUrl}) {',
+    undefined, 'captcha_challenge.dart');
   assert.ok(!/url\.contains\(/.test(body),
     'a substring test on the whole URL lets any origin claim a challenge ' +
     'with an attacker-chosen query or fragment — match uri.path instead');
@@ -387,7 +388,7 @@ test('CAPTCHA-010: the popup webview runs the document checks and stays on the c
   const kindAt = WEBVIEW.indexOf('bool showsOffSite(String url, {required String siteUrl}) =>');
   assert.notEqual(kindAt, -1, 'PopupKind.showsOffSite is gone');
   assert.ok(WEBVIEW.slice(kindAt, WEBVIEW.indexOf('};', kindAt))
-      .includes('WebViewFactory.isCaptchaChallenge(url, siteUrl: siteUrl)'),
+      .includes('isCaptchaChallenge(url, siteUrl: siteUrl)'),
     'a popup no longer takes captcha hosts by the site-claimed rule');
   // The path markers only count on the site's own domain, at every caller.
   const callers = WEBVIEW.match(/isCaptchaChallenge\(url\)/g) || [];

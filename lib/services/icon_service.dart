@@ -426,32 +426,6 @@ bool svgHasMaskingStyleToggle(String lowerSvg) {
   return false;
 }
 
-// True if the SVG declares any non-trivial color (attribute or CSS). Input
-// must be lowercased.
-bool svgHasRealColor(String lowerSvg) {
-  final attrColorPattern =
-      RegExp(r'(?:fill|stroke)\s*=\s*["\x27]#([0-9a-f]{3,6})["\x27]');
-  for (var match in attrColorPattern.allMatches(lowerSvg)) {
-    if (_isRealColor(match.group(1)!)) return true;
-  }
-
-  final stylePattern = RegExp(r'<style[^>]*>(.*?)</style>', dotAll: true);
-  for (var styleMatch in stylePattern.allMatches(lowerSvg)) {
-    // Drop media queries so theme-switch palettes don't read as real color.
-    final withoutMedia = (styleMatch.group(1) ?? '')
-        .replaceAll(RegExp(r'@media[^{]*\{[^}]*\}', dotAll: true), '');
-    final cssColorPattern = RegExp(
-        r'(?:color|fill|stroke|stop-color|background)\s*:\s*#([0-9a-f]{3,6})');
-    for (var match in cssColorPattern.allMatches(withoutMedia)) {
-      if (_isRealColor(match.group(1)!)) return true;
-    }
-    if (withoutMedia.contains('rgb(') || withoutMedia.contains('hsl(')) {
-      return true;
-    }
-  }
-  return false;
-}
-
 /// [svg], a page's, compiled to a picture, or null when the compiler rejects
 /// it. It rejects bad input with errors as well as exceptions (an element it
 /// does not support is an [UnsupportedError], references past its expansion
@@ -571,13 +545,6 @@ Future<bool> _isSvgColored(String svgUrl, {required ProxyRoute proxy}) async {
   }
 }
 
-bool _isRealColor(String color) {
-  // Skip black, white, and common grays
-  return color != '000' && color != '000000' &&
-         color != 'fff' && color != 'ffffff' &&
-         color != '333' && color != '666' && color != '999' &&
-         color != 'ccc' && color != 'eee';
-}
 
 /// The best icon the site's home page declares (ICON-002), as one final
 /// [IconUpdate], or nothing when none is found. Every request goes to a host
