@@ -1148,6 +1148,23 @@ SAFETY_MISTAKES = {
         "    final view = kept;\n    view.clear();\n"
         "    var diff = b.isEmpty ? 0 : kept.first;",
         "OPEN"),
+    "kept_bytes_changed_after_keep": (
+        "an icon's bytes kept by the engine, then blanked in place before "
+        "the list holding them is read again, which a change to another "
+        "type's collection leaves alone",
+        "site_icon_engine.dart", "SiteIconEngine", "judgeHeld",
+        "    final held = List.of(_held);\n",
+        "    final held = List.of(_held);\n"
+        "    if (held.isNotEmpty) held.first.fillRange(0, 0, 0);\n",
+        "REFUSED"),
+    "kept_bytes_changed_through_byte_view": (
+        "an icon's bytes kept by the engine, then changed through a ByteData "
+        "view of their buffer, a type a Uint8List is not",
+        "site_icon_engine.dart", "SiteIconEngine", "judgeHeld",
+        "    final held = List.of(_held);\n",
+        "    final held = List.of(_held);\n"
+        "    if (held.isNotEmpty) held.first.buffer.asByteData().setUint8(0, 0);\n",
+        "REFUSED"),
     "kept_list_sorted_by_another_name": (
         "a list two configurations hold, sorted in place through a local "
         "name for it, which a copy per holder shows unsorted",
