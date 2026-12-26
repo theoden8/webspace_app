@@ -1,6 +1,6 @@
 import 'package:webspace/platform/host_platform.dart';
 
-import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart';
 
 class ConnectivityService {
   static ConnectivityService? _instance;

@@ -141,7 +141,7 @@ sealed class TorStatus {
   /// deaf for the rest of the session.
   factory TorStatus.decode(Object? raw) {
     if (raw is! Map) return TorErrored('Malformed Tor status: $raw');
-    final state = raw['state'];
+    final Object? state = raw['state'];
     switch (state) {
       case 'stopped':
         return const TorStopped();
