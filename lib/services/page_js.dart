@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show setEquals;
-import 'package:flutter/services.dart' show rootBundle;
 
 /// Reads one file of `lib/js/` by its path from the package root.
 typedef PageJsReader = Future<String> Function(String path);
@@ -76,17 +74,16 @@ enum PageJs {
 
   /// Reads every script and resolves its includes. The app reads its assets;
   /// a test passes a reader of the checkout.
-  static Future<void> load({PageJsReader? read}) async {
-    final reader = read ?? (path) => rootBundle.loadString(path, cache: false);
+  static Future<void> load({required PageJsReader read}) async {
     final parts = <String, Future<String>>{};
-    Future<String> part(String name) => parts[name] ??= reader('$dir/$name')
+    Future<String> part(String name) => parts[name] ??= read('$dir/$name')
         .then((text) {
           assert(!_include.hasMatch(text), '$name: a part includes no other part');
           return text;
         });
     await Future.wait([
       for (final js in values)
-        reader('$dir/${js.file}.js').then((text) async {
+        read('$dir/${js.file}.js').then((text) async {
           final out = StringBuffer();
           var at = 0;
           for (final m in _include.allMatches(text)) {
@@ -136,7 +133,8 @@ enum PageJs {
   }
 
   String _wrapped(String source, {required Map<String, Object?> config}) {
-    assert(setEquals(config.keys.toSet(), _keysRead),
+    assert(
+        config.length == _keysRead.length && _keysRead.every(config.containsKey),
         '$file.js reads CONFIG.$_keysRead, given ${config.keys}');
     return '(function (CONFIG) {\n$source\n})(${jsonEncode(config)});\n';
   }

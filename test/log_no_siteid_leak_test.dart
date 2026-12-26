@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webspace/services/log_service.dart';
 
@@ -171,14 +170,12 @@ void main() {
     // sensitive payload never shows up.
     final siteId = _generateSiteId();
     final captured = <String>[];
-    final original = debugPrint;
-    debugPrint = (String? message, {int? wrapWidth}) {
-      if (message != null) captured.add(message);
-    };
+    final original = LogService.instance.console;
+    LogService.instance.console = captured.add;
     try {
       LogTag.webView.debug('siteId=$siteId', sensitive: true);
     } finally {
-      debugPrint = original;
+      LogService.instance.console = original;
     }
     expect(captured.where((l) => l.contains(siteId)), isEmpty);
   });

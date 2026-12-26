@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webspace/services/log_service.dart';
 
@@ -12,20 +11,18 @@ void main() {
 
   group('console severity', () {
     late LogLevel previousLevel;
-    late DebugPrintCallback previousPrinter;
+    late void Function(String line) previousConsole;
     late List<String> printed;
 
     setUp(() {
       previousLevel = LogService.instance.consoleLevel;
-      previousPrinter = debugPrint;
+      previousConsole = LogService.instance.console;
       printed = [];
-      debugPrint = (message, {wrapWidth}) {
-        if (message != null) printed.add(message);
-      };
+      LogService.instance.console = printed.add;
     });
 
     tearDown(() {
-      debugPrint = previousPrinter;
+      LogService.instance.console = previousConsole;
       LogService.instance.consoleLevel = previousLevel;
     });
 
@@ -84,9 +81,9 @@ void main() {
 
   for (final sensitivity in LogSensitivity.values) {
     test('${sensitivity.name} retention survives repeated buffer wraps', () {
-      final printer = debugPrint;
-      debugPrint = (message, {wrapWidth}) {};
-      addTearDown(() => debugPrint = printer);
+      final printer = LogService.instance.console;
+      LogService.instance.console = (_) {};
+      addTearDown(() => LogService.instance.console = printer);
       final log = LogService.instance;
       var notifications = 0;
       void listen() => notifications++;
@@ -140,9 +137,9 @@ void main() {
     test(
       '${sensitivity.name} recent filtering respects scan and limit after wraps',
       () {
-        final printer = debugPrint;
-        debugPrint = (message, {wrapWidth}) {};
-        addTearDown(() => debugPrint = printer);
+        final printer = LogService.instance.console;
+        LogService.instance.console = (_) {};
+        addTearDown(() => LogService.instance.console = printer);
         final matching = <int>[];
         final count = LogService.maxEntries * 3 + 7;
         for (var i = 0; i < count; i++) {

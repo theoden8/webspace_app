@@ -13,7 +13,7 @@ import 'package:webspace/services/cookie_manager.dart';
 import 'package:webspace/services/cookie_secure_storage.dart';
 import 'package:webspace/services/isolation.dart';
 import 'package:webspace/services/global_outbound_proxy.dart';
-import 'package:webspace/services/page_js.dart';
+import 'package:webspace/services/page_js_assets.dart';
 import 'package:webspace/services/webview.dart';
 
 /// How this run keeps sites' cookies apart, decided as the restore decides
@@ -23,7 +23,7 @@ late final Isolation bareIsolation;
 /// The page scripts, the default composition mode, the app-wide proxy as
 /// stored, and [bareIsolation] probed on this device.
 Future<void> bareSetUp() async {
-  await PageJs.load();
+  await loadPageJsAssets();
   WebViewFactory.hybridComposition = true;
   await GlobalOutboundProxy.initialize();
   bareIsolation = await Isolation.probe(

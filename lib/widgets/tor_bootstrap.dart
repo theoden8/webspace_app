@@ -249,15 +249,33 @@ class _TorBootstrapPlaceholderState extends State<TorBootstrapPlaceholder> {
 /// report with nothing in it — which is how a device where tor never opened
 /// its control port went unexplained. These lines are not translated: they
 /// are diagnostics, the same raw material as the failure detail above.
-class _TorLogTail extends StatelessWidget {
+class _TorLogTail extends StatefulWidget {
   const _TorLogTail();
+
+  @override
+  State<_TorLogTail> createState() => _TorLogTailState();
+}
+
+class _TorLogTailState extends State<_TorLogTail> {
+  void _rebuild() => setState(() {});
+
+  @override
+  void initState() {
+    super.initState();
+    LogService.instance.addListener(_rebuild);
+  }
+
+  @override
+  void dispose() {
+    LogService.instance.removeListener(_rebuild);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return AnimatedBuilder(
-      animation: LogService.instance,
-      builder: (context, _) {
+    return Builder(
+      builder: (context) {
         final lines = LogService.instance
             .recent({LogTag.tor, LogTag.torLog})
             .map((e) => e.message)
