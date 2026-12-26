@@ -10,8 +10,8 @@ typedef NavigationQuery = ({
   bool wide,
   bool kioskLocked,
   bool siteOnScreen,
-  // The legacy design has a webspace picked, whose sites its sidebar lists
-  // as its drawer did, with a site on screen or not.
+  // The legacy design has a webspace picked, whose sites its sidebar lists:
+  // over the webspace list, as its drawer did (TAB-036).
   bool legacyWebspace,
   // The full-screen control has shown its strip or sidebar.
   bool revealed,
@@ -21,8 +21,6 @@ typedef NavigationQuery = ({
   bool wideRail,
   // The site strip is hidden behind its button (TAB-038).
   bool stripHidden,
-  // The add-site line is open in the page's bottom slot (EDIT-014).
-  bool adding,
 });
 
 /// Whether the sidebar takes the legacy design's drawer's place: whenever
@@ -104,15 +102,29 @@ const NavigationSurfaces _none = (
   stripButton: false,
 );
 
+/// The legacy design's picked webspace over its webspace list.
+const NavigationSurfaces _listDrawer = (
+  strip: false,
+  dock: SidebarDock.none,
+  float: SidebarFloat.drawer,
+  arrowTab: false,
+  closeTab: false,
+  tabCountButton: false,
+  stripButton: false,
+);
+
 /// The one decision of which navigation surfaces show (the site navigation
-/// design's tables): a locked kiosk and a page with no site on screen show
-/// none, but for the legacy design's sidebar; otherwise the chosen
-/// navigation, as full screen leaves it.
+/// design's tables): a locked kiosk shows none, and the webspaces screen
+/// docks none (TAB-036), the legacy design's picked webspace showing over
+/// it as the drawer; otherwise the chosen navigation, as full screen leaves
+/// it.
 NavigationSurfaces navigationSurfaces(NavigationQuery q) {
   if (q.kioskLocked) return _none;
-  if (!q.siteOnScreen &&
-      !(q.legacyWebspace && q.navigation == SiteNavigation.sidebar)) {
-    return _none;
+  if (!q.siteOnScreen) {
+    final drawer = q.drawerShown &&
+        q.legacyWebspace &&
+        q.navigation == SiteNavigation.sidebar;
+    return drawer ? _listDrawer : _none;
   }
   return switch (q.navigation) {
     SiteNavigation.strip => _strip(q),
@@ -152,28 +164,12 @@ NavigationSurfaces _sidebar(NavigationQuery q) {
       stripButton: false,
     );
   }
-  // A phone's line takes the bottom slot and the rail docks beside it while
-  // it is open, whatever the sidebar's state, where a narrow window docks a
-  // rail at all (TAB-033); a wide window's sidebar covers no part of the
-  // line, so it stays as it was (EDIT-014).
-  if (q.adding && !q.wide && q.narrowRail) {
-    return (
-      strip: false,
-      dock: SidebarDock.rail,
-      float: q.drawerShown ? SidebarFloat.drawer : SidebarFloat.none,
-      arrowTab: false,
-      closeTab: false,
-      tabCountButton: true,
-      stripButton: false,
-    );
-  }
   if (!q.wide && !q.narrowRail) {
     return (
       strip: false,
       dock: SidebarDock.none,
       float: q.drawerShown ? SidebarFloat.drawer : SidebarFloat.none,
-      // The legacy design's webspace list opens it by a picked webspace.
-      arrowTab: !q.drawerShown && q.siteOnScreen,
+      arrowTab: !q.drawerShown,
       closeTab: false,
       tabCountButton: true,
       stripButton: false,
@@ -195,9 +191,8 @@ NavigationSurfaces _sidebar(NavigationQuery q) {
     strip: false,
     dock: dock,
     float: float,
-    arrowTab: dock == SidebarDock.none && q.siteOnScreen,
-    closeTab: dock == SidebarDock.full && q.wide && !q.wideRail &&
-        q.siteOnScreen,
+    arrowTab: dock == SidebarDock.none,
+    closeTab: dock == SidebarDock.full && q.wide && !q.wideRail,
     tabCountButton: true,
     stripButton: false,
   );

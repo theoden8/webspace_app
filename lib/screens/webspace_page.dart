@@ -1788,8 +1788,12 @@ class _PageHost
     if (_s._libraryDesign) {
       await _s._backToWebspaces();
     } else if (_s._sidebarChosen) {
-      // The legacy design's sidebar is its drawer.
-      _s._sidebar.openFully(wide: _s._wideNavigation);
+      // The legacy design's sidebar is its drawer; over the webspace list
+      // it is the drawer on every window, since nothing docks there
+      // (TAB-036).
+      _s._sidebar.openFully(
+        wide: _s._wideNavigation && _s._sites.shown != null,
+      );
     } else {
       _s._scaffoldKey.currentState?.openDrawer();
     }

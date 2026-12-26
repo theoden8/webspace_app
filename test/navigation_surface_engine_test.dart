@@ -19,7 +19,6 @@ NavigationSurfaces surfaces({
   bool narrowRail = true,
   bool wideRail = true,
   bool stripHidden = false,
-  bool adding = false,
 }) =>
     navigationSurfaces((
       navigation: navigation,
@@ -34,7 +33,6 @@ NavigationSurfaces surfaces({
       wideRail: wideRail,
       stripHidden: stripHidden,
       revealed: revealed,
-      adding: adding,
     ));
 
 const NavigationSurfaces nothing = (
@@ -268,54 +266,6 @@ void main() {
     });
   });
 
-  group('sidebar, adding a site', () {
-    test('EDIT-014 on a phone the rail docks beside the add-site line '
-        'whatever the sidebar\'s state, and only while it is open', () {
-      for (final state in SidebarState.values) {
-        final adding = surfaces(wide: false, sidebar: state, adding: true);
-        expect((adding.dock, adding.float, adding.arrowTab),
-            (SidebarDock.rail, SidebarFloat.none, false),
-            reason: state.name);
-      }
-      final closed = surfaces(wide: false, sidebar: SidebarState.hidden);
-      expect((closed.dock, closed.arrowTab), (SidebarDock.none, true),
-          reason: 'the line closed, a hidden sidebar is hidden again');
-      final expanded = surfaces(wide: false, drawerShown: true, adding: true);
-      expect(expanded.float, SidebarFloat.drawer,
-          reason: 'the rail still expands to the drawer');
-    });
-
-    test('EDIT-014, TAB-033 where touch alone drives a phone or an iPad '
-        'held upright, the line docks no rail, so no drawer opens over one',
-        () {
-      for (final state in SidebarState.values) {
-        for (final drawerShown in [false, true]) {
-          expect(
-              surfaces(
-                  wide: false,
-                  narrowRail: false,
-                  sidebar: state,
-                  drawerShown: drawerShown,
-                  adding: true),
-              surfaces(
-                  wide: false,
-                  narrowRail: false,
-                  sidebar: state,
-                  drawerShown: drawerShown),
-              reason: '${state.name}, drawer: $drawerShown');
-        }
-      }
-    });
-
-    test('EDIT-014 a wide window\'s sidebar stays as it was while adding',
-        () {
-      for (final state in SidebarState.values) {
-        expect(surfaces(sidebar: state, adding: true),
-            surfaces(sidebar: state));
-      }
-    });
-  });
-
   group('sidebar, full screen', () {
     test('it goes away behind the arrow tab', () {
       final s = surfaces(fullscreen: true);
@@ -366,60 +316,62 @@ void main() {
     });
   });
 
-  test('the legacy design lists a picked webspace in its sidebar with no '
-      'site on screen, as its drawer did; nothing else shows there', () {
-    final listed = surfaces(siteOnScreen: false, legacyWebspace: true);
-    expect(listed.dock, SidebarDock.full);
-    for (final navigation in [SiteNavigation.strip]) {
-      expect(
-          surfaces(
-              navigation: navigation,
-              siteOnScreen: false,
-              legacyWebspace: true),
-          nothing,
-          reason: navigation.name);
+  test('TAB-036 the webspaces screen docks no sidebar and no rail, in '
+      'either design, on any window: the legacy design\'s picked webspace '
+      'shows over the list as the drawer, and nothing else shows there', () {
+    for (final navigation in SiteNavigation.values) {
+      for (final sidebar in SidebarState.values) {
+        for (final (wide, narrowRail, wideRail) in [
+          (true, true, true),
+          (true, false, false),
+          (false, true, true),
+          (false, false, false),
+        ]) {
+          for (final drawerShown in [false, true]) {
+            for (final legacyWebspace in [false, true]) {
+              for (final fullscreen in [false, true]) {
+                final listed = surfaces(
+                  navigation: navigation,
+                  sidebar: sidebar,
+                  wide: wide,
+                  narrowRail: narrowRail,
+                  wideRail: wideRail,
+                  drawerShown: drawerShown,
+                  siteOnScreen: false,
+                  legacyWebspace: legacyWebspace,
+                  fullscreen: fullscreen,
+                );
+                final drawer = drawerShown &&
+                    legacyWebspace &&
+                    navigation == SiteNavigation.sidebar;
+                expect(
+                  (listed.dock, listed.float, listed.arrowTab, listed.closeTab,
+                      listed.strip, listed.stripButton),
+                  (
+                    SidebarDock.none,
+                    drawer ? SidebarFloat.drawer : SidebarFloat.none,
+                    false,
+                    false,
+                    false,
+                    false,
+                  ),
+                  reason: '${navigation.name}, ${sidebar.name}, wide: $wide, '
+                      'rail: $narrowRail/$wideRail, drawer: $drawerShown, '
+                      'legacy: $legacyWebspace, full screen: $fullscreen',
+                );
+              }
+            }
+          }
+        }
+      }
     }
     expect(
         surfaces(
-            siteOnScreen: false, legacyWebspace: true, kioskLocked: true),
+            siteOnScreen: false,
+            legacyWebspace: true,
+            drawerShown: true,
+            kioskLocked: true),
         nothing);
-  });
-
-  test('TAB-036 on a phone the legacy design\'s webspace list shows no arrow '
-      'tab: picking a webspace opens the sidebar there, as it did the drawer',
-      () {
-    for (final sidebar in [SidebarState.open, SidebarState.collapsed]) {
-      final listed = surfaces(
-        sidebar: sidebar,
-        wide: false,
-        narrowRail: false,
-        siteOnScreen: false,
-        legacyWebspace: true,
-      );
-      expect(listed.arrowTab, isFalse, reason: sidebar.name);
-      expect(
-        surfaces(
-          sidebar: sidebar,
-          wide: false,
-          narrowRail: false,
-          drawerShown: true,
-          siteOnScreen: false,
-          legacyWebspace: true,
-        ).float,
-        SidebarFloat.drawer,
-        reason: 'a picked webspace still opens it',
-      );
-      expect(
-        surfaces(
-          sidebar: sidebar,
-          wide: false,
-          narrowRail: false,
-          legacyWebspace: true,
-        ).arrowTab,
-        isTrue,
-        reason: 'over a site the tab brings it back',
-      );
-    }
   });
 
   test('NAV-009: the back gesture opens a drawer it may escalate from only in '

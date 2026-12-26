@@ -656,8 +656,9 @@ void main() {
     expect(saved.singleWhere((w) => w.id == personal.id).siteIds, isEmpty);
   });
 
-  testWidgets('EDIT-014 on a phone the rail docks beside the add-site line '
-      'only while it is open', (tester) async {
+  testWidgets('EDIT-014, TAB-036 the add-site line docks no rail, on the '
+      'webspace list or over a site, and changes no sidebar state',
+      (tester) async {
     final docs = withTabs('Docs', titles: ['Q3 plan']);
     final work = Webspace(name: 'Work', siteIds: [docs.siteId]);
     setViewSize(tester, size: phone);
@@ -668,22 +669,24 @@ void main() {
       prefs: {'siteNavigation': 'sidebar', 'sidebarState': 'hidden'},
     );
     await openWebspace(tester, name: 'Work');
-    // Picking a webspace in the legacy list opens its sidebar; hide it.
     await AppPref.sidebarState.set('hidden');
     await settleRealApp(tester);
     expect(find.byType(SidebarRail), findsNothing);
 
-    await tester.tap(find.byType(FloatingActionButton));
-    await settleRealApp(tester);
-    expect(find.byType(AddSiteLine), findsOneWidget);
-    expect(find.byType(SidebarRail), findsOneWidget);
-    expect(AppPref.sidebarState.value, 'hidden',
-        reason: 'the rail is the line\'s, not a change of the sidebar');
+    for (final state in ['hidden', 'collapsed', 'open']) {
+      await AppPref.sidebarState.set(state);
+      await tester.tap(find.byType(FloatingActionButton));
+      await settleRealApp(tester);
+      expect(find.byType(AddSiteLine), findsOneWidget);
+      expect(find.byType(SidebarRail), findsNothing,
+          reason: 'no rail on the webspace list with the line open ($state)');
+      expect(AppPref.sidebarState.value, state);
 
-    await tester.tap(find.byTooltip('Cancel'));
-    await settleRealApp(tester);
-    expect(find.byType(AddSiteLine), findsNothing);
-    expect(find.byType(SidebarRail), findsNothing);
+      await tester.tap(find.byTooltip('Cancel'));
+      await settleRealApp(tester);
+      expect(find.byType(AddSiteLine), findsNothing);
+      expect(find.byType(SidebarRail), findsNothing, reason: state);
+    }
   });
 
   testWidgets('TAB-033: a narrow window shows the rail and keeps the state; '

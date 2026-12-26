@@ -1392,10 +1392,14 @@ the window's height, its drawer over the app bar, which is the page's, beside
 the sidebar, in either design. In either design the sidebar SHALL keep the
 drawer's header, centred across it (the logo, the way back to the
 webspaces, over the webspace selector, WEBSPACE-021) and its Add Site, show the sites as squares unless the tree is
-chosen, and show whenever a webspace is picked, with a site on screen or not.
-The app bar SHALL carry no drawer button and no webspaces button. Picking a
-webspace and the back gesture's navigation (NAV-009) SHALL open the sidebar
-where they opened the drawer. On a wide window, where the open sidebar is
+chosen, and show whenever a webspace is picked. The webspace list SHALL dock
+no sidebar and no rail and show no arrow tab or close tab, on any window, the
+add-site line open or not: a picked webspace SHALL show over the list as the
+drawer, on a wide window and a desktop too, and a site picked there SHALL
+come on screen with the sidebar as its state has it. The app bar SHALL carry
+no drawer button and no webspaces button. Picking a webspace and the back
+gesture's navigation (NAV-009) SHALL open the sidebar where they opened the
+drawer. On a wide window, where the open sidebar is
 docked beside the page rather than over it, the open sidebar SHALL be the
 menu the gesture opened: at the start of a page's history the gesture SHALL
 open a collapsed or hidden sidebar, and with the sidebar open SHALL leave the
@@ -1416,6 +1420,16 @@ app where the platform lets it, so the gesture never stops answering.
 - **WHEN** the app starts on the webspace list, no site on screen
 - **THEN** no arrow tab shows, and picking a webspace opens the sidebar
 - **AND** `test/navigation_surface_engine_test.dart` holds it
+
+#### Scenario: Nothing docks beside the webspace list on a desktop
+
+- **GIVEN** the legacy design on a desktop window, Sidebar chosen and open
+- **WHEN** the user picks a webspace from the list
+- **THEN** its sites show over the list as the drawer, with no rail and nothing docked beside it
+- **WHEN** the user picks a site there
+- **THEN** the site comes on screen with the sidebar docked beside it
+- **WHEN** the user taps Back to Webspaces
+- **THEN** the list shows with no sidebar or rail beside it
 
 #### Scenario: A hidden sidebar keeps its arrow tab
 
