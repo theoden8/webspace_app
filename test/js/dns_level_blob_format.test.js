@@ -17,12 +17,14 @@ const { read } = require('./helpers/source');
 
 const writerRel = 'lib/services/web_intercept_native.dart';
 const storeRel = 'lib/services/dns_block_service.dart';
+const codecRel = 'lib/services/dns_level_mask_engine.dart';
 const parserRel = 'lib/services/domain_list.dart';
 const readerRel =
   'android/app/src/main/kotlin/org/codeberg/theoden8/webspace/DnsHostBlocklist.kt';
 
 const writer = read(writerRel);
 const store = read(storeRel);
+const codec = read(codecRel);
 const parser = read(parserRel);
 const reader = read(readerRel);
 
@@ -32,7 +34,7 @@ test('both Dart writers emit the marker as "#" + hex', () => {
   // ten and diverge silently above it.
   for (const [rel, src] of [
     [writerRel, writer],
-    [storeRel, store],
+    [codecRel, codec],
   ]) {
     assert.match(
       src,
@@ -57,9 +59,9 @@ test('the Kotlin reader parses the marker as hex', () => {
 
 test('the Dart reader parses the marker as hex', () => {
   assert.match(
-    store,
+    codec,
     /int\.tryParse\(trimmed\.substring\(1\), radix: 16\)/,
-    `${storeRel} must parse the marker with radix 16`,
+    `${codecRel} must parse the marker with radix 16`,
   );
 });
 
