@@ -13,13 +13,13 @@ import 'package:webspace/services/download_engine.dart';
 import 'helpers/fake_outbound.dart';
 
 void main() {
-  group('DownloadEngine.buildCookieHeader', () {
+  group('DownloadPayload.buildCookieHeader', () {
     test('returns null for empty input', () {
-      expect(DownloadEngine.buildCookieHeader(const []), isNull);
+      expect(DownloadPayload.buildCookieHeader(const []), isNull);
     });
 
     test('joins name=value pairs with "; "', () {
-      final header = DownloadEngine.buildCookieHeader([
+      final header = DownloadPayload.buildCookieHeader([
         const MapEntry('sessionid', 'abc123'),
         const MapEntry('theme', 'dark'),
       ]);
@@ -27,7 +27,7 @@ void main() {
     });
 
     test('preserves insertion order', () {
-      final header = DownloadEngine.buildCookieHeader([
+      final header = DownloadPayload.buildCookieHeader([
         const MapEntry('b', '2'),
         const MapEntry('a', '1'),
       ]);
@@ -35,9 +35,9 @@ void main() {
     });
   });
 
-  group('DownloadEngine.deriveFilename', () {
+  group('DownloadPayload.deriveFilename', () {
     test('suggested name wins over URL and mime', () {
-      final name = DownloadEngine.deriveFilename(
+      final name = DownloadPayload.deriveFilename(
         suggested: 'report.pdf',
         url: 'https://example.com/path/something.bin',
         mimeType: 'application/zip',
@@ -46,7 +46,7 @@ void main() {
     });
 
     test('falls back to last path segment when no suggestion', () {
-      final name = DownloadEngine.deriveFilename(
+      final name = DownloadPayload.deriveFilename(
         suggested: null,
         url: 'https://example.com/files/budget%202026.xlsx',
       );
@@ -54,7 +54,7 @@ void main() {
     });
 
     test('skips trailing empty segments from trailing slash', () {
-      final name = DownloadEngine.deriveFilename(
+      final name = DownloadPayload.deriveFilename(
         suggested: '',
         url: 'https://example.com/path/foo.txt/',
       );
@@ -63,7 +63,7 @@ void main() {
 
     test('falls back to download.<ext> from mime when URL has no filename',
         () {
-      final name = DownloadEngine.deriveFilename(
+      final name = DownloadPayload.deriveFilename(
         suggested: null,
         url: 'https://example.com/',
         mimeType: 'application/pdf',
@@ -72,7 +72,7 @@ void main() {
     });
 
     test('generic download when nothing is known', () {
-      final name = DownloadEngine.deriveFilename(
+      final name = DownloadPayload.deriveFilename(
         suggested: null,
         url: 'https://example.com/',
       );
@@ -81,14 +81,14 @@ void main() {
 
     test('sanitizes path separators', () {
       expect(
-        DownloadEngine.deriveFilename(
+        DownloadPayload.deriveFilename(
           suggested: '../../etc/passwd',
           url: 'https://example.com/',
         ),
         '.._.._etc_passwd',
       );
       expect(
-        DownloadEngine.deriveFilename(
+        DownloadPayload.deriveFilename(
           suggested: r'..\..\win.ini',
           url: 'https://example.com/',
         ),
@@ -101,7 +101,7 @@ void main() {
       // save dialog draws "invoiceexe.png". Path separators and C0 controls
       // were already stripped; these reorder without introducing either.
       expect(
-        DownloadEngine.deriveFilename(
+        DownloadPayload.deriveFilename(
           suggested: 'invoice\u202Egnp.exe',
           url: 'https://example.com/',
         ),
@@ -109,14 +109,14 @@ void main() {
       );
       // Isolates (U+2066..U+2069) and the LRM/RLM marks do the same job.
       expect(
-        DownloadEngine.deriveFilename(
+        DownloadPayload.deriveFilename(
           suggested: 'photo\u2067\u202Egpj.apk\u2069',
           url: 'https://example.com/',
         ),
         'photogpj.apk',
       );
       expect(
-        DownloadEngine.deriveFilename(
+        DownloadPayload.deriveFilename(
           suggested: 'a\u200eb\u200fc.pdf',
           url: 'https://example.com/',
         ),
@@ -125,7 +125,7 @@ void main() {
     });
 
     test('strips control characters', () {
-      final name = DownloadEngine.deriveFilename(
+      final name = DownloadPayload.deriveFilename(
         suggested: 'file\x00\x01.pdf',
         url: 'https://example.com/',
       );
@@ -418,9 +418,9 @@ void main() {
   });
 
   // DL-004
-  group('DownloadEngine.decodeDataUri', () {
+  group('DownloadPayload.decodeDataUri', () {
     test('decodes base64 payload', () {
-      final result = DownloadEngine.decodeDataUri(
+      final result = DownloadPayload.decodeDataUri(
         url: 'data:text/plain;base64,SGVsbG8=',
       );
       expect(utf8.decode(result.bytes), 'Hello');
@@ -429,7 +429,7 @@ void main() {
     });
 
     test('decodes URL-encoded payload', () {
-      final result = DownloadEngine.decodeDataUri(
+      final result = DownloadPayload.decodeDataUri(
         url: 'data:text/plain,Hello%20world',
       );
       expect(utf8.decode(result.bytes), 'Hello world');
@@ -439,7 +439,7 @@ void main() {
     test('handles data URI without explicit mime (RFC 2397 default)', () {
       // Per RFC 2397, an absent mime means text/plain. Dart's UriData
       // reports that as the mimeType, so we surface it too.
-      final result = DownloadEngine.decodeDataUri(
+      final result = DownloadPayload.decodeDataUri(
         url: 'data:;base64,SGVsbG8=',
       );
       expect(result.bytes, utf8.encode('Hello'));
@@ -447,7 +447,7 @@ void main() {
     });
 
     test('suggested filename wins over mime-derived fallback', () {
-      final result = DownloadEngine.decodeDataUri(
+      final result = DownloadPayload.decodeDataUri(
         url: 'data:application/pdf;base64,JVBERi0=',
         suggestedFilename: 'invoice.pdf',
       );
@@ -456,18 +456,18 @@ void main() {
 
     test('rejects non-data URI', () {
       expect(
-        () => DownloadEngine.decodeDataUri(
+        () => DownloadPayload.decodeDataUri(
             url: 'https://example.com/file'),
         throwsA(isA<DownloadException>()),
       );
     });
   });
 
-  group('DownloadEngine.fromBase64', () {
+  group('DownloadPayload.fromBase64', () {
     test('decodes base64 and applies suggested filename + mime', () {
       final bytes = Uint8List.fromList(utf8.encode('hello world'));
       final payload = base64.encode(bytes);
-      final result = DownloadEngine.fromBase64(
+      final result = DownloadPayload.fromBase64(
         base64Data: payload,
         suggestedFilename: 'note.txt',
         mimeType: 'text/plain',
@@ -479,7 +479,7 @@ void main() {
 
     test('derives filename from mime when no suggestion', () {
       final payload = base64.encode([1, 2, 3]);
-      final result = DownloadEngine.fromBase64(
+      final result = DownloadPayload.fromBase64(
         base64Data: payload,
         mimeType: 'application/pdf',
       );
@@ -488,7 +488,7 @@ void main() {
 
     test('throws DownloadException on malformed base64', () {
       expect(
-        () => DownloadEngine.fromBase64(base64Data: '!!!not-base64!!!'),
+        () => DownloadPayload.fromBase64(base64Data: '!!!not-base64!!!'),
         throwsA(isA<DownloadException>().having(
             (e) => e.message, 'message', contains('Malformed base64'))),
       );
@@ -496,7 +496,7 @@ void main() {
 
     test('tolerates surrounding whitespace in base64', () {
       final payload = '  ${base64.encode(utf8.encode('ok'))}  ';
-      final result = DownloadEngine.fromBase64(base64Data: payload);
+      final result = DownloadPayload.fromBase64(base64Data: payload);
       expect(utf8.decode(result.bytes), 'ok');
     });
 
@@ -505,7 +505,7 @@ void main() {
       // could hand it a huge base64 string to OOM the app. Cap it.
       final big = base64.encode(List<int>.filled(64 * 1024, 0));
       expect(
-        () => DownloadEngine.fromBase64(base64Data: big, maxBytes: 1024),
+        () => DownloadPayload.fromBase64(base64Data: big, maxBytes: 1024),
         throwsA(isA<DownloadException>().having(
             (e) => e.message, 'message', contains('size limit'))),
       );
@@ -514,7 +514,7 @@ void main() {
     test('accepts a payload within maxBytes', () {
       final ok = base64.encode(utf8.encode('small'));
       final result =
-          DownloadEngine.fromBase64(base64Data: ok, maxBytes: 1024);
+          DownloadPayload.fromBase64(base64Data: ok, maxBytes: 1024);
       expect(utf8.decode(result.bytes), 'small');
     });
   });

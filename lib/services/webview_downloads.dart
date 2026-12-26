@@ -67,7 +67,7 @@ abstract final class WebViewDownloads {
     String? referer,
     required OutboundProxy proxy,
   }) async {
-    final initialFilename = DownloadEngine.deriveFilename(
+    final initialFilename = DownloadPayload.deriveFilename(
       suggested: req.suggestedFilename,
       url: req.url.toString(),
       mimeType: req.mimeType,
@@ -87,7 +87,7 @@ abstract final class WebViewDownloads {
             url: req.url,
             webViewController: controller,
           ));
-      final cookieHeader = DownloadEngine.buildCookieHeader(
+      final cookieHeader = DownloadPayload.buildCookieHeader(
         cookies.map((c) => MapEntry(c.name, c.value.toString())),
       );
       LogTag.download.debug(
@@ -103,7 +103,7 @@ abstract final class WebViewDownloads {
                 url: inapp.WebUri(uri.toString()),
                 webViewController: controller,
               ));
-          return DownloadEngine.buildCookieHeader(
+          return DownloadPayload.buildCookieHeader(
             hop.map((c) => MapEntry(c.name, c.value.toString())),
           );
         },
@@ -142,7 +142,7 @@ abstract final class WebViewDownloads {
       url: req.url.toString(),
     );
     try {
-      final result = DownloadEngine.decodeDataUri(
+      final result = DownloadPayload.decodeDataUri(
         url: req.url.toString(),
         suggestedFilename: req.suggestedFilename,
       );

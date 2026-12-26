@@ -627,7 +627,7 @@ abstract final class PageHandlers {
           return null;
         }
         try {
-          final result = DownloadEngine.fromBase64(
+          final result = DownloadPayload.fromBase64(
             base64Data: base64Data,
             suggestedFilename: filename.isEmpty ? null : filename,
             mimeType: mimeType.isEmpty ? null : mimeType,
