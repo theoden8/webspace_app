@@ -1,26 +1,26 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:webspace/services/webview.dart';
+import 'package:webspace/services/captcha_challenge.dart';
 
 void main() {
   group('Captcha Detection', () {
     group('Cloudflare', () {
       test('challenges.cloudflare.com is detected', () {
         expect(
-          WebViewFactory.isCaptchaChallenge('https://challenges.cloudflare.com/turnstile/v0/api.js'),
+          isCaptchaChallenge('https://challenges.cloudflare.com/turnstile/v0/api.js'),
           isTrue,
         );
       });
 
       test('subdomain of challenges.cloudflare.com is detected', () {
         expect(
-          WebViewFactory.isCaptchaChallenge('https://sub.challenges.cloudflare.com/something'),
+          isCaptchaChallenge('https://sub.challenges.cloudflare.com/something'),
           isTrue,
         );
       });
 
       test('cdn-cgi/challenge-platform path is detected on the site\'s own domain', () {
         expect(
-          WebViewFactory.isCaptchaChallenge(
+          isCaptchaChallenge(
             'https://example.com/cdn-cgi/challenge-platform/scripts/turnstile',
             siteUrl: 'https://www.example.com/',
           ),
@@ -30,7 +30,7 @@ void main() {
 
       test('cf-turnstile in the path is detected on the site\'s own domain', () {
         expect(
-          WebViewFactory.isCaptchaChallenge(
+          isCaptchaChallenge(
             'https://shop.example.com/cf-turnstile/widget',
             siteUrl: 'https://example.com/',
           ),
@@ -47,11 +47,11 @@ void main() {
           'https://evil.example/cf-turnstile/widget',
         ]) {
           expect(
-            WebViewFactory.isCaptchaChallenge(url, siteUrl: 'https://acme.example/'),
+            isCaptchaChallenge(url, siteUrl: 'https://acme.example/'),
             isFalse,
             reason: url,
           );
-          expect(WebViewFactory.isCaptchaChallenge(url), isFalse, reason: url);
+          expect(isCaptchaChallenge(url), isFalse, reason: url);
         }
       });
 
@@ -66,7 +66,7 @@ void main() {
           'https://evil.example/x#cf-turnstile',
           'https://evil.example/x#/cdn-cgi/challenge-platform',
         ]) {
-          expect(WebViewFactory.isCaptchaChallenge(url), isFalse, reason: url);
+          expect(isCaptchaChallenge(url), isFalse, reason: url);
         }
       });
     });
@@ -74,14 +74,14 @@ void main() {
     group('hCaptcha', () {
       test('hcaptcha.com is detected', () {
         expect(
-          WebViewFactory.isCaptchaChallenge('https://hcaptcha.com/1/api.js'),
+          isCaptchaChallenge('https://hcaptcha.com/1/api.js'),
           isTrue,
         );
       });
 
       test('subdomain of hcaptcha.com is detected', () {
         expect(
-          WebViewFactory.isCaptchaChallenge(
+          isCaptchaChallenge(
             'https://newassets.hcaptcha.com/captcha/v1/cf4a5d4/static/hcaptcha.html#frame=challenge&id=abc',
           ),
           isTrue,
@@ -90,7 +90,7 @@ void main() {
 
       test('nothcaptcha.com is NOT detected (no partial match)', () {
         expect(
-          WebViewFactory.isCaptchaChallenge('https://nothcaptcha.com/api.js'),
+          isCaptchaChallenge('https://nothcaptcha.com/api.js'),
           isFalse,
         );
       });
@@ -99,28 +99,28 @@ void main() {
     group('reCAPTCHA', () {
       test('/recaptcha/ on google.com is detected', () {
         expect(
-          WebViewFactory.isCaptchaChallenge('https://www.google.com/recaptcha/api2/anchor?k=abc'),
+          isCaptchaChallenge('https://www.google.com/recaptcha/api2/anchor?k=abc'),
           isTrue,
         );
       });
 
       test('/recaptcha/ on gstatic.com is detected', () {
         expect(
-          WebViewFactory.isCaptchaChallenge('https://www.gstatic.com/recaptcha/releases/abc/recaptcha__en.js'),
+          isCaptchaChallenge('https://www.gstatic.com/recaptcha/releases/abc/recaptcha__en.js'),
           isTrue,
         );
       });
 
       test('/recaptcha/ on recaptcha.net is detected', () {
         expect(
-          WebViewFactory.isCaptchaChallenge('https://recaptcha.net/recaptcha/api.js'),
+          isCaptchaChallenge('https://recaptcha.net/recaptcha/api.js'),
           isTrue,
         );
       });
 
       test('/recaptcha/ on www.recaptcha.net is detected', () {
         expect(
-          WebViewFactory.isCaptchaChallenge('https://www.recaptcha.net/recaptcha/api2/anchor?k=abc'),
+          isCaptchaChallenge('https://www.recaptcha.net/recaptcha/api2/anchor?k=abc'),
           isTrue,
         );
       });
@@ -135,27 +135,27 @@ void main() {
         'https://www.google.com/x/recaptcha/y',
       ]) {
         test('CAPTCHA-007 / SEC-042: $url is NOT detected', () {
-          expect(WebViewFactory.isCaptchaChallenge(url), isFalse);
+          expect(isCaptchaChallenge(url), isFalse);
         });
       }
 
       test('/recaptcha/ on evil.com is NOT detected', () {
         expect(
-          WebViewFactory.isCaptchaChallenge('https://evil.com/recaptcha/payload'),
+          isCaptchaChallenge('https://evil.com/recaptcha/payload'),
           isFalse,
         );
       });
 
       test('/recaptcha/ on random domain is NOT detected', () {
         expect(
-          WebViewFactory.isCaptchaChallenge('https://attacker.io/recaptcha/fake'),
+          isCaptchaChallenge('https://attacker.io/recaptcha/fake'),
           isFalse,
         );
       });
 
       test('recaptcha in query string on evil domain is NOT detected', () {
         expect(
-          WebViewFactory.isCaptchaChallenge('https://evil.com/page?path=/recaptcha/'),
+          isCaptchaChallenge('https://evil.com/page?path=/recaptcha/'),
           isFalse,
         );
       });
@@ -164,28 +164,28 @@ void main() {
     group('Non-captcha URLs', () {
       test('regular website is not detected', () {
         expect(
-          WebViewFactory.isCaptchaChallenge('https://example.com/page'),
+          isCaptchaChallenge('https://example.com/page'),
           isFalse,
         );
       });
 
       test('google.com without /recaptcha/ is not detected', () {
         expect(
-          WebViewFactory.isCaptchaChallenge('https://www.google.com/search?q=test'),
+          isCaptchaChallenge('https://www.google.com/search?q=test'),
           isFalse,
         );
       });
 
       test('empty string is not detected', () {
         expect(
-          WebViewFactory.isCaptchaChallenge(''),
+          isCaptchaChallenge(''),
           isFalse,
         );
       });
 
       test('invalid URL is not detected', () {
         expect(
-          WebViewFactory.isCaptchaChallenge('not-a-url'),
+          isCaptchaChallenge('not-a-url'),
           isFalse,
         );
       });

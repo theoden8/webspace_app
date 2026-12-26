@@ -24,7 +24,7 @@ void main() {
 
   group('decodeStatus carries tor\'s own phase', () {
     test('tag and summary ride the bootstrapping payload', () {
-      final status = MethodChannelTorRuntime.decodeStatus({
+      final status = TorStatus.decode({
         'state': 'bootstrapping',
         'bootstrapPct': 45,
         'bootstrapTag': 'loading_descriptors',
@@ -40,7 +40,7 @@ void main() {
     test('a payload without a phase decodes to null, not an empty string', () {
       // The widgets render the phase row only when it is non-null, so an
       // empty string would put an empty "Phase:" line under the bar.
-      final status = MethodChannelTorRuntime.decodeStatus(
+      final status = TorStatus.decode(
               {'state': 'bootstrapping', 'bootstrapPct': 5, 'bootstrapTag': ''})
           as TorBootstrapping;
       expect(status.tag, isNull);
@@ -48,7 +48,7 @@ void main() {
     });
 
     test('a non-string phase does not throw into the status stream', () {
-      final status = MethodChannelTorRuntime.decodeStatus({
+      final status = TorStatus.decode({
         'state': 'bootstrapping',
         'bootstrapPct': 10,
         'bootstrapTag': 7,

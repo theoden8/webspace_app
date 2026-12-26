@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:webspace/services/captcha_challenge.dart';
 import 'package:webspace/services/navigation_decision_engine.dart';
-import 'package:webspace/services/webview.dart';
 import 'package:webspace/web_view_model.dart';
 
 /// Test driver for the production `NavigationDecisionEngine`. Applies
@@ -84,7 +84,7 @@ class NavigationTestHarness {
       isSiteActive: true,
       lastSameDomainGestureTime: _lastSameDomainGestureTime[siteIndex],
       now: DateTime.now(),
-      isCaptchaChallenge: WebViewFactory.isCaptchaChallenge,
+      isCaptchaChallenge: isCaptchaChallenge,
     );
     _applyGestureUpdate(siteIndex, update: result.gestureUpdate);
     if (result.decision == NavigationDecision.blockOpenNested) {
@@ -111,7 +111,7 @@ class NavigationTestHarness {
       isSiteActive: true,
       lastSameDomainGestureTime: _lastSameDomainGestureTime[siteIndex],
       now: DateTime.now(),
-      isCaptchaChallenge: WebViewFactory.isCaptchaChallenge,
+      isCaptchaChallenge: isCaptchaChallenge,
       state: prev,
     );
     _applyGestureUpdate(siteIndex, update: result.gestureUpdate);

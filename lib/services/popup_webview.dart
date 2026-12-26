@@ -3,6 +3,7 @@ import 'dart:collection';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' as inapp;
+import 'package:webspace/services/captcha_challenge.dart';
 import 'package:webspace/services/dns_block_service.dart';
 import 'package:webspace/services/localcdn_service.dart';
 import 'package:webspace/services/log_service.dart';
@@ -75,7 +76,7 @@ enum PopupKind {
   /// sign-in popup and its own rule ([showsOffSite]) judges its first page.
   static PopupKind? forWindow(String url,
       {required String siteUrl, required bool signInPopups}) {
-    if (WebViewFactory.isCaptchaChallenge(url, siteUrl: siteUrl)) {
+    if (isCaptchaChallenge(url, siteUrl: siteUrl)) {
       return PopupKind.verification;
     }
     if (signInPopups && (url.isEmpty || isSignInUrl(url))) return signIn;
@@ -85,7 +86,7 @@ enum PopupKind {
   /// Whether this popup may show [url], off the site at [siteUrl], as its
   /// top document.
   bool showsOffSite(String url, {required String siteUrl}) =>
-      WebViewFactory.isCaptchaChallenge(url, siteUrl: siteUrl) ||
+      isCaptchaChallenge(url, siteUrl: siteUrl) ||
       switch (this) {
         PopupKind.verification => false,
         PopupKind.signIn => isSignInUrl(url),

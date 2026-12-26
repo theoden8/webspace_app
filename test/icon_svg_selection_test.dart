@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webspace/services/icon_service.dart';
+import 'package:webspace/services/svg_style_inliner.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

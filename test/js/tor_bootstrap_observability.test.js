@@ -16,6 +16,8 @@ const swiftRel = 'ios/Runner/TorControllerPlugin.swift';
 const dartRel = 'lib/services/tor_service.dart';
 const swift = read(swiftRel);
 const dart = read(dartRel);
+const decodeRel = 'lib/services/tor_engine.dart';
+const decode = read(decodeRel);
 
 /// Code only. The comments below name the very calls this file forbids, so
 /// a scan over the raw source would fail on the explanation of the rule.
@@ -38,8 +40,8 @@ test('the plugin forwards tor\'s bootstrap phase, not just the percentage', () =
 
 test('Dart decodes the phase under the keys the plugin publishes', () => {
   for (const key of ['bootstrapTag', 'bootstrapSummary']) {
-    assert.ok(dart.includes(`raw['${key}']`),
-      `${dartRel} must decode ${key}; the widgets render the phase from it`);
+    assert.ok(decode.includes(`raw['${key}']`),
+      `${decodeRel} must decode ${key}; the widgets render the phase from it`);
   }
 });
 

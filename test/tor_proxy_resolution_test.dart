@@ -227,12 +227,12 @@ void main() {
     test('decodeStatus never throws on a malformed payload', () {
       // An uncaught error here would tear down the subscription and leave
       // the engine deaf for the rest of the session.
-      expect(MethodChannelTorRuntime.decodeStatus(null), isA<TorErrored>());
-      expect(MethodChannelTorRuntime.decodeStatus('nonsense'), isA<TorErrored>());
-      expect(MethodChannelTorRuntime.decodeStatus({'state': 'up'}), isA<TorErrored>(),
+      expect(TorStatus.decode(null), isA<TorErrored>());
+      expect(TorStatus.decode('nonsense'), isA<TorErrored>());
+      expect(TorStatus.decode({'state': 'up'}), isA<TorErrored>(),
           reason: 'up without an endpoint is not up');
       expect(
-        MethodChannelTorRuntime.decodeStatus(
+        TorStatus.decode(
             {'state': 'up', 'socksHost': '127.0.0.1', 'socksPort': 41337}),
         isA<TorUp>(),
       );

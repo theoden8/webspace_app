@@ -135,6 +135,42 @@ const Duration kTorBridgeNudgeEvery = Duration(seconds: 10);
 sealed class TorStatus {
   const TorStatus();
 
+  /// One native status payload, as the Tor runtime's channel sends it.
+  /// Unknown shapes degrade to an error rather than throwing into the event
+  /// stream, which would tear down the subscription and leave the engine
+  /// deaf for the rest of the session.
+  factory TorStatus.decode(Object? raw) {
+    if (raw is! Map) return TorErrored('Malformed Tor status: $raw');
+    final state = raw['state'];
+    switch (state) {
+      case 'stopped':
+        return const TorStopped();
+      case 'starting':
+        return const TorStarting();
+      case 'bootstrapping':
+        final pct = raw['bootstrapPct'];
+        final tag = raw['bootstrapTag'];
+        final summary = raw['bootstrapSummary'];
+        return TorBootstrapping(
+          pct is int ? pct : 0,
+          tag: tag is String && tag.isNotEmpty ? tag : null,
+          summary: summary is String && summary.isNotEmpty ? summary : null,
+        );
+      case 'up':
+        final host = raw['socksHost'];
+        final port = raw['socksPort'];
+        if (host is! String || port is! int) {
+          return TorErrored('Tor reported up without a SOCKS endpoint.');
+        }
+        return TorUp(host, port: port);
+      case 'error':
+        final msg = raw['lastError'];
+        return TorErrored(msg is String ? msg : 'Tor failed.');
+      default:
+        return TorErrored('Unknown Tor state: $state');
+    }
+  }
+
   /// Whether the SOCKS5 endpoint can carry traffic right now.
   bool get isUp => this is TorUp;
 }
