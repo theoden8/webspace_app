@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:webspace/services/localcdn_engine.dart';
 import 'package:webspace/services/localcdn_service.dart';
 import 'package:webspace/services/outbound_http.dart';
 
@@ -64,7 +65,7 @@ void main() {
     expect(await service.getLastUpdated(), isNotNull);
 
     // A page that names the library on another CDN is served cdnjs's copy.
-    final key = service.getCacheKey(
+    final key = cdnCacheKey(
         'https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js')!;
     final file = File(service.cacheIndexSnapshot[key]!);
     expect(file.readAsStringSync(), '/ajax/libs/jquery/3.7.1/jquery.min.js');
