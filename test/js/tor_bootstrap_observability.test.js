@@ -357,8 +357,10 @@ test('the interstitial shows what is happening, not a mute bar', () => {
   const widget = read('lib/widgets/tor_bootstrap.dart');
   assert.match(widget, /class _TorLogTail/,
     'the interstitial must render the recent Tor log lines');
-  assert.match(widget, /animation: LogService\.instance/,
+  assert.match(widget, /LogService\.instance\.addListener\(/,
     'the tail must be live, not a snapshot taken once');
+  assert.match(widget, /LogService\.instance\.removeListener\(/,
+    'the tail must stop listening when it leaves the screen');
   assert.match(widget, /recent\(\{LogTag\.tor, LogTag\.torLog\}\)/,
     'it must show the runtime transitions and what tor itself said');
   // Both branches: a user staring at a stalled bootstrap and a user staring

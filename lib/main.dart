@@ -42,7 +42,7 @@ import 'package:webspace/services/trusted_hosts_service.dart';
 import 'package:webspace/settings/external_tor.dart';
 import 'package:webspace/services/global_outbound_proxy.dart';
 import 'package:webspace/services/tor_service.dart';
-import 'package:webspace/services/page_js.dart';
+import 'package:webspace/services/page_js_assets.dart';
 import 'package:webspace/services/proxy_library.dart';
 import 'package:webspace/services/licenses.dart';
 import 'package:webspace/app.dart';
@@ -57,6 +57,7 @@ import 'package:webspace/settings/app_locale.dart';
 
 void main([List<String> args = const []]) async {
   final launch = ProcessLaunch.fromArgs(args);
+  LogService.instance.console = debugPrint;
   LaunchTimeline.start();
   ActivationSteps.sink = (step, {required outcome, required site, required tab}) =>
       LaunchTimeline.stepReached(step);
@@ -130,7 +131,7 @@ void main([List<String> args = const []]) async {
   final blocker = ContentBlockerService.instance.initialize(native: native);
   await Future.wait([
     htmlInit(),
-    PageJs.load(),
+    loadPageJsAssets(),
     l10nPreload(),
     ClearUrlService.instance.initialize(),
     FirefoxUserAgentService.instance.initialize(),
