@@ -67,7 +67,7 @@ final class KeptDownloads {
     ViewKey? view,
   }) async {
     _subscription ??= events.listen(_receive);
-    final filename = DownloadEngine.deriveFilename(
+    final filename = DownloadPayload.deriveFilename(
       suggested: request.suggestedFilename,
       url: request.url.toString(),
       mimeType: request.mimeType,
