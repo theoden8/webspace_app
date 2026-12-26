@@ -395,7 +395,8 @@ useShouldInterceptRequest: false
 ## Files
 
 ### Created
-- `lib/services/localcdn_service.dart` - LocalCDN service singleton with CDN patterns, popular resource manifest, download, caching
+- `lib/services/localcdn_engine.dart` - CDN patterns, the cache key a URL maps to, the popular resource manifest, pure
+- `lib/services/localcdn_service.dart` - LocalCDN service singleton: download, caching
 - `test/localcdn_service_test.dart` - Unit tests for URL pattern matching, content type detection, cache state
 - `openspec/specs/localcdn/spec.md` - This specification
 - `fastlane/metadata/android/en-US/changelogs/13.txt` - Changelog entry

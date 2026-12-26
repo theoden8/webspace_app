@@ -11,6 +11,7 @@ import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/services/clearurl_service.dart';
 import 'package:webspace/services/dns_block_service.dart';
 import 'package:webspace/services/firefox_user_agent_service.dart';
+import 'package:webspace/services/localcdn_engine.dart';
 import 'package:webspace/services/localcdn_service.dart';
 import 'package:webspace/services/scriptlet_bundle_service.dart';
 import 'package:webspace/services/site_search_list_service.dart';
@@ -195,7 +196,7 @@ class DnsBlocklistDataset extends _LoadedDataset {
 class LocalCdnDataset extends _LoadedDataset implements ClearableDataset {
   final _service = LocalCdnService.instance;
   int _count = 0;
-  String _size = LocalCdnService.formatSize(0);
+  String _size = formatCacheSize(0);
   DateTime? _updated;
   String? _progress;
 
@@ -205,7 +206,7 @@ class LocalCdnDataset extends _LoadedDataset implements ClearableDataset {
     final updated = await _service.getLastUpdated();
     if (!isCurrent()) return;
     _count = _service.resourceCount;
-    _size = LocalCdnService.formatSize(size);
+    _size = formatCacheSize(size);
     _updated = updated;
   }
 

@@ -315,7 +315,7 @@ final class NativeIntercept {
 
   /// Push the CDN URL regex patterns to the native interceptor. Each
   /// pattern must expose groups 1/2/3 = library/version/file (matching
-  /// LocalCdnService's _cdnPatterns table).
+  /// the `_cdnPatterns` table in localcdn_engine.dart).
   Future<void> sendCdnPatterns(List<String> patterns) async {
     if (!WebInterceptNative.isSupported) return;
     switch (await WebInterceptNative._channel
