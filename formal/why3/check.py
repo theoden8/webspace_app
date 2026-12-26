@@ -1171,6 +1171,18 @@ SAFETY_MISTAKES = {
         "clearurl_engine.dart", "ClearUrlRules", "clean_p",
         "url = url.substring(0, url.length - 1);",
         "url = url.substring(0, url.length + 1);"),
+    "list_kept_then_grown_by_local_function": (
+        "a list handed to a plan, then grown by a local function called "
+        "after, which runs where it is called and nowhere else",
+        "ubo_backup_import.dart", "_", "planUboImport",
+        "  return UboImportPlan(\n    enableIds: enable,\n",
+        "  final first = UboImportPlan(\n    enableIds: enable,\n    addLists: add,\n"
+        "    unresolvedKeys: unresolved,\n    userFilters: null,\n"
+        "    userFiltersEnabled: false,\n    trustedHosts: trusted,\n"
+        "    unsupportedTrusted: unsupported,\n    droppedRuleCount: 0,\n  );\n"
+        "  for (final key in backup.selectedLists) {\n    want(key, name: key);\n  }\n"
+        "  return UboImportPlan(\n    enableIds: first.enableIds,\n",
+        "REFUSED"),
     "kept_list_sorted_by_another_name": (
         "a list two configurations hold, sorted in place through a local "
         "name for it, which a copy per holder shows unsorted",
