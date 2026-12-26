@@ -581,9 +581,9 @@ written as code over the methods). Nothing generated is committed; it is written
   compiles the translator takes (with a Flutter SDK; else those plain Dart compiles), and leaves
   `coverage.txt` naming what blocks the rest, by count.
 - **With no contract.** `kernel2why.dart safety` translates every method it takes of every
-  library of the app plain Dart compiles (each under `lib/` that no import takes to
-  Flutter, and what it imports, each named by its file's name, which the translator holds
-  unique), each in a file with what it calls, and the check proves them with no
+  library a device build compiles (with a Flutter SDK; else those plain Dart compiles, each
+  under `lib/` that no import takes to Flutter, and what it imports), each named by its
+  file's name, which the translator holds unique, each in a file with what it calls, and the check proves them with no
   spec at all: only what Dart itself obliges, no null unwrapped, no index out of range, no
   division by zero, no negative shift, every assert. What the code says stands in for a
   contract: the asserts a method opens with are what it requires of its caller, what a

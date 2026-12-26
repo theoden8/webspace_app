@@ -853,12 +853,11 @@ def coverage(dart, config, app, root, work):
     """Methods of the app the translator takes, as `kernel2why.dart
     coverage` counts them: with a Flutter SDK, every library a device build
     compiles; else every library under lib/ that plain Dart compiles. With
-    the Kernel of the plain Dart libraries, which the proofs take: a cold
-    proof of every library of the app takes a day."""
-    plain = _plain_kernel(dart, app, root, os.path.join(work, "plain"))
+    the Kernel the proofs take: the app's, else plain Dart's."""
     flutter = flutter_compiler(dart, work)
     if flutter is None:
-        return _counted(dart, config, work, *plain)
+        return _counted(dart, config, work,
+                        *_plain_kernel(dart, app, root, os.path.join(work, "plain")))
     engines = ["package:webspace/" + n for n in device_dart(os.path.join(root, "lib"))]
     main_dart = os.path.join(work, "main.dart")
     with open(main_dart, "w") as f:
@@ -868,7 +867,7 @@ def coverage(dart, config, app, root, work):
     failed = compile_kernel(dart, flutter, app, main_dart, dill)
     if failed:
         sys.exit("why3: the app's libraries do not compile together:\n%s" % failed[-4000:])
-    return _counted(dart, config, work, engines, dill)[:3] + (plain[1],)
+    return _counted(dart, config, work, engines, dill)
 
 
 def _plain_kernel(dart, app, root, work):
