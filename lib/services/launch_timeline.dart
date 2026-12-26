@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:meta/meta.dart';
 
 import 'package:webspace/services/activation_step.dart';
 import 'package:webspace/services/log_service.dart';
