@@ -707,9 +707,9 @@ written as code over the methods). Nothing generated is committed; it is written
   within the string in signed order as well as unsigned, and a static
   pattern with no anchor that matches the empty string matches at every index. A leading
   assert over a list's length is a precondition the callers prove.
-  Today 1406 of the 1561 methods it takes prove safe, 553 of them with an obligation to
-  discharge (59296 in all), 4 of them closed by proposed invariants, and none is vacuous;
-  152 are open and 3 do not yet translate to well-typed WhyML. Of the 5393 methods of the
+  Today 1424 of the 1581 methods it takes prove safe, 555 of them with an obligation to
+  discharge (59312 in all), 4 of them closed by proposed invariants, and none is vacuous;
+  154 are open and 3 do not yet translate to well-typed WhyML. Of the 5393 methods of the
   classes of the libraries a device build compiles, it takes 956.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
   where their tool is missing outside CI, and a floor would then fail every such run. The
