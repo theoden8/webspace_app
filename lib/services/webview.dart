@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' as inapp;
 import 'package:webspace/services/block_decision.dart';
+import 'package:webspace/services/clearurl_engine.dart';
 import 'package:webspace/services/clearurl_service.dart';
 import 'package:webspace/services/live_swap.dart';
 import 'package:webspace/services/host_user_agent.dart';
@@ -1213,7 +1214,7 @@ class WebViewFactory {
               config.posture.siteId,
               category: BlockCategory.trackingParam,
               label:
-                  ClearUrlService.strippedParamLabel(url, cleaned: cleanedUrl),
+                  strippedParamLabel(url, cleaned: cleanedUrl),
             );
             if (!refused(cleanedUrl)) {
               unawaited(controller.loadUrl(urlRequest: inapp.URLRequest(url: inapp.WebUri(cleanedUrl))));

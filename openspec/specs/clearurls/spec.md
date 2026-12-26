@@ -409,8 +409,10 @@ The Dart-side handler is registered in `onWebViewCreated` via `addJavaScriptHand
 ## Files
 
 ### Created
-- `lib/services/clearurl_service.dart` — Singleton service: download, cache, parse, apply rules
+- `lib/services/clearurl_engine.dart` — Parse the catalog and clean a URL, pure (`ClearUrlRules`)
+- `lib/services/clearurl_service.dart` — Singleton service: download, cache, hold the parsed rules
 - `test/clearurl_service_test.dart` — 18 unit tests for URL cleaning logic
+- `test/clearurl_engine_test.dart` — the engine's boundary tests
 - `openspec/specs/clearurls/spec.md` — This specification
 
 ### Modified

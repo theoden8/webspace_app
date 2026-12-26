@@ -4,29 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:webspace/platform/host_platform.dart' show IOException;
 import 'package:webspace/services/host_storage.dart';
-import 'package:webspace/services/external_url_engine.dart';
+import 'package:webspace/services/clearurl_engine.dart';
 import 'package:webspace/services/log_service.dart';
 import 'package:webspace/services/outbound_http.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-/// A parsed ClearURLs provider that matches URLs and strips tracking parameters.
-class ClearUrlProvider {
-  final RegExp urlPattern;
-  final bool completeProvider;
-  final List<RegExp> rules;
-  final List<RegExp> rawRules;
-  final List<RegExp> exceptions;
-  final List<RegExp> redirections;
-
-  ClearUrlProvider({
-    required this.urlPattern,
-    this.completeProvider = false,
-    this.rules = const [],
-    this.rawRules = const [],
-    this.exceptions = const [],
-    this.redirections = const [],
-  });
-}
 
 /// Singleton service for downloading, caching, parsing, and applying ClearURL rules.
 /// Strips tracking parameters (utm_source, fbclid, etc.) from URLs using rules
@@ -41,9 +22,9 @@ class ClearUrlService {
 
   ClearUrlService._();
 
-  List<ClearUrlProvider> _providers = [];
+  ClearUrlRules _rules = ClearUrlRules.none;
 
-  bool get hasRules => _providers.isNotEmpty;
+  bool get hasRules => !_rules.isEmpty;
 
   /// Initialize the service by loading cached rules from disk (no network).
   /// Call in main() at app startup.
@@ -58,7 +39,7 @@ class ClearUrlService {
         }
         _parseRules(json);
         LogTag.clearUrls.info(
-            'Loaded ${_providers.length} providers from cache');
+            'Loaded ${_rules.providers.length} providers from cache');
       }
     } on FormatException catch (e) {
       LogTag.clearUrls.error('Error loading cached rules: $e');
@@ -112,7 +93,7 @@ class ClearUrlService {
       await prefs.setString(_lastUpdatedKey, DateTime.now().toIso8601String());
       _parseRules(json);
       LogTag.clearUrls.info(
-          'Downloaded and parsed ${_providers.length} providers');
+          'Downloaded and parsed ${_rules.providers.length} providers');
       return true;
     } on FormatException catch (e) {
       LogTag.clearUrls.error('Download error: $e');
@@ -134,104 +115,9 @@ class ClearUrlService {
     return DateTime.tryParse(timestamp);
   }
 
-  static final RegExp _urlRegExp = RegExp(r'^https?://', caseSensitive: false);
-
-  /// Clean a URL by stripping tracking parameters according to loaded rules.
-  /// Returns the cleaned URL, or the original if no changes were made.
-  /// Returns an empty string if the URL should be blocked entirely (completeProvider).
-  /// Returns the input unchanged if it is not a valid HTTP(S) URL.
-  ///
-  /// Idempotent (CURL-009): a redirector's target is cleaned too, so the
-  /// navigation to the result does not come back with something left to
-  /// strip.
-  String cleanUrl(String url) => _clean(url, hops: 0);
-
-  /// How many redirectors a URL may be wrapped in before it is returned as
-  /// unwrapped so far.
-  static const _maxRedirectHops = 4;
-
-  String _clean(String url, {required int hops}) {
-    if (_providers.isEmpty) return url;
-    if (!_urlRegExp.hasMatch(url)) return url;
-
-    for (final provider in _providers) {
-      if (!provider.urlPattern.hasMatch(url)) continue;
-
-      if (provider.exceptions.any((e) => e.hasMatch(url))) continue;
-
-      if (provider.completeProvider) return '';
-
-      for (final redirection in provider.redirections) {
-        final match = redirection.firstMatch(url);
-        if (match != null && match.groupCount >= 1) {
-          final target = match.group(1);
-          if (target != null && target.isNotEmpty) {
-            final decoded = Uri.decodeComponent(target);
-            // The capture group is whatever the matched page put in the
-            // redirector's parameter, and callers navigate to what we return.
-            // A `javascript:` / `data:` / `file:` target would run in, or
-            // read from, the document doing the navigating.
-            if (!ExternalUrlParser.isLoadableWebUrl(decoded)) break;
-            return hops < _maxRedirectHops
-                ? _clean(decoded, hops: hops + 1)
-                : decoded;
-          }
-        }
-      }
-
-      var uri = Uri.tryParse(url);
-      if (uri == null) continue;
-
-      // Every value of a repeated key: `queryParameters` keeps one of them.
-      if (uri.queryParametersAll.isNotEmpty) {
-        final cleanedParams =
-            Map<String, List<String>>.from(uri.queryParametersAll);
-        cleanedParams.removeWhere((key, value) {
-          return provider.rules.any((rule) => rule.hasMatch(key));
-        });
-
-        if (cleanedParams.length != uri.queryParametersAll.length) {
-          if (cleanedParams.isEmpty) {
-            uri = uri.replace(query: '');
-            url = uri.toString();
-            // Remove trailing '?' left by empty query
-            if (url.endsWith('?')) {
-              url = url.substring(0, url.length - 1);
-            }
-          } else {
-            uri = uri.replace(queryParameters: cleanedParams);
-            url = uri.toString();
-          }
-        }
-      }
-
-      for (final rawRule in provider.rawRules) {
-        url = url.replaceAll(rawRule, '');
-      }
-    }
-
-    return url;
-  }
-
-  /// Query keys present in [original] but gone from [cleaned], sorted and
-  /// comma-joined for display in the protection report.
-  ///
-  /// Empty when the difference is not expressible as removed keys — a
-  /// redirection rule swaps the whole URL, and naming the target's leftover
-  /// parameters there would be a lie about what was stripped.
-  static String strippedParamLabel(String original, {required String cleaned}) {
-    if (cleaned.isEmpty || cleaned == original) return '';
-    final from = Uri.tryParse(original);
-    final to = Uri.tryParse(cleaned);
-    if (from == null || to == null) return '';
-    if (from.host != to.host || from.path != to.path) return '';
-    final kept = to.queryParametersAll.keys.toSet();
-    final removed = from.queryParametersAll.keys
-        .where((key) => !kept.contains(key))
-        .toList()
-      ..sort();
-    return removed.join(', ');
-  }
+  /// Clean a URL by stripping tracking parameters according to loaded rules
+  /// ([ClearUrlRules.clean]).
+  String cleanUrl(String url) => _rules.clean(url);
 
   @visibleForTesting
   void loadRulesFromJson(Map<String, dynamic> json) {
@@ -241,128 +127,15 @@ class ClearUrlService {
   /// No rules, as before [initialize]: a load always adds the built-ins.
   @visibleForTesting
   void resetForTest() {
-    _providers = [];
+    _rules = ClearUrlRules.none;
     _purged = false;
   }
 
   void _parseRules(Map<String, dynamic> json) {
-    final providers = <ClearUrlProvider>[];
-
-    // Built-in providers for known cross-domain redirectors that the
-    // upstream ClearURLs catalog misses or under-handles. Prepended
-    // BEFORE the downloaded providers so they win the
-    // first-match-wins iteration in [cleanUrl] — important because
-    // the upstream catalog's per-host rules (e.g. for linkedin.com)
-    // can strip parameters that those redirectors actually NEED in
-    // order to honor the redirect (e.g. linkedin.com/safety/go
-    // requires the `trk` parameter; without it the server replies
-    // with a 404 page instead of the redirect target).
-    //
-    // Each redirector is handled via a `redirections` rule that
-    // extracts the embedded destination URL directly, so we never
-    // even request the redirector — we navigate to the destination
-    // ourselves. That sidesteps the upstream parameter-stripping
-    // issue entirely.
-    providers.addAll(_builtInRedirectorProviders());
-
-    final providersRaw = json['providers'];
-    if (providersRaw == null || providersRaw is! Map) {
-      _providers = providers;
-      return;
+    final (:rules, :rejected) = ClearUrlRules.parse(json);
+    for (final why in rejected) {
+      LogTag.clearUrls.error(why);
     }
-    final providersJson = Map<String, dynamic>.from(providersRaw);
-
-    for (final MapEntry(:key, :value) in providersJson.entries) {
-      if (value is! Map) continue;
-      final urlPatternStr = value['urlPattern'];
-      if (urlPatternStr is! String || urlPatternStr.isEmpty) continue;
-      final RegExp urlPattern;
-      try {
-        urlPattern = RegExp(urlPatternStr, caseSensitive: false);
-      } on FormatException catch (e) {
-        LogTag.clearUrls.error('Error parsing provider "$key": $e');
-        continue;
-      }
-      providers.add(ClearUrlProvider(
-        urlPattern: urlPattern,
-        completeProvider: value['completeProvider'] == true,
-        rules: _parseRegexList(value['rules']),
-        rawRules: _parseRegexList(value['rawRules']),
-        exceptions: _parseRegexList(value['exceptions']),
-        redirections: _parseRegexList(value['redirections']),
-      ));
-    }
-
-    _providers = providers;
+    _rules = rules;
   }
-
-  /// Built-in providers for cross-domain redirector URLs. Each one
-  /// matches a known redirector pattern and extracts the embedded
-  /// destination URL via `redirections`. ClearURLs upstream covers
-  /// some of these but not all, and where it does cover them it
-  /// sometimes only strips tracking parameters from the redirector
-  /// URL itself rather than extracting the destination — which on
-  /// `linkedin.com/safety/go` breaks the redirect because LinkedIn's
-  /// server requires the `trk` parameter to honor the request.
-  ///
-  /// Adding these as built-ins (rather than pushing upstream) lets
-  /// them ship without waiting for catalog updates.
-  static List<ClearUrlProvider> _builtInRedirectorProviders() {
-    return [
-      // LinkedIn outbound-link redirector. Used in messaging,
-      // articles, posts, notifications. Format:
-      //   https://www.linkedin.com/safety/go?url=<encoded-target>&trk=...&...
-      // ClearURLs upstream's linkedin provider strips `trk`, which
-      // breaks safety/go's server-side redirect — we extract the
-      // destination directly instead.
-      ClearUrlProvider(
-        urlPattern: RegExp(
-          r'^https?://([\w-]+\.)*linkedin\.com/safety/go(\?|$)',
-          caseSensitive: false,
-        ),
-        redirections: [
-          RegExp(r'\?(?:.*&)?url=([^&#]+)', caseSensitive: false),
-        ],
-      ),
-      // Google search outbound-link redirector. Format:
-      //   https://www.google.com/url?q=<encoded-target>&sa=...
-      // Also reachable as `google.<tld>/url` for regional Google.
-      ClearUrlProvider(
-        urlPattern: RegExp(
-          r'^https?://([\w-]+\.)*google\.[a-z.]+/url(\?|$)',
-          caseSensitive: false,
-        ),
-        redirections: [
-          RegExp(r'\?(?:.*&)?q=([^&#]+)', caseSensitive: false),
-        ],
-      ),
-      // DuckDuckGo search outbound-link redirector. Format:
-      //   https://duckduckgo.com/l/?uddg=<encoded-target>&...
-      ClearUrlProvider(
-        urlPattern: RegExp(
-          r'^https?://([\w-]+\.)*duckduckgo\.com/l/?(\?|$)',
-          caseSensitive: false,
-        ),
-        redirections: [
-          RegExp(r'\?(?:.*&)?uddg=([^&#]+)', caseSensitive: false),
-        ],
-      ),
-    ];
-  }
-
-  List<RegExp> _parseRegexList(Object? list) {
-    if (list is! List) return [];
-    final result = <RegExp>[];
-    for (final item in list) {
-      if (item is String && item.isNotEmpty) {
-        try {
-          result.add(RegExp(item, caseSensitive: false));
-        } on FormatException catch (e) {
-          LogTag.clearUrls.error('Invalid regex "$item": $e');
-        }
-      }
-    }
-    return result;
-  }
-
 }

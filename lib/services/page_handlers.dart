@@ -3,6 +3,7 @@ import 'package:webspace/platform/host_platform.dart';
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' as inapp;
 import 'package:webspace/services/block_decision.dart';
+import 'package:webspace/services/clearurl_engine.dart';
 import 'package:webspace/services/clearurl_service.dart';
 import 'package:webspace/services/page_phase.dart';
 import 'package:webspace/services/page_shim.dart';
@@ -370,7 +371,7 @@ abstract final class PageHandlers {
             BlockStatsService.instance.record(
               config.posture.siteId,
               category: BlockCategory.trackingParam,
-              label: ClearUrlService.strippedParamLabel(original,
+              label: strippedParamLabel(original,
                   cleaned: cleaned),
             );
           }
