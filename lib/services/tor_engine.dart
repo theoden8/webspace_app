@@ -894,9 +894,10 @@ class TorEngine {
       }
       options = torBridgeOptions(config, transportPort: port);
     }
+    final withBridges = options.isNotEmpty;
     await _runtime.setTorrcOptions(options);
     if (!_launched) {
-      _bridgesInForce = options.isEmpty ? null : (config: config, port: port);
+      _bridgesInForce = withBridges ? (config: config, port: port) : null;
     }
   }
 
