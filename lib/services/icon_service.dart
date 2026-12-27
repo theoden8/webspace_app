@@ -606,13 +606,14 @@ Stream<IconUpdate> getFaviconUrlStream(String url,
 /// never takes back what another learned while it ran (the icon, or that the
 /// site names none) unless it found the icon itself.
 _Search _settle(String siteUrl, {required _Search search}) {
-  final known = _searches[siteUrl];
-  final keep = switch (search) {
-    _Found() => false,
-    _NoIcon() => known is _Found,
-    _Unreached() => known is _Found || known is _NoIcon,
+  final kept = switch ((search, _searches[siteUrl])) {
+    (_Found(), _) => null,
+    (_NoIcon(), final _Found known) => known,
+    (_Unreached(), final _Found known) => known,
+    (_Unreached(), final _NoIcon known) => known,
+    _ => null,
   };
-  return _searches[siteUrl] = keep ? known! : search;
+  return _searches[siteUrl] = kept ?? search;
 }
 
 Future<_Search> _tryFaviconPackage(String url,
