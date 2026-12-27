@@ -297,7 +297,7 @@ final Set<String> _keysRead = {
     ..._readKeys(File(f).readAsStringSync()),
   ..._captureKeysRead,
   ..._readKeys(_region('lib/services/cookie_manager.dart',
-      from: 'Cookie cookieFromJson(', to: ');\n')),
+      from: 'Cookie? tryCookieFromJson(', to: '\n}\n')),
   ..._matches(
       _region('lib/services/settings_backup.dart',
           from: 'for (final key in const [', to: ']'),

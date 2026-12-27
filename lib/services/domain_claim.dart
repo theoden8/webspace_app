@@ -81,7 +81,7 @@ class DomainClaim {
           (k) => k.name == json['kind'],
           orElse: () => DomainClaimKind.baseDomain,
         ),
-        value: json['value'] as String? ?? '',
+        value: switch (json['value']) { final String value => value, _ => '' },
       );
 
   /// Null for a value that is present but not a string.

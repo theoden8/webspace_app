@@ -203,7 +203,7 @@ class ArchiveController {
       if (cookieList != null && cookieList.isNotEmpty) {
         model.setPendingArchiveCookies([
           for (final c in cookieList)
-            cookieFromJson(Map<String, dynamic>.from(c)),
+            ?tryCookieFromJson(c),
         ]);
       }
     }
@@ -240,7 +240,7 @@ class ArchiveController {
           if (cookieList != null && cookieList.isNotEmpty) {
             now.setPendingArchiveCookies([
               for (final c in cookieList)
-                cookieFromJson(Map<String, dynamic>.from(c)),
+                ?tryCookieFromJson(c),
             ]);
           }
           slice.siteIds

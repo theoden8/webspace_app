@@ -98,9 +98,9 @@ class ProxyRelay implements ProxyRelayApi {
         'password': upstream.password,
         'early': answersEarly,
       });
-      final localHost = res?['host'] as String?;
-      final localPort = res?['port'] as int?;
-      if (localHost == null || localPort == null) return null;
+      final localHost = res?['host'];
+      final localPort = res?['port'];
+      if (localHost is! String || localPort is! int) return null;
       return (host: localHost, port: localPort);
     } on PlatformException {
       return null;
@@ -131,9 +131,9 @@ class ProxyRelay implements ProxyRelayApi {
     try {
       final res = await _channel
           .invokeMethod<Map<dynamic, dynamic>>('startRouter', {'realm': realm});
-      final host = res?['host'] as String?;
-      final port = res?['port'] as int?;
-      if (host == null || port == null) {
+      final host = res?['host'];
+      final port = res?['port'];
+      if (host is! String || port is! int) {
         _lastError = 'relay returned no endpoint';
         return null;
       }

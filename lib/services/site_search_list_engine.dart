@@ -50,10 +50,10 @@ String? _addressOf(Map entry) {
 /// trigger is as often a narrower search (`prel` on archive.org searches one
 /// collection); then the one with fewest parameters; then the shortest
 /// trigger.
-(int, int, int) _rank(Map entry, {required String address}) {
-  final label = Host(entry['d'] as String).withoutWww.split('.').first;
-  final trigger = entry['t'] is String ? entry['t'] as String : '';
-  final aliases = entry['ts'] is List ? entry['ts'] as List : const [];
+(int, int, int) _rank(Map entry, {required Host host, required String address}) {
+  final label = host.withoutWww.split('.').first;
+  final trigger = switch (entry['t']) { final String t => t, _ => '' };
+  final aliases = switch (entry['ts']) { final List ts => ts, _ => const [] };
   final named = trigger == label || aliases.contains(label) ? 0 : 1;
   final params = '&'.allMatches(address).length;
   return (named, params, trigger.length);
@@ -74,9 +74,11 @@ Map<String, String> siteSearchTable(Object? bangs) {
   for (final entry in bangs) {
     if (entry is! Map) continue;
     final address = _addressOf(entry);
-    if (address == null) continue;
-    final host = Host(entry['d'] as String).withoutWww;
-    final rank = _rank(entry, address: address);
+    final domain = entry['d'];
+    if (address == null || domain is! String) continue;
+    final site = Host(domain);
+    final host = site.withoutWww;
+    final rank = _rank(entry, host: site, address: address);
     final held = best[host];
     if (held == null || _compare(rank, b: held.$2) < 0) {
       best[host] = (address, rank);
