@@ -623,6 +623,11 @@ ENCODING_FAILED = "Failure in transformation"
 WITHOUT_ALGEBRAIC = ["-a", "eliminate_algebraic"]
 
 
+# The address space of one why3 and what it starts: a split that outgrows it
+# stops that why3 alone, not the run's other provers.
+WHY3_MEMORY = 3 * 1024 ** 3
+
+
 def why3(mlw, only=None):
     """Why3's output for the first prover, each goal it leaves open given
     as proved where a later prover proves it; [only] the modules to prove,
@@ -636,7 +641,15 @@ def why3(mlw, only=None):
         cmd += limits + ["-a", "split_vc", *transforms, mlw]
         for m in modules:
             cmd += ["-T", m]
-        r = run(cmd)
+
+        def bounded():
+            resource.setrlimit(resource.RLIMIT_AS, (WHY3_MEMORY, WHY3_MEMORY))
+        r = run(cmd, preexec_fn=bounded)
+        # 2 is a goal left unproved; a why3 that stopped any other way has
+        # reported only some of its goals, and the rest are not proved.
+        if r.returncode not in (0, 2) or "Fatal error" in r.stderr:
+            sys.exit("why3 stopped (%d) on %s: %s" % (
+                r.returncode, mlw, (r.stderr.strip().splitlines() or [""])[-1][:200]))
         return r.stdout + r.stderr
 
     transforms = []
@@ -1002,6 +1015,21 @@ def _safety_once(dart, config, dill, prefix, work, proposals, dropped):
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         outcomes = list(pool.map(one, files))
     return {os.path.relpath(p, work)[:-len(".mlw")]: o for p, o in zip(files, outcomes)}
+
+
+def starved_why3_refused():
+    """Planted: a why3 starved of memory, which reports none of its goals,
+    must not read as a proof."""
+    global WHY3_MEMORY
+    kept, WHY3_MEMORY = WHY3_MEMORY, 40 * 1024 * 1024
+    try:
+        why3(os.path.join(HERE, "dart.mlw"))
+    except SystemExit as e:
+        print("  OK   starved_why3 caught: %s" % str(e).splitlines()[0][:120])
+        return 1
+    finally:
+        WHY3_MEMORY = kept
+    sys.exit("FAIL starved_why3: a why3 out of memory read as a proof")
 
 
 def obligations(outcome):
@@ -1502,6 +1530,7 @@ def main():
     library = [r for _, r in RESULT.findall(out)]
     if not library or any(r != "Valid" for r in library):
         sys.exit("FAIL dart.mlw: %s" % out[-2000:])
+    caught += starved_why3_refused()
     print("  OK   dart.mlw: %d goals proved" % len(library))
     proved += len(library)
     for engine, (path, cls, spec, mistakes) in ENGINES.items():
