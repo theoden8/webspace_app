@@ -645,9 +645,11 @@ def why3(mlw, only=None):
         def bounded():
             resource.setrlimit(resource.RLIMIT_AS, (WHY3_MEMORY, WHY3_MEMORY))
         r = run(cmd, preexec_fn=bounded)
-        # 2 is a goal left unproved; a why3 that stopped any other way has
-        # reported only some of its goals, and the rest are not proved.
-        if r.returncode not in (0, 2) or "Fatal error" in r.stderr:
+        # 2 is a goal left unproved, 1 with ENCODING_FAILED a goal its
+        # encoding could not reach, which the caller answers; a why3 that
+        # stopped any other way has reported only some of its goals.
+        encoding = r.returncode == 1 and ENCODING_FAILED in r.stderr
+        if not (r.returncode in (0, 2) or encoding) or "Fatal error" in r.stderr:
             sys.exit("why3 stopped (%d) on %s: %s" % (
                 r.returncode, mlw, (r.stderr.strip().splitlines() or [""])[-1][:200]))
         return r.stdout + r.stderr
