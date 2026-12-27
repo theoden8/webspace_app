@@ -70,6 +70,16 @@ void main() {
         WebViewTheme.dark);
   });
 
+  test('a negative saved theme reads as the default, not a crash', () async {
+    for (final saved in [{'themeSettings': -15}, {'appTheme': -1}]) {
+      SharedPreferences.setMockInitialValues(saved);
+      final store = ShellStore(SiteRuntime())
+        ..loadTheme(await SharedPreferences.getInstance());
+      expect(store.theme.themeMode, const AppThemeSettings().themeMode,
+          reason: '$saved');
+    }
+  });
+
   test('HINTS-004: with nothing saved, the sites follow the default', () async {
     SharedPreferences.setMockInitialValues({});
     ShellStore(SiteRuntime()).loadTheme(await SharedPreferences.getInstance());

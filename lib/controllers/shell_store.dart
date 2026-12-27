@@ -45,7 +45,9 @@ class ShellStore {
     } else {
       // Try to migrate from old appTheme format
       final savedAppTheme = readPrefAs<int>(prefs, key: 'appTheme');
-      if (savedAppTheme != null && savedAppTheme < AppTheme.values.length) {
+      if (savedAppTheme != null &&
+          0 <= savedAppTheme &&
+          savedAppTheme < AppTheme.values.length) {
         read = AppTheme.values[savedAppTheme].settings;
       } else {
         // Migrate from old themeMode if exists
