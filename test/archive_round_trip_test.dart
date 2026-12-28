@@ -364,7 +364,7 @@ void main() {
     h.load([restored]);
     final cookies = CookieSecureStorage(secureStorage: h.keychain);
     await cookies.saveCookiesForSite(id, cookies: [
-      cookieFromJson({'name': 'sid', 'value': 'app-tier', 'domain': 'shared.test'}),
+      tryCookieFromJson({'name': 'sid', 'value': 'app-tier', 'domain': 'shared.test'})!,
     ]);
 
     expect(await h.archives.open(archivePassphrase), isNotNull);

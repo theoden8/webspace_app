@@ -185,7 +185,7 @@ void main() {
       expect(json['value'], 'test123');
       expect(json['domain'], 'localhost');
 
-      final restored = cookieFromJson(json);
+      final restored = tryCookieFromJson(json)!;
       expect(restored.name, 'session_id');
       expect(restored.value, 'test123');
       expect(restored.domain, 'localhost');

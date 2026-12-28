@@ -22,38 +22,44 @@ extension CookieJson on inapp.Cookie {
   };
 }
 
-Cookie cookieFromJson(Map<String, dynamic> json) => inapp.Cookie(
-  name: json['name'],
-  value: json['value'],
-  domain: json['domain'],
-  path: json['path'],
-  expiresDate: json['expiresDate'],
-  isSecure: json['isSecure'],
-  isHttpOnly: json['isHttpOnly'],
-  isSessionOnly: json['isSessionOnly'],
-  sameSite: json['sameSite'] != null
-      ? inapp.HTTPCookieSameSitePolicy.values.firstWhere(
-          (e) => e.toString() == json['sameSite'],
-          orElse: () => inapp.HTTPCookieSameSitePolicy.LAX,
-        )
-      : null,
-);
-
-/// [cookieFromJson] for stored JSON: null, rather than a cast failure, unless
-/// every field has the type the cookie takes.
+/// A cookie from stored JSON: null, rather than a cast failure, unless every
+/// field has the type the cookie takes.
 Cookie? tryCookieFromJson(Object? json) {
-  if (json is! Map<String, dynamic>) return null;
-  if (json['name'] is! String ||
-      json['domain'] is! String? ||
-      json['path'] is! String? ||
-      json['expiresDate'] is! int? ||
-      json['isSecure'] is! bool? ||
-      json['isHttpOnly'] is! bool? ||
-      json['isSessionOnly'] is! bool? ||
-      json['sameSite'] is! String?) {
+  if (json is! Map) return null;
+  final name = json['name'];
+  final domain = json['domain'];
+  final path = json['path'];
+  final expiresDate = json['expiresDate'];
+  final isSecure = json['isSecure'];
+  final isHttpOnly = json['isHttpOnly'];
+  final isSessionOnly = json['isSessionOnly'];
+  final sameSite = json['sameSite'];
+  if (name is! String ||
+      domain is! String? ||
+      path is! String? ||
+      expiresDate is! int? ||
+      isSecure is! bool? ||
+      isHttpOnly is! bool? ||
+      isSessionOnly is! bool? ||
+      sameSite is! String?) {
     return null;
   }
-  return cookieFromJson(json);
+  return inapp.Cookie(
+    name: name,
+    value: json['value'],
+    domain: domain,
+    path: path,
+    expiresDate: expiresDate,
+    isSecure: isSecure,
+    isHttpOnly: isHttpOnly,
+    isSessionOnly: isSessionOnly,
+    sameSite: sameSite != null
+        ? inapp.HTTPCookieSameSitePolicy.values.firstWhere(
+            (e) => e.toString() == sameSite,
+            orElse: () => inapp.HTTPCookieSameSitePolicy.LAX,
+          )
+        : null,
+  );
 }
 
 /// What a cookie call throws when the plugin's cookie channel fails: the

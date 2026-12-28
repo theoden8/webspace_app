@@ -44,7 +44,7 @@ void main() {
         'sameSite': 'HTTPCookieSameSitePolicy.LAX',
       };
 
-      final cookie = cookieFromJson(json);
+      final cookie = tryCookieFromJson(json)!;
 
       expect(cookie.name, equals('test_cookie'));
       expect(cookie.value, equals('test_value'));
@@ -55,6 +55,13 @@ void main() {
       expect(cookie.isHttpOnly, equals(false));
       expect(cookie.isSessionOnly, equals(false));
       expect(cookie.sameSite, equals(inapp.HTTPCookieSameSitePolicy.LAX));
+    });
+
+    test('a wrong-typed field reads as no cookie, and a map of any key type is read', () {
+      expect(tryCookieFromJson({'name': 'sid', 'isSecure': 'yes'}), isNull);
+      expect(tryCookieFromJson({'name': 7}), isNull);
+      expect(tryCookieFromJson(<dynamic, dynamic>{'name': 'sid', 'value': 'v'})?.name,
+          'sid');
     });
 
     test('should handle null values in serialization', () {
@@ -90,7 +97,7 @@ void main() {
       );
 
       final json = original.toJson();
-      final restored = cookieFromJson(json);
+      final restored = tryCookieFromJson(json)!;
 
       expect(restored.name, equals(original.name));
       expect(restored.value, equals(original.value));
