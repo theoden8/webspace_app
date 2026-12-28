@@ -936,7 +936,7 @@ SAFETY_GOAL = re.compile(
 # with its loop, and only where it closes the method it names. And what a
 # method returns (`ensures <method>`), which its own body must prove and
 # every caller takes: kept only while the method proves safe with it and
-# each caller it names (`(* closes <stem>/<method> ... *)`) proves safe
+# each caller it names (`ensures <method> closes <stem>/<caller> ...`) proves safe
 # with it and open without it.
 PROPOSALS = os.path.join(HERE, "invariants")
 
@@ -1443,8 +1443,8 @@ def proposed(proposals=PROPOSALS):
     return out
 
 
-ENSURES = re.compile(r"^\(\*@\s*ensures (\w+)\s*\*\)\n(.*?)(?=^\(\*@|\Z)", re.M | re.S)
-CLOSES = re.compile(r"\(\* closes ([^*]*)\*\)")
+ENSURES = re.compile(r"^\(\*@\s*ensures (\w+) closes ([\w/ ]+?)\s*\*\)\n(.*?)(?=^\(\*@|\Z)",
+                     re.M | re.S)
 
 
 def ensures_proposed(proposals=PROPOSALS):
@@ -1456,11 +1456,7 @@ def ensures_proposed(proposals=PROPOSALS):
             continue
         with open(os.path.join(proposals, name)) as f:
             for m in ENSURES.finditer(f.read()):
-                method = "%s/%s" % (name[:-len(".mlw")], m.group(1))
-                closes = CLOSES.search(m.group(2))
-                if not closes or not closes.group(1).split():
-                    sys.exit("FAIL proposals: what %s returns names no caller it closes" % method)
-                out[method] = closes.group(1).split()
+                out["%s/%s" % (name[:-len(".mlw")], m.group(1))] = m.group(2).split()
     return out
 
 

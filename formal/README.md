@@ -620,7 +620,7 @@ written as code over the methods). Nothing generated is committed; it is written
   are kept (planted: `best_may_reach_k`, `counts_one_longer`).
   A caller sees a callee only by its signature, so a goal that rests on what a helper
   returns stays open too. A proposal may say what a method returns
-  (`(*@ ensures <method> *)`, with `(* closes <stem>/<caller> ... *)`): the translator adds
+  (`(*@ ensures <method> closes <stem>/<caller> ... *)`): the translator adds
   it to that method's clauses everywhere it is translated, so its own file proves it from
   its body and every caller takes it. The check keeps it only while the method proves
   safe with it (planted: `host_ends_before_the_url`), each caller it names proves safe

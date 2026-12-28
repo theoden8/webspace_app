@@ -14,8 +14,7 @@
     invariant { B.t'int hostStart <= B.t'int j <= B.t'int end_ <= B.t'int (str_length url) }
     invariant { B.sle B.zeros hostStart /\ B.sle hostStart j /\ B.sle j end_ /\ B.sle end_ (str_length url) }
     invariant { B.t'int hostEnd = B.t'int end_ }
-(*@ ensures hostBounds *)
-  (* closes host_lookup___/stripRootDot *)
+(*@ ensures hostBounds closes host_lookup___/stripRootDot *)
   ensures { match result with None -> true
             | Some (a, b) -> B.t'int a <= B.t'int b <= B.t'int (str_length url) end }
   ensures { match result with None -> true

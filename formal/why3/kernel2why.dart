@@ -267,31 +267,8 @@ class Translator {
     return out.toString();
   }
 
-  /// Loop [n]'s facts with no contract: what the translator keeps on its
-  /// own ([kept]), and what a proposal adds (`proposed loop <method> <n>`),
-  /// which the prover holds to the loop as it does any invariant. Where a
-  /// spec gives the loop's invariant, a proposal does not apply.
-  String loopFacts(int n, String kept) {
-    if (spec['loop $method $n'] != null) return '';
-    final key = 'proposed loop $method $n';
-    final proposed = spec[key];
-    if (proposed == null) return kept;
-    usedProposals.add(key);
-    return kept + proposed;
-  }
-
   /// The proposed invariants a translation read.
   final usedProposals = <String>{};
-
-  /// What a proposal says [p] returns (`proposed ensures <stem> <name>`):
-  /// its own file proves it from its body, and every caller takes it.
-  String proposedEnsures(Procedure p) {
-    final key = 'proposed ensures ${stemOf(p)} ${specKey(p).split(' ').last}';
-    final proposed = spec[key];
-    if (proposed == null) return '';
-    usedProposals.add(key);
-    return proposed;
-  }
 
   /// The clauses a function with no contract takes: it may diverge, and
   /// an explicit throw is the code's to make.

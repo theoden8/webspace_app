@@ -554,7 +554,7 @@ void safety(Component c, String prefix, String outDir, {String? proposals, Strin
       final stem = f.uri.pathSegments.last.replaceAll('.mlw', '');
       final read = readSpec(f.path);
       for (final key in read.keys) {
-        if (!RegExp(r'^(loop \w+ \d+|ensures \w+)$').hasMatch(key)) {
+        if (!RegExp(r'^(loop \w+ \d+|ensures \w+ closes [\w/ ]+)$').hasMatch(key)) {
           throw StateError('$stem: a proposal is a loop invariant or what a method '
               'returns, not $key');
         }
@@ -565,7 +565,7 @@ void safety(Component c, String prefix, String outDir, {String? proposals, Strin
       };
       for (final e in read.entries) {
         if (e.key.startsWith('ensures ')) {
-          ensures['proposed ensures $stem ${e.key.substring(8)}'] = e.value;
+          ensures['proposed ensures $stem ${e.key.split(' ')[1]}'] = e.value;
         }
       }
     }
