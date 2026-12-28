@@ -75,7 +75,7 @@ class AppThemeSettings {
     final themeModeIndex = index ~/ 10;
     final accentColorIndex = index % 10;
     return AppThemeSettings(
-      themeMode: themeModeIndex < ThemeMode.values.length
+      themeMode: 0 <= themeModeIndex && themeModeIndex < ThemeMode.values.length
           ? ThemeMode.values[themeModeIndex]
           : ThemeMode.system,
       accentColor: accentColorIndex < AccentColor.values.length
