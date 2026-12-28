@@ -618,6 +618,14 @@ written as code over the methods). Nothing generated is committed; it is written
   one cannot make a method safe; the check fails on one that names no loop the code has,
   and on one whose method does not then prove safe, so only proposals that close a method
   are kept (planted: `best_may_reach_k`, `counts_one_longer`).
+  A caller sees a callee only by its signature, so a goal that rests on what a helper
+  returns stays open too. A proposal may say what a method returns
+  (`(*@ ensures <method> *)`, with `(* closes <stem>/<caller> ... *)`): the translator adds
+  it to that method's clauses everywhere it is translated, so its own file proves it from
+  its body and every caller takes it. The check keeps it only while the method proves
+  safe with it (planted: `host_ends_before_the_url`), each caller it names proves safe
+  with it, and each of those is open again without it, so no fact is kept that no caller
+  needs (planted: `host_bounds_for_extract_host`).
   A collection is a value in WhyML, so a change made in place through one name of it is
   not seen through another. A cascade (`xs..add(1)`) and a final local that only names
   another local or a field of its class never assigned anew are read and written in that

@@ -55,7 +55,7 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
     tr.closureCalls.clear();
     final applied = tr.applies.length;
     final body = [
-      tr.procedure(p, spec[specKey(p)] ?? ''),
+      tr.procedure(p, (spec[specKey(p)] ?? '') + tr.proposedEnsures(p)),
       ...tr.applies.sublist(applied),
     ].join('\n');
     // A call of itself is the `let rec` of its own body ([procedure]).
@@ -545,17 +545,29 @@ void safety(Component c, String prefix, String outDir, {String? proposals, Strin
   // Each method left out, with what stops it.
   final blocked = StringBuffer();
   final offered = <String, Map<String, String>>{};
+  // What a proposal says a method returns, offered to every file: a caller
+  // in any library may take it.
+  final ensures = <String, String>{};
   if (proposals != null && Directory(proposals).existsSync()) {
     for (final f in Directory(proposals).listSync().whereType<File>()) {
       if (!f.path.endsWith('.mlw')) continue;
       final stem = f.uri.pathSegments.last.replaceAll('.mlw', '');
       final read = readSpec(f.path);
       for (final key in read.keys) {
-        if (!RegExp(r'^loop \w+ \d+$').hasMatch(key)) {
-          throw StateError('$stem: a proposal is a loop invariant, not $key');
+        if (!RegExp(r'^(loop \w+ \d+|ensures \w+)$').hasMatch(key)) {
+          throw StateError('$stem: a proposal is a loop invariant or what a method '
+              'returns, not $key');
         }
       }
-      offered[stem] = {for (final e in read.entries) 'proposed ${e.key}': e.value};
+      offered[stem] = {
+        for (final e in read.entries)
+          if (e.key.startsWith('loop ')) 'proposed ${e.key}': e.value,
+      };
+      for (final e in read.entries) {
+        if (e.key.startsWith('ensures ')) {
+          ensures['proposed ensures $stem ${e.key.substring(8)}'] = e.value;
+        }
+      }
     }
   }
   final used = <String>{};
@@ -574,7 +586,11 @@ void safety(Component c, String prefix, String outDir, {String? proposals, Strin
       final procs = cls == null ? lib.procedures : cls.procedures;
       final stem = '${lib.importUri.pathSegments.last.replaceAll('.dart', '')}'
           '__${cls?.name ?? '_'}';
-      final proposed = {...?offered[stem], if (noBounds.contains(stem)) 'no bounds': ''};
+      final proposed = {
+        ...?offered[stem],
+        ...ensures,
+        if (noBounds.contains(stem)) 'no bounds': '',
+      };
       final keys = <String>[];
       for (final p in procs) {
         if (_generated(p)) continue;
@@ -597,7 +613,9 @@ void safety(Component c, String prefix, String outDir, {String? proposals, Strin
         File('$outDir/$stem/${k.split(' ').last}.mlw').writeAsStringSync(
             translate(lib, cls, {k: '', ...proposed},
                 specFree: true, usedProposals: seen));
-        used.addAll({for (final u in seen) '$stem $u'});
+        used.addAll({
+          for (final u in seen) u.startsWith('proposed ensures ') ? u : '$stem $u'
+        });
       }
       final String text;
       try {
@@ -614,6 +632,9 @@ void safety(Component c, String prefix, String outDir, {String? proposals, Strin
   File('$outDir/manifest.tsv').writeAsStringSync(manifest.toString());
   File('$outDir/blocked.tsv').writeAsStringSync(blocked.toString());
   final unused = [
+    for (final k in ensures.keys)
+      if (reached.contains(k.split(' ')[2].split('__').first) && !used.contains(k))
+        '${k.split(' ')[2]}: ${k.substring(9).split(' ').first} ${k.split(' ')[3]}',
     for (final e in offered.entries)
       if (reached.contains(e.key.split('__').first))
         for (final k in e.value.keys)

@@ -933,7 +933,11 @@ SAFETY_GOAL = re.compile(
 
 # Loop invariants a model proposed for methods the no-contract proof left
 # open, one <stem>.mlw per class: kept only while the prover accepts each
-# with its loop, and only where it closes the method it names.
+# with its loop, and only where it closes the method it names. And what a
+# method returns (`ensures <method>`), which its own body must prove and
+# every caller takes: kept only while the method proves safe with it and
+# each caller it names (`(* closes <stem>/<method> ... *)`) proves safe
+# with it and open without it.
 PROPOSALS = os.path.join(HERE, "invariants")
 
 
@@ -1439,6 +1443,27 @@ def proposed(proposals=PROPOSALS):
     return out
 
 
+ENSURES = re.compile(r"^\(\*@\s*ensures (\w+)\s*\*\)\n(.*?)(?=^\(\*@|\Z)", re.M | re.S)
+CLOSES = re.compile(r"\(\* closes ([^*]*)\*\)")
+
+
+def ensures_proposed(proposals=PROPOSALS):
+    """{stem/method: [stem/caller, ...]} for each method a proposal says
+    what it returns, with the callers it closes."""
+    out = {}
+    for name in sorted(os.listdir(proposals)) if os.path.isdir(proposals) else []:
+        if not name.endswith(".mlw"):
+            continue
+        with open(os.path.join(proposals, name)) as f:
+            for m in ENSURES.finditer(f.read()):
+                method = "%s/%s" % (name[:-len(".mlw")], m.group(1))
+                closes = CLOSES.search(m.group(2))
+                if not closes or not closes.group(1).split():
+                    sys.exit("FAIL proposals: what %s returns names no caller it closes" % method)
+                out[method] = closes.group(1).split()
+    return out
+
+
 def proposals_close(outcomes):
     """Every method a proposal names proves safe with it: a proposal that
     the prover rejects, or that leaves its method open, is not kept."""
@@ -1447,7 +1472,88 @@ def proposals_close(outcomes):
         if kind != "SAFE":
             sys.exit("FAIL proposals: %s is %s with the invariants of loops %s: %s"
                      % (method, kind, loops, said))
-    return len(proposed())
+    ensures = ensures_proposed()
+    for method, callers in ensures.items():
+        for m in [method] + callers:
+            kind, said = verdict(outcomes.get(m, {"untyped": "not translated"}))
+            if kind != "SAFE":
+                sys.exit("FAIL proposals: %s is %s with what %s returns: %s"
+                         % (m, kind, method, said))
+    return len(proposed()) + sum(len(c) for c in ensures.values())
+
+
+def _library(root, stem):
+    return APP + os.path.relpath(
+        library_file(root, stem.split("__")[0] + ".dart"), os.path.join(root, "lib"))
+
+
+def _proposals_with(work, stem, text):
+    """The proposals, [stem]'s read as [text], in a directory of their own."""
+    moved = os.path.join(work, "proposals")
+    if os.path.isdir(moved):
+        shutil.rmtree(moved)
+    shutil.copytree(PROPOSALS, moved)
+    with open(os.path.join(moved, stem + ".mlw"), "w") as f:
+        f.write(text)
+    return moved
+
+
+def _needed(dart, config, root, dill, work, method, callers):
+    """A line for each of [callers] that is open without what [method]
+    returns, or one FAIL for the first that is not."""
+    stem, name = method.split("/")
+    with open(os.path.join(PROPOSALS, stem + ".mlw")) as f:
+        original = f.read()
+    section = next(m for m in ENSURES.finditer(original) if m.group(1) == name)
+    moved = _proposals_with(work, stem, original.replace(section.group(0), ""))
+    lines = []
+    for library in sorted({_library(root, c.split("/")[0]) for c in callers}):
+        outcomes = safety(dart, config, dill, library, os.path.join(work, "methods"), moved)
+        for c in callers:
+            if _library(root, c.split("/")[0]) != library:
+                continue
+            kind, said = verdict(outcomes.get(c, {"untyped": "not translated"}))
+            if kind != "OPEN":
+                return ["FAIL proposals: %s is %s without what %s returns, which it "
+                        "does not need: %s" % (c, kind, method, said)]
+            lines.append("  OK   %s open without what %s returns (%s)" % (c, method, said))
+    return lines
+
+
+# A proposed ensures said to close a caller that proves safe without it:
+# the needed check must refuse it. (why, method, caller)
+UNNEEDED_MISTAKES = {
+    "host_bounds_for_extract_host": (
+        "extractHost reads no index past what slice is given",
+        "host_lookup___/hostBounds", "host_lookup___/extractHost"),
+}
+
+
+def ensures_needed(dart, config, root, dill, work):
+    """Each caller a proposed ensures says it closes is open without it,
+    so no fact is kept that no caller needs; and each of UNNEEDED_MISTAKES
+    refused."""
+    def one(item):
+        method, callers = item
+        return _needed(dart, config, root, dill,
+                       os.path.join(work, method.replace("/", ".")), method, callers)
+
+    def planted(item):
+        name, (why, method, caller) = item
+        lines = _needed(dart, config, root, dill, os.path.join(work, "planted", name),
+                        method, [caller])
+        if not lines[-1].startswith("FAIL"):
+            return ["FAIL needed.%s (%s): %s kept as needed" % (name, why, caller)]
+        return ["  OK   needed.%s caught: %s" % (name, lines[-1][len("FAIL proposals: "):])]
+
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        results = [l for ls in pool.map(one, ensures_proposed().items()) for l in ls]
+        results += [l for ls in pool.map(planted, UNNEEDED_MISTAKES.items()) for l in ls]
+    for line in results:
+        if line.startswith("FAIL"):
+            sys.exit(line)
+        print(line)
+    return len(results)
 
 
 # Mistakes planted in the proposals: an invariant that does not hold must
@@ -1468,6 +1574,11 @@ PROPOSAL_MISTAKES = {
         "    invariant { 1 <= B.t'int k <= B.t'int paletteSize }\n"
         "    invariant { 0 <= B.t'int best < B.t'int k }\n"
         "    invariant { S.length counts = B.t'int paletteSize + 1 }"),
+    "host_ends_before_the_url": (
+        "a host never ends where the URL does, as one with no path does",
+        "host_lookup___", "hostBounds",
+        "B.t'int a <= B.t'int b <= B.t'int (str_length url) end }",
+        "B.t'int a <= B.t'int b < B.t'int (str_length url) end }"),
 }
 
 
@@ -1481,12 +1592,8 @@ def planted_proposals(dart, config, root, dill, work):
         if original.count(old) != 1:
             return "FAIL proposal.%s: its text is not in invariants/%s.mlw once" % (name, stem)
         one_work = os.path.join(work, name)
-        moved = os.path.join(one_work, "proposals")
-        os.makedirs(moved, exist_ok=True)
-        with open(os.path.join(moved, stem + ".mlw"), "w") as f:
-            f.write(original.replace(old, new))
-        library = APP + os.path.relpath(
-            library_file(root, stem.split("__")[0] + ".dart"), os.path.join(root, "lib"))
+        moved = _proposals_with(one_work, stem, original.replace(old, new))
+        library = _library(root, stem)
         planted = safety(dart, config, dill, library,
                          os.path.join(one_work, "methods"), moved)
         kind, said = verdict(planted.get("%s/%s" % (stem, method),
@@ -1588,12 +1695,14 @@ def main():
         sys.exit("FAIL safety: assumptions that contradict each other in %s"
                  % ", ".join(vacuous))
     closed = proposals_close(outcomes)
-    print("  proposed loop invariants close %d methods (%s)" % (
+    print("  proposed loop invariants and returns close %d methods (%s)" % (
         closed, os.path.relpath(PROPOSALS, a.root)))
     caught += planted_safety(dart, config, app, a.root, outcomes,
                              os.path.join(a.out, "safety", "planted"))
     caught += planted_proposals(dart, config, a.root, dill,
                                 os.path.join(a.out, "safety", "proposals"))
+    caught += ensures_needed(dart, config, a.root, dill,
+                             os.path.join(a.out, "safety", "ensures"))
     print("WHY3 proved=%d caught=%d translated=%d safe=%d" % (
         proved, caught, translated, safe))
 

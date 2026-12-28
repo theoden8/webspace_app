@@ -632,6 +632,11 @@ Map<String, String> readSpec(String path) {
   return out;
 }
 
+/// The file a class's or a library's top-level members are proved in:
+/// `<library>__<class>`, `_` for the top level.
+String stemOf(Member m) => '${m.enclosingLibrary.importUri.pathSegments.last.replaceAll('.dart', '')}'
+    '__${m.enclosingClass?.name ?? '_'}';
+
 String specKey(Procedure p) {
   if (p.enclosingClass == null) return 'function ${memberIdent(p)}';
   return p.isGetter
