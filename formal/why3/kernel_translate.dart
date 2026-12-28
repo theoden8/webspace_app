@@ -58,6 +58,8 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
       tr.procedure(p, (spec[specKey(p)] ?? '') + tr.proposedEnsures(p)),
       ...tr.applies.sublist(applied),
     ].join('\n');
+    // Its own, before a callee's translation sets another.
+    final vacuity = tr.lastVacuity;
     // A call of itself is the `let rec` of its own body ([procedure]).
     final calls = tr.usedProcs.toSet(), lifted = tr.closureCalls.toSet();
     if (specFree) {
@@ -78,7 +80,7 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
     if (tr.applies.length != applied && cycles.any((c) => c.contains(p))) {
       throw Unsupported('recursion through a returned closure');
     }
-    vacuities[p] = tr.lastVacuity;
+    vacuities[p] = vacuity;
     bodies[p] = body;
     vals[p] = 'val ${body.split('\n= ').first.replaceFirst(RegExp(r'^let (rec )?'), '')}';
     callees[p] = calls;
@@ -364,7 +366,11 @@ String translate(Library lib, Class? cls, Map<String, String> spec,
         for (final m in members) {
           var fn = bodies[m]!;
           final v = vacuities[m]!;
-          fn = fn.substring(0, fn.length - v.length).replaceFirst(RegExp(r'^let (rec )?'), '');
+          // Its check, which the group writes after them all, sits before
+          // the closures applied after its body.
+          final at = v.isEmpty ? -1 : fn.lastIndexOf(v);
+          if (at >= 0) fn = fn.substring(0, at) + fn.substring(at + v.length);
+          fn = fn.replaceFirst(RegExp(r'^let (rec )?'), '');
           checks.write(v);
           for (final MapEntry(key: clause, value: doing) in spread.entries) {
             if (!given.contains(clause)) continue;
