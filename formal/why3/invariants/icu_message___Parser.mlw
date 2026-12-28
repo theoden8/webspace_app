@@ -1,0 +1,4 @@
+(*@ ensures peek closes icu_message___Parser/skipWhitespace icu_message___Parser/token *)
+  ensures { result <> None -> B.slt self.at_ (str_length self.source) }
+(*@ ensures nextBrace closes icu_message___Parser/message icu_message___Parser/cases icu_message___Parser/placeholder *)
+  ensures { B.sle self.at_ result /\ B.sle result (str_length self.source) }

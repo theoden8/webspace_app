@@ -1575,6 +1575,11 @@ PROPOSAL_MISTAKES = {
         "host_lookup___", "hostBounds",
         "B.t'int a <= B.t'int b <= B.t'int (str_length url) end }",
         "B.t'int a <= B.t'int b < B.t'int (str_length url) end }"),
+    "brace_always_ahead": (
+        "a brace always lies ahead, though with none the text's end is returned",
+        "icu_message___Parser", "nextBrace",
+        "B.sle result (str_length self.source)",
+        "B.slt result (str_length self.source)"),
 }
 
 
