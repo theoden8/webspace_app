@@ -41,8 +41,8 @@ class ConnectivityService {
 
   /// Returns true if the device can resolve DNS.
   Future<bool> isOnline() async {
-    if (onlineOverride != null) {
-      final result = await onlineOverride!;
+    if (onlineOverride case final override?) {
+      final result = await override;
       _lastKnownOnline = result;
       return result;
     }

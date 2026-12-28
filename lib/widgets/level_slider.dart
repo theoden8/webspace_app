@@ -45,10 +45,14 @@ class LevelSlider extends StatelessWidget {
             max: max.toDouble(),
             divisions: max,
             label: labels[current],
-            onChanged:
-                onChanged == null ? null : (v) => onChanged!(v.round()),
-            onChangeEnd:
-                onChangeEnd == null ? null : (v) => onChangeEnd!(v.round()),
+            onChanged: switch (onChanged) {
+              final changed? => (v) => changed(v.round()),
+              null => null,
+            },
+            onChangeEnd: switch (onChangeEnd) {
+              final ended? => (v) => ended(v.round()),
+              null => null,
+            },
           ),
           // Six labels at their natural width overrun a narrow phone once the
           // control is indented, and one of them is translated, so each is

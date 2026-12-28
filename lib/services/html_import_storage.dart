@@ -56,11 +56,12 @@ class HtmlImportStorage {
   final Map<SiteId, String> _memoryStore = {};
 
   Future<void> initialize() async {
-    _store = _overrideStore ?? defaultFileStore(_storageDir, kind: StoreKind.data);
+    final store = _store =
+        _overrideStore ?? defaultFileStore(_storageDir, kind: StoreKind.data);
 
     await _key.open();
 
-    await _store!.ensure();
+    await store.ensure();
   }
 
   /// Decrypt a single import into the in-memory store so a subsequent

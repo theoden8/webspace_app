@@ -62,8 +62,9 @@ class TimezoneDataset extends _LoadedDataset implements ClearableDataset {
   }
 
   final _service = TimezoneLocationService.instance;
-  bool _cached = false;
   DateTime? _updated;
+
+  /// The zones the cached dataset holds, null while none is cached.
   int? _zones;
 
   @override
@@ -72,21 +73,21 @@ class TimezoneDataset extends _LoadedDataset implements ClearableDataset {
     final updated = await _service.getLastUpdated();
     final zones = cached ? await _service.cachedZoneCount() : null;
     if (!isCurrent()) return;
-    _cached = cached && zones != null;
     _updated = updated;
     _zones = zones;
   }
 
   @override
-  bool get ready => _cached;
+  bool get ready => _zones != null;
 
   @override
-  DateTime? get lastUpdated => _cached ? _updated : null;
+  DateTime? get lastUpdated => _zones != null ? _updated : null;
 
   @override
-  Localized? status(AppLocalizations loc) => _cached
-      ? loc.appSettingsZonesCount(compactCount(_zones!))
-      : loc.appSettingsNotDownloaded;
+  Localized? status(AppLocalizations loc) => switch (_zones) {
+    final zones? => loc.appSettingsZonesCount(compactCount(zones)),
+    null => loc.appSettingsNotDownloaded,
+  };
 
   @override
   Future<Localized> download(AppLocalizations loc) async =>

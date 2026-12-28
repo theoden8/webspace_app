@@ -355,9 +355,10 @@ class ProxyRouteFields extends StatelessWidget {
               // is flagged here, where it can still be fixed.
               autovalidateMode: AutovalidateMode.onUserInteraction,
               validator: addressValidator,
-              onFieldSubmitted: onEditingComplete == null
-                  ? null
-                  : (_) => onEditingComplete!(),
+              onFieldSubmitted: switch (onEditingComplete) {
+                final complete? => (_) => complete(),
+                null => null,
+              },
               onEditingComplete: onEditingComplete,
             ),
           ),
