@@ -1,0 +1,24 @@
+(*@ loop hostBounds 1 *)
+    invariant { B.t'int start <= B.t'int j <= B.t'int (str_length url) }
+    invariant { B.sle B.zeros start /\ B.sle start j /\ B.sle j (str_length url) }
+    invariant { B.t'int end_ = B.t'int (str_length url) }
+(*@ loop hostBounds 2 *)
+    invariant { B.t'int start <= B.t'int j <= B.t'int end_ <= B.t'int (str_length url) }
+    invariant { B.sle B.zeros start /\ B.sle start j /\ B.sle j end_ /\ B.sle end_ (str_length url) }
+    invariant { B.t'int start <= B.t'int hostStart <= B.t'int end_ }
+    invariant { B.sle start hostStart /\ B.sle hostStart end_ }
+(*@ loop hostBounds 3 *)
+    invariant { B.t'int hostStart <= B.t'int j <= B.t'int end_ <= B.t'int (str_length url) }
+    invariant { B.sle B.zeros hostStart /\ B.sle hostStart j /\ B.sle j end_ /\ B.sle end_ (str_length url) }
+(*@ loop hostBounds 4 *)
+    invariant { B.t'int hostStart <= B.t'int j <= B.t'int end_ <= B.t'int (str_length url) }
+    invariant { B.sle B.zeros hostStart /\ B.sle hostStart j /\ B.sle j end_ /\ B.sle end_ (str_length url) }
+    invariant { B.t'int hostEnd = B.t'int end_ }
+(*@ ensures hostBounds closes host_lookup___/stripRootDot *)
+  ensures { match result with None -> true
+            | Some (a, b) -> B.t'int a <= B.t'int b <= B.t'int (str_length url) end }
+  ensures { match result with None -> true
+            | Some (a, b) -> B.sle B.zeros a /\ B.sle a b /\ B.sle b (str_length url) end }
+  ensures { match result with None -> true
+            | Some (a, b) -> B.slt a b -> B.sle B.zeros (B.sub b (0x1:B.t)) /\
+                             B.t'int (B.sub b (0x1:B.t)) < B.t'int (str_length url) end }

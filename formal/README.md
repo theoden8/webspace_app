@@ -618,6 +618,14 @@ written as code over the methods). Nothing generated is committed; it is written
   one cannot make a method safe; the check fails on one that names no loop the code has,
   and on one whose method does not then prove safe, so only proposals that close a method
   are kept (planted: `best_may_reach_k`, `counts_one_longer`).
+  A caller sees a callee only by its signature, so a goal that rests on what a helper
+  returns stays open too. A proposal may say what a method returns
+  (`(*@ ensures <method> closes <stem>/<caller> ... *)`): the translator adds
+  it to that method's clauses everywhere it is translated, so its own file proves it from
+  its body and every caller takes it. The check keeps it only while the method proves
+  safe with it (planted: `host_ends_before_the_url`), each caller it names proves safe
+  with it, and each of those is open again without it, so no fact is kept that no caller
+  needs (planted: `host_bounds_for_extract_host`).
   A collection is a value in WhyML, so a change made in place through one name of it is
   not seen through another. A cascade (`xs..add(1)`) and a final local that only names
   another local or a field of its class never assigned anew are read and written in that
@@ -707,9 +715,9 @@ written as code over the methods). Nothing generated is committed; it is written
   within the string in signed order as well as unsigned, and a static
   pattern with no anchor that matches the empty string matches at every index. A leading
   assert over a list's length is a precondition the callers prove.
-  Today 4814 of the 5094 methods it takes prove safe, 1055 of them with an obligation to
-  discharge (72719 in all), 4 of them closed by proposed invariants, and none is vacuous;
-  250 are open, 4 do not yet translate to well-typed WhyML and 26 outgrow the memory one
+  Today 4825 of the 5091 methods it takes prove safe, 1066 of them with an obligation to
+  discharge (76867 in all), 6 of them closed by proposals, and none is vacuous;
+  236 are open, 4 do not yet translate to well-typed WhyML and 26 outgrow the memory one
   why3 is given, which stops it rather than read as proved. Of the 5393 methods of the
   classes of the libraries a device build compiles, it takes 956.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip

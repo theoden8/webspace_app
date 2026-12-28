@@ -267,19 +267,6 @@ class Translator {
     return out.toString();
   }
 
-  /// Loop [n]'s facts with no contract: what the translator keeps on its
-  /// own ([kept]), and what a proposal adds (`proposed loop <method> <n>`),
-  /// which the prover holds to the loop as it does any invariant. Where a
-  /// spec gives the loop's invariant, a proposal does not apply.
-  String loopFacts(int n, String kept) {
-    if (spec['loop $method $n'] != null) return '';
-    final key = 'proposed loop $method $n';
-    final proposed = spec[key];
-    if (proposed == null) return kept;
-    usedProposals.add(key);
-    return kept + proposed;
-  }
-
   /// The proposed invariants a translation read.
   final usedProposals = <String>{};
 
