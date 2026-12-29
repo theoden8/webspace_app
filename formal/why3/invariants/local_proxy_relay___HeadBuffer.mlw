@@ -1,0 +1,4 @@
+(*@ loop end_ 1 *)
+    invariant { B.t'int i <= S.length self.bytes }
+(*@ ensures end_ closes local_proxy_relay___HeadBuffer/readHead *)
+  ensures { result = B.sub B.zeros (0x1:B.t) \/ B.t'int result + 4 <= S.length self.bytes }

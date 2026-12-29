@@ -454,7 +454,7 @@ class _HeadBuffer {
   Future<String?> readHead() async {
     while (true) {
       final end = _end();
-      if (end != null) {
+      if (end >= 0) {
         final head = String.fromCharCodes(_bytes.sublist(0, end));
         _bytes.removeRange(0, end + 4);
         return head;
@@ -472,7 +472,8 @@ class _HeadBuffer {
     return out;
   }
 
-  int? _end() {
+  /// Where the head's blank line starts, or -1 before it has arrived.
+  int _end() {
     for (var i = 0; i + 3 < _bytes.length; i++) {
       if (_bytes[i] == 13 &&
           _bytes[i + 1] == 10 &&
@@ -481,6 +482,6 @@ class _HeadBuffer {
         return i;
       }
     }
-    return null;
+    return -1;
   }
 }
