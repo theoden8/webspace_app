@@ -1372,6 +1372,11 @@ SAFETY_MISTAKES = {
         "filter_list_preparser.dart", "_", "lines",
         "    final next = end < 0 ? content.length : end + 1;",
         "    final next = end < 0 ? content.length : end + 2;"),
+    "state_file_of_any_name": (
+        "a state file's key cut from any name, not only one ending in .enc",
+        "webview_state_secure_storage.dart", "SecureWebViewStateStorage", "keyForFileName",
+        "    assert(name.endsWith('.enc'), 'a state file is named for its key');\n",
+        ""),
 }
 
 

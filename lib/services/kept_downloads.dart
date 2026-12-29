@@ -192,6 +192,9 @@ final class TempKeptFiles implements KeptFiles {
   Future<Uint8List> read(String path) => hostReadFileBytes(path);
 
   @override
-  Future<void> discard(String path) =>
-      hostDeleteDirectory(path.substring(0, path.lastIndexOf('/')));
+  Future<void> discard(String path) async {
+    final slash = path.lastIndexOf('/');
+    if (slash < 0) return;
+    await hostDeleteDirectory(path.substring(0, slash));
+  }
 }
