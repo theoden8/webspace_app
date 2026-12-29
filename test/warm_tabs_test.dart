@@ -61,6 +61,14 @@ void main() {
       );
     });
 
+    test('is a tab the site no longer lists, before any it does', () {
+      final m = _site('a', ids: ['t0', 't1']);
+      expect(
+        leastRecentlyUsed([TabId('t0'), TabId('gone')], tabs: m.tabs, inUse: null),
+        TabId('gone'),
+      );
+    });
+
     test('is none where the limit lets every view stay', () {
       final m = _site('a', ids: ['t0']);
       expect(leastRecentlyUsed([null], tabs: m.tabs, inUse: null), isNull);

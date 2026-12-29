@@ -36,7 +36,11 @@ Future<void> resolveZones(Iterable<WebViewModel> sites) async {
   final zones = TimezoneLocationService.instance;
   if (!await zones.loadFromCacheIfPresent()) return;
   for (final m in unresolved) {
-    final tz = zones.lookup(m.spoofLatitude!, longitude: m.spoofLongitude!);
+    // Read again past the load: a site edited meanwhile may have lost its
+    // coordinates or been given a zone of its own.
+    final latitude = m.spoofLatitude, longitude = m.spoofLongitude;
+    if (!m.zoneUnresolved || latitude == null || longitude == null) continue;
+    final tz = zones.lookup(latitude, longitude: longitude);
     if (tz != null) m.spoofTimezone = tz;
   }
 }

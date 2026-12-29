@@ -156,15 +156,29 @@ enum TorBridgeParseError {
   missingDnsttArguments,
 }
 
-/// Result of parsing one line: exactly one of [line] or [error] is set.
-class TorBridgeParseResult {
-  const TorBridgeParseResult.ok(this.line) : error = null;
-  const TorBridgeParseResult.failed(this.error) : line = null;
+/// Result of parsing one line: the line, or why it was refused.
+sealed class TorBridgeParseResult {
+  const TorBridgeParseResult();
+  const factory TorBridgeParseResult.ok(TorBridgeLine line) = TorBridgeParsed;
+  const factory TorBridgeParseResult.failed(TorBridgeParseError error) = TorBridgeRefused;
 
-  final TorBridgeLine? line;
-  final TorBridgeParseError? error;
+  TorBridgeLine? get line => null;
+  TorBridgeParseError? get error => null;
+  bool get isOk => this is TorBridgeParsed;
+}
 
-  bool get isOk => line != null;
+final class TorBridgeParsed extends TorBridgeParseResult {
+  const TorBridgeParsed(this.line);
+
+  @override
+  final TorBridgeLine line;
+}
+
+final class TorBridgeRefused extends TorBridgeParseResult {
+  const TorBridgeRefused(this.error);
+
+  @override
+  final TorBridgeParseError error;
 }
 
 final RegExp _hostPort = RegExp(r'^\[?[^\s\]]+\]?:\d{1,5}$');
@@ -291,7 +305,7 @@ class TorBridgeConfig {
       for (final entry in raw) {
         if (entry is! String) continue;
         final parsed = parseTorBridgeLine(entry);
-        if (parsed.isOk) lines.add(parsed.line!);
+        if (parsed case TorBridgeParsed(:final line)) lines.add(line);
       }
     }
     return TorBridgeConfig(

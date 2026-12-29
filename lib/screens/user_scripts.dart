@@ -581,7 +581,8 @@ class _UserScriptEditScreenState extends State<UserScriptEditScreen>
   }
 
   Future<void> _runScript() async {
-    if (widget.onRun == null) return;
+    final onRun = widget.onRun;
+    if (onRun == null) return;
     final loc = AppLocalizations.of(context);
     final src = UserScriptConfig(
       name: '',
@@ -590,7 +591,7 @@ class _UserScriptEditScreenState extends State<UserScriptEditScreen>
     ).fullSource;
     if (src.isEmpty) return;
     setState(() => _runOutput = loc.userScriptsRunning);
-    final output = await widget.onRun!(src);
+    final output = await onRun(src);
     if (mounted) setState(() => _runOutput = output);
   }
 

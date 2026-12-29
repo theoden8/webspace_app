@@ -123,9 +123,8 @@ List<RuleListId>? _completeSet(Iterable<RuleListId> ids) {
     (sets[(id.key, id.count)] ??= {})[id.index] = id;
   }
   for (final MapEntry(key: (_, count), value: byIndex) in sets.entries) {
-    if (byIndex.length == count) {
-      return [for (var i = 0; i < count; i++) byIndex[i]!];
-    }
+    final ordered = [for (var i = 0; i < count; i++) ?byIndex[i]];
+    if (ordered.length == count) return ordered;
   }
   return null;
 }

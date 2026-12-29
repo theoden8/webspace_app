@@ -1,0 +1,2 @@
+(*@ loop torHasNoExitIn 1 *)
+    invariant { B.sle B.zeros i /\ B.t'int i <= S.length exits + 63 }

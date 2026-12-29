@@ -126,14 +126,15 @@ class _TorBridgeSettingsScreenState extends State<TorBridgeSettingsScreen> {
   void _settle([String? message]) => setState(() => _message = message);
 
   Future<void> _addPasted() async {
-    final result = parseTorBridgeLine(_pasteController.text);
     final loc = AppLocalizations.of(context);
-    if (!result.isOk) {
-      setState(
-          () => _pasteError = bridgeParseErrorMessage(loc, e: result.error!));
-      return;
+    final TorBridgeLine line;
+    switch (parseTorBridgeLine(_pasteController.text)) {
+      case TorBridgeRefused(:final error):
+        setState(() => _pasteError = bridgeParseErrorMessage(loc, e: error));
+        return;
+      case TorBridgeParsed(line: final parsed):
+        line = parsed;
     }
-    final line = result.line!;
     // Adding a line for a transport that is not selected would silently do
     // nothing at bootstrap, since torBridgeOptions only emits lines matching
     // the selected transport. Follow the line rather than drop it.
