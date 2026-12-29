@@ -156,4 +156,15 @@ void main() {
       expect(sha256.convert(bytes).toString().length, equals(64));
     });
   });
+
+  group('TrustedHostEntry.displayed', () {
+    test('a fingerprint shows as upper-case pairs', () {
+      expect(TrustedHostEntry.displayed('a1b2c3'), 'A1:B2:C3');
+      expect(TrustedHostEntry.displayed(''), '');
+    });
+
+    test('an odd-length fingerprint keeps its last digit instead of throwing', () {
+      expect(TrustedHostEntry.displayed('a1b'), 'A1:B');
+    });
+  });
 }

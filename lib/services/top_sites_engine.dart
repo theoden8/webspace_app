@@ -217,9 +217,12 @@ String cruxHead(String csv, {List<FilterLists> filters = const []}) {
 
 /// [host] and each domain above it: `a.b.c`, `b.c`, `c`.
 Iterable<String> _suffixes(String host) sync* {
-  for (var at = 0;; at = host.indexOf('.', at) + 1) {
+  var at = 0;
+  while (true) {
     yield host.substring(at);
-    if (!host.contains('.', at)) return;
+    final dot = host.indexOf('.', at);
+    if (dot < 0) return;
+    at = dot + 1;
   }
 }
 

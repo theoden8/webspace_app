@@ -8,3 +8,5 @@
     invariant { B.sle B.zeros i /\ B.sle i (str_length line) }
 (*@ loop keywordArgs 2 *)
     invariant { B.sle B.zeros i /\ B.sle i (str_length line) }
+(*@ loop hexBytes 1 *)
+    invariant { B.sle B.zeros i /\ B.sle i (str_length hex) }

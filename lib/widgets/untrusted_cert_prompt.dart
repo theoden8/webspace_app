@@ -54,7 +54,7 @@ Future<bool> promptUntrustedCertificate(
         if (fingerprint != null)
           _CertField(
             label: loc.untrustedCertSha256,
-            value: _formatFingerprint(fingerprint),
+            value: TrustedHostEntry.displayed(fingerprint),
           ),
       ],
     ),
@@ -128,9 +128,3 @@ class _CertField extends StatelessWidget {
   }
 }
 
-String _formatFingerprint(String sha256Hex) {
-  final upper = sha256Hex.toUpperCase();
-  return [
-    for (var i = 0; i < upper.length; i += 2) upper.substring(i, i + 2),
-  ].join(':');
-}

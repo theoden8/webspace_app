@@ -158,6 +158,7 @@ void _parse(String css, {required bool dark, required List<_Rule> into}) {
 }
 
 int _matchingBrace(String text, {required int open}) {
+  assert(open >= 0, 'the brace is in the text');
   var depth = 0;
   for (var i = open; i < text.length; i++) {
     if (text.codeUnitAt(i) == 0x7B) depth++;

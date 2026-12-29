@@ -1,0 +1,2 @@
+(*@ loop displayed 1 *)
+    invariant { B.sle B.zeros i /\ B.sle i (B.add (str_length upper) (0x1:B.t)) }
