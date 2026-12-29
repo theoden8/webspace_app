@@ -53,6 +53,7 @@ bool _isCosmetic(String line) =>
 /// with `||`), or null if there's no clean host (wildcard, illegal
 /// char, empty).
 String? _hostAnchoredHost(String line) {
+  assert(line.length > 2, 'an anchored rule has text after its ||');
   final lower = line.toLowerCase();
   var i = 2;
   final start = i;
