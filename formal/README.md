@@ -707,17 +707,20 @@ written as code over the methods). Nothing generated is committed; it is written
   reads null, never null, a literal or an enum's value as that constructor fixes it.
   A class whose `this` reaches nothing but its own members, with no closure and no async
   member, keeps a private int field that starts at 0 within the length of a final string or
-  bytes field it is compared with, as a Why3 type invariant its methods are held to; where
-  any of them leaves it unproved, the class is translated again without it. An enum's
+  bytes field it is compared with, or of a private final list none of its members resizes,
+  as a Why3 type invariant its methods are held to; where any of them leaves it unproved,
+  the class is translated again without it. A list's bound comes with a lemma, proved where
+  it is stated, that two words of one unsigned value are one, which a test of the field
+  against the length needs and every other goal is spared. An enum's
   `name` is the name each of its values is declared with. A lower- or uppercase copy of a
   string has its length, a split of a non-empty string has a part, a match ends within the
   text it was made on, `matchAsPrefix` matches at the index it is given, `indexOf` answers -1 or an index
   within the string in signed order as well as unsigned, and a static
   pattern with no anchor that matches the empty string matches at every index. A leading
   assert over a list's length is a precondition the callers prove.
-  Today 4831 of the 5091 methods it takes prove safe, 1074 of them with an obligation to
-  discharge (76987 in all), 11 of them closed by proposals, and none is vacuous;
-  233 are open, 1 does not yet translate to well-typed WhyML and 26 outgrow the memory one
+  Today 4835 of the 5091 methods it takes prove safe, 1079 of them with an obligation to
+  discharge (77070 in all), 11 of them closed by proposals, and none is vacuous;
+  229 are open, 1 does not yet translate to well-typed WhyML and 26 outgrow the memory one
   why3 is given, which stops it rather than read as proved. Of the 5393 methods of the
   classes of the libraries a device build compiles, it takes 956.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
