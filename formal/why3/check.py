@@ -1367,6 +1367,11 @@ SAFETY_MISTAKES = {
         "trusted_hosts_service.dart", "TrustedHostEntry", "displayed",
         "upper.substring(i, i + 1 < upper.length ? i + 2 : i + 1),",
         "upper.substring(i, i + 2),"),
+    "line_takes_a_unit_past_its_break": (
+        "a line split that takes one unit past each line break, past the end of the last",
+        "filter_list_preparser.dart", "_", "_lines",
+        "    final next = end < 0 ? content.length : end + 1;",
+        "    final next = end < 0 ? content.length : end + 2;"),
 }
 
 

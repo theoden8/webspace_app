@@ -1,0 +1,2 @@
+(*@ loop lines 1 *)
+    invariant { B.sle B.zeros start /\ B.sle start (str_length content) }
