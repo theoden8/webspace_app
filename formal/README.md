@@ -718,9 +718,9 @@ written as code over the methods). Nothing generated is committed; it is written
   within the string in signed order as well as unsigned, and a static
   pattern with no anchor that matches the empty string matches at every index. A leading
   assert over a list's length is a precondition the callers prove.
-  Today 4853 of the 5090 methods it takes prove safe, 1099 of them with an obligation to
-  discharge (77231 in all), 29 of them closed by proposals, and none is vacuous;
-  210 are open, 1 does not yet translate to well-typed WhyML and 26 outgrow the memory one
+  Today 4869 of the 5090 methods it takes prove safe, 1117 of them with an obligation to
+  discharge (77326 in all), 29 of them closed by proposals, and none is vacuous;
+  194 are open, 1 does not yet translate to well-typed WhyML and 26 outgrow the memory one
   why3 is given, which stops it rather than read as proved. Of the 5393 methods of the
   classes of the libraries a device build compiles, it takes 956.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip

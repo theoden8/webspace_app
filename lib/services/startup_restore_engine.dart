@@ -333,6 +333,7 @@ class ShortcutTombstones {
     required ShortcutTombstone entry,
     int cap = 64,
   }) {
+    assert(cap >= 0, 'a cap keeps no tombstones or more');
     final next = [
       for (final t in tombstones)
         if (t.siteId != entry.siteId) t,

@@ -277,11 +277,8 @@ class _BlockStatsScreenState extends State<BlockStatsScreen>
   }) {
     final ordered = BlockCategory.values.toList()
       ..sort((a, b) => (totals[b] ?? 0).compareTo(totals[a] ?? 0));
-    final rowLabels = <BlockCategory, String>{
-      for (final category in ordered)
-        category:
-            '${totals[category] ?? 0}  ${category.label(loc)}',
-    };
+    String rowLabel(BlockCategory category) =>
+        '${totals[category] ?? 0}  ${category.label(loc)}';
     return [
       for (final category in ordered)
         InkWell(
@@ -299,7 +296,7 @@ class _BlockStatsScreenState extends State<BlockStatsScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        rowLabels[category]!,
+                        rowLabel(category),
                         style: theme.textTheme.titleSmall,
                       ),
                       const SizedBox(height: 6),

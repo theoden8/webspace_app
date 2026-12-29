@@ -86,6 +86,7 @@ class DnsStats {
 
   /// The hosts with the most requests blocked, at most [limit], ties by name.
   List<({String host, int count})> topBlockedHosts({required int limit}) {
+    assert(limit >= 0, 'a limit takes no hosts or more');
     final ranked = _blockedHosts.entries.toList()
       ..sort((a, b) => b.value != a.value
           ? b.value.compareTo(a.value)
