@@ -183,5 +183,24 @@ void main() {
         m.sitePosture(globalUserScripts: const [], isolation: fakeSharedJar());
       }
     });
+
+    test('a site edited while the dataset loads is read again', () async {
+      final dir = Directory(
+          (PathProviderPlatform.instance as FakePathProvider).dir.path);
+      await TimezoneLocationService.instance.clear();
+      await File('${dir.path}/tz_polygons.geojson').writeAsString(_fixture);
+      final cleared = fromLocation(lat: 35.68, lng: 139.65);
+      final picked = fromLocation(lat: 35.68, lng: 139.65);
+
+      final resolving = resolveZones([cleared, picked]);
+      cleared
+        ..spoofLatitude = null
+        ..spoofLongitude = null;
+      picked.spoofTimezone = 'Europe/Paris';
+      await resolving;
+
+      expect(cleared.spoofTimezone, isNull);
+      expect(picked.spoofTimezone, 'Europe/Paris');
+    });
   });
 }
