@@ -1362,6 +1362,11 @@ SAFETY_MISTAKES = {
         "activation_step.dart", "ActivationStep", "get_action",
         "  String get action => '${name[0].toUpperCase()}${name.substring(1)}';",
         "  String get action => '${name[0].toUpperCase()}${name.substring(4)}';"),
+    "fingerprint_pair_past_its_end": (
+        "a fingerprint cut in pairs whatever its length, past the end of an odd one",
+        "trusted_hosts_service.dart", "TrustedHostEntry", "displayed",
+        "upper.substring(i, i + 1 < upper.length ? i + 2 : i + 1),",
+        "upper.substring(i, i + 2),"),
 }
 
 

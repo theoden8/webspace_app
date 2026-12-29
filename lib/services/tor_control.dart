@@ -420,7 +420,7 @@ String hexOf(List<int> bytes) =>
 List<int>? hexBytes(String hex) {
   if (hex.isEmpty || hex.length.isOdd) return null;
   final out = <int>[];
-  for (var i = 0; i < hex.length; i += 2) {
+  for (var i = 0; i + 1 < hex.length; i += 2) {
     final byte = int.tryParse(hex.substring(i, i + 2), radix: 16);
     if (byte == null) return null;
     out.add(byte);

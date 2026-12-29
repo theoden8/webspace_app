@@ -62,13 +62,6 @@ class _TrustedCertificatesScreenState extends State<TrustedCertificatesScreen> {
     if (mounted) setState(() {});
   }
 
-  String _formatFingerprint(String sha256Hex) {
-    final upper = sha256Hex.toUpperCase();
-    return [
-      for (var i = 0; i < upper.length; i += 2) upper.substring(i, i + 2),
-    ].join(':');
-  }
-
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
@@ -120,7 +113,7 @@ class _TrustedCertificatesScreenState extends State<TrustedCertificatesScreen> {
               separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (context, index) {
                 final entry = entries[index];
-                final formatted = _formatFingerprint(entry.sha256Hex);
+                final formatted = TrustedHostEntry.displayed(entry.sha256Hex);
                 final hostPort = '${entry.host}:${entry.port}';
                 return ListTile(
                   leading: const Icon(Icons.lock_outline),

@@ -29,6 +29,16 @@ class TrustedHostEntry {
 
   static const String _sep = '|';
 
+  /// [sha256Hex] as the user compares it: upper case, in colon-separated
+  /// pairs, a lone last digit kept as its own group.
+  static String displayed(String sha256Hex) {
+    final upper = sha256Hex.toUpperCase();
+    return [
+      for (var i = 0; i < upper.length; i += 2)
+        upper.substring(i, i + 1 < upper.length ? i + 2 : i + 1),
+    ].join(':');
+  }
+
   String encode() => '$host$_sep$port$_sep$sha256Hex';
 
   static TrustedHostEntry? decode(String raw) {
