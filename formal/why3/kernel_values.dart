@@ -23,6 +23,11 @@ const _intCalls = {
   '<': 'int_lt', '<=': 'int_le', '>': 'int_gt', '>=': 'int_ge',
 };
 
+/// A subtraction where no contract is written, a call to dart.mlw's int_sub,
+/// whose fact a bound needs; an engine with a contract keeps bvsub, which its
+/// contract's own terms are written in.
+const _safetyCalls = {'-': 'int_sub'};
+
 /// Where an await's writes go in a body still being translated.
 const havocMark = '(havoc_await_ ())';
 

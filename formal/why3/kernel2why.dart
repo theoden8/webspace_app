@@ -1132,7 +1132,9 @@ class Translator {
           }
           final args = e.arguments.positional;
           if (_intOps.containsKey(op) && args.length == 1) {
-            final fn = term ? _intOps[op] : _intCalls[op] ?? _intOps[op];
+            final fn = term
+                ? _intOps[op]
+                : _intCalls[op] ?? (specFree ? _safetyCalls[op] : null) ?? _intOps[op];
             return '($fn ${expr(e.receiver)} ${expr(args.single)})';
           }
           if (op == '<<' && args.length == 1) {

@@ -515,7 +515,7 @@ def proved(mlw, text, only):
     [mlw]: (rejection, {method: failed goals, "@modules": modules with a
     failed goal}, {module: valid goals}), the goals counted without the
     writes clauses when the frame check rejects."""
-    out = why3(mlw, only)
+    out = why3(mlw, only, rejects=True)
     rejection = None
     if "Prover result" not in out:
         rejection = (out.strip().splitlines() or ["no output"])[-1]
@@ -628,11 +628,12 @@ WITHOUT_ALGEBRAIC = ["-a", "eliminate_algebraic"]
 WHY3_MEMORY = 3 * 1024 ** 3
 
 
-def why3(mlw, only=None):
+def why3(mlw, only=None, rejects=False):
     """Why3's output for the first prover, each goal it leaves open given
     as proved where a later prover proves it; [only] the modules to prove,
-    every one when None. Raises EncodingFailure when a goal reaches no
-    prover."""
+    every one when None; with [rejects], Why3's own rejection of the file
+    (a write it does not see happen), which the caller answers. Raises
+    EncodingFailure when a goal reaches no prover."""
     with open(mlw) as f:
         home = homes(f.read())
 
@@ -649,6 +650,11 @@ def why3(mlw, only=None):
         # encoding could not reach, which the caller answers; a why3 that
         # stopped any other way has reported only some of its goals.
         encoding = r.returncode == 1 and ENCODING_FAILED in r.stderr
+        lines = [l for l in r.stderr.splitlines() if not l.startswith("Warning, ")]
+        rejected = (rejects and r.returncode == 1 and "Prover result" not in r.stdout
+                    and lines and re.match(r'File "[^"]*", line \d+', lines[0]))
+        if rejected:
+            return r.stdout + r.stderr
         if not (r.returncode in (0, 2) or encoding) or "Fatal error" in r.stderr:
             sys.exit("why3 stopped (%d) on %s: %s" % (
                 r.returncode, mlw, (r.stderr.strip().splitlines() or [""])[-1][:200]))
@@ -1081,6 +1087,11 @@ def safety_report(outcomes, path):
 # collection while it changes in place).
 # (why, file under lib/ named once, class or "_", method, old, new[, kind])
 SAFETY_MISTAKES = {
+    "length_less_more_than_it_holds": (
+        "a word read three from the end of a line of two words",
+        "tor_control_link.dart", "_", "torExitAddresses",
+        "words.length >= 8 ? words[words.length - 3]",
+        "words.length >= 2 ? words[words.length - 3]"),
     "u32_written_past_its_bytes": (
         "a four-byte integer written through a view of three bytes",
         "web_extension_backup_engine.dart", "_", "u32",
