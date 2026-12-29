@@ -1591,6 +1591,11 @@ PROPOSAL_MISTAKES = {
         "local_proxy_relay___HeadBuffer", "end_",
         "B.t'int result + 4 <= S.length self.bytes",
         "B.t'int result + 5 <= S.length self.bytes"),
+    "quote_ends_before_the_text": (
+        "a quoted string ends before the text does, though its quote may be the last",
+        "tor_control___", "unquote",
+        "B.slt start e /\\ B.sle e (str_length text)",
+        "B.slt start e /\\ B.slt e (str_length text)"),
 }
 
 

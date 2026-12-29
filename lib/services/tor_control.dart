@@ -160,6 +160,7 @@ String torQuoted(String value) {
 /// The quoted string at [start] of [text] (which must be `"`), unescaped,
 /// and the index just past its closing quote.
 (String, int) _unquote(String text, {required int start}) {
+  assert(0 <= start && start < text.length, 'a quoted string starts within the text');
   final out = StringBuffer();
   var i = start + 1;
   while (i < text.length) {
@@ -194,7 +195,7 @@ Map<String, String> _keywordArgs(String line) {
       out[key] = value;
       i = end;
     } else {
-      final space = line.indexOf(' ', eq);
+      final space = line.indexOf(' ', eq + 1);
       final end = space < 0 ? line.length : space;
       out[key] = line.substring(eq + 1, end);
       i = end;

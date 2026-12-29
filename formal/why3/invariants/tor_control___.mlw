@@ -1,0 +1,10 @@
+(*@ loop unquote 1 *)
+    invariant { B.slt start i /\ B.sle i (str_length text) }
+(*@ ensures unquote closes tor_control___/torQuotedList tor_control___/keywordArgs *)
+  ensures { match result with (_, e) -> B.slt start e /\ B.sle e (str_length text) end }
+(*@ loop torQuotedList 1 *)
+    invariant { B.sle B.zeros i /\ B.sle i (str_length value) }
+(*@ loop keywordArgs 1 *)
+    invariant { B.sle B.zeros i /\ B.sle i (str_length line) }
+(*@ loop keywordArgs 2 *)
+    invariant { B.sle B.zeros i /\ B.sle i (str_length line) }

@@ -1,0 +1,8 @@
+(*@ loop longestAlnumToken 1 *)
+    invariant { B.sle i (B.add (str_length s) (0x1:B.t)) }
+    invariant { B.slt start B.zeros \/ (B.sle B.zeros start /\ B.slt start i /\ B.sle start (str_length s)) }
+    invariant { B.sle B.zeros bestLen }
+    invariant { bestLen = B.zeros \/ (B.sle B.zeros bestStart /\ B.sle bestStart (B.add bestStart bestLen) /\
+                                      B.sle (B.add bestStart bestLen) (str_length s)) }
+(*@ loop hostAnchoredHost 1 *)
+    invariant { B.sle (0x2:B.t) i /\ B.sle i (str_length lower) }
