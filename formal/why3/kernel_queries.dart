@@ -417,6 +417,40 @@ class _FieldSets extends RecursiveVisitor {
 
 /// Whether int field [f] is compared with the length of string field [g],
 /// both read off `this`.
+/// Whether one of [members] changes the length of the list in [g].
+bool _lengthChanged(Field g, List<Member> members) {
+  final v = _LengthChanges(g);
+  for (final m in members) {
+    m.accept(v);
+  }
+  return v.found;
+}
+
+class _LengthChanges extends RecursiveVisitor {
+  final Field g;
+  bool found = false;
+  _LengthChanges(this.g);
+
+  static const _resizers = {
+    'add', 'addAll', 'remove', 'removeAt', 'removeLast', 'removeRange',
+    'removeWhere', 'retainWhere', 'clear', 'insert', 'insertAll', 'replaceRange',
+  };
+
+  bool _isG(Expression e) => e is InstanceGet && e.receiver is ThisExpression && e.interfaceTarget == g;
+
+  @override
+  void visitInstanceInvocation(InstanceInvocation node) {
+    if (_resizers.contains(node.name.text) && _isG(node.receiver)) found = true;
+    super.visitInstanceInvocation(node);
+  }
+
+  @override
+  void visitInstanceSet(InstanceSet node) {
+    if (node.name.text == 'length' && _isG(node.receiver)) found = true;
+    super.visitInstanceSet(node);
+  }
+}
+
 class _ComparedWithLength extends RecursiveVisitor {
   final Field f, g;
   bool found = false;

@@ -913,7 +913,7 @@ extension Values on Translator {
     final bounds = mutable == null && c == target ? fieldBounds(c) : const <String>[];
     final witness = [
       for (final f in own)
-        '${fieldName(f)} = ${bounds.any((b) => b.startsWith('B.sle B.zeros ${fieldName(f)} ')) ? 'B.zeros' : 'any ${type(f.type)}'}',
+        '${fieldName(f)} = ${bounds.any((b) => b.startsWith('B.sle B.zeros ${fieldName(f)} ') || b.startsWith('B.t\'int ${fieldName(f)} <= ')) ? 'B.zeros' : 'any ${type(f.type)}'}',
     ];
     return 'type ${recordName(c)} = {\n  ${fields.join('\n  ')}\n}\n'
         '${bounds.map((b) => '  invariant { $b }\n').join()}'
@@ -976,7 +976,8 @@ extension Values on Translator {
       if (sets.outside) continue;
       for (final g in own) {
         final t = g.type;
-        // A string, or bytes, whose length nothing can change.
+        // A string, or bytes, whose length nothing can change; or a private
+        // list of [c]'s whose length none of its members changes.
         final length = !g.isFinal || g.isLate || t is! InterfaceType || t.nullability != Nullability.nonNullable
             ? null
             : _isCore(t.classNode, 'String')
@@ -984,6 +985,17 @@ extension Values on Translator {
                 : t.classNode.name == 'Uint8List' && t.classNode.enclosingLibrary.importUri.toString() == 'dart:typed_data'
                     ? 'B.t\'int %${fieldName(f)} <= S.length %${fieldName(g)}'
                     : null;
+        // A list's in its length alone, which no signed comparison hides from
+        // Z3: below a length, it is a signed int too (`list_small`).
+        if (length == null && t is InterfaceType && _isList(t.classNode) && g.isFinal && !g.isLate &&
+            t.nullability == Nullability.nonNullable && g.name.isPrivate && !_lengthChanged(g, members)) {
+          final compared = _ComparedWithLength(f, g);
+          for (final m in members) {
+            m.accept(compared);
+          }
+          if (compared.found) out.add('B.t\'int %${fieldName(f)} <= S.length %${fieldName(g)}');
+          continue;
+        }
         if (length == null) continue;
         final compared = _ComparedWithLength(f, g);
         for (final m in members) {
