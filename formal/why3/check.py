@@ -1369,7 +1369,7 @@ SAFETY_MISTAKES = {
         "upper.substring(i, i + 2),"),
     "line_takes_a_unit_past_its_break": (
         "a line split that takes one unit past each line break, past the end of the last",
-        "filter_list_preparser.dart", "_", "_lines",
+        "filter_list_preparser.dart", "_", "lines",
         "    final next = end < 0 ? content.length : end + 1;",
         "    final next = end < 0 ? content.length : end + 2;"),
 }
