@@ -307,18 +307,18 @@ final class TopSites {
       final seen = best[host];
       if (seen == null || rank < seen) best[host] = rank;
     }
-    final breadth = {
-      for (final host in best.keys) host: hostnames[_siteOf(host)] ?? 0,
-    };
-    final hosts = best.keys.toList()
-      ..sort((a, b) {
-        final byRank = best[a]!.compareTo(best[b]!);
+    final ranked = [
+      for (final MapEntry(key: host, value: rank) in best.entries)
+        (host: host, rank: rank, breadth: hostnames[_siteOf(host)] ?? 0),
+    ]..sort((a, b) {
+        final byRank = a.rank.compareTo(b.rank);
         if (byRank != 0) return byRank;
-        final byBreadth = breadth[b]!.compareTo(breadth[a]!);
+        final byBreadth = b.breadth.compareTo(a.breadth);
         if (byBreadth != 0) return byBreadth;
-        final byLength = a.length.compareTo(b.length);
-        return byLength != 0 ? byLength : a.compareTo(b);
+        final byLength = a.host.length.compareTo(b.host.length);
+        return byLength != 0 ? byLength : a.host.compareTo(b.host);
       });
+    final hosts = [for (final r in ranked) r.host];
     return TopSites._(List.unmodifiable(hosts));
   }
 
