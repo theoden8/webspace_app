@@ -30,6 +30,22 @@ void main() {
       expect(RuleListId.parse('ContentBlockingRules'), isNull);
       expect(RuleListId.parse('wcrl-xyz-0of1'), isNull);
     });
+
+    test('an id whose index is not below its count, or whose numbers '
+        'overflow, does not parse', () {
+      const key = 'aaaaaaaaaaaaaaaa';
+      expect(RuleListId.parse('wcrl-$key-2of2'), isNull);
+      expect(RuleListId.parse('wcrl-$key-0of${'9' * 30}'), isNull);
+    });
+
+    test('a store holding a malformed id of a set plans without throwing', () {
+      const key = 'aaaaaaaaaaaaaaaa';
+      final plan = planRuleLists(
+        wanted: _a,
+        stored: [_id(_a, index: 0, count: 2), 'wcrl-$key-5of2'],
+      );
+      expect(plan, isA<CompileFresh>());
+    });
   });
 
   group('planRuleLists', () {

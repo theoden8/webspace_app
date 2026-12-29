@@ -30,11 +30,17 @@ extension type const RuleListId._(String raw) {
     return RuleListId._('wcrl-${key.raw}-${index}of$count');
   }
 
-  static final RegExp _shape = RegExp(r'^wcrl-([0-9a-f]{16})-(\d+)of(\d+)$');
+  static final RegExp _shape =
+      RegExp(r'^wcrl-([0-9a-f]{16})-(\d{1,9})of(\d{1,9})$');
 
-  /// Null for an identifier this app did not mint.
-  static RuleListId? parse(String raw) =>
-      _shape.hasMatch(raw) ? RuleListId._(raw) : null;
+  /// Null for an identifier this app did not mint: one of another shape, or
+  /// whose index does not name a list of its set.
+  static RuleListId? parse(String raw) {
+    final parts = _shape.firstMatch(raw);
+    if (parts == null) return null;
+    final index = int.parse(parts.group(2)!);
+    return index < int.parse(parts.group(3)!) ? RuleListId._(raw) : null;
+  }
 
   RegExpMatch get _parts => _shape.firstMatch(raw)!;
   RuleSetKey get key => RuleSetKey._(_parts.group(1)!);
