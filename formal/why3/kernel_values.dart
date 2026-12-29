@@ -915,9 +915,15 @@ extension Values on Translator {
       for (final f in own)
         '${fieldName(f)} = ${bounds.any((b) => b.startsWith('B.sle B.zeros ${fieldName(f)} ') || b.startsWith('B.t\'int ${fieldName(f)} <= ')) ? 'B.zeros' : 'any ${type(f.type)}'}',
     ];
+    // A bound by a list's length is unsigned, and a test of the field
+    // against it is a word's: they meet where two numbers' values are equal,
+    // which this library alone states, the pairwise form being too costly
+    // for every goal.
+    final byList = bounds.any((b) => b.contains('<= S.length'));
     return 'type ${recordName(c)} = {\n  ${fields.join('\n  ')}\n}\n'
         '${bounds.map((b) => '  invariant { $b }\n').join()}'
-        '${bounds.isEmpty ? '' : '  by { ${witness.join('; ')} }\n'}';
+        '${bounds.isEmpty ? '' : '  by { ${witness.join('; ')} }\n'}'
+        '${byList ? '  lemma uint_equal: forall a b: B.t [B.t\'int a, B.t\'int b]. B.t\'int a = B.t\'int b -> a = b\n' : ''}';
   }
 
   /// With no contract, the bounds of [c]'s own record that hold of every

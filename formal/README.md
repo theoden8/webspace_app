@@ -707,8 +707,11 @@ written as code over the methods). Nothing generated is committed; it is written
   reads null, never null, a literal or an enum's value as that constructor fixes it.
   A class whose `this` reaches nothing but its own members, with no closure and no async
   member, keeps a private int field that starts at 0 within the length of a final string or
-  bytes field it is compared with, as a Why3 type invariant its methods are held to; where
-  any of them leaves it unproved, the class is translated again without it. An enum's
+  bytes field it is compared with, or of a private final list none of its members resizes,
+  as a Why3 type invariant its methods are held to; where any of them leaves it unproved,
+  the class is translated again without it. A list's bound comes with a lemma, proved where
+  it is stated, that two words of one unsigned value are one, which a test of the field
+  against the length needs and every other goal is spared. An enum's
   `name` is the name each of its values is declared with. A lower- or uppercase copy of a
   string has its length, a split of a non-empty string has a part, a match ends within the
   text it was made on, `matchAsPrefix` matches at the index it is given, `indexOf` answers -1 or an index

@@ -1279,6 +1279,12 @@ SAFETY_MISTAKES = {
         "background_wake_engine.dart", "WakeCalls", "get_unwakeable",
         "(c) => !{null, WakeSkip.legacyIsolation}.contains(c.headlessBlocked),",
         "(c) => !{WakeSkip.legacyIsolation}.contains(c.headlessBlocked!),"),
+    "take_steps_over_two": (
+        "a take steps over two tokens, past the end of the list its position\n"
+        "is bounded by",
+        "filter_list_preparser.dart", "_ExprParser", "take",
+        "    _at++;\n    return true;",
+        "    _at += 2;\n    return true;"),
     "bucket_read_while_empty": (
         "a map's value read before anything is added to it",
         "archive_membership_engine.dart", "ArchiveMembershipEngine", "record",
