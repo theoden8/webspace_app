@@ -1,0 +1,5 @@
+(*@ invariant closes host_lookup__HostFifoCache/put *)
+  invariant { B.slt B.zeros capacity /\ B.t'int capacity = S.length ring }
+  invariant { B.sle B.zeros head /\ B.slt head capacity /\ B.sle B.zeros size /\ B.sle size capacity }
+  invariant { B.t'int head < B.t'int capacity /\ B.t'int size <= B.t'int capacity }
+  by { capacity = (0x1:B.t); ring = S.cons None S.empty; head = B.zeros; size = B.zeros; map_ = map_empty () }

@@ -911,7 +911,7 @@ extension Values on Translator {
         '${changes(f) ? 'mutable ' : ''}'
         '${fieldName(f)} : ${type(f.type)};');
     final bounds = mutable == null && c == target ? fieldBounds(c) : const <String>[];
-    final witness = [
+    final witness = _witnessOf[c] != null && bounds.isNotEmpty ? [_witnessOf[c]!] : [
       for (final f in own)
         '${fieldName(f)} = ${bounds.any((b) => b.startsWith('B.sle B.zeros ${fieldName(f)} ') || b.startsWith('B.t\'int ${fieldName(f)} <= ')) ? 'B.zeros' : 'any ${type(f.type)}'}',
     ];
@@ -948,6 +948,11 @@ extension Values on Translator {
   List<String> _fieldBounds(Class c) => _boundsOf[this] ??= _boundsFor(c);
 
   List<String> _boundsFor(Class c) {
+    // A class translated again without its bounds drops a proposed
+    // invariant with them, as it was meant to.
+    if (spec.containsKey('no bounds') && spec.containsKey('proposed invariant')) {
+      usedProposals.add('proposed invariant');
+    }
     if (!specFree || spec.containsKey('no bounds') || c.isAbstract || c.isEnum || _subtyped(c)) {
       return const [];
     }
@@ -1009,6 +1014,21 @@ extension Values on Translator {
         }
         if (!compared.found) continue;
         out.add('B.sle B.zeros %${fieldName(f)} /\\ $length');
+      }
+    }
+    // What a proposal says holds of every object of [c] (`proposed
+    // invariant`), held to its methods with the bounds above, and dropped
+    // with them where one leaves it unproved.
+    if (spec['proposed invariant'] case final proposed?) {
+      usedProposals.add('proposed invariant');
+      final names = [for (final f in own) fieldName(f)];
+      String held(String clause) => clause.replaceAllMapped(
+          RegExp('(?<![.\\w\'])(${names.join('|')})\\b'), (m) => '%${m[1]}');
+      for (final m in RegExp(r'^\s*invariant \{(.*)\}\s*$', multiLine: true).allMatches(proposed)) {
+        out.add(held(m[1]!.trim()));
+      }
+      if (RegExp(r'^\s*by \{(.*)\}\s*$', multiLine: true).firstMatch(proposed) case final by?) {
+        _witnessOf[c] = by[1]!.trim();
       }
     }
     return out;

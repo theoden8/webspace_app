@@ -144,7 +144,8 @@ class HostFifoCache<T extends Object> {
   final Map<String, T> _map = <String, T>{};
 
   HostFifoCache(this.capacity)
-      : _ring = List<String?>.filled(capacity, null);
+      : assert(capacity > 0, 'a cache holds one host at least'),
+        _ring = List<String?>.filled(capacity, null);
 
   T? operator [](String key) => _map[key];
 
@@ -157,9 +158,10 @@ class HostFifoCache<T extends Object> {
       final evicted = _ring[_head];
       if (evicted != null) _map.remove(evicted);
       _ring[_head] = key;
-      _head = (_head + 1) % capacity;
+      _head = _head + 1 == capacity ? 0 : _head + 1;
     } else {
-      _ring[(_head + _size) % capacity] = key;
+      final at = _head + _size;
+      _ring[at < capacity ? at : at - capacity] = key;
       _size++;
     }
     _map[key] = value;

@@ -364,6 +364,9 @@ class _SetsOf extends RecursiveVisitor {
 /// Each translator's [Values.fieldBounds] of its target, worked out once.
 final _boundsOf = Expando<List<String>>();
 
+/// A proposed class invariant's own witness, where it gives one (`by`).
+final _witnessOf = <Class, String>{};
+
 /// Whether code of class [c] lets `this` reach anything but [c]'s own
 /// members, or makes a closure.
 class _Confined extends RecursiveVisitor {
