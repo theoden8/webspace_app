@@ -75,6 +75,8 @@ abstract final class ContainerColorEngine {
   /// A colour for a site that has none stored, stable for its id. Only for
   /// sites the assignment never sees (an archive's, while it is open): the
   /// app-tier list must not depend on them (ARCH-001).
-  static int fallback(SiteId siteId, {required int paletteSize}) =>
-      stablePaletteIndex(siteId, paletteSize: paletteSize);
+  static int fallback(SiteId siteId, {required int paletteSize}) {
+    assert(paletteSize > 0, 'a palette has a colour at least');
+    return stablePaletteIndex(siteId, paletteSize: paletteSize);
+  }
 }
