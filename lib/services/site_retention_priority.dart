@@ -46,12 +46,11 @@ List<int> evictionOrder(
   Iterable<int> candidates, {
   required SiteRetentionResolver priorityOf,
 }) {
-  final buckets = [for (final _ in SiteRetentionPriority.values) <int>[]];
-  for (final i in candidates) {
-    buckets[priorityOf(i).index].add(i);
-  }
+  final ranked = [for (final i in candidates) (site: i, priority: priorityOf(i))];
   return [
     for (final p in SiteRetentionPriority.values.reversed)
-      if (p.evictable) ...buckets[p.index],
+      if (p.evictable)
+        for (final r in ranked)
+          if (r.priority == p) r.site,
   ];
 }
