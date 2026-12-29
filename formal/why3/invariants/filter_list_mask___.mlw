@@ -1,0 +1,3 @@
+(*@ loop scopeNetwork 1 *)
+    invariant { B.sle B.zeros i /\ B.t'int i <= S.length options }
+    invariant { domainAt = B.ones \/ (B.sle B.zeros domainAt /\ B.slt domainAt i /\ B.t'int domainAt < S.length options) }

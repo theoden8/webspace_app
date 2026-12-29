@@ -1,0 +1,2 @@
+(*@ loop get_paragraphs 2 *)
+    invariant { B.sle B.zeros leading /\ B.sle leading (str_length line) }

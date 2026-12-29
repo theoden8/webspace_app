@@ -525,6 +525,7 @@ class _ArchiveSection {
   }
 
   static bool _hasMagic(Uint8List raw) {
+    assert(raw.length >= _magic.length, 'a section long enough to hold the magic');
     for (var i = 0; i < _magic.length; i++) {
       if (raw[i] != _magic[i]) return false;
     }

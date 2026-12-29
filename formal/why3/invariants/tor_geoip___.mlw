@@ -1,0 +1,2 @@
+(*@ loop isTorGeoIpTable 1 *)
+    invariant { B.sle B.zeros start /\ B.t'int start <= B.t'int (str_length text) + 1 }

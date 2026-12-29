@@ -132,8 +132,10 @@ class SecureWebViewStateStorage implements WebViewStateStorage {
   /// Strip the extension by length, not by [String.replaceAll]: a state key
   /// contains a `.` of its own, and a tab an imported backup named `enc`
   /// would otherwise have its whole name eaten.
-  String _keyForFileName(String name) =>
-      name.substring(0, name.length - '.enc'.length);
+  String _keyForFileName(String name) {
+    assert(name.endsWith('.enc'), 'a state file is named for its key');
+    return name.substring(0, name.length - '.enc'.length);
+  }
 
   @override
   Future<bool> saveState(String key, {required Uint8List state}) async {

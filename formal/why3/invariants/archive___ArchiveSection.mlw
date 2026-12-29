@@ -1,0 +1,2 @@
+(*@ loop hasMagic 1 *)
+    invariant { B.sle B.zeros i /\ B.t'int i <= 4 }
