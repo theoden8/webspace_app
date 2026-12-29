@@ -104,6 +104,7 @@ class BlockStatsDetail {
 
   /// Items of [category], most frequent first, ties broken by recency.
   List<BlockDetailItem> topItems(BlockCategory category, {int limit = 25}) {
+    assert(limit >= 0, 'a limit takes no items or more');
     final items = _items[category];
     if (items == null || items.isEmpty) return const <BlockDetailItem>[];
     final out = items.values.toList()..sort(_byCountThenRecency);

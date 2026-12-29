@@ -77,11 +77,13 @@ const Map<String, String> kLanguageNativeNames = {
 /// the native-names map key: `language`, `language_SCRIPT`, or
 /// `language_COUNTRY` (e.g. `pt_BR`, `zh_Hant`).
 String tagForLocale(Locale locale) {
-  if (locale.scriptCode != null && locale.scriptCode!.isNotEmpty) {
-    return '${locale.languageCode}_${locale.scriptCode}';
+  final script = locale.scriptCode;
+  if (script != null && script.isNotEmpty) {
+    return '${locale.languageCode}_$script';
   }
-  if (locale.countryCode != null && locale.countryCode!.isNotEmpty) {
-    return '${locale.languageCode}_${locale.countryCode}';
+  final country = locale.countryCode;
+  if (country != null && country.isNotEmpty) {
+    return '${locale.languageCode}_$country';
   }
   return locale.languageCode;
 }
