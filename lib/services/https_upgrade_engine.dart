@@ -200,9 +200,10 @@ class HttpsUpgradeEngine {
   /// [fallbackFor] otherwise.
   String? fallbackForHost(String host) {
     final wanted = Host(host);
-    final matching = _inFlight.keys
-        .where((k) => Host.inUrl(k) == wanted)
-        .toList(growable: false);
+    final matching = [
+      for (final MapEntry(key: upgraded, value: original) in _inFlight.entries)
+        if (Host.inUrl(upgraded) == wanted) (upgraded: upgraded, original: original),
+    ];
     if (matching.isEmpty) return null;
     // Every upgrade to this host is doomed by the same certificate, so clear
     // them all rather than leaving siblings in flight for a later callback to
@@ -211,13 +212,12 @@ class HttpsUpgradeEngine {
     // engine (HTTPS-002), so two upgrades to a host can be in flight at once,
     // and taking whichever the map happened to hold first could send the user
     // to a page they had already left.
-    final original = _inFlight[matching.last]!;
-    for (final k in matching) {
-      _failed(k);
-      _inFlight.remove(k);
-      _responded.remove(k);
+    for (final (:upgraded, original: _) in matching) {
+      _failed(upgraded);
+      _inFlight.remove(upgraded);
+      _responded.remove(upgraded);
     }
-    return original;
+    return matching.last.original;
   }
 
   /// Note that [upgradedUrl] loaded successfully, dropping its in-flight entry.
