@@ -240,7 +240,7 @@ class MoatClient {
       // Silently skipping an unparseable line is right here: BridgeDB may
       // hand out a transport this build does not run, and one such line
       // must not discard the others.
-      if (parsed.isOk) lines.add(parsed.line!);
+      if (parsed case TorBridgeParsed(:final line)) lines.add(line);
     }
     if (lines.isEmpty) {
       throw const MoatException(MoatErrorKind.noBridges,
