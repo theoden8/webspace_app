@@ -1586,6 +1586,11 @@ PROPOSAL_MISTAKES = {
         "icu_message___Parser", "nextBrace",
         "B.sle result (str_length self.source)",
         "B.slt result (str_length self.source)"),
+    "head_end_with_a_byte_to_spare": (
+        "the blank line found leaves a byte after it, though it may end the buffer",
+        "local_proxy_relay___HeadBuffer", "end_",
+        "B.t'int result + 4 <= S.length self.bytes",
+        "B.t'int result + 5 <= S.length self.bytes"),
 }
 
 
