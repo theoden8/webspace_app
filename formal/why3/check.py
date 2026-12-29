@@ -1377,6 +1377,11 @@ SAFETY_MISTAKES = {
         "webview_state_secure_storage.dart", "SecureWebViewStateStorage", "keyForFileName",
         "    assert(name.endsWith('.enc'), 'a state file is named for its key');\n",
         ""),
+    "narrowed_capture_hides_nothing_else": (
+        "a closure given its captured value as non-null still checks what it does with it",
+        "external_tor_tiles.dart", "_ExternalTorAddressDialogState", "save",
+        "setState(() => _error = error);",
+        "setState(() => _error = error.substring(1));"),
 }
 
 

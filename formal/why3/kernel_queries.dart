@@ -643,6 +643,28 @@ class _Captures extends RecursiveVisitor {
   }
 }
 
+/// The captured variables a closure reads only as narrowed to non-null:
+/// with no read of its own unnarrowed, no test in the closure narrowed
+/// them, so they were narrowed where the closure was made.
+class _NarrowedReads extends RecursiveVisitor {
+  _NarrowedReads(this.captured);
+  final List<VariableDeclaration> captured;
+  final Map<VariableDeclaration, bool> _all = {};
+
+  Iterable<VariableDeclaration> get nonNull => [
+        for (final v in captured)
+          if (_all[v] ?? false) v,
+      ];
+
+  @override
+  void visitVariableGet(VariableGet node) {
+    final v = node.variable;
+    if (v.type.nullability != Nullability.nullable || !captured.contains(v)) return;
+    final narrowed = node.promotedType?.nullability == Nullability.nonNullable;
+    _all[v] = (_all[v] ?? true) && narrowed;
+  }
+}
+
 Map<String, String> readSpec(String path) {
   final out = <String, String>{};
   String? key;

@@ -529,16 +529,24 @@ extension Calls on Translator {
       f.body!.accept(given);
       if (given.found && !_paramsUnseen && (body.contains(havocMark) || (specFree && mayChange(f)))) throw _ParamsUnseen();
       // What it captures and is given are objects their constructors made.
+      // A captured variable keeps its value, so one narrowed to non-null
+      // where the closure is made is non-null at each of its calls: the
+      // closure requires it, and the code that makes it proves it there.
+      final narrowed = _NarrowedReads(caps.captured);
+      f.body!.accept(narrowed);
+      final nonNull = [for (final v in narrowed.nonNull) 'not (is_none ${varName(v)})'];
       final held = [
         if (caps.self && target != null) classInvariant(target!, receiver: 'self'),
         for (final v in [...caps.captured, ...f.positionalParameters, ...named]) heldInvariant(v),
+        for (final fact in nonNull) '  requires { $fact }\n',
       ].join();
-      return _lifted(caps,
+      final made = _lifted(caps,
           params: params,
           ret: ret,
           calls: calls,
           held: held,
           body: body.replaceAll(havocMark, awaitHavoc(self: caps.self)));
+      return nonNull.isEmpty ? made : '(assert { ${nonNull.join(' /\\ ')} }; $made)';
     }
     if (body.contains('while ') || body.contains('let rec ')) {
       throw Unsupported('a closure that may run forever');
