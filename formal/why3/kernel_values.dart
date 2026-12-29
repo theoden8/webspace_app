@@ -1208,6 +1208,19 @@ extension Values on Translator {
     }
     final nullable = lt.nullability == Nullability.nullable ||
         rt.nullability == Nullability.nullable;
+    // An enum's value against one held as an object, of a sealed family the
+    // enum is a case of: equal only where the object is one of the enum's.
+    if (!nullable && !term) {
+      for (final (value, held) in [(left, right), (right, left)]) {
+        final vt = typeOf(value), base = type(vt);
+        if (!enums.containsValue(base) || !isObject(typeOf(held))) continue;
+        final tag = testTag(vt), n = temps++;
+        return '(let eq_l$n = ${expr(left)} in let eq_r$n = ${expr(right)} in '
+            '(is_$tag ${identical(held, left) ? 'eq_l$n' : 'eq_r$n'} && '
+            'eq_$base ${identical(value, left) ? 'eq_l$n' : 'eq_r$n'} '
+            '(cast_$tag ${identical(held, left) ? 'eq_l$n' : 'eq_r$n'})))';
+      }
+    }
     final to = nullable
         ? (lt.nullability == Nullability.nullable ? lt : rt)
         : lt;

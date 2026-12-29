@@ -1377,6 +1377,12 @@ SAFETY_MISTAKES = {
         "webview_state_secure_storage.dart", "SecureWebViewStateStorage", "keyForFileName",
         "    assert(name.endsWith('.enc'), 'a state file is named for its key');\n",
         ""),
+    "enum_case_cast_to_another": (
+        "a badge matched as an enum's case taken for a capture badge",
+        "site_permission_badges.dart", "_", "isRealDeviceAccess",
+        "  GrantBadge.spoofLocation || GrantBadge.backgroundAudio => false,",
+        "  GrantBadge.spoofLocation || GrantBadge.backgroundAudio =>\n"
+        "    opensRealDevice((badge as CaptureBadge).mode.state),"),
     "narrowed_capture_hides_nothing_else": (
         "a closure given its captured value as non-null still checks what it does with it",
         "external_tor_tiles.dart", "_ExternalTorAddressDialogState", "save",
