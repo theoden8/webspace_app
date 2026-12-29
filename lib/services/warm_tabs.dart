@@ -16,8 +16,13 @@ TabId? leastRecentlyUsed(
   required TabId? inUse,
 }) {
   final used = {for (final t in tabs) t.id: t.lastActiveAt};
-  bool before(TabId a, {required TabId than}) =>
-      than == inUse || (a != inUse && used[a]!.isBefore(used[than]!));
+  bool before(TabId a, {required TabId than}) {
+    if (than == inUse) return true;
+    if (a == inUse) return false;
+    final at = used[a], other = used[than];
+    // A tab the site no longer lists has no use to rank: it goes first.
+    return at == null || (other != null && at.isBefore(other));
+  }
   TabId? oldest;
   for (final id in among) {
     if (id == null) return null;

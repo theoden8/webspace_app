@@ -1611,6 +1611,11 @@ PROPOSAL_MISTAKES = {
         "local_proxy_relay___HeadBuffer", "end_",
         "B.t'int result + 4 <= S.length self.bytes",
         "B.t'int result + 5 <= S.length self.bytes"),
+    "batch_starts_within_the_exits": (
+        "the next batch starts within the exits, though the last one runs past them",
+        "tor_control_link___", "torHasNoExitIn",
+        "B.t'int i <= S.length exits + 63",
+        "B.t'int i <= S.length exits"),
     "quote_ends_before_the_text": (
         "a quoted string ends before the text does, though its quote may be the last",
         "tor_control___", "unquote",
