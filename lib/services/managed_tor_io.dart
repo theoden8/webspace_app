@@ -31,8 +31,9 @@ Future<List<(String, String)>> managedTorNotices() async {
   if (!await docs.exists()) return const [];
   final out = <(String, String)>[];
   await for (final entry in docs.list()) {
-    if (entry is! File || !entry.path.endsWith('.txt')) continue;
-    final name = entry.uri.pathSegments.last;
+    if (entry is! File) continue;
+    final name = entry.uri.pathSegments.lastOrNull;
+    if (name == null || !name.endsWith('.txt')) continue;
     out.add((
       '${name.substring(0, name.length - 4)} (bundled with the built-in Tor)',
       await entry.readAsString(),
