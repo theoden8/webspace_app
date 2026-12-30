@@ -1,0 +1,2 @@
+(*@ ensures stablePaletteIndex closes design_tokens__LibraryStyle/group *)
+  ensures { B.sle B.zeros result /\ B.slt result paletteSize }

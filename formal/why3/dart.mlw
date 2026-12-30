@@ -76,6 +76,13 @@ module Core
   val int_mod (a b: B.t) : B.t
     requires { b <> B.zeros }
     ensures { B.sle B.zeros result }
+    ensures { B.slt B.zeros b -> B.slt result b }
+  (* A subtraction in the code: what it leaves, read as a number where it
+     cannot go below zero, a fact of the call the provers need not derive
+     from bvsub (they do not, past a length less a constant). *)
+  val int_sub (a b: B.t) : B.t
+    ensures { result = B.sub a b }
+    ensures { B.t'int b <= B.t'int a -> B.t'int result = B.t'int a - B.t'int b }
   val int_lt (a b: B.t) : bool
     ensures { result <-> B.slt a b }
     ensures { B.t'int a < 0x8000000000000000 -> B.t'int b < 0x8000000000000000 ->
@@ -201,7 +208,8 @@ module Core
 
   (* sublist and Uint8List.sublistView throw unless 0 <= a <= b <= length. *)
   val list_sublist (s: S.seq 'a) (a b: B.t) : S.seq 'a
-    requires { B.sle B.zeros a /\ B.sle a b /\ B.t'int b <= S.length s }
+    requires { (B.sle B.zeros a /\ B.sle a b /\ B.t'int b <= S.length s) \/
+               B.t'int a <= B.t'int b <= S.length s }
     ensures { result = S.([..]) s (B.t'int a) (B.t'int b) }
 
   (* Uint8List.fromList: each element kept to its low byte. *)
@@ -262,6 +270,7 @@ module Core
      its bounds within the string, or Dart throws a RangeError. *)
   val function str_length (s: dstring) : B.t
     ensures { B.sle B.zeros result }
+    ensures { B.t'int result < 0x4000000000000000 }
   (* toLowerCase and toUpperCase map each unit to one, in the Dart VM. *)
   val function str_lower (s: dstring) : dstring
     ensures { str_length result = str_length s }
@@ -272,7 +281,8 @@ module Core
   val function str_ends_with (s t: dstring) : bool
     ensures { result -> B.t'int (str_length t) <= B.t'int (str_length s) }
   val function str_substring (s: dstring) (a b: B.t) : dstring
-    requires { B.sle B.zeros a /\ B.sle a b /\ B.sle b (str_length s) }
+    requires { (B.sle B.zeros a /\ B.sle a b /\ B.sle b (str_length s)) \/
+               B.t'int a <= B.t'int b <= B.t'int (str_length s) }
   val function str_trim (s: dstring) : dstring
   val function str_contains (s t: dstring) : bool
   val function str_starts_with (s t: dstring) : bool
@@ -371,7 +381,7 @@ module More
 
   (* ByteData's read of an n-byte integer at an offset. *)
   val byte_data_int (s: S.seq B.t) (o: B.t) (n: int) (unsigned: bool) : B.t
-    requires { B.sle B.zeros o /\ B.t'int o + n <= S.length s }
+    requires { B.t'int o + n <= S.length s }
     ensures { unsigned /\ n <= 4 -> B.sle B.zeros result }
 
   (* ByteData's write of an n-byte integer at an offset, into the list the
@@ -381,7 +391,7 @@ module More
     S.length (byte_data_put s o n v) = S.length s /\
     (all_bytes s -> all_bytes (byte_data_put s o n v))
   let byte_data_set (s: S.seq B.t) (o: B.t) (n: int) (v: B.t) : S.seq B.t
-    requires { B.sle B.zeros o /\ B.t'int o + n <= S.length s }
+    requires { B.t'int o + n <= S.length s }
     ensures { result = byte_data_put s o n v }
   = byte_data_put s o n v
 
@@ -397,7 +407,8 @@ module More
   (* indexOf from a start, which must lie within s, else a RangeError: -1,
      or where t starts at or after it. *)
   val function str_index_of_from (s t: dstring) (start: B.t) : B.t
-    requires { B.sle B.zeros start /\ B.sle start (str_length s) }
+    requires { (B.sle B.zeros start /\ B.sle start (str_length s)) \/
+               B.t'int start <= B.t'int (str_length s) }
     ensures { result = B.ones \/
               (B.sle start result /\
                B.t'int result + B.t'int (str_length t) <= B.t'int (str_length s)) }
@@ -453,9 +464,11 @@ module More
   (* join: the elements' strings with the separator between them. *)
   val function list_join (s: S.seq 'a) (sep: dstring) : dstring
 
-  (* `codeUnitAt`: the UTF-16 unit at an index the string has. *)
+  (* `codeUnitAt`: the UTF-16 unit at an index the string has. Below a
+     string's length, which is below 2^62, a number is not negative, so
+     either order states the bound. *)
   val function str_code_unit_at (s: dstring) (i: B.t) : B.t
-    requires { B.sle B.zeros i /\ B.t'int i < B.t'int (str_length s) }
+    requires { B.t'int i < B.t'int (str_length s) \/ (B.sle B.zeros i /\ B.slt i (str_length s)) }
     ensures { 0 <= B.t'int result <= 65535 }
   val function dt_try_parse (s: dstring) : option datetime
   val function dt_year (d: datetime) : B.t
@@ -510,7 +523,8 @@ module More
   (* matchAsPrefix: a match starting at start or none, a RangeError
      where start is outside the string. *)
   val function re_match_prefix (r: regexp) (s: dstring) (start: B.t) : option rmatch
-    requires { B.sle B.zeros start /\ B.sle start (str_length s) }
+    requires { (B.sle B.zeros start /\ B.sle start (str_length s)) \/
+               B.t'int start <= B.t'int (str_length s) }
     ensures { match result with None -> true | Some m ->
                 match_regexp m = r /\ match_input m = s /\ match_start m = start end }
   axiom match_group_mandatory: forall m i.
@@ -526,7 +540,7 @@ module More
   val function str_pad_right (s: dstring) (n: B.t) (p: dstring) : dstring
   (* contains from a start, a RangeError outside the string. *)
   val function str_contains_from (s p: dstring) (start: B.t) : bool
-    requires { B.sle B.zeros start /\ B.t'int start <= B.t'int (str_length s) }
+    requires { B.t'int start <= B.t'int (str_length s) }
   (* int.tryParse and toRadixString in a radix, a RangeError outside 2..36. *)
   val function int_try_parse_radix (s: dstring) (r: B.t) : option B.t
     requires { 2 <= B.t'int r <= 36 }
@@ -542,7 +556,8 @@ module More
               (r -> S.length t = S.length s - 1) /\ (not r -> t = s) }
   (* removeRange, a RangeError unless start <= end <= length. *)
   val function list_remove_range (s: S.seq 'a) (a b: B.t) : S.seq 'a
-    requires { B.sle B.zeros a /\ B.sle a b /\ B.t'int b <= S.length s }
+    requires { (B.sle B.zeros a /\ B.sle a b /\ B.t'int b <= S.length s) \/
+               B.t'int a <= B.t'int b <= S.length s }
     ensures { S.length result = S.length s - (B.t'int b - B.t'int a) }
   val function dt_to_utc (d: datetime) : datetime
     ensures { dt_us result = dt_us d }
