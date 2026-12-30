@@ -718,11 +718,11 @@ written as code over the methods). Nothing generated is committed; it is written
   within the string in signed order as well as unsigned, and a static
   pattern with no anchor that matches the empty string matches at every index. A leading
   assert over a list's length is a precondition the callers prove.
-  Today 4882 of the 5094 methods it takes prove safe, 1125 of them with an obligation to
-  discharge (77358 in all), 30 of them closed by proposals, and none is vacuous;
-  185 are open, 1 does not yet translate to well-typed WhyML and 26 outgrow the memory one
-  why3 is given, which stops it rather than read as proved. Of the 5393 methods of the
-  classes of the libraries a device build compiles, it takes 956.
+  Today 4891 of the 5094 methods it takes prove safe, 1133 of them with an obligation to
+  discharge (30973 in all), 31 of them closed by proposals, and none is vacuous;
+  170 are open, 1 does not yet translate to well-typed WhyML and 32 outgrow the memory one
+  why3 is given, which stops it rather than read as proved. Of the 5397 methods of the
+  classes of the libraries a device build compiles, it takes 957.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
   where their tool is missing outside CI, and a floor would then fail every such run. The
   check holds itself instead: every mistake listed must be caught, and the list only grows.
