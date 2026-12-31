@@ -84,36 +84,25 @@ class ArchiveState {
       );
 
   factory ArchiveState.fromJson(Map<String, dynamic> json) {
-    final rawCookies = json['cookies'] as Map<String, dynamic>? ??
-        const <String, dynamic>{};
-    final cookies = <String, List<Map<String, dynamic>>>{};
-    rawCookies.forEach((siteId, value) {
-      if (value is List) {
-        cookies[siteId] = value
-            .whereType<Map>()
-            .map((m) => Map<String, dynamic>.from(m))
-            .toList();
-      }
-    });
+    final version = switch (json['version']) {
+      final int version => version,
+      _ => kArchiveStateVersion,
+    };
+    final createdAt = switch (json['createdAt']) {
+      final String at => DateTime.tryParse(at)?.toUtc(),
+      _ => null,
+    };
     return ArchiveState(
-      version: json['version'] as int? ?? kArchiveStateVersion,
-      createdAt:
-          DateTime.tryParse(json['createdAt'] as String? ?? '')?.toUtc() ??
-              DateTime.now().toUtc(),
-      webspaces: ((json['webspaces'] as List?) ?? const [])
-          .whereType<Map>()
-          .map((m) => Map<String, dynamic>.from(m))
-          .toList(),
-      sites: ((json['sites'] as List?) ?? const [])
-          .whereType<Map>()
-          .map((m) => Map<String, dynamic>.from(m))
-          .toList(),
-      cookies: cookies,
+      version: version,
+      createdAt: createdAt ?? DateTime.now().toUtc(),
+      webspaces: _maps(json['webspaces']),
+      sites: _maps(json['sites']),
+      cookies: {
+        for (final e in _map(json['cookies']).entries)
+          if (e.value is List) e.key: _maps(e.value),
+      },
       appTierMembership: {
-        for (final e
-            in (json['appTierMembership'] as Map<String, dynamic>? ??
-                    const <String, dynamic>{})
-                .entries)
+        for (final e in _map(json['appTierMembership']).entries)
           if ((WebspaceId.parse(e.key), e.value) case (final id?, final List ids))
             id: ids.map(SiteId.parse).nonNulls.toList(),
       },
@@ -131,6 +120,20 @@ class ArchiveState {
     );
   }
 }
+
+/// [value] where it is a map, else an empty one.
+Map<String, dynamic> _map(Object? value) => switch (value) {
+      final Map<String, dynamic> map => map,
+      _ => const <String, dynamic>{},
+    };
+
+/// The maps among [list]'s items, each copied; none where it is no list.
+List<Map<String, dynamic>> _maps(Object? list) => [
+      if (list case final List<Object?> items)
+        for (final item in items)
+          if (item case final Map<String, dynamic> map)
+            Map<String, dynamic>.of(map),
+    ];
 
 class ArchiveHandle {
   ArchiveHandle._({

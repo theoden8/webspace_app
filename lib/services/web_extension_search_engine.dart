@@ -33,9 +33,9 @@ Uri amoSearchQuery(
   required int page,
   required AmoSort sort,
 }) {
-  final q = text.trim();
-  assert(q.isNotEmpty, 'a search names what it looks for');
+  assert(text.trim().isNotEmpty, 'a search names what it looks for');
   assert(page >= 1, 'pages count from 1: $page');
+  final q = text.trim();
   return Uri.https(_host, '/api/v5/addons/search/', {
     'q': q,
     'type': 'extension',
@@ -203,33 +203,14 @@ AmoResult? _result(Map<String, Object?> addon) {
     source: AmoSource(slug: slug),
     name: _translated(addon['name']) ?? slug,
     summary: _translated(addon['summary']) ?? '',
-    authors: [
-      if (addon['authors'] case final List<Object?> authors)
-        for (final author in authors)
-          if (author case {'name': final String name} when name.isNotEmpty)
-            name,
-    ],
+    authors: _authors(addon['authors']),
     icon: _iconOf(addon),
     users: switch (addon['average_daily_users']) {
       final int users when users >= 0 => users,
       _ => null,
     },
-    rating: switch (addon['ratings']) {
-      {'average': final num average, 'count': final int count}
-          when average >= 0 && average <= 5 && count >= 0 =>
-        (average: average.toDouble(), count: count),
-      _ => null,
-    },
-    recommended: switch (addon['promoted']) {
-      final List<Object?> promotions => promotions.any(
-        (p) => switch (p) {
-          {'category': 'recommended', 'apps': final List<Object?> apps} =>
-            apps.contains(_app),
-          _ => false,
-        },
-      ),
-      _ => false,
-    },
+    rating: _rating(addon['ratings']),
+    recommended: _recommended(addon['promoted']),
     asked: _asked(addon['current_version']),
     listing: _https(addon['url']) ?? Uri.https(_host, '/$_app/addon/$slug/'),
     sourceCode: [
@@ -238,6 +219,30 @@ AmoResult? _result(Map<String, Object?> addon) {
     ].nonNulls.map(repositoryOf).nonNulls.firstOrNull,
   );
 }
+
+List<String> _authors(Object? authors) => [
+  if (authors case final List<Object?> authors)
+    for (final author in authors)
+      if (author case {'name': final String name} when name.isNotEmpty) name,
+];
+
+AmoRating? _rating(Object? ratings) => switch (ratings) {
+  {'average': final num average, 'count': final int count}
+      when average >= 0 && average <= 5 && count >= 0 =>
+    (average: average.toDouble(), count: count),
+  _ => null,
+};
+
+bool _recommended(Object? promoted) => switch (promoted) {
+  final List<Object?> promotions => promotions.any(
+    (p) => switch (p) {
+      {'category': 'recommended', 'apps': final List<Object?> apps} =>
+        apps.contains(_app),
+      _ => false,
+    },
+  ),
+  _ => false,
+};
 
 /// A host where a project's source is kept, and how deep a repository's
 /// path goes there: an owner and a name, or on GitLab, groups nested to the
@@ -358,12 +363,7 @@ ListingRead readAmoListing(Object? json) {
     AmoListing._(
       result: result,
       description: plainText(_translated(json['description']) ?? ''),
-      screenshots: [
-        if (json['previews'] case final List<Object?> previews)
-          for (final preview in previews)
-            if (preview case {'image_url': final Object? url})
-              if (_https(url) case final shot? when _isAmoMedia(shot)) shot,
-      ],
+      screenshots: _screenshots(json['previews']),
       version: switch (json['current_version']) {
         {'version': final String version} when version.isNotEmpty => version,
         _ => null,
@@ -385,6 +385,13 @@ ListingRead readAmoListing(Object? json) {
     ),
   );
 }
+
+List<Uri> _screenshots(Object? previews) => [
+  if (previews case final List<Object?> previews)
+    for (final preview in previews)
+      if (preview case {'image_url': final Object? url})
+        if (_https(url) case final shot? when _isAmoMedia(shot)) shot,
+];
 
 /// A listing's link, the site's own address and never the tracking
 /// redirect addons.mozilla.org wraps it in.
