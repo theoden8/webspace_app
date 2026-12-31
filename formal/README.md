@@ -693,6 +693,12 @@ written as code over the methods). Nothing generated is committed; it is written
   to n - 1; `rethrow` throws again; `setAll` replaces the elements from its index or
   throws; a call that answers `Never` throws. A loop's element is the collection's own,
   so a change of it in place is one of the collection it came from.
+  A value a pattern caches behind a flag (Kernel reads each matched value once, in the
+  `&&` chain its cases make) is read again where it is used when it has no effect and is
+  the same each time: a final variable, a record's field, a core map's or list's read with
+  constant arguments, a core equality or null test, or another such cache; the flags'
+  branches would otherwise multiply the goals past what why3 can hold (planted:
+  `pattern_read_past_its_match`).
   A record given where a record of a class's type parameters is asked for is made again
   at that type, each field held as an object; a set where a list or iterable of objects
   is asked for is its elements in some order; a queue or a typed list of the SDK's where a
@@ -718,9 +724,9 @@ written as code over the methods). Nothing generated is committed; it is written
   within the string in signed order as well as unsigned, and a static
   pattern with no anchor that matches the empty string matches at every index. A leading
   assert over a list's length is a precondition the callers prove.
-  Today 4891 of the 5094 methods it takes prove safe, 1133 of them with an obligation to
-  discharge (30973 in all), 31 of them closed by proposals, and none is vacuous;
-  170 are open, 1 does not yet translate to well-typed WhyML and 32 outgrow the memory one
+  Today 4917 of the 5094 methods it takes prove safe, 1157 of them with an obligation to
+  discharge (23933 in all), 31 of them closed by proposals, and none is vacuous;
+  173 are open, 1 does not yet translate to well-typed WhyML and 3 outgrow the memory one
   why3 is given, which stops it rather than read as proved. Of the 5397 methods of the
   classes of the libraries a device build compiles, it takes 957.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip

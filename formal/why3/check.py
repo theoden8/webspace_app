@@ -1087,6 +1087,11 @@ def safety_report(outcomes, path):
 # collection while it changes in place).
 # (why, file under lib/ named once, class or "_", method, old, new[, kind])
 SAFETY_MISTAKES = {
+    "pattern_read_past_its_match": (
+        "a listing's slug read one segment past what its pattern matched",
+        "web_extension_source.dart", "_", "amoListing",
+        "[final app, 'addon', final slug, ...] when _isAmoApp(app) => slug,",
+        "[final app, 'addon', final slug, ...] when _isAmoApp(app) => segments[3],"),
     "length_less_more_than_it_holds": (
         "a word read three from the end of a line of two words",
         "tor_control_link.dart", "_", "torExitAddresses",
