@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'package:webspace/theme/accent_theme.dart';
 import 'package:webspace/l10n/gen/localizations.dart';
-import 'package:webspace/screens/add_site.dart' show UnifiedFaviconImage;
 import 'package:webspace/services/site_tab.dart';
 import 'package:webspace/services/tab_lifecycle_engine.dart';
 import 'package:webspace/theme/design_tokens.dart';
+import 'package:webspace/widgets/site_permission_badges.dart';
 import 'package:webspace/widgets/tab_count_pill.dart';
 import 'package:webspace/web_view_model.dart';
 
@@ -146,7 +146,7 @@ class _RailSite extends StatelessWidget {
                     width: 40,
                     height: 40,
                     child: Center(
-                      child: UnifiedFaviconImage.site(site, size: 22),
+                      child: BadgedSiteIcon(site: site, size: 22, overhang: 9),
                     ),
                   ),
                 ),

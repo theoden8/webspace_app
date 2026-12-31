@@ -8,6 +8,7 @@ import 'package:webspace/services/open_sites.dart';
 import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
 import 'package:webspace/widgets/fold.dart';
+import 'package:webspace/widgets/site_permission_badges.dart';
 import 'package:webspace/widgets/tab_chips.dart';
 import 'package:webspace/widgets/tab_count_pill.dart';
 
@@ -293,6 +294,7 @@ class _Square extends StatelessWidget {
           UnifiedFaviconImage.site(site, size: 28),
           const SizedBox(width: Spacing.sm),
           Expanded(child: _name(context, align: TextAlign.start)),
+          SiteRowBadges(site: site),
           if (_count > 1 && !opened) ...[
             const SizedBox(width: Spacing.xs),
             TabCountPill(count: _count, active: on),
@@ -353,7 +355,7 @@ class _Square extends StatelessWidget {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            UnifiedFaviconImage.site(site, size: 28),
+                            BadgedSiteIcon(site: site, size: 28, overhang: 12),
                             const SizedBox(height: Spacing.xs),
                             _name(context, align: TextAlign.center),
                           ],
