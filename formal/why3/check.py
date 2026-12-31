@@ -983,8 +983,9 @@ def safety(dart, config, dill, prefix, work, proposals=PROPOSALS):
 
 def _safety_once(dart, config, dill, prefix, work, proposals, dropped):
     """[safety] with the bounds of the classes in [dropped] left out."""
-    if os.path.isdir(work):
-        shutil.rmtree(work)
+    for old in (work, work + ".forward"):
+        if os.path.isdir(old):
+            shutil.rmtree(old)
     os.makedirs(work)
     unbounded = work + ".unbounded"
     with open(unbounded, "w") as f:
@@ -1001,17 +1002,17 @@ def _safety_once(dart, config, dill, prefix, work, proposals, dropped):
             text = f.read()
         key = "safety-v3-" + module_keys(text)["Safety"]
         known = remembered(key)
-        if known is not None:
+        if known is not None and not outgrown(known):
             return known
         t = run(["why3", "prove", "--type-only", "-L", HERE, path])
         errors = [l for l in (t.stdout + t.stderr).splitlines()
                   if l.strip() and not l.startswith("Warning")]
+        defs = DEFS.search(text)
+        bounded = defs is not None and "  invariant {" in defs.group(2)
         if errors:
             outcome = {"untyped": errors[-1][:200]}
         else:
             try:
-                defs = DEFS.search(text)
-                bounded = defs is not None and "  invariant {" in defs.group(2)
                 out = why3(path, [defs.group(1) + "Defs", "Safety"] if bounded else ["Safety"])
                 outcome = {"goals": [[int(line), goal, result] for line, goal, result
                                      in SAFETY_GOAL.findall(out)]}
@@ -1019,14 +1020,48 @@ def _safety_once(dart, config, dill, prefix, work, proposals, dropped):
                     outcome["bounds"] = "broken" if bounds_broken(text, out) else "held"
             except SystemExit as e:
                 outcome = {"untyped": "a prover's task: %s" % str(e).splitlines()[-1][:160]}
+                if "out of memory" in str(e).lower():
+                    outcome["outgrown"] = True
             except EncodingFailure:
                 outcome = {"goals": [[0, "a goal no prover was given", "Failure"]]}
+            if outgrown(outcome) and not bounded:
+                outcome = forward(path, text, work=work) or dict(outcome, forward=False)
         remember(key, outcome)
         return outcome
 
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         outcomes = list(pool.map(one, files))
     return {os.path.relpath(p, work)[:-len(".mlw")]: o for p, o in zip(files, outcomes)}
+
+
+def outgrown(outcome):
+    """Whether why3 ran out of memory on the module of [outcome] before it was
+    tried forward."""
+    said = outcome.get("untyped", "").lower()
+    return ("outgrown" in outcome or "stopped (-6)" in said
+            or "out of memory" in said or "anomaly: out of" in said) \
+        and "forward" not in outcome
+
+
+def forward(path, text, *, work):
+    """The outcome of [path]'s module with each function's goals made forward,
+    by strongest postcondition (Why3's `vc:sp`), or None where it outgrows the
+    memory again. A lowered switch or pattern leaves its block by a raise at
+    each case, and the default weakest precondition copies what follows once
+    per exit, so blocks in a row multiply; forward, it grows with the code.
+    Sound either way, so a module tries it only once the default outgrew."""
+    moved = os.path.join(work + ".forward", os.path.relpath(path, work))
+    os.makedirs(os.path.dirname(moved), exist_ok=True)
+    with open(moved, "w") as f:
+        f.write(re.sub(r"^= ", "= [@vc:sp] ", text, flags=re.M))
+    try:
+        out = why3(moved, ["Safety"])
+    except SystemExit:
+        return None
+    except EncodingFailure:
+        return {"goals": [[0, "a goal no prover was given", "Failure"]]}
+    return {"goals": [[int(line), goal, result] for line, goal, result
+                      in SAFETY_GOAL.findall(out)], "forward": True}
 
 
 def starved_why3_refused():
@@ -1087,6 +1122,11 @@ def safety_report(outcomes, path):
 # collection while it changes in place).
 # (why, file under lib/ named once, class or "_", method, old, new[, kind])
 SAFETY_MISTAKES = {
+    "forward_reads_past_a_list": (
+        "an archive's version read one past a list of one, in a method only proved forward",
+        "archive.dart", "ArchiveState", "fromJson",
+        "      final int version => version,",
+        "      final int version => [version][1],"),
     "pattern_read_past_its_match": (
         "a listing's slug read one segment past what its pattern matched",
         "web_extension_source.dart", "_", "amoListing",
