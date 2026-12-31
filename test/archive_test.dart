@@ -423,4 +423,41 @@ void main() {
       expect(await dst.tryOpen('wrong'), isNull);
     });
   });
+
+  group('ArchiveState.fromJson', () {
+    test('a field of the wrong type reads as absent, not a throw', () {
+      final state = ArchiveState.fromJson({
+        'version': '2',
+        'createdAt': 7,
+        'webspaces': {'not': 'a list'},
+        'sites': [1, 'two', {'name': 'kept'}],
+        'cookies': ['not', 'a map'],
+        'appTierMembership': 'none',
+      });
+      expect(state.version, kArchiveStateVersion);
+      expect(state.webspaces, isEmpty);
+      expect(state.sites, [
+        {'name': 'kept'},
+      ]);
+      expect(state.cookies, isEmpty);
+      expect(state.appTierMembership, isEmpty);
+    });
+
+    test('a site\'s cookies that are not a list are left out', () {
+      final state = ArchiveState.fromJson({
+        'cookies': {
+          'a': [
+            {'name': 'c'},
+            'junk',
+          ],
+          'b': 'junk',
+        },
+      });
+      expect(state.cookies, {
+        'a': [
+          {'name': 'c'},
+        ],
+      });
+    });
+  });
 }
