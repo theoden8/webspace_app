@@ -528,6 +528,7 @@ jobs:
             bash scripts/run_android_localcdn_tests.sh
             bash scripts/run_android_block_accounting_tests.sh
             bash scripts/run_android_site_icon_tests.sh
+            bash scripts/run_android_offscreen_notification_tests.sh
             bash scripts/run_android_proxy_router_tests.sh
             bash scripts/run_android_settings_seam_test.sh
             bash scripts/run_android_http_auth_tests.sh
@@ -1122,6 +1123,24 @@ jobs:
           set -o pipefail
           fvm flutter test integration_test/ios_refresh_inset_test.dart \
             -d "${{ steps.simulator.outputs.udid }}" 2>&1 | tee ios_refresh_inset.log
+
+      # NOTIF-023 on iOS: a hidden notification site takes a message minutes
+      # later. The macOS loop runs the same file.
+      - name: Run the off-screen notification test
+        if: (success() || failure()) && needs.plan.outputs.integration == 'true' && steps.simulator.outputs.udid != ''
+        timeout-minutes: 30
+        run: |
+          set -o pipefail
+          fvm flutter test integration_test/offscreen_notification_test.dart \
+            -d "${{ steps.simulator.outputs.udid }}" 2>&1 | tee ios_offscreen_notification.log
+
+      - name: Upload the off-screen notification log
+        if: (success() || failure()) && needs.plan.outputs.integration == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-offscreen-notification-log
+          path: ios_offscreen_notification.log
+          if-no-files-found: warn
 
       - name: Upload the refresh inset log
         if: (success() || failure()) && needs.plan.outputs.integration == 'true'

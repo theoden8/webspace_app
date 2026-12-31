@@ -876,6 +876,30 @@ one is.
 **When** Site B is preloaded again
 **Then** it is loaded at the lowest tier, where memory pressure can pick it
 
+### Requirement: NOTIF-023 - A notification site keeps running off screen
+
+While the app runs in the foreground, a loaded notification site's active tab
+SHALL keep running its page while another site is on screen, so a message its
+server sends reaches the page and is posted without a reload. On iOS 17 and
+macOS 14 and later, WebKit suspends a web view that no window holds, which is
+where Flutter leaves one it does not paint, so the site's webviews SHALL ask
+WebKit not to (`InAppWebViewSettings.runsWhileDetached`). A site with
+notifications off SHALL be left to WebKit's default, which saves battery.
+
+#### Scenario: A message for a hidden notification site
+
+**Given** Site A with notifications on, holding a connection to its server
+**And** Site B on screen for several minutes
+**When** Site A's server sends a message on that connection
+**Then** Site A's page takes the message
+**And** Site A was not reloaded
+
+#### Scenario: A site with notifications off
+
+**Given** Site C with notifications off
+**When** its webview is built
+**Then** WebKit's own scheduling of a hidden web view is left unchanged
+
 ### Requirement: NOTIF-018 - A desktop window a close only hides
 
 On Linux and macOS the system SHALL offer an app-wide setting, Keep running
