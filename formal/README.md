@@ -724,10 +724,14 @@ written as code over the methods). Nothing generated is committed; it is written
   within the string in signed order as well as unsigned, and a static
   pattern with no anchor that matches the empty string matches at every index. A leading
   assert over a list's length is a precondition the callers prove.
-  Today 4917 of the 5094 methods it takes prove safe, 1157 of them with an obligation to
-  discharge (23933 in all), 31 of them closed by proposals, and none is vacuous;
-  173 are open, 1 does not yet translate to well-typed WhyML and 3 outgrow the memory one
-  why3 is given, which stops it rather than read as proved. Of the 5397 methods of the
+  Today 4926 of the 5100 methods it takes prove safe, 1166 of them with an obligation to
+  discharge (24027 in all), 31 of them closed by proposals, and none is vacuous;
+  173 are open, 1 does not yet translate to well-typed WhyML and none outgrows the memory
+  one why3 is given, which would stop it rather than read as proved. A module whose
+  goals outgrow it is proved again forward, each function's goals by strongest
+  postcondition (`vc:sp`): a lowered switch leaves its block by a raise at each case,
+  and the default goals copy what follows once per exit, so blocks in a row multiply
+  where forward they grow with the code (planted: `forward_reads_past_a_list`). Of the 5397 methods of the
   classes of the libraries a device build compiles, it takes 957.
 - **Not floored.** `levels.tsv` does not count it, as it does not count LEAN: both skip
   where their tool is missing outside CI, and a floor would then fail every such run. The
