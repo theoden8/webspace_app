@@ -40,6 +40,7 @@ import 'package:webspace/web_view_model.dart';
 import 'package:webspace/widgets/fold.dart';
 import 'package:webspace/widgets/container_mark.dart';
 import 'package:webspace/widgets/site_address.dart';
+import 'package:webspace/widgets/site_permission_badges.dart';
 
 /// One site as the sheet needs to see it. The sheet names a site by its
 /// model, never a row: the sites can move while the sheet is up.
@@ -620,6 +621,7 @@ class _TabsSheetState extends State<TabsSheet> {
             overflow: TextOverflow.ellipsis,
           ),
         ),
+        if (site != null) SiteRowBadges(site: site.model),
       ],
     );
     if (fold == null) {
@@ -1161,6 +1163,8 @@ class _TabsSheetState extends State<TabsSheet> {
                 ),
               ),
             ),
+            // Outside the fade: a site not loaded still holds its grants.
+            if (shape.asSite) SiteRowBadges(site: site.model),
             if (site.tabsOn && row.childCount > 0)
               close(loc.tabsCloseSubtree, icon: Icons.layers_clear_outlined,
                   onClose: widget.onCloseSubtree),

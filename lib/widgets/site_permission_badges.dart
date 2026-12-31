@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 
 import 'package:webspace/l10n/gen/localizations.dart';
 import 'package:webspace/platform/host_platform.dart';
+import 'package:webspace/screens/add_site.dart' show UnifiedFaviconImage;
 import 'package:webspace/settings/capture.dart';
 import 'package:webspace/settings/location.dart';
 import 'package:webspace/settings/setting_labels.dart';
 import 'package:webspace/settings/site_permission_state.dart';
+import 'package:webspace/theme/design_tokens.dart';
 import 'package:webspace/web_view_model.dart';
 
 /// A permission or background capability a site currently holds, surfaced as
-/// a badge on the drawer tile so the grant is visible without opening
+/// a badge wherever the app lists its sites so the grant is visible without opening
 /// per-site settings. Covers every grant the site's Permissions row counts as
 /// held, plus background audio.
 ///
@@ -236,6 +238,62 @@ class SitePermissionBadges extends StatelessWidget {
         borderRadius: BorderRadius.circular(iconSize * 0.6),
       ),
       child: strip,
+    );
+  }
+}
+
+/// A site's icon with its grants along the bottom edge, for the sidebar's
+/// squares and rail: the strip reaches [overhang] past the icon on each side
+/// and takes no room of its own.
+class BadgedSiteIcon extends StatelessWidget {
+  const BadgedSiteIcon({
+    super.key,
+    required this.site,
+    required this.size,
+    required this.overhang,
+  });
+
+  final WebViewModel site;
+  final double size;
+  final double overhang;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      UnifiedFaviconImage.site(site, size: size),
+      Positioned(
+        left: -overhang,
+        right: -overhang,
+        bottom: -2,
+        child: Center(
+          child: SitePermissionBadges(model: site, iconSize: 8, overlay: true),
+        ),
+      ),
+    ],
+  );
+}
+
+/// A site's grants at the end of its row, wrapped at four to a line so its
+/// name keeps the rest; no room at all where it holds none.
+class SiteRowBadges extends StatelessWidget {
+  const SiteRowBadges({super.key, required this.site});
+
+  final WebViewModel site;
+
+  static const double _icon = 12;
+  static const double _fourWide = _icon * 4.4;
+
+  @override
+  Widget build(BuildContext context) {
+    final strip = SitePermissionBadges(model: site, iconSize: _icon);
+    if (sitePermissionBadges(site).isEmpty) return strip;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: Spacing.xs),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: _fourWide),
+        child: strip,
+      ),
     );
   }
 }

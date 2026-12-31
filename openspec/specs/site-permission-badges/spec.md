@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Make it visible, at a glance in the drawer, which sites currently hold a
+Make it visible, at a glance in the drawer, the library and the sidebar, which sites currently hold a
 permission or background-playback grant. Those grants are per-site, settled
 once (from a popup or the settings screen) and then applied silently
 forever after — so without a surface that names them, a user who allowed
@@ -205,3 +205,31 @@ in two rows.
 **Given** a site on Android holding every grant the app offers
 **When** it renders in the narrowest wide tile, or over a 48-wide favicon
 **Then** all seven badges are drawn inside the strip's bounds
+
+### Requirement: PERMBADGE-006 — Every Sidebar View Shows Badges
+
+The sidebar stands in the drawer's place, so each of its views SHALL draw the
+badges of every site it lists, by the same `SitePermissionBadges` strip: the
+tree (`TabsSheet`, in the sidebar, the drawer and the Tabs sheet) at the end
+of a one-tab site's row and of a site's heading, a square along its icon's
+bottom edge or, alone in its row, at the end of it, and the rail along the
+icon's bottom edge. PERMBADGE-005 holds there too: every badge is drawn,
+wrapped within the view's width. A site that is not loaded has its row faded
+but not its badges, since it holds its grants all the same.
+
+The sidebar was built without them, so a user who moved from the drawer lost
+sight of every grant (#1335). Gate: `test/sidebar_permission_badges_test.dart`
+runs each view.
+
+#### Scenario: A notification grant in the sidebar
+
+**Given** the sidebar lists site A, whose notifications are on, and site B, which holds no grant
+**When** it is shown as a tree, as squares or as the rail
+**Then** site A carries a notifications badge
+**And** site B carries none
+
+#### Scenario: Every grant in the narrowest view
+
+**Given** a site holding every grant the app offers
+**When** the rail or a third-width square renders it
+**Then** every badge is drawn within the sidebar's width
