@@ -820,6 +820,8 @@ class Translator {
         final and = e.operatorEnum == LogicalExpressionOperator.AND;
         final op = term ? (and ? '/\\' : '\\/') : (and ? '&&' : '||');
         return '(${expr(e.left)} $op ${expr(e.right)})';
+      case ConditionalExpression() when _cachedRead(e) != null:
+        return exprAs(_cachedRead(e)!, e.staticType);
       case ConditionalExpression():
         return '(if ${expr(e.condition)} then ${exprAs(e.then, e.staticType)} '
             'else ${exprAs(e.otherwise, e.staticType)})';

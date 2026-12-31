@@ -1092,3 +1092,50 @@ class _Children extends RecursiveVisitor {
   @override
   void defaultTreeNode(TreeNode node) => f(node);
 }
+
+/// The value a pattern caches, where [e] is its cache
+/// (`#x#isSet ? #x : (#x#isSet = true, #x = value)`) and the value has no
+/// effect and is the same each time it is read: a final variable, a record's
+/// field, a core map's or list's read with constant arguments, a null test, or
+/// another such cache. Read as the value itself, so the flags' branches, one per
+/// read inside the pattern's `&&` chain, do not multiply the goals.
+Expression? _cachedRead(ConditionalExpression e) {
+  if (e case ConditionalExpression(
+        condition: VariableGet(variable: final flag),
+        then: VariableGet(variable: final cache),
+        otherwise: Let(
+          variable: VariableDeclaration(
+            initializer: VariableSet(variable: final setFlag, value: BoolLiteral(value: true)),
+          ),
+          body: VariableSet(variable: final setCache, :final value),
+        ),
+      ) when flag == setFlag && cache == setCache && _sameEachRead(value)) {
+    return value;
+  }
+  return null;
+}
+
+bool _sameEachRead(Expression e) {
+  bool held(Expression x) => x is VariableGet && x.variable.isFinal && !x.variable.isLate;
+  bool core(Member m) =>
+      m.enclosingLibrary.importUri.toString() == 'dart:core' &&
+      const {'Map', 'List'}.contains(m.enclosingClass?.name);
+  return switch (e) {
+    VariableGet() => held(e),
+    RecordIndexGet(:final receiver) || RecordNameGet(:final receiver) => _sameEachRead(receiver),
+    EqualsNull(:final expression) => _sameEachRead(expression),
+    EqualsCall(:final left, :final right, :final interfaceTarget) =>
+      interfaceTarget.enclosingLibrary.importUri.toString() == 'dart:core' &&
+          const {'String', 'int', 'num', 'bool'}.contains(interfaceTarget.enclosingClass?.name) &&
+          (left is BasicLiteral || left is ConstantExpression || _sameEachRead(left)) &&
+          (right is BasicLiteral || right is ConstantExpression || _sameEachRead(right)),
+    ConditionalExpression() => _cachedRead(e) != null,
+    InstanceInvocation(:final receiver, :final arguments, :final interfaceTarget) =>
+      _sameEachRead(receiver) &&
+          core(interfaceTarget) &&
+          arguments.named.isEmpty &&
+          arguments.positional.every((a) => a is BasicLiteral || a is ConstantExpression || held(a)),
+    InstanceGet(:final receiver, :final interfaceTarget) => _sameEachRead(receiver) && core(interfaceTarget),
+    _ => false,
+  };
+}
