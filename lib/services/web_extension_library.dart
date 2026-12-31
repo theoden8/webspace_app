@@ -561,6 +561,8 @@ class WebExtensionLibrary {
     required AmoSort sort,
   }) async {
     assert(extensionSearchOffered, 'search runs only where it is offered');
+    assert(text.trim().isNotEmpty, 'a search names what it looks for');
+    assert(page >= 1, 'pages count from 1: $page');
     final query = amoSearchQuery(
       text,
       recommendedOnly: recommendedOnly,

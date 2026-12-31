@@ -33,9 +33,9 @@ Uri amoSearchQuery(
   required int page,
   required AmoSort sort,
 }) {
-  final q = text.trim();
-  assert(q.isNotEmpty, 'a search names what it looks for');
+  assert(text.trim().isNotEmpty, 'a search names what it looks for');
   assert(page >= 1, 'pages count from 1: $page');
+  final q = text.trim();
   return Uri.https(_host, '/api/v5/addons/search/', {
     'q': q,
     'type': 'extension',
