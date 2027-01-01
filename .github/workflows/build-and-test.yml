@@ -1157,7 +1157,7 @@ jobs:
       # .app is uploaded above. rust/webspace_adblock/target stays, so the
       # pod's script phase finds cargo a fast no-op.
       - name: Reclaim disk before macOS integration tests
-        if: needs.plan.outputs.integration == 'true'
+        if: (success() || failure()) && needs.plan.outputs.integration == 'true'
         run: |
           set -x
           df -h .
@@ -1219,7 +1219,7 @@ jobs:
       # runtime use, and the keychain has to be open for
       # flutter_secure_storage.
       - name: Prepare the macOS test run
-        if: needs.plan.outputs.integration == 'true'
+        if: (success() || failure()) && needs.plan.outputs.integration == 'true'
         timeout-minutes: 10
         run: bash scripts/prepare_macos_ci_debug.sh
 
