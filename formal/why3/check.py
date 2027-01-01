@@ -1105,11 +1105,13 @@ def forward(path, text, *, work):
 def settled(path, text, outcome, attempt, *, work):
     """[outcome] with the loop bounds the translation proposed (`[@candidate]`)
     whose own goals fail dropped, and the module proved again, until every
-    one left proves where the loop starts and at each step (Houdini). A line
-    dropped is left blank, so the goals keep their lines."""
+    one left proves where the loop starts and at each step (Houdini), for at
+    most two rounds: a bound still failing after them leaves the method open,
+    which costs completeness, never soundness. A line dropped is left blank,
+    so the goals keep their lines."""
     lines = text.split("\n")
     moved = os.path.join(work + ".candidates", os.path.relpath(path, work))
-    for _ in range(8):
+    for _ in range(2):
         if not outcome or "goals" not in outcome:
             return outcome
         broken = {line for line, _goal, result in outcome["goals"]
