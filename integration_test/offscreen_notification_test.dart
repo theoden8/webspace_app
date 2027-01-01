@@ -35,6 +35,7 @@ String _page(String name) => '''<!doctype html>
 <body><p>$name page</p>
 <script>
 var beats = 0;
+fetch('/ran?site=$name');
 setInterval(function () { beats += 1; }, 1000);
 var events = new EventSource('/events?site=$name');
 events.onmessage = function () {
@@ -48,6 +49,8 @@ void main() {
   late HttpServer server;
   late Timer keepAlive;
   final streams = <String, List<HttpResponse>>{};
+  // Documents whose script ran, not requests: the app reads a home page's
+  // markup for its icon too.
   final loads = <String, int>{};
   final beats = <String, int>{};
 
@@ -74,16 +77,18 @@ void main() {
             ..headers.set('Cache-Control', 'no-store');
           send(': open\n\n', to: res);
           (streams[site] ??= []).add(res);
+        case '/ran':
+          loads[site] = (loads[site] ?? 0) + 1;
+          req.response.statusCode = HttpStatus.noContent;
+          unawaited(req.response.close());
         case '/seen':
           beats[site] = int.parse(req.uri.queryParameters['beats']!);
           req.response.statusCode = HttpStatus.noContent;
           unawaited(req.response.close());
         case '/Quiet' || '/Chat' || '/Plain':
-          final name = req.uri.path.substring(1);
-          loads[name] = (loads[name] ?? 0) + 1;
           req.response
             ..headers.contentType = ContentType.html
-            ..write(_page(name));
+            ..write(_page(req.uri.path.substring(1)));
           unawaited(req.response.close());
         default:
           req.response.statusCode = HttpStatus.notFound;
