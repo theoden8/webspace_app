@@ -746,6 +746,54 @@ extension Collections on Translator {
     return out.toString();
   }
 
+  /// With no contract, bounds a loop might keep, each proposed for the check
+  /// to prove or drop: each int local its condition reads and its body
+  /// changes stays at least 0 and at most the length of each list or string
+  /// the loop indexes. A local the loop leaves alone needs none, since the
+  /// proof keeps what held of it before. The check keeps only the bounds that
+  /// prove where the loop starts and at each step, so a wrong guess costs a
+  /// run, never soundness.
+  String candidates(Statement loop, {required Expression? condition}) {
+    if (condition == null) return '';
+    final declared = _Declared();
+    loop.accept(declared);
+    final read = _IntsRead();
+    condition.accept(read);
+    final written = _SetsIn();
+    loop.accept(written);
+    final lengths = _Indexed();
+    loop.accept(lengths);
+    condition.accept(lengths);
+    String? logic(Expression e) {
+      final wasTerm = term;
+      term = true;
+      try {
+        return expr(e);
+      } on Unsupported {
+        return null;
+      } finally {
+        term = wasTerm;
+      }
+    }
+    final sizes = <String>{
+      for (final l in lengths.receivers)
+        if (!(l is VariableGet && declared.variables.contains(l.variable)))
+          if (logic(l) case final t?) _isString(typeOf(l)) ? "B.t'int (str_length $t)" : 'S.length $t',
+    };
+    final out = StringBuffer();
+    for (final v in read.variables) {
+      if (declared.variables.contains(v) || !written.variables.contains(v)) continue;
+      final x = "B.t'int ${varName(v)}";
+      out.writeln('    invariant { [@candidate] 0 <= $x }');
+      for (final size in sizes) {
+        out.writeln('    invariant { [@candidate] $x <= $size }');
+      }
+    }
+    return out.toString();
+  }
+
+  bool _isString(DartType t) => t is InterfaceType && _isCore(t.classNode, 'String');
+
   /// `(m[k] ??= []).add(x)`, or with a set: x added to k's entry, made
   /// empty where there is none.
   String? entryAdd(InstanceInvocation e) {

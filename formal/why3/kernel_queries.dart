@@ -1139,3 +1139,57 @@ bool _sameEachRead(Expression e) {
     _ => false,
   };
 }
+
+/// The non-null int locals an expression reads.
+class _IntsRead extends RecursiveVisitor {
+  final Set<VariableDeclaration> variables = {};
+
+  @override
+  void visitVariableGet(VariableGet node) {
+    final t = node.variable.type;
+    if (t is InterfaceType && _isCore(t.classNode, 'int') && t.nullability == Nullability.nonNullable) {
+      variables.add(node.variable);
+    }
+    super.visitVariableGet(node);
+  }
+}
+
+/// The lists and strings, each a local or `this`'s field, a statement
+/// indexes (`[]`, `[]=`, `codeUnitAt`) or reads the length of.
+class _Indexed extends RecursiveVisitor {
+  final List<Expression> receivers = [];
+
+  bool _held(Expression r) =>
+      r is VariableGet || r is InstanceGet && r.receiver is ThisExpression;
+
+  bool _sized(Class? c) => c != null && (_isList(c) || _isCore(c, 'String'));
+
+  @override
+  void visitInstanceInvocation(InstanceInvocation node) {
+    if (const {'[]', '[]=', 'codeUnitAt'}.contains(node.name.text) &&
+        _sized(node.interfaceTarget.enclosingClass) &&
+        _held(node.receiver)) {
+      receivers.add(node.receiver);
+    }
+    super.visitInstanceInvocation(node);
+  }
+
+  @override
+  void visitInstanceGet(InstanceGet node) {
+    if (node.name.text == 'length' && _sized(node.interfaceTarget.enclosingClass) && _held(node.receiver)) {
+      receivers.add(node.receiver);
+    }
+    super.visitInstanceGet(node);
+  }
+}
+
+/// The locals a statement sets.
+class _SetsIn extends RecursiveVisitor {
+  final Set<VariableDeclaration> variables = {};
+
+  @override
+  void visitVariableSet(VariableSet node) {
+    variables.add(node.variable);
+    super.visitVariableSet(node);
+  }
+}

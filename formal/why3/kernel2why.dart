@@ -1763,7 +1763,8 @@ class Translator {
       case WhileStatement():
         final n = ++loops;
         final kept = loopFacts(n, specFree ? lengthsKept(s, n) + selfBounds() : '');
-        final invariant = (spec['loop $method $n'] ?? '') + kept;
+        final invariant = (spec['loop $method $n'] ?? '') + kept +
+            (specFree ? candidates(s, condition: s.condition) : '');
         loopDepth++;
         final c = expr(s.condition);
         final body = stepped(n, seq([s.body], end: () => '()'));
@@ -1777,7 +1778,9 @@ class Translator {
         final n = ++loops;
         final kept = loopFacts(n, specFree ? lengthsKept(s, n) + selfBounds() : '');
         final invariant = (spec['loop $method $n'] ?? '') +
-            (specFree ? counterInvariant(s) + kept : '');
+            (specFree
+                ? counterInvariant(s) + kept + candidates(s, condition: s.condition)
+                : '');
         final c = s.condition;
         loopDepth++;
         final cond = c == null ? 'true' : expr(c);
