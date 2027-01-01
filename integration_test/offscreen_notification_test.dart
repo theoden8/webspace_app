@@ -129,8 +129,13 @@ void main() {
     app.main();
     final all = find.byKey(const ValueKey(WebspaceId.all));
     await pumpUntilFound(tester, finder: all);
-    await tester.tap(all);
-    await pumpFor(tester, total: const Duration(seconds: 2));
+    // The launch's entry cover takes a tap made before it lifts.
+    final opened = DateTime.now().add(const Duration(seconds: 60));
+    while (find.text('Quiet').evaluate().isEmpty &&
+        DateTime.now().isBefore(opened)) {
+      if (all.evaluate().isNotEmpty) await tester.tap(all, warnIfMissed: false);
+      await pumpFor(tester, total: const Duration(seconds: 2));
+    }
 
     Future<void> open(String name) async {
       if (name != 'Quiet') await openSiteDrawer(tester);
