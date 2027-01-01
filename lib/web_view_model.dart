@@ -373,11 +373,10 @@ class WebViewModel with SiteKeyed implements MediaGrantRecord, ShortcutTarget, B
   /// HTTP cache and then reloads it live once the network answers. When
   /// false, only a start the last probe found offline does (`loadsCacheFirst`).
   bool htmlCachingEnabled;
-  /// Allow this site to show system notifications. Implies background
-  /// polling: the site is auto-loaded on startup, kept resident across
-  /// site switches and app-lifecycle pauses, and reloaded periodically by
-  /// the foreground poll timer so it can detect new content and fire
-  /// notifications even when the user isn't looking at it.
+  /// Allow this site to show system notifications. The site is
+  /// auto-loaded on startup and its page kept running across site switches
+  /// (NOTIF-023), so it can notify when the user isn't looking at it; a
+  /// background wake checks it while the app is away.
   bool notificationsEnabled;
   /// Keep this site's audio playing when it is not the visible site or the
   /// app is backgrounded. Exempts the site from the per-instance pause on

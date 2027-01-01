@@ -3,8 +3,8 @@
 // Flutter takes a webview it does not paint out of the window, and WebKit
 // suspends a web view no window holds, its JavaScript with it. The server
 // sends each hidden page one message after a wait and the page has to take it
-// off its event stream itself. The wait stays under NOTIF-006's five minutes,
-// and the page is loaded once, so no reload stands in for the page.
+// off its event stream itself. The wait outlasts the five minutes after which
+// the app once reloaded each of them (NOTIF-006), and the page is loaded once.
 //
 // `Quiet` is the same page with notifications off. What it does is printed and
 // not asserted: whether an engine suspends it is the engine's to decide, and
@@ -27,7 +27,7 @@ import 'package:webspace/webspace_model.dart';
 import 'fixture_server.dart';
 import 'helpers/ui.dart';
 
-const _hiddenFor = Duration(minutes: 4);
+const _hiddenFor = Duration(minutes: 6);
 
 /// Reports each message with how many of its one-second beats ran.
 String _page(String name) => '''<!doctype html>
@@ -129,7 +129,7 @@ void main() {
   });
 
   testWidgets(
-      'NOTIF-023 a notification site behind another site takes a message '
+      'NOTIF-006 NOTIF-023 a notification site behind another site takes a message '
       'minutes later, with no reload', (tester) async {
     app.main();
     final all = find.byKey(const ValueKey(WebspaceId.all));
@@ -183,5 +183,5 @@ void main() {
     // Engines may slow a hidden page's timers; a stopped page has none.
     expect(beats['Chat'], greaterThan(_hiddenFor.inSeconds ~/ 60),
         reason: 'the page was stopped while hidden and woken by the message');
-  }, timeout: const Timeout(Duration(minutes: 10)));
+  }, timeout: const Timeout(Duration(minutes: 12)));
 }
