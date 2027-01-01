@@ -147,20 +147,21 @@ cat > "$www/push.html" <<'EOF'
 <style>html,body{margin:0;height:100%;background:#1d3f8c;}</style></head><body><script>
 (function () {
   try { fetch('/push-load?' + Date.now(), {cache: 'no-store'}); } catch (e) {}
-  if (typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
-    try { Notification.requestPermission(); } catch (e) {}
-  }
   var unread = 0;
   function show(n) { unread = n; document.title = n > 0 ? '(' + n + ') Push' : 'Push'; }
   fetch('/count', {cache: 'no-store'})
     .then(function (r) { return r.text(); })
     .then(function (t) { show(parseInt(t, 10) || 0); })
     .catch(function () {});
-  var es = new EventSource('/events');
-  es.onmessage = function (e) {
-    show(unread + 1);
-    try { new Notification('ws-push', {body: e.data, tag: e.data}); } catch (err) {}
-  };
+  // Permission reads 'default' until the app answers (NOTIF-020), and a post
+  // before that is suppressed, so the stream the harness waits for opens after.
+  Notification.requestPermission().then(function () {
+    var es = new EventSource('/events');
+    es.onmessage = function (e) {
+      show(unread + 1);
+      try { new Notification('ws-push', {body: e.data, tag: e.data}); } catch (err) {}
+    };
+  });
 })();
 </script></body></html>
 EOF

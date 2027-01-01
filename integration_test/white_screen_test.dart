@@ -499,8 +499,6 @@ Future<WindowRegionSample> pollSite(
           description: 'scenario 9: the opener paints before the hop',
           accept: darkVisible,
           timeout: const Duration(seconds: 45));
-      await openOverflowMenuAction(tester,
-          action: Icons.visibility, label: 'scenario 9');
       final urlField = find.descendant(
           of: find.byType(UrlBar), matching: find.byType(TextField));
       final barDeadline = DateTime.now().add(const Duration(seconds: 20));
@@ -509,7 +507,7 @@ Future<WindowRegionSample> pollSite(
         await tester.pump(const Duration(milliseconds: 200));
       }
       expect(urlField, findsOneWidget,
-          reason: 'the URL bar should show after the menu toggle');
+          reason: 'the URL bar shows by default (PROXY-035)');
       await tester.tap(urlField);
       await tester.pump();
       await tester.enterText(urlField, '$altBase/slow-blue.html');
