@@ -14,7 +14,6 @@ import 'package:webspace/services/background_task_service.dart';
 import 'package:webspace/services/background_wake_engine.dart';
 import 'package:webspace/services/cookie_commits.dart';
 import 'package:webspace/services/desktop_window.dart';
-import 'package:webspace/services/foreground_poll_engine.dart';
 import 'package:webspace/services/log_service.dart';
 import 'package:webspace/services/media_session_service.dart';
 import 'package:webspace/services/notification_service.dart';
@@ -63,8 +62,7 @@ abstract interface class BackgroundSitesHost implements PageHost {
 
 /// Sites that work while another is on screen or the app is away:
 /// notification sites (NOTIF-*) and background-audio sites (BGAUDIO-*). Owns
-/// the OS refresh schedule, the audio session, the foreground poll and the
-/// background wake.
+/// the OS refresh schedule, the audio session and the background wake.
 class BackgroundSitesController {
   BackgroundSitesController(
     this._sites, {
@@ -78,7 +76,6 @@ class BackgroundSitesController {
   final CookieCommits _cookies;
   final BackgroundWakeEngine<SiteId> _wakeEngine = BackgroundWakeEngine(
       task: hostIsIOS ? WakeTask.iosRefresh : WakeTask.androidWorker);
-  Timer? _foregroundPollTimer;
 
   /// The wake's side of the app: its checks, the route they run on, and
   /// the app's lifecycle as the wake's table hears it (NOTIF-016).
@@ -197,32 +194,6 @@ class BackgroundSitesController {
     );
   }
 
-  /// Reloads the notification sites other than the one on screen so their
-  /// page JS can fire what it has pending (NOTIF-006): the 5-minute
-  /// foreground tick, and a WorkManager tick landing while foregrounded.
-  Future<void> refreshSites() async {
-    final plan = ForegroundPollEngine.plan(
-      siteCount: _sites.models.length,
-      currentIndex: _sites.current,
-      loadedIndices: _sites.loadedRows,
-      isPolled: (i) => _sites.models[i].effectiveNotificationsEnabled,
-    );
-    final reload = [for (final i in plan.reload) _sites.models[i]];
-    final unloaded = plan.unloaded;
-    var reloaded = 0;
-    for (final m in reload) {
-      if (m.controller == null) continue;
-      await m.reloadAndRepaint();
-      reloaded++;
-    }
-    BackgroundLog.instance.record(
-      LogTag.backgroundTask,
-      message: 'refresh notif sites: reloaded=$reloaded, '
-          'skipped(unloaded)=$unloaded, '
-          'skipped(no controller)=${reload.length - reloaded}',
-    );
-  }
-
   /// NOTIF-013/014/016: what an OS background wake runs. Returns once the
   /// checked pages have settled, which is what ends the OS task.
   Future<void> wake() async {
@@ -285,7 +256,6 @@ class BackgroundSitesController {
   /// for what arrived after (NOTIF-014).
   void noteBackgrounded() {
     if (_sites.fore) _wakeEngine.background(_wakeHost);
-    _stopForegroundPoll();
     if (!anyNotificationSites) return;
     unawaited(BackgroundTaskService.instance.beginGracePeriod());
     _wakeEngine.forget({for (final m in _sites.models) m.siteId});
@@ -301,13 +271,12 @@ class BackgroundSitesController {
     unawaited(Future.wait(reads).then((_) => _persistBaselines()));
   }
 
-  /// Back in the foreground: the grace window ends and the poll resumes.
+  /// Back in the foreground: the grace window ends.
   void noteResumed() {
     // A wake's headless checks end here: on Android the site the user opens
     // next moves the one process-wide proxy, and a check still loading would
     // follow it (NOTIF-016).
     if (!_sites.fore) _wakeEngine.foreground(_wakeHost);
-    startForegroundPoll();
     unawaited(BackgroundTaskService.instance.endGracePeriod());
   }
 
@@ -368,19 +337,6 @@ class BackgroundSitesController {
     return siteId == null ? null : _siteTapped(siteId);
   }
 
-  void startForegroundPoll() {
-    _foregroundPollTimer?.cancel();
-    _foregroundPollTimer = Timer.periodic(
-      const Duration(minutes: 5),
-      (_) => unawaited(refreshSites()),
-    );
-  }
-
-  void _stopForegroundPoll() {
-    _foregroundPollTimer?.cancel();
-    _foregroundPollTimer = null;
-  }
-
   /// Startup wiring, once the sites are up: notification posts,
   /// the native refresh handler, the background log's app state and the
   /// Android media transport (BGAUDIO-006).
@@ -391,15 +347,20 @@ class BackgroundSitesController {
     // compares against what the last process saw (NOTIF-014).
     _wakeEngine.restoreBaselines(await WakeBaselineStore.read());
     // Android's WorkManager tick fires whenever the Flutter engine is
-    // reachable, the foreground included, so the site the user is looking at
-    // is never reloaded then; a true background wake checks every one. iOS
-    // runs a refresh task only in the background, and a process it launched
-    // for one has seen no lifecycle event to say so.
-    BackgroundTaskService.instance.onBackgroundRefresh = () => !hostIsIOS &&
-            AppLifecycleEngine.refreshTickOnScreen(
-                WidgetsBinding.instance.lifecycleState)
-        ? refreshSites()
-        : wake();
+    // reachable, the foreground included, where the pages run and a reload
+    // would only lose what the user left in them (NOTIF-006). iOS runs a
+    // refresh task only in the background, and a process it launched for one
+    // has seen no lifecycle event to say so.
+    BackgroundTaskService.instance.onBackgroundRefresh = () async {
+      if (!hostIsIOS &&
+          AppLifecycleEngine.refreshTickOnScreen(
+              WidgetsBinding.instance.lifecycleState)) {
+        BackgroundLog.instance.record(LogTag.backgroundTask,
+            message: 'refresh tick with the app on screen: nothing reloaded');
+        return;
+      }
+      await wake();
+    };
     BackgroundTaskService.instance.initialize();
     BackgroundLog.instance.appState = () async {
       final c = counts();
@@ -430,7 +391,6 @@ class BackgroundSitesController {
   void windowHidden() => unawaited(_tray.refresh());
 
   void dispose() {
-    _stopForegroundPoll();
     _tray.dispose();
   }
 }
@@ -487,7 +447,7 @@ class _WakeHost implements BackgroundWakeHost<SiteId> {
     ];
   }
 
-  // Funnelled like refreshSites: a wake can land on the visible site, and a
+  // Funnelled: a wake can land on the visible site, and a
   // raw reload blanks it (PAUSE-021).
   @override
   Future<void> reload(SiteId siteId) async =>

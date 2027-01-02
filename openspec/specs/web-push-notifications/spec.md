@@ -309,33 +309,31 @@ The worker used to return `Result.success()` here without checking any site, so 
 **And** the dialog is shown only once (a persisted "shown" flag)
 **And** the toggle is still allowed
 
-### Requirement: NOTIF-006 - Foreground Active Polling
+### Requirement: NOTIF-006 - No reload while the app is open
 
-While the app is in foreground, the system SHALL maintain a 5-minute refresh timer that triggers a reload on each background-poll site that is not the currently active site. This ensures sites that throttle their polling when not visible (`Page Visibility API`) still get a chance to check for new content.
+While the app is in the foreground, it SHALL NOT reload a notification site to
+look for new content: not on a timer, and not when Android's periodic refresh
+fires with the app on screen. The site's page is running (NOTIF-023) and takes
+its own messages; a reload loses a draft, a scroll position and the page's
+connection. The app used to reload each one every 5 minutes, which on iOS and
+macOS also stood in for the page WebKit had suspended. A page that shows new
+content only when it is loaded therefore notifies from a background wake
+(NOTIF-013), or once the user opens it.
 
-#### Scenario: Foreground refresh timer fires
+#### Scenario: A notification site behind another site is left alone
 
-**Given** the app is in foreground
-**And** Site A has `backgroundPoll == true` and is loaded
-**And** Site B is the currently active site
-**When** 5 minutes elapse
-**Then** Site A is reloaded (or sent a refresh signal)
-**And** Site B is NOT refreshed (it's the active site, the user is interacting with it)
+**Given** the app is in the foreground
+**And** Site A has notifications on and is loaded
+**And** Site B is on screen
+**When** more than 5 minutes pass
+**Then** Site A has not been reloaded
 
-#### Scenario: Active site does not get auto-refreshed
+#### Scenario: Android's periodic refresh fires with the app on screen
 
-**Given** Site A is the currently active site
-**And** Site A has `backgroundPoll == true`
-**When** the foreground refresh timer fires
-**Then** Site A is NOT refreshed by the timer
-**And** any notifications fire through the polyfill in real-time as the user interacts
-
-#### Scenario: Timer pauses when app is backgrounded
-
-**Given** the foreground refresh timer is running
-**When** the app enters the background
-**Then** the foreground refresh timer is cancelled
-**And** background refreshes are handled by NOTIF-005-I (iOS) or NOTIF-005-A (Android)
+**Given** Android, and the app in the foreground
+**When** the periodic refresh fires
+**Then** no site is reloaded
+**And** no background wake runs
 
 ### Requirement: NOTIF-007 - Notification Permission
 
@@ -571,10 +569,8 @@ The handler used to return as soon as the reloads were issued
 (`WKWebView.reload()` returns immediately), so the task completed before any
 page had loaded and a wake never ran page JS at all. A load counts as settled
 once it has been seen to start and stop, or when it never started within the
-first second; a webview that goes away mid-wake stops counting. The
-foreground branch (Android's worker firing while the app is visible) keeps
-`BackgroundSitesController.refreshSites`, which reloads around the site on
-screen. Visible is `resumed` or `inactive`
+first second; a webview that goes away mid-wake stops counting. Android's
+worker firing while the app is visible reloads nothing (NOTIF-006). Visible is `resumed` or `inactive`
 (`AppLifecycleEngine.refreshTickOnScreen`): `inactive` is the step between
 `resumed` and `hidden` either way, and a tick Battery Saver held back runs
 as the app returns, in that step, where a wake reloaded the page the user had
@@ -585,7 +581,7 @@ just opened (BUG-024 attempt 11). Structural gate:
 
 **Given** Android, and the periodic refresh was deferred while the app was in the background
 **When** the worker fires as the app comes back, in `AppLifecycleState.inactive`
-**Then** `refreshSites` runs and the site on screen is not reloaded
+**Then** no site is reloaded, the one on screen included
 **And** no background wake runs
 
 #### Scenario: A wake does not end before the page has loaded
@@ -875,6 +871,30 @@ one is.
   (`savedForRestore`)
 **When** Site B is preloaded again
 **Then** it is loaded at the lowest tier, where memory pressure can pick it
+
+### Requirement: NOTIF-023 - A notification site keeps running off screen
+
+While the app runs in the foreground, a loaded notification site's active tab
+SHALL keep running its page while another site is on screen, so a message its
+server sends reaches the page and is posted without a reload. On iOS 17 and
+macOS 14 and later, WebKit suspends a web view that no window holds, which is
+where Flutter leaves one it does not paint, so the site's webviews SHALL ask
+WebKit not to (`InAppWebViewSettings.runsWhileDetached`). A site with
+notifications off SHALL be left to WebKit's default, which saves battery.
+
+#### Scenario: A message for a hidden notification site
+
+**Given** Site A with notifications on, holding a connection to its server
+**And** Site B on screen for several minutes
+**When** Site A's server sends a message on that connection
+**Then** Site A's page takes the message
+**And** Site A was not reloaded
+
+#### Scenario: A site with notifications off
+
+**Given** Site C with notifications off
+**When** its webview is built
+**Then** WebKit's own scheduling of a hidden web view is left unchanged
 
 ### Requirement: NOTIF-018 - A desktop window a close only hides
 

@@ -520,6 +520,7 @@ jobs:
             adb shell settings put global hide_error_dialogs 1
             bash scripts/run_android_widget_tests.sh
             bash scripts/integration_bundle.sh build android integration_test/*_test.dart
+            bash scripts/run_android_offscreen_notification_tests.sh
             bash scripts/run_android_integration_tests.sh
             bash scripts/run_android_shortcut_tests.sh
             bash scripts/run_android_background_audio_tests.sh
@@ -1123,6 +1124,24 @@ jobs:
           fvm flutter test integration_test/ios_refresh_inset_test.dart \
             -d "${{ steps.simulator.outputs.udid }}" 2>&1 | tee ios_refresh_inset.log
 
+      # NOTIF-023 on iOS: a hidden notification site takes a message minutes
+      # later. The macOS loop runs the same file.
+      - name: Run the off-screen notification test
+        if: (success() || failure()) && needs.plan.outputs.integration == 'true' && steps.simulator.outputs.udid != ''
+        timeout-minutes: 30
+        run: |
+          set -o pipefail
+          fvm flutter test integration_test/offscreen_notification_test.dart \
+            -d "${{ steps.simulator.outputs.udid }}" 2>&1 | tee ios_offscreen_notification.log
+
+      - name: Upload the off-screen notification log
+        if: (success() || failure()) && needs.plan.outputs.integration == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-offscreen-notification-log
+          path: ios_offscreen_notification.log
+          if-no-files-found: warn
+
       - name: Upload the refresh inset log
         if: (success() || failure()) && needs.plan.outputs.integration == 'true'
         uses: actions/upload-artifact@v4
@@ -1138,7 +1157,7 @@ jobs:
       # .app is uploaded above. rust/webspace_adblock/target stays, so the
       # pod's script phase finds cargo a fast no-op.
       - name: Reclaim disk before macOS integration tests
-        if: needs.plan.outputs.integration == 'true'
+        if: (success() || failure()) && needs.plan.outputs.integration == 'true'
         run: |
           set -x
           df -h .
@@ -1200,7 +1219,7 @@ jobs:
       # runtime use, and the keychain has to be open for
       # flutter_secure_storage.
       - name: Prepare the macOS test run
-        if: needs.plan.outputs.integration == 'true'
+        if: (success() || failure()) && needs.plan.outputs.integration == 'true'
         timeout-minutes: 10
         run: bash scripts/prepare_macos_ci_debug.sh
 

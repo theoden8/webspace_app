@@ -81,8 +81,8 @@ class AppLifecycleEngine {
     AppLifecycleState.detached => masked,
   };
 
-  /// Whether an Android refresh tick finds the app on screen, where it reloads
-  /// around the site the user sees instead of running a wake (NOTIF-006).
+  /// Whether an Android refresh tick finds the app on screen, where it
+  /// reloads nothing: the notification sites' pages are running (NOTIF-006).
   /// `inactive` is on screen: it is the step between `resumed` and `hidden`
   /// either way, and a split-screen app without focus. A tick Battery Saver
   /// held back runs as the app returns, in that step, and a wake there

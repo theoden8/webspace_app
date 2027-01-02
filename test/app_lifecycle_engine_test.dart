@@ -704,7 +704,7 @@ void main() {
   });
 
   group('AppLifecycleEngine.refreshTickOnScreen (NOTIF-006)', () {
-    test('resumed and inactive reload around the site on screen', () {
+    test('resumed and inactive are on screen, where a tick reloads nothing', () {
       expect(
           AppLifecycleEngine.refreshTickOnScreen(AppLifecycleState.resumed),
           isTrue);

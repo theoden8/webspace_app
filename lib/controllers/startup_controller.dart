@@ -374,10 +374,9 @@ class StartupController implements DeferredStartupHost {
     // this session can serve a stale entry whose bound target no longer
     // matches its title.
     _shortcuts.syncSites();
-    _background.startForegroundPoll();
     return Future.wait([
       background,
-      // Notification sites auto-load so they poll and notify without the
+      // Notification sites auto-load so they run and notify without the
       // user opening them, with their posts wired. Each is a
       // preload: on the shared jar its session is restored before its
       // webview is built, and it yields to a same-domain site already loaded

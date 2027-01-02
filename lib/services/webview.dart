@@ -328,6 +328,9 @@ class WebViewFactory {
       // ETP-032, iOS 16+ and macOS 13+. Null when off, so a device in Lockdown
       // Mode keeps it for the site.
       ..lockdownModeEnabled = posture.page.lockdownMode ? true : null
+      // NOTIF-023, iOS 17+ and macOS 14+: off screen the view is in no window,
+      // where WebKit suspends the page. Null elsewhere keeps that saving.
+      ..runsWhileDetached = posture.page.notifications ? true : null
       // WEBEXT-016, iOS 18.4+ and macOS 15.4+; the plan says none elsewhere.
       // None on a route not bound yet, which the store does not carry: they
       // would run on the one it carries from before (WEBEXT-021).
