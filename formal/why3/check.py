@@ -990,7 +990,8 @@ def safety(dart, config, dill, prefix, work, proposals=PROPOSALS):
 
 def _safety_once(dart, config, dill, prefix, work, proposals, dropped):
     """[safety] with the bounds of the classes in [dropped] left out."""
-    for old in (work, work + ".forward"):
+    for old in (work, work + ".plain", work + ".forward", work + ".candidates",
+                work + ".forward.candidates", work + ".plain.forward"):
         if os.path.isdir(old):
             shutil.rmtree(old)
     os.makedirs(work)
@@ -1005,8 +1006,26 @@ def _safety_once(dart, config, dill, prefix, work, proposals, dropped):
                    for f in fs if f.endswith(".mlw"))
 
     def one(path):
+        """A module's outcome: first as it reads with no loop bound the
+        translation proposed, which is what earlier runs proved and so what
+        the cache holds; only where that does not prove, with them."""
         with open(path) as f:
             text = f.read()
+        plain = "".join(line for line in text.splitlines(keepends=True)
+                        if "[@candidate]" not in line)
+        if plain == text:
+            return proved(path, text, root=work)
+        moved = os.path.join(work + ".plain", os.path.relpath(path, work))
+        os.makedirs(os.path.dirname(moved), exist_ok=True)
+        with open(moved, "w") as f:
+            f.write(plain)
+        first = proved(moved, plain, root=work + ".plain")
+        if "goals" in first and first.get("bounds") != "broken" \
+                and all(r == "Valid" for _l, _g, r in first["goals"]):
+            return first
+        return proved(path, text, root=work)
+
+    def proved(path, text, *, root):
         key = "safety-v3-" + module_keys(text)["Safety"]
         known = remembered(key)
         if known is not None and not outgrown(known):
@@ -1016,23 +1035,29 @@ def _safety_once(dart, config, dill, prefix, work, proposals, dropped):
                   if l.strip() and not l.startswith("Warning")]
         defs = DEFS.search(text)
         bounded = defs is not None and "  invariant {" in defs.group(2)
+
+        def attempt(file, body):
+            try:
+                out = why3(file, [defs.group(1) + "Defs", "Safety"] if bounded else ["Safety"])
+                tried = {"goals": [[int(line), goal, result] for line, goal, result
+                                   in SAFETY_GOAL.findall(out)]}
+                if bounded:
+                    tried["bounds"] = "broken" if bounds_broken(body, out) else "held"
+                return tried
+            except SystemExit as e:
+                tried = {"untyped": "a prover's task: %s" % str(e).splitlines()[-1][:160]}
+                if "out of memory" in str(e).lower():
+                    tried["outgrown"] = True
+                return tried
+            except EncodingFailure:
+                return {"goals": [[0, "a goal no prover was given", "Failure"]]}
+
         if errors:
             outcome = {"untyped": errors[-1][:200]}
         else:
-            try:
-                out = why3(path, [defs.group(1) + "Defs", "Safety"] if bounded else ["Safety"])
-                outcome = {"goals": [[int(line), goal, result] for line, goal, result
-                                     in SAFETY_GOAL.findall(out)]}
-                if bounded:
-                    outcome["bounds"] = "broken" if bounds_broken(text, out) else "held"
-            except SystemExit as e:
-                outcome = {"untyped": "a prover's task: %s" % str(e).splitlines()[-1][:160]}
-                if "out of memory" in str(e).lower():
-                    outcome["outgrown"] = True
-            except EncodingFailure:
-                outcome = {"goals": [[0, "a goal no prover was given", "Failure"]]}
+            outcome = settled(path, text, attempt(path, text), attempt, work=root)
             if outgrown(outcome) and not bounded:
-                outcome = forward(path, text, work=work) or dict(outcome, forward=False)
+                outcome = forward(path, text, work=root) or dict(outcome, forward=False)
         remember(key, outcome)
         return outcome
 
@@ -1059,16 +1084,48 @@ def forward(path, text, *, work):
     Sound either way, so a module tries it only once the default outgrew."""
     moved = os.path.join(work + ".forward", os.path.relpath(path, work))
     os.makedirs(os.path.dirname(moved), exist_ok=True)
+    text = re.sub(r"^= ", "= [@vc:sp] ", text, flags=re.M)
     with open(moved, "w") as f:
-        f.write(re.sub(r"^= ", "= [@vc:sp] ", text, flags=re.M))
-    try:
-        out = why3(moved, ["Safety"])
-    except SystemExit:
-        return None
-    except EncodingFailure:
-        return {"goals": [[0, "a goal no prover was given", "Failure"]]}
-    return {"goals": [[int(line), goal, result] for line, goal, result
-                      in SAFETY_GOAL.findall(out)], "forward": True}
+        f.write(text)
+
+    def attempt(file, _body):
+        try:
+            out = why3(file, ["Safety"])
+        except SystemExit:
+            return None
+        except EncodingFailure:
+            return {"goals": [[0, "a goal no prover was given", "Failure"]]}
+        return {"goals": [[int(line), goal, result] for line, goal, result
+                          in SAFETY_GOAL.findall(out)], "forward": True}
+
+    first = attempt(moved, text)
+    return first and settled(moved, text, first, attempt, work=work + ".forward")
+
+
+def settled(path, text, outcome, attempt, *, work):
+    """[outcome] with the loop bounds the translation proposed (`[@candidate]`)
+    whose own goals fail dropped, and the module proved again, until every
+    one left proves where the loop starts and at each step (Houdini), for at
+    most two rounds: a bound still failing after them leaves the method open,
+    which costs completeness, never soundness. A line dropped is left blank,
+    so the goals keep their lines."""
+    lines = text.split("\n")
+    moved = os.path.join(work + ".candidates", os.path.relpath(path, work))
+    for _ in range(2):
+        if not outcome or "goals" not in outcome:
+            return outcome
+        broken = {line for line, _goal, result in outcome["goals"]
+                  if result != "Valid" and 0 < line <= len(lines)
+                  and "[@candidate]" in lines[line - 1]}
+        if not broken:
+            return outcome
+        for line in broken:
+            lines[line - 1] = ""
+        os.makedirs(os.path.dirname(moved), exist_ok=True)
+        with open(moved, "w") as f:
+            f.write("\n".join(lines))
+        outcome = attempt(moved, "\n".join(lines))
+    return outcome
 
 
 def starved_why3_refused():
@@ -1129,6 +1186,11 @@ def safety_report(outcomes, path):
 # collection while it changes in place).
 # (why, file under lib/ named once, class or "_", method, old, new[, kind])
 SAFETY_MISTAKES = {
+    "inferred_bound_one_past": (
+        "an ID3 header's size byte read one past the ten its loop's inferred bounds allow",
+        "media_metadata_strip.dart", "_", "stripId3Tags",
+        "        (raw[start + 9] & 0x7f);",
+        "        (raw[start + 10] & 0x7f);"),
     "forward_reads_past_a_list": (
         "an archive's version read one past a list of one, in a method only proved forward",
         "archive.dart", "ArchiveState", "fromJson",
