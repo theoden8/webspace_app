@@ -723,10 +723,15 @@ written as code over the methods). Nothing generated is committed; it is written
   text it was made on, `matchAsPrefix` matches at the index it is given, `indexOf` answers -1 or an index
   within the string in signed order as well as unsigned, and a static
   pattern with no anchor that matches the empty string matches at every index. A leading
-  assert over a list's length is a precondition the callers prove.
-  Today 5644 of the 5885 methods it takes prove safe, 1328 of them with an obligation to
-  discharge (24661 in all), 31 of them closed by proposals, and none is vacuous;
-  238 are open, 3 do not yet translate to well-typed WhyML and none outgrows the memory
+  assert over a list's length is a precondition the callers prove. A loop whose condition
+  reads an int it changes is given bounds to try, that int at least 0 and at most the
+  length of each list or string the loop indexes (`[@candidate]`); a module that does not
+  prove without them is proved with them, each bound whose own goals fail is dropped and
+  the rest proved again, twice at most (Houdini), so a wrong guess only leaves a method
+  open (planted: `inferred_bound_one_past`).
+  Today 5646 of the 5885 methods it takes prove safe, 1330 of them with an obligation to
+  discharge (24725 in all), 31 of them closed by proposals, and none is vacuous;
+  236 are open, 3 do not yet translate to well-typed WhyML and none outgrows the memory
   one why3 is given, which would stop it rather than read as proved. A module whose
   goals outgrow it is proved again forward, each function's goals by strongest
   postcondition (`vc:sp`): a lowered switch leaves its block by a raise at each case,
