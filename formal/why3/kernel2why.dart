@@ -225,27 +225,8 @@ class Translator {
   Translator(this.library, this.target,
       [this.spec = const {}, this.specFree = false]);
 
-  /// With no contract, the asserts a method opens with are what it
-  /// requires of its caller, which a caller translated with it proves.
-  String entryAsserts(Statement body) {
-    final out = StringBuffer();
-    for (final st in body is Block ? body.statements : [body]) {
-      if (st is! AssertStatement) break;
-      final wasTerm = term;
-      term = true;
-      try {
-        out.writeln('  requires { ${expr(st.condition)} }');
-      } on Unsupported {
-        // One the logic cannot state: the body's own check of it, from
-        // there on, is all that holds it.
-        if (!specFree) rethrow;
-        break;
-      } finally {
-        term = wasTerm;
-      }
-    }
-    return out.toString();
-  }
+  /// The leading locals [entryAsserts] reads as their definitions.
+  final termAs = <VariableDeclaration, String>{};
 
   /// With no contract, each list local the loop changes only by setting
   /// its elements keeps its length through the loop.
@@ -777,6 +758,8 @@ class Translator {
           return recordConstant(c, e.type as RecordType);
         }
         return typedConstant(c, e.type);
+      case VariableGet() when term && termAs.containsKey(e.variable):
+        return termAs[e.variable]!;
       case VariableGet():
         if (passedClosures.containsKey(e.variable)) throw Unsupported('a passed closure passed on');
         type(e.variable.type);

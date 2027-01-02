@@ -1063,3 +1063,40 @@ bool _ownFunctionParameter(Expression x, Library library) => switch (x) {
         variable.parent is FunctionNode && !_assignedIn(library).contains(variable),
       _ => false,
     };
+
+extension Contracts on Translator {
+  /// With no contract, the asserts a method opens with are what it
+  /// requires of its caller, which a caller translated with it proves.
+  String entryAsserts(Statement body) {
+    final out = StringBuffer();
+    final wasTerm = term;
+    term = true;
+    try {
+      for (final st in body is Block ? body.statements : [body]) {
+        // A local the logic can state stands for its definition, so an
+        // assert after it still reads only what the caller passed.
+        if (specFree && st is VariableDeclaration && !st.isLate && st.initializer != null) {
+          try {
+            termAs[st] = '(${expr(st.initializer!)})';
+            continue;
+          } on Unsupported {
+            break;
+          }
+        }
+        if (st is! AssertStatement) break;
+        try {
+          out.writeln('  requires { ${expr(st.condition)} }');
+        } on Unsupported {
+          // One the logic cannot state: the body's own check of it, from
+          // there on, is all that holds it.
+          if (!specFree) rethrow;
+          break;
+        }
+      }
+    } finally {
+      term = wasTerm;
+      termAs.clear();
+    }
+    return out.toString();
+  }
+}
