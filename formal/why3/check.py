@@ -768,10 +768,13 @@ def library_file(root, name):
 
 
 _DIRECTIVE = re.compile(
-    r"^\s*(?:import|export|part)\s+'([^']+)'(?:\s+if\s*\([^)]*\)\s*'([^']+)')*", re.M)
+    r"^\s*(?:import|export|part)\s+'([^']+)'((?:\s+if\s*\([^)]*\)\s*'[^']+')*)", re.M)
+_BRANCH = re.compile(r"if\s*\(\s*([\w.]+)\s*(?:==\s*'?(\w+)'?\s*)?\)\s*'([^']+)'")
+# The `dart.library.*` a device build has; a web build has the others.
+_DEVICE_LIBRARIES = ("dart.library.io", "dart.library.ffi", "dart.library.isolate")
 _NEEDS_FLUTTER = ("package:flutter/", "package:flutter_", "dart:ui")
-# What only a web build has, which a conditional import's first branch, the
-# one a device build takes, never reaches: a library that does is the web's.
+# What only a web build has, which the branch a device build takes of a
+# conditional import never reaches: a library that does is the web's.
 _NEEDS_WEB = ("dart:ui_web", "dart:js_interop", "dart:js_interop_unsafe", "dart:js_util",
               "dart:html", "dart:js", "package:web/")
 # The design tools' entrypoints, which only a web build runs (DESIGN-001).
@@ -788,7 +791,9 @@ def plain_dart(lib):
 
 def device_dart(lib):
     """Each library under [lib] a device build compiles: every one but the
-    web's, following each conditional import's first branch."""
+    web's, following the branch of each conditional import a device takes
+    (the first whose `dart.library.io` or the like holds, else the default,
+    which the app writes web first)."""
     return [n for n in _libraries(lib, _NEEDS_WEB, every_branch=False)
             if not n.startswith(_WEB_ENTRYPOINTS)]
 
@@ -805,9 +810,11 @@ def _libraries(lib, needs, every_branch):
             parts.add(name)
         out = []
         for m in _DIRECTIVE.finditer(text):
-            for u in m.groups() if every_branch else m.groups()[:1]:
-                if not u:
-                    continue
+            branches = _BRANCH.findall(m.group(2))
+            device = [u for cond, value, u in branches
+                      if cond in _DEVICE_LIBRARIES and value in ("", "true")]
+            for u in ([m.group(1)] + [u for _c, _v, u in branches] if every_branch
+                      else device[:1] or [m.group(1)]):
                 if u.startswith("package:webspace/"):
                     out.append(os.path.normpath(u[len("package:webspace/"):]))
                 elif ":" in u:
